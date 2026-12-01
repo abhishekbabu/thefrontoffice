@@ -57,11 +57,14 @@ describe("a slide-over", () => {
       Effect.gen(function* () {
         const play = yield* opened;
 
-        // A `<dialog>` in the top layer is modal to a screen reader; the kit
-        // writes `aria-modal` only to say one is not.
         const { tag, attrs } = play.root.get(dialog);
 
-        assert.deepStrictEqual([tag, attrs?.["aria-modal"]], ["dialog", undefined]);
+        assert.deepStrictEqual([tag, attrs?.["role"], attrs?.["aria-modal"], attrs?.["aria-label"]], [
+          "dialog",
+          "dialog",
+          "true",
+          "Josh Allen",
+        ]);
       }),
     );
 
