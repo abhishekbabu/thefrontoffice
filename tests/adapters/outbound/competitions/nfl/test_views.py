@@ -7,10 +7,10 @@ drawer that opens on him is `test_drawer.py`.
 from dataclasses import replace
 
 import pytest
-from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, slumping
+from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, sched, slumping
 
 from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, RECENT_GAMES, Matchup, Recent
-from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, ease
+from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, PLAYOFFS_COLUMN, ease
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     NFLGameLine,
@@ -214,3 +214,48 @@ def test_a_slumping_starter_is_noted_on_his_projection_in_the_roster() -> None:
 
     assert rows[SLUMPING_TE.player_id].notes["Proj"].startswith(SLUMP_LABEL)
     assert "Proj" not in rows["fa"].notes
+
+
+# ── the wire: his club's playoff weeks ──────────────────────────────────
+
+
+def _playoffs() -> FakeSleeper:
+    """Playoffs in weeks 4 and 5. Wes's Jets host NE, the softest, then visit CHI; Sam's Seahawks bye, then host LV,
+    the toughest."""
+    client = _wire(FREE_WR, proj("wr8", "Sam Seattle", "WR", 9.0, team="SEA", opp="DEN"), game_lines=_against_wrs())
+    client.league = replace(client.league, playoff_week_start=4, playoff_teams=4)
+    client.season_schedule = [
+        sched(3, "2026-09-27", "NYJ", "DEN"),
+        sched(4, "2026-10-04", "NYJ", "NE"),
+        sched(5, "2026-10-11", "CHI", "NYJ"),
+        sched(5, "2026-10-11", "SEA", "LV"),
+    ]
+    return client
+
+
+def test_the_playoffs_column_reads_the_weeks_mean_rank_and_any_bye_each_week_on_hover() -> None:
+    cards = {c.player_id: c for c in _cards(_playoffs())}
+
+    assert cards["wr9"].columns[PLAYOFFS_COLUMN] == "2nd-easiest"
+    assert cards["wr9"].notes[PLAYOFFS_COLUMN].split(" · ") == ["W4 vs NE, easiest", "W5 @ CHI, 2nd-easiest"]
+    assert cards["wr8"].columns[PLAYOFFS_COLUMN] == "toughest · W4 bye"
+    assert cards["wr8"].notes[PLAYOFFS_COLUMN].split(" · ") == ["W4 bye", "W5 vs LV, toughest"]
+
+
+def test_the_playoffs_column_sorts_the_softest_weeks_first_and_a_playoff_bye_sinks_him() -> None:
+    cards = _cards(_playoffs(), sort=PLAYOFFS_COLUMN, descending=True)
+    tones = {c.player_id: c.tones.get(PLAYOFFS_COLUMN) for c in cards}
+
+    assert [c.player_id for c in cards if c.player_id in {"wr9", "wr8"}] == ["wr9", "wr8"]
+    assert (tones["wr9"], tones["wr8"]) == ("good", "warning")
+
+
+def test_the_playoffs_column_sits_beside_the_opponent() -> None:
+    [card, *_] = _cards(_playoffs())
+    columns = list(card.columns)
+
+    assert columns.index(PLAYOFFS_COLUMN) == columns.index(OPPONENT_COLUMN) + 1
+
+
+def test_a_league_naming_no_playoff_weeks_has_no_playoffs_column() -> None:
+    assert all(PLAYOFFS_COLUMN not in c.columns for c in _cards(_wire(FREE_WR, game_lines=_against_wrs())))

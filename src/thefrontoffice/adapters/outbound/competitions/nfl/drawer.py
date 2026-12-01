@@ -10,7 +10,9 @@ from collections.abc import Callable, Mapping, Sequence
 
 from thefrontoffice.adapters.outbound.competitions.careers import experience, recent_seasons
 from thefrontoffice.adapters.outbound.competitions.injuries import designation
+from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES
 from thefrontoffice.adapters.outbound.competitions.nfl import evidence, history, injuries
+from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixtures
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Game,
     GameLine,
@@ -22,7 +24,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, status_word
 from thefrontoffice.adapters.outbound.competitions.nfl.slump import slump
-from thefrontoffice.adapters.outbound.competitions.nfl.views import facing, share, team_name
+from thefrontoffice.adapters.outbound.competitions.nfl.views import facing, ranked_ease, share, team_name
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
 from thefrontoffice.domain.errors import PlatformError, PlayerNotFoundError
 from thefrontoffice.domain.models import (
@@ -193,7 +195,14 @@ def _opponent(projection: Projection | None, state: Week) -> Stat:
 
 POSITION_RANK = "Position rank"
 
-WEEK_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB = "This week", "Game log", "Seasons", "History", "News"
+WEEK_TAB, SCHEDULE_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB = (
+    "This week",
+    "Schedule",
+    "Game log",
+    "Seasons",
+    "History",
+    "News",
+)
 """The drawer's tabs, in order: a group or table with no tab of its own sits in the first."""
 
 NEWS_IN_DRAWER = 10
@@ -263,14 +272,15 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
 
     seasons = _season_table(client, player_id, state)
     log = _game_log(client, player_id, meta, state, schedule)
-    tables = [t for t in (log and _recent_form(log, meta.position), log, seasons) if t]
+    ahead = _schedule(state, meta, schedule)
+    tables = [t for t in (log and _recent_form(log, meta.position), ahead, log, seasons) if t]
     return PlayerDetail(
         player_id=player_id,
         name=meta.name,
         owner=history.owner(state, player_id),
         moves=history.moves(client, state, player_id),
         moves_tab=HISTORY_TAB,
-        tabs=[WEEK_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB],
+        tabs=[WEEK_TAB, SCHEDULE_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB],
         position=meta.position,
         team=(team := meta.team),
         team_name=team_name(team, state.players),
@@ -369,6 +379,37 @@ def _recent_form(log: StatTable, position: str) -> StatTable:
         columns=[log.columns[i] for i in kept],
         rows=[StatRow(label=row.label, values=[row.values[i] for i in kept]) for row in rows],
     )
+
+
+PLAYOFFS = "playoffs"
+"""How a schedule row marks one of the league's fantasy playoff weeks."""
+
+
+def _schedule(state: Week, meta: PlayerInfo, schedule: Mapping[int, Sequence[Game]]) -> StatTable | None:
+    """His club's weeks from this one through the league's final, each opponent's record against his position.
+
+    What a defense, a kicker or a stash is picked for: the playoff weeks are
+    marked, a bye reads as one, and each figure is the opponent's own season
+    against the position, so a club on bye this week still has one. None
+    where the schedule would not load or no week of the league's is left.
+    """
+    fixtures = Fixtures(state, schedule).of(meta.team, meta.position)
+    if not fixtures:
+        return None
+    recent = any(f.matchup and f.matchup.recent for f in fixtures)
+    columns = ["Opp", "Allowed", "Rank", *([f"L{RECENT_GAMES}"] if recent else [])]
+    rows = []
+    for fixture in fixtures:
+        label = f"W{fixture.week}{f' · {PLAYOFFS}' if fixture.playoffs else ''}"
+        matchup = fixture.matchup
+        if matchup is None:
+            rows.append(StatRow(label=label, values=[fixture.versus, *[NOT_APPLICABLE] * (len(columns) - 1)]))
+            continue
+        values = [fixture.versus, f"{matchup.allowed:.2f}", ranked_ease(matchup.rank, matchup.defenses)]
+        if recent:
+            values.append(ranked_ease(matchup.recent.rank, matchup.defenses) if matchup.recent else NOT_APPLICABLE)
+        rows.append(StatRow(label=label, values=values, tone=matchup.tone))
+    return StatTable(title="Schedule", tab=SCHEDULE_TAB, columns=columns, rows=rows)
 
 
 def _fixture(club: str, opponent: str, fixture: Game | None) -> str:

@@ -299,8 +299,10 @@ class SleeperNFLProvider:
         ranked = views.cards(state, ids, starters=set(), wire=True, ahead=outlook.rest_of_season(self.client, state))
         if not view:
             ranked = views.by_fit(state, ranked)
+        schedule = self.scoreboard.schedule(state.season)
+        ranked = views.with_playoffs(ranked, state, schedule)
         if view == INJURED:
-            ranked = views.with_returns(ranked, state, self.scoreboard.schedule(state.season))
+            ranked = views.with_returns(ranked, state, schedule)
         if adds:
             ranked = [
                 card.model_copy(update={"columns": {**card.columns, ADDS_COLUMN: str(adds[card.player_id])}})
