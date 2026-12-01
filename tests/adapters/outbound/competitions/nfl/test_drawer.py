@@ -588,3 +588,106 @@ def test_the_drawer_shows_a_change_of_starter_the_depth_chart_made_without_any_s
     [stat] = group.stats
     assert stat.label.startswith("QB change") and "Star QB" in stat.value and "Benched QB" in stat.value
     assert log.days[today]["BUF"] == "qb1"
+
+
+# ── the schedule: his weeks left ────────────────────────────────────────
+
+PLAYOFF_LEAGUE = SleeperLeague(
+    league_id="L1",
+    name="Sunday Money",
+    season="2026",
+    total_rosters=12,
+    scoring_format="pts_ppr",
+    roster_positions=["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN", "BN"],
+    playoff_week_start=4,
+    playoff_teams=4,
+)
+"""Playoffs in weeks 4 and 5, so the week being played, 3, is the regular season's last."""
+
+BUFFALO_AHEAD = [
+    *BUFFALO_SCHEDULE,
+    ScheduledGame(week=4, date="2026-10-04", home="KC", away="LV"),
+    ScheduledGame(week=5, date="2026-10-11", home="MIA", away="BUF"),
+]
+"""Buffalo home to the Jets this week, on bye in week 4, at Miami in week 5."""
+
+
+def _schedule(client: FakeSleeper, player_id: str = "rb1") -> dict[str, list[str]]:
+    """The schedule as {row label: values}, plus its columns."""
+    [table] = [t for t in nfl_provider(client).player("L1", player_id).tables if t.title == "Schedule"]
+    return {"__columns__": table.columns, **{row.label: row.values for row in table.rows}}
+
+
+def _ahead(league: SleeperLeague | None = PLAYOFF_LEAGUE, schedule_error: Exception | None = None) -> FakeSleeper:
+    """Running backs score 20 a game on Miami and 5 on the Jets, in weeks 1 and 2; two defenses in between."""
+    allowed = {"MIA": 20.0, "CHI": 15.0, "DEN": 10.0, "NYJ": 5.0}
+    lines = [
+        game_line(f"{defense}{w}", w, position="RB", team="NE", opponent=defense, pts_ppr=points)
+        for w in (1, 2)
+        for defense, points in allowed.items()
+    ]
+    return FakeSleeper(
+        projections=DEFAULT_PROJECTIONS,
+        league=league,
+        season_schedule=BUFFALO_AHEAD,
+        schedule_error=schedule_error,
+        game_lines=lines,
+    )
+
+
+def test_the_schedule_runs_from_this_week_through_the_final_marking_the_playoff_weeks() -> None:
+    schedule = _schedule(_ahead())
+
+    assert [label for label in schedule if label.startswith("W")] == ["W3", "W4 · playoffs", "W5 · playoffs"]
+    assert [values[0] for label, values in schedule.items() if label.startswith("W")] == ["vs NYJ", "bye", "@ MIA"]
+
+
+def test_each_week_reads_what_the_opponent_gives_his_position_and_where_that_ranks() -> None:
+    """Miami plays nobody this week; its own record is still the figure."""
+    schedule = _schedule(_ahead())
+    row = dict(zip(schedule["__columns__"], schedule["W5 · playoffs"], strict=True))
+
+    assert (row["Allowed"], row["Rank"]) == ("20.00", "easiest")
+    assert dict(zip(schedule["__columns__"], schedule["W3"], strict=True))["Rank"] == "toughest"
+
+
+def test_a_bye_week_has_no_figures() -> None:
+    assert _schedule(_ahead())["W4 · playoffs"][1:] == ["N/A", "N/A"]
+
+
+def test_a_soft_week_is_toned_good_and_a_tough_one_a_warning() -> None:
+    [table] = [t for t in nfl_provider(_ahead()).player("L1", "rb1").tables if t.title == "Schedule"]
+    tones = {row.label: row.tone for row in table.rows}
+
+    assert (tones["W5 · playoffs"], tones["W3"]) == ("good", "warning")
+
+
+def test_a_team_defense_reads_its_schedule_by_its_own_club() -> None:
+    client = _ahead()
+    client.game_lines += [game_line(f"d{w}", w, position="DEF", team="NE", opponent="MIA", pts_ppr=9.0) for w in (1, 2)]
+
+    schedule = _schedule(client, "BUF")
+
+    assert schedule["W5 · playoffs"][:2] == ["@ MIA", "9.00"]
+
+
+def test_the_schedule_adds_a_recent_rank_once_a_defense_has_a_recent_record() -> None:
+    client = _ahead(league=None)
+    client.week = 8
+    client.season_schedule = [ScheduledGame(week=8, date="2026-11-01", home="BUF", away="MIA")]
+    client.game_lines = [
+        game_line(f"m{w}", w, position="RB", team="NE", opponent=defense, pts_ppr=points)
+        for w in range(1, 8)
+        for defense, points in (("MIA", 20.0), ("NYJ", 5.0))
+    ]
+
+    schedule = _schedule(client)
+
+    assert schedule["__columns__"][-1] == "L5"
+    assert schedule["W8"][-1] == "easiest"
+
+
+def test_no_schedule_where_it_would_not_load() -> None:
+    detail = nfl_provider(_ahead(schedule_error=SleeperAPIError("down"))).player("L1", "rb1")
+
+    assert "Schedule" not in [t.title for t in detail.tables]

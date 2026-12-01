@@ -9,8 +9,9 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES, Matchup, matchup_factor
+from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, RECENT_GAMES, Matchup, matchup_factor
 from thefrontoffice.adapters.outbound.competitions.nfl import evidence, injuries
+from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixture, Fixtures, outlook
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import LineupSlot, eligible_positions
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     FREE_AGENT,
@@ -120,6 +121,69 @@ def with_returns(rows: Sequence[PlayerCard], state: Week, schedule: Mapping[int,
                 }
             )
         )
+    return out
+
+
+PLAYOFFS_COLUMN = "Playoffs"
+"""How kind his club's fantasy playoff weeks are to his position: the defense, kicker or stash question."""
+
+
+def with_playoffs(rows: Sequence[PlayerCard], state: Week, schedule: Mapping[int, Sequence[Game]]) -> list[PlayerCard]:
+    """Each row with how soft his club's playoff weeks are, each week on hover; unchanged where none is left.
+
+    Sorts by the weeks' mean `matchup_factor`, a bye counting nought, so the
+    softest run of games leads and a playoff bye sinks him.
+    """
+    fixtures = Fixtures(state, schedule)
+    out = []
+    for row in rows:
+        meta = state.players.get(row.player_id)
+        weeks = fixtures.playoffs(meta.team, meta.position) if meta else []
+        kind = outlook(weeks)
+        if kind is None:
+            out.append(row)
+            continue
+        tone: Tone = (
+            "good" if kind >= 1 + MATCHUP_SWING / 2 else "warning" if kind <= 1 - MATCHUP_SWING / 2 else "neutral"
+        )
+        out.append(
+            row.model_copy(
+                update={
+                    "columns": _after(row.columns, OPPONENT_COLUMN, PLAYOFFS_COLUMN, _playoff_cell(weeks)),
+                    "values": {**row.values, PLAYOFFS_COLUMN: kind},
+                    "notes": {**row.notes, PLAYOFFS_COLUMN: " · ".join(_playoff_week(f) for f in weeks)},
+                    "tones": {**row.tones, **({PLAYOFFS_COLUMN: tone} if tone != "neutral" else {})},
+                }
+            )
+        )
+    return out
+
+
+def _playoff_cell(weeks: Sequence[Fixture]) -> str:
+    """'9th-easiest', the weeks' mean rank, then any bye: '9th-easiest · W15 bye'; a dash before any record."""
+    ranked = [f.matchup for f in weeks if f.matchup]
+    parts = [f"W{f.week} bye" for f in weeks if not f.opponent]
+    if ranked:
+        mean = round(sum(m.rank for m in ranked) / len(ranked))
+        parts.insert(0, ranked_ease(max(1, mean), ranked[0].defenses))
+    return " · ".join(parts) or DASH
+
+
+def _playoff_week(fixture: Fixture) -> str:
+    """'W15 @ KC, 3rd-toughest', or 'W16 bye'."""
+    if fixture.matchup is None:
+        return f"W{fixture.week} {fixture.versus}"
+    return f"W{fixture.week} {fixture.versus}, {ranked_ease(fixture.matchup.rank, fixture.matchup.defenses)}"
+
+
+def _after(columns: Mapping[str, str], anchor: str, key: str, value: str) -> dict[str, str]:
+    """The columns with one more placed just after `anchor`, or last where there is none."""
+    out: dict[str, str] = {}
+    for name, cell in columns.items():
+        out[name] = cell
+        if name == anchor:
+            out[key] = value
+    out.setdefault(key, value)
     return out
 
 
@@ -404,13 +468,14 @@ def opposing(versus: str, matchup: Matchup | None) -> str:
 def ease(matchup: Matchup) -> str:
     """'6th-easiest' where a defense gives up more than most to the position, '3rd-toughest' where less, then its
     recent rank where it has one: '13th-toughest · 4th-easiest L5'."""
-    season = _ease(matchup.rank, matchup.defenses)
+    season = ranked_ease(matchup.rank, matchup.defenses)
     if matchup.recent is None:
         return season
-    return f"{season} · {_ease(matchup.recent.rank, matchup.defenses)} L{RECENT_GAMES}"
+    return f"{season} · {ranked_ease(matchup.recent.rank, matchup.defenses)} L{RECENT_GAMES}"
 
 
-def _ease(rank: int, defenses: int) -> str:
+def ranked_ease(rank: int, defenses: int) -> str:
+    """A rank among the defenses from the nearer end: 'easiest', '6th-easiest', '3rd-toughest'."""
     if rank == 1:
         return "easiest"
     if rank == defenses:

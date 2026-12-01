@@ -110,13 +110,13 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   (next week through the fantasy final — the bracket's last week from
   `playoff_teams` and Sleeper's `playoff_round_type`, capped at week 18 — byes
   as zero; this week alone once none is left), snap and target share over the last 3 games, a
-  role-jump trend, Sleeper's trending adds and an IR stash list, soonest back
+  role-jump trend, the playoff weeks' matchups, Sleeper's trending adds and an IR stash list, soonest back
   first by ESPN's estimated return. "Without" names a hurt or recently absent
   teammate his value hangs on (a regular at his position, or for a WR/TE the
   club's top target earner), with his points a game in the games that teammate
   missed or left under 30% of snaps against the games he played, on hover and
   in the drawer; once that teammate isn't ruled out, the figure beside him leads.
-- **Player pages**: tabs for this week, the game log, past seasons, league
+- **Player pages**: tabs for this week, the NFL weeks left (each opponent's points allowed to his position, playoff weeks marked), the game log, past seasons, league
   history (draft pick, then each add, drop and trade, opening in full as in
   Activity) and linked news. An injured NFL player shows ESPN's injury, its
   estimated return week and the latest update; an injured NBA player shows the
@@ -193,7 +193,7 @@ him and its change this week (`34% ↑12`), which is shown and not weighed. Line
 games left and Yahoo's PTS/REB/AST (FPTS in a points league); a week played shows
 each category as a column. Position filters are PG/SG/SF/PF/C, plus G and F where
 the league's lineup has them, each keeping anybody eligible there. The drawer has
-the photo and whose roster he is on, then five tabs like NFL's. **This week**: games
+the photo and whose roster he is on, then NFL's tabs bar Schedule. **This week**: games
 left and against whom (`Thu 20 vs LAL · Sat 22 @ BOS`), what his next opponent gives
 up to his position (points a game, or fantasy points in a points league, ranked
 from Sleeper's box scores), `Cat value/g` (`Pts value/g` in a points league) and the week's worth,
