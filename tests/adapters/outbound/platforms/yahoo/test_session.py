@@ -96,6 +96,17 @@ def test_a_fetched_response_is_kept_under_the_key_a_browser_capture_would_keep_i
     assert capture.raw(paths.teams(KEY)) == TEAMS
 
 
+def test_a_fetched_response_says_when_it_was_kept(tmp_path: Path) -> None:
+    reader, _, _ = _reader(tmp_path, FakeFrontend(answers={"/teams": TEAMS}))
+    before = datetime.now(UTC)
+
+    assert reader.stored_at(paths.teams(KEY)) is None
+    YahooClient(LEAGUE, responses=reader).teams()
+
+    kept = reader.stored_at(paths.teams(KEY))
+    assert kept is not None and kept >= before
+
+
 def test_a_season_reads_each_weeks_scoreboard_through_the_session(tmp_path: Path) -> None:
     frontend = FakeFrontend(answers={f"scoreboard;week={week}": scoreboard_xml() for week in (1, 2, 3)})
     reader, _, _ = _reader(tmp_path, frontend)

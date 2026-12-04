@@ -11,7 +11,8 @@ Yahoo itself (`LiveResponses`), or what a browser captured of it (`capture.py`).
 
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import date, datetime, timedelta
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 from yahoofantasy.api.parse import as_list, parse_response
@@ -127,6 +128,10 @@ class YahooResponses(Protocol):
         """
         ...
 
+    def stored_at(self, read: YahooRead) -> datetime | None:
+        """When the copy of `read` that `raw` serves was stored; None where none is kept."""
+        ...
+
 
 class Refresh(Protocol):
     """Fetches a key again behind the caller's back, and stores it: how a stale copy is served without a wait."""
@@ -205,6 +210,10 @@ class LiveResponses:
 
     def forget(self, match: Callable[[str], bool]) -> int:
         return self._cache.forget(match)
+
+    def stored_at(self, read: YahooRead) -> datetime | None:
+        hit = self._cache.lookup(read.path, timedelta.max)
+        return hit.stored_at if hit is not None else None
 
 
 class YahooSource(Protocol):
@@ -383,9 +392,19 @@ class YahooClient:
         reads = {span: paths.averages(self.league.league_key, keys, span) for span in spans}
         raws = self._responses.many({read.path: read for batch in reads.values() for read in batch})
         return {
-            span: {p.player_key: p.line for read in batch for p in self._players(raws[read.path]) if p.coverage}
+            span: {
+                p.player_key: replace(p.line, as_of=self._aged(read))
+                for read in batch
+                for p in self._players(raws[read.path])
+                if p.coverage
+            }
             for span, batch in reads.items()
         }
+
+    def _aged(self, read: YahooRead) -> datetime | None:
+        """When `read` was stored, where that is longer ago than its TTL: a sync has not carried it since."""
+        stored = self._responses.stored_at(read)
+        return stored if stored is not None and datetime.now(UTC) - stored > read.ttl else None
 
     def roster_averages(self, team_key: str, average: Average) -> dict[str, YahooLine]:
         """The averages over `average` of every player a team holds, by key: one read."""

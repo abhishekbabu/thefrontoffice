@@ -15,7 +15,7 @@ and anything with those members is one.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol
 
 INJURED_SLOTS = frozenset({"IL", "IL+"})
@@ -41,6 +41,11 @@ class PrintedLine(Protocol):
         """His fantasy points over the same span, in a points league; empty in a category one."""
         ...
 
+    @property
+    def as_of(self) -> datetime | None:
+        """When the league printed it, where that is longer ago than such a line stays fresh; None for a fresh one."""
+        ...
+
 
 @dataclass(frozen=True)
 class Unprinted:
@@ -48,6 +53,7 @@ class Unprinted:
 
     stats: Mapping[str, str] = field(default_factory=dict)
     points: str = ""
+    as_of: datetime | None = None
 
 
 NO_LINE = Unprinted()

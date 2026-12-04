@@ -17,7 +17,7 @@ import hashlib
 import logging
 import threading
 from collections.abc import Callable, Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from http.cookiejar import DefaultCookiePolicy
 from typing import Protocol
 
@@ -295,6 +295,9 @@ class SessionResponses:
 
     def forget(self, match: Callable[[str], bool]) -> int:
         return self._live.forget(match)
+
+    def stored_at(self, read: YahooRead) -> datetime | None:
+        return self._live.stored_at(read)
 
     def find_leagues(self, game_code: str, season: int) -> list[YahooLeague]:
         """Every league the session's login plays in for one game and season; none is an answer.

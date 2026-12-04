@@ -11,6 +11,8 @@ import pytest
 from support.espn import FakeESPN
 from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, toronto, yahoo_league
 
+from thefrontoffice.adapters.outbound.competitions.dates import day_month
+from thefrontoffice.adapters.outbound.competitions.nba.drawer import AS_OF
 from thefrontoffice.adapters.outbound.competitions.nba.form import Availability, RecentForm, Role
 from thefrontoffice.adapters.outbound.competitions.nba.rules import ASSISTS, BLOCKS, CATEGORIES, POINTS, REBOUNDS
 from thefrontoffice.adapters.outbound.competitions.nba.views import (
@@ -114,6 +116,16 @@ def test_the_drawer_leaves_out_a_last_month_no_different_from_the_season() -> No
 
     assert "Season" in titles
     assert "Last 30 days" not in titles
+
+
+def test_a_line_no_sync_has_carried_since_it_went_stale_says_the_day_it_was_printed() -> None:
+    printed = datetime(2026, 11, 23, 6, 0, tzinfo=UTC)  # 22 Nov in Pacific, the league's own day
+    yahoo = _averaged(make_player("A B", key="ab"), season=replace(SEASON_LINE, as_of=printed))
+
+    groups = {g.title: {s.label: s.value for s in g.stats} for g in nba_provider(yahoo).player("", "ab").groups}
+
+    assert groups["Season"][AS_OF] == day_month(date(2026, 11, 22))
+    assert AS_OF not in groups["Last 30 days"]
 
 
 def test_the_drawer_heads_with_his_games_left_this_week_and_carries_his_photo_and_owner() -> None:

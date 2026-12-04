@@ -22,6 +22,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     CATEGORIES,
     FIELD_GOALS,
     FREE_THROWS,
+    PACIFIC,
     POINTS,
     REBOUNDS,
     STEALS,
@@ -146,6 +147,17 @@ class Drawer:
         return self.weights is not None
 
 
+AS_OF = "As of"
+"""The day a line was printed, said only where no sync has carried it since: what it shows may have moved."""
+
+
+def _printed_on(line: PrintedLine) -> list[Stat]:
+    """The day `line` was printed, where it is stale; nothing for a fresh one."""
+    if line.as_of is None:
+        return []
+    return [Stat(label=AS_OF, value=day_month(line.as_of.astimezone(PACIFIC).date()), tone="warning")]
+
+
 def detail(drawer: Drawer) -> PlayerDetail:
     """The drawer on one player: his week, his averages, his games, and the tabs read only when opened.
 
@@ -190,7 +202,11 @@ def detail(drawer: Drawer) -> PlayerDetail:
         groups=[
             *([StatGroup(title=THIS_WEEK, stats=week)] if week else []),
             *([_projected(projected, drawer.weights)] if projected and projected.games else []),
-            *(StatGroup(title=title, stats=averages(line, drawer.scored, by_points)) for title, line in spans if line),
+            *(
+                StatGroup(title=title, stats=[*averages(line, drawer.scored, by_points), *_printed_on(line)])
+                for title, line in spans
+                if line
+            ),
             *([StatGroup(title="Teammates", stats=[split.stat() for split in drawer.splits])] if drawer.splits else []),
             *([StatGroup(title="Injury", stats=hurt)] if hurt else []),
             *([StatGroup(title="Player", stats=who)] if who else []),

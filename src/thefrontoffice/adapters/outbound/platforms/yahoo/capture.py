@@ -52,8 +52,8 @@ from thefrontoffice.domain.models import (
 logger = logging.getLogger(__name__)
 
 ASKED = "capture/asked"
-"""The entry holding what the app was asked for and no sync carried — a day of a week long gone — so the next
-sync fetches it. No Yahoo path has this shape."""
+"""The entry holding what the app was asked for and no sync has carried since — a day of a week long gone, or a
+player's averages held from weeks ago — each with when, so the next sync fetches it. No Yahoo path has this shape."""
 
 ASKED_LIMIT = 200
 """The most such paths kept, newest last: a page opened once a month ago need not ride every sync."""
@@ -137,6 +137,8 @@ class YahooCapture:
             YahooCaptureMissingError: no sync carried it, or the one that did is too old to stand in for Yahoo.
         """
         held = self._held(read)
+        if read.lookup and held is not None and datetime.now(UTC) - held.stored_at > read.ttl:
+            self._ask(read.path)
         if read.standing:
             return self._lookup(read, held)
         if held is not None:
@@ -145,6 +147,11 @@ class YahooCapture:
             return self._lookup(read)
         self._ask(read.path)
         raise self._missing(read.path)
+
+    def stored_at(self, read: YahooRead) -> datetime | None:
+        """When the sync that carried `read` stored it; None where none is held."""
+        hit = self._held(read)
+        return hit.stored_at if hit is not None else None
 
     def many(self, reads: Mapping[str, YahooRead]) -> dict[str, str]:
         return {name: self.raw(read) for name, read in reads.items()}
@@ -182,14 +189,28 @@ class YahooCapture:
             f"Not synced yet: {path}. Run the sync bookmark again and it will fetch this, then reload."
         )
 
-    def _asked(self) -> list[str]:
+    def _asked(self) -> list[YahooRead]:
+        """Each path asked for and not carried since, as a read held only if stored after it was asked: its TTL
+        reaches back to the asking. A path kept before asking was dated is due only while nothing is held."""
         hit = self._cache.lookup(ASKED, timedelta.max)
-        return list(hit.value) if hit is not None and isinstance(hit.value, list) else []
+        now = datetime.now(UTC)
+        reads = []
+        for entry in hit.value if hit is not None and isinstance(hit.value, list) else []:
+            match entry:
+                case [str(path), str(when)]:
+                    reads.append(YahooRead(path, now - datetime.fromisoformat(when)))
+                case str(path):
+                    reads.append(YahooRead(path, CAPTURE_TTL))
+        return [read for read in reads if self._cache.lookup(read.path, read.ttl) is None]
 
     def _ask(self, path: str) -> None:
-        """Keep `path` for the next sync to fetch: what a page opened and no sync had carried."""
-        asked = [kept for kept in self._asked() if kept != path and self._stored(YahooRead(kept, CAPTURE_TTL)) is None]
-        self._cache.set(ASKED, [*asked, path][-ASKED_LIMIT:])
+        """Keep `path` for the next sync to fetch: what a page opened that no sync had carried, or had carried
+        too long ago. Asked once until a sync carries it; what a sync has carried since drops out."""
+        asked = self._asked()
+        if any(read.path == path for read in asked):
+            return
+        entries = [[read.path, (datetime.now(UTC) - read.ttl).isoformat()] for read in asked]
+        self._cache.set(ASKED, [*entries, [path, datetime.now(UTC).isoformat()]][-ASKED_LIMIT:])
 
     def _lookup(self, read: YahooRead, own: Hit | None = None) -> str:
         """A players response for a lookup no plan could make, built from every player the league's captures name.
@@ -292,14 +313,10 @@ class YahooCapture:
         return reads
 
     def _wanted(self, league: YahooLeague) -> list[YahooRead]:
-        """What a page asked for of this league that no sync has carried yet (`_ask`): fetched by the next."""
+        """What a page asked for of this league that no sync has carried since (`_ask`): fetched by the next."""
         key = league.league_key
         mine = (f"league/{key}/", *(f"team/{team.team_key}/" for team in self._teams(key)))
-        return [
-            read
-            for path in self._asked()
-            if path.startswith(mine) and self._stored(read := YahooRead(path, CAPTURE_TTL)) is None
-        ]
+        return [read for read in self._asked() if read.path.startswith(mine)]
 
     def _days(self, game: YahooGame, league: YahooLeague) -> list[YahooRead]:
         """Both rosters of your matchup as slotted on each day of the week being played and the one before it,
