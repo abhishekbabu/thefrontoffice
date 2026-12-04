@@ -96,6 +96,10 @@ class YahooRead:
     search: str = ""
     """The name a search asks for; empty for any other read."""
 
+    standing: bool = False
+    """Whether it asks only where players stand — status, injury, whose roster — which every roster and page of
+    players also says, so a browser sync answers it from whichever said so last: nothing of it is a line."""
+
     settled: bool = False
     """Whether `ttl` reaches back only to when the answer stood (`DAY_STANDS`): no older copy is served, even
     while a fresh one is fetched, since it was read while the answer was still moving."""
@@ -368,14 +372,18 @@ def search(league_key: str, query: str) -> YahooRead:
     """Players whose name holds `query`, rostered or not, each with his ownership (`out=ownership`): the day
     one on waivers clears them, as a page of the wire carries it."""
     term = " ".join(_PATH_SYNTAX.sub(" ", query).split())
-    return YahooRead(f"players;search={term};out=ownership", SEARCH_TTL, league=league_key, search=term)
+    return YahooRead(f"players;search={term};out=ownership", SEARCH_TTL, league=league_key, search=term, standing=True)
 
 
 def by_keys(league_key: str, player_keys: list[str]) -> YahooRead:
     """These players, whoever holds them, each with whose roster he is on: the ownership rides the same read."""
     keys = ",".join(player_keys)
     return YahooRead(
-        f"players;player_keys={keys}/ownership", ROSTER_TTL, league=league_key, player_keys=tuple(player_keys)
+        f"players;player_keys={keys}/ownership",
+        ROSTER_TTL,
+        league=league_key,
+        player_keys=tuple(player_keys),
+        standing=True,
     )
 
 

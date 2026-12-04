@@ -17,9 +17,10 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from xml.sax.saxutils import escape
 
-from thefrontoffice.adapters.outbound.cache import DiskCache
+from thefrontoffice.adapters.outbound.cache import DiskCache, Hit
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import (
+    OWNERSHIP,
     WAIVERS,
     find_matchup,
     leagues_in,
@@ -118,19 +119,28 @@ class YahooCapture:
 
     # ── answering the reader ─────────────────────────────────────────────
 
+    def _held(self, read: YahooRead) -> Hit | None:
+        return self._cache.lookup(read.path, CAPTURE_TTL)
+
     def _stored(self, read: YahooRead) -> str | None:
-        hit = self._cache.lookup(read.path, CAPTURE_TTL)
+        hit = self._held(read)
         return hit.value if hit is not None else None
 
     def raw(self, read: YahooRead) -> str:
         """The captured response to `read`; a lookup by key or name is answered from what the league's captures name.
 
+        A read of where players stand (`YahooRead.standing`) takes each player from whichever held response said
+        so last: its own copy, which nothing refreshes but a page asking again, or a roster or page every sync
+        carries anew. A player ruled out a fortnight ago and on a roster healthy since reads healthy.
+
         Raises:
             YahooCaptureMissingError: no sync carried it, or the one that did is too old to stand in for Yahoo.
         """
-        stored = self._stored(read)
-        if stored is not None:
-            return stored
+        held = self._held(read)
+        if read.standing:
+            return self._lookup(read, held)
+        if held is not None:
+            return held.value
         if read.lookup:
             return self._lookup(read)
         self._ask(read.path)
@@ -181,35 +191,48 @@ class YahooCapture:
         asked = [kept for kept in self._asked() if kept != path and self._stored(YahooRead(kept, CAPTURE_TTL)) is None]
         self._cache.set(ASKED, [*asked, path][-ASKED_LIMIT:])
 
-    def _lookup(self, read: YahooRead) -> str:
+    def _lookup(self, read: YahooRead, own: Hit | None = None) -> str:
         """A players response for a lookup no plan could make, built from every player the league's captures name.
 
         Yahoo matches a search as a substring of the name, so this does too. A
         player the captures never named is left out, as Yahoo leaves out a key
-        it does not know.
+        it does not know. `own` is the read's own stored copy, where one is held:
+        each player it names stands as it says unless a capture since says otherwise.
         """
         found = self._game_league(read.league)
         if found is None:
+            if own is not None:
+                return own.value
             raise self._missing(read.path)
         known = self._players(*found)
+        if own is not None:
+            listed = readable("player list", lambda: player_list(parse(own.value)["fantasy_content"]["league"]))
+            for player in listed:
+                _keep_latest(known, player, own.stored_at)
         if read.player_keys:
-            chosen = [known[key] for key in read.player_keys if key in known]
+            chosen = [known[key][0] for key in read.player_keys if key in known]
         else:
             wanted = read.search.casefold()
-            chosen = [player for player in known.values() if wanted in player.name.casefold()]
+            chosen = [player for player, _ in known.values() if wanted in player.name.casefold()]
         return _players_xml(chosen)
 
-    def _players(self, game: YahooGame, league: YahooLeague) -> dict[str, YahooPlayer]:
-        """Every player the league's captured rosters and player pages name, by key, off any roster slot."""
-        known: dict[str, YahooPlayer] = {}
+    def _players(self, game: YahooGame, league: YahooLeague) -> dict[str, tuple[YahooPlayer, datetime]]:
+        """Every player the league's captured rosters and player pages name, by key, off any roster slot, each as
+        the latest of them said, and when: one page a sync no longer plans may still be held from long ago.
+
+        A roster says whose he is, which the team list names; a page says so itself.
+        """
+        owners = {paths.roster(team.team_key).path: team.name for team in self._teams(league.league_key)}
+        known: dict[str, tuple[YahooPlayer, datetime]] = {}
         for read in self._reads(game, league):
-            raw = self._stored(read)
-            if raw is None or not (read.query.startswith("players;") or read.query.endswith("/roster")):
+            hit = self._held(read)
+            if hit is None or not (read.query.startswith("players;") or read.query.endswith("/roster")):
                 continue
-            content = parse(raw)["fantasy_content"]
+            content = parse(hit.value)["fantasy_content"]
             parent = content["team"]["roster"] if "team" in content else content["league"]
             for player in readable("player list", lambda parent=parent: player_list(parent)):
-                known.setdefault(player.player_key, replace(player, slot=""))
+                owner = owners.get(read.path, player.owner)
+                _keep_latest(known, replace(player, slot="", owner=owner), hit.stored_at)
         return known
 
     # ── planning ─────────────────────────────────────────────────────────
@@ -401,23 +424,40 @@ class YahooCapture:
         )
 
 
+def _keep_latest(known: dict[str, tuple[YahooPlayer, datetime]], player: YahooPlayer, said: datetime) -> None:
+    """Keep `player` as `said` has him unless something held says otherwise since; the first said, on a tie."""
+    held = known.get(player.player_key)
+    if held is None or said > held[1]:
+        known[player.player_key] = (player, said)
+
+
 def _players_xml(players: list[YahooPlayer]) -> str:
-    """A league's players response, as Yahoo would serve one listing `players`: on waivers, until when."""
+    """A league's players response, as Yahoo would serve one listing `players`: whose, or on waivers until when."""
     rows = "".join(
         f"<player><player_key>{escape(p.player_key)}</player_key><name><full>{escape(p.name)}</full></name>"
         f"<display_position>{escape(p.position)}</display_position>"
         f"<editorial_team_abbr>{escape(p.team)}</editorial_team_abbr><status>{escape(p.status)}</status>"
-        f"<injury_note>{escape(p.injury_note)}</injury_note>{_ownership(p)}</player>"
+        f"<injury_note>{escape(p.injury_note)}</injury_note><image_url>{escape(p.image_url)}</image_url>"
+        f"{_ownership(p)}</player>"
         for p in players
     )
     return f"<fantasy_content><league><players>{rows}</players></league></fantasy_content>"
 
 
+UNHELD = {words: kind for kind, words in OWNERSHIP.items()}
+"""Yahoo's ownership type for each way a chip says nobody holds him."""
+
+
 def _ownership(player: YahooPlayer) -> str:
-    """His ownership as Yahoo writes it, where a page had him on waivers; nothing otherwise, as a roster carries none."""
-    if player.waiver_date is None:
-        return ""
-    return (
-        f"<ownership><ownership_type>{WAIVERS}</ownership_type>"
-        f"<waiver_date>{player.waiver_date.isoformat()}</waiver_date></ownership>"
-    )
+    """His ownership as Yahoo writes it: the team holding him, or nobody's and whether he is on waivers, until when;
+    nothing where it was not said."""
+    if player.waiver_date is not None:
+        return (
+            f"<ownership><ownership_type>{WAIVERS}</ownership_type>"
+            f"<waiver_date>{player.waiver_date.isoformat()}</waiver_date></ownership>"
+        )
+    if kind := UNHELD.get(player.owner):
+        return f"<ownership><ownership_type>{kind}</ownership_type></ownership>"
+    if player.owner:
+        return f"<ownership><ownership_type>team</ownership_type><owner_team_name>{escape(player.owner)}</owner_team_name></ownership>"
+    return ""
