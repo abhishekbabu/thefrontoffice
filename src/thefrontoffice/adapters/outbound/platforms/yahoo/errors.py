@@ -67,5 +67,7 @@ class YahooCaptureMissingError(CaptureRequiredError, YahooAPIError):
 class YahooSessionExpiredError(SessionExpiredError, YahooAPIError):
     """Yahoo is read with the person's session cookie, and Yahoo refused it: signed out, or timed out."""
 
-    def __init__(self) -> None:
-        super().__init__("Yahoo session expired — paste a fresh cookie in Settings.")
+    login = "yahoo"
+
+    def __init__(self, detail: str = "") -> None:
+        super().__init__(detail or "Yahoo session expired — paste a fresh cookie in Settings.")

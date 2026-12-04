@@ -29,7 +29,7 @@ from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import PROJECT_ROOT, AppSettings
 from thefrontoffice.config.settings import settings as process_settings
 from thefrontoffice.domain.errors import NotConfiguredError
-from thefrontoffice.domain.ports import OddsTuning
+from thefrontoffice.domain.ports import OddsTuning, SessionRenewal
 from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring, is_set
 
 if TYPE_CHECKING:
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.platforms.yahoo.budget import Breaker, Budget, Refresher
     from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
     from thefrontoffice.adapters.outbound.platforms.yahoo.paths import ScoreboardPace
-    from thefrontoffice.adapters.outbound.platforms.yahoo.session import SessionState
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionState
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
@@ -131,6 +131,56 @@ def _yahoo_session(settings: AppSettings, cache: DiskCache) -> SessionState | No
     return SessionState(cache, cookie) if settings.yahoo_source == "session" and cookie else None
 
 
+def ardia_installed() -> bool:
+    """Whether the person's Ardia browser can be read here: without it no renewal is offered or tried."""
+    from thefrontoffice.adapters.outbound.platforms.ardia.client import installed
+
+    return installed()
+
+
+def yahoo_renewal(settings: AppSettings = process_settings, env: Path = PROJECT_ROOT / ".env") -> SessionRenewal:
+    """Yahoo's session cookie, renewed from the person's Ardia browser and saved to `env`, reloading `settings`."""
+    from datetime import UTC, datetime
+
+    from thefrontoffice.adapters.outbound.platforms.ardia.client import ArdiaClient
+    from thefrontoffice.adapters.outbound.platforms.yahoo.renewal import YahooSessionRenewal
+
+    return YahooSessionRenewal(
+        ArdiaClient(),
+        env=env_file(settings, env),
+        current=lambda: settings.yahoo_session_cookie,
+        clock=lambda: datetime.now(UTC),
+    )
+
+
+def _yahoo_renewals(renewal: SessionRenewal, settings: AppSettings) -> Renewals:
+    """One per registry, so each refused cookie is renewed at most once in the process however many readers ask."""
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals
+
+    return Renewals(renewal, current=lambda: settings.yahoo_session_cookie)
+
+
+def _yahoo_ready(settings: AppSettings, renewals: Renewals | None) -> None:
+    """A sync recent enough to read in browser mode; a cookie Yahoo has not refused in session mode — or, refused,
+    one the browser holds instead; a cached token otherwise, which is a file this can just look for."""
+    from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooSessionExpiredError
+
+    match settings.yahoo_source:
+        case "browser":
+            _yahoo_capture(settings).ensure_captured()
+        case "session":
+            session = _yahoo_session(settings, _disk_cache(settings.yahoo_cache_dir))
+            if session is None:
+                return
+            try:
+                session.ensure_accepted()
+            except YahooSessionExpiredError:
+                if renewals is None or renewals.after_refusal(settings.yahoo_session_cookie or "") is None:
+                    raise
+        case _:
+            yahoo_auth(settings).ensure_authorized()
+
+
 # Yahoo is asked within one budget per host for the whole process, whichever
 # request handler builds the reader: a pace shared by nothing is no pace.
 
@@ -200,20 +250,6 @@ def _yahoo_needs(settings: AppSettings) -> tuple[str, ...]:
             return ("yahoo_session_cookie",)
         case _:
             return YAHOO_CREDENTIALS
-
-
-def _yahoo_ready(settings: AppSettings) -> None:
-    """A sync recent enough to read in browser mode; a cookie Yahoo has not refused in session mode;
-    a cached token otherwise, which is a file this can just look for."""
-    match settings.yahoo_source:
-        case "browser":
-            _yahoo_capture(settings).ensure_captured()
-        case "session":
-            session = _yahoo_session(settings, _disk_cache(settings.yahoo_cache_dir))
-            if session is not None:
-                session.ensure_accepted()
-        case _:
-            yahoo_auth(settings).ensure_authorized()
 
 
 def env_file(settings: AppSettings = process_settings, path: Path = PROJECT_ROOT / ".env") -> EnvFile:
@@ -319,7 +355,7 @@ def _nba() -> type[YahooNBAProvider]:
     return YahooNBAProvider
 
 
-def _build_nba(entry: CompetitionEntry) -> YahooNBAProvider:
+def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> YahooNBAProvider:
     """Building contacts nothing: the provider finds its leagues when first asked,
     and an absent token is reported then rather than obtained, because the
     handshake opens a browser and this runs inside a request handler as often
@@ -331,7 +367,12 @@ def _build_nba(entry: CompetitionEntry) -> YahooNBAProvider:
     from thefrontoffice.adapters.outbound.platforms.yahoo.auth import YahooLeagueSource
     from thefrontoffice.adapters.outbound.platforms.yahoo.budget import BudgetedContext
     from thefrontoffice.adapters.outbound.platforms.yahoo.client import LiveResponses, YahooClient, YahooResponses
-    from thefrontoffice.adapters.outbound.platforms.yahoo.session import SessionResponses, SessionState, YahooSession
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import (
+        RenewingContext,
+        SessionResponses,
+        SessionState,
+        YahooSession,
+    )
     from thefrontoffice.application.forecasting import remembered
 
     settings = entry.settings
@@ -344,8 +385,16 @@ def _build_nba(entry: CompetitionEntry) -> YahooNBAProvider:
     elif settings.yahoo_source == "session":
         cache, cookie = _disk_cache(settings.yahoo_cache_dir), _required(settings.yahoo_session_cookie, entry)
         state = SessionState(cache, cookie)
-        budgeted = BudgetedContext(YahooSession(cookie, state=state), _yahoo_budget_for(paths.FRONTEND, cookie))
-        session = SessionResponses(budgeted, state=state, cache=cache, retry=_retry(), refresher=refresher)
+
+        def connect(cookie: str) -> BudgetedContext:
+            return BudgetedContext(YahooSession(cookie, state=state), _yahoo_budget_for(paths.FRONTEND, cookie))
+
+        context = (
+            connect(cookie)
+            if renewals is None
+            else RenewingContext(cookie, connect=connect, state=state, renewals=renewals)
+        )
+        session = SessionResponses(context, state=state, cache=cache, retry=_retry(), refresher=refresher)
         leagues, responses = session, lambda: session
     else:
         cache, retry = _disk_cache(settings.yahoo_cache_dir), _retry()
@@ -376,8 +425,18 @@ def _build_nba(entry: CompetitionEntry) -> YahooNBAProvider:
     )
 
 
-def registry(settings: AppSettings = process_settings) -> Registry:
-    """Every competition, configured and built from `settings` as they stand when asked."""
+def registry(
+    settings: AppSettings = process_settings, env: Path = PROJECT_ROOT / ".env", *, ardia: bool = False
+) -> Registry:
+    """Every competition, configured and built from `settings` as they stand when asked.
+
+    Args:
+        env: the file `settings` were loaded from, where a renewed session cookie is saved.
+        ardia: whether the person's Ardia browser can be read, which only an entry point decides
+            (`ardia_installed`): renewing writes `env`, and a test must never reach a real browser.
+    """
+    renewal = yahoo_renewal(settings, env) if ardia else None
+    renewals = _yahoo_renewals(renewal, settings) if renewal is not None else None
     return Registry(
         (
             CompetitionEntry(
@@ -387,12 +446,13 @@ def registry(settings: AppSettings = process_settings) -> Registry:
                 label="NBA (Yahoo)",
                 name="NBA",
                 provider=_nba,
-                build=_build_nba,
+                build=lambda entry: _build_nba(entry, renewals),
                 settings=settings,
                 needs=lambda: _yahoo_needs(settings),
                 login=lambda: yahoo_auth(settings),
                 capture=lambda: _yahoo_capture(settings),
-                check_ready=lambda: _yahoo_ready(settings),
+                check_ready=lambda: _yahoo_ready(settings, renewals),
+                renewal=renewal,
             ),
             CompetitionEntry(
                 sport="football",
@@ -461,13 +521,16 @@ def _cooldowns() -> Cooldowns:
     return Cooldowns()
 
 
-def wiring(settings: AppSettings = process_settings, env: Path = PROJECT_ROOT / ".env") -> Wiring:
+def wiring(
+    settings: AppSettings = process_settings, env: Path = PROJECT_ROOT / ".env", *, ardia: bool = False
+) -> Wiring:
     """The app as `settings` configure it: the registry, the model, and what is kept on disk.
 
     Args:
         env: the file `settings` were loaded from, which the Settings page edits.
+        ardia: whether a refused session cookie may be renewed from the person's Ardia browser.
     """
-    competitions = registry(settings)
+    competitions = registry(settings, env, ardia=ardia)
     return Wiring(
         registry=competitions,
         model=lambda: default_model(settings),
@@ -476,5 +539,6 @@ def wiring(settings: AppSettings = process_settings, env: Path = PROJECT_ROOT / 
         untouchables=_untouchable_store(settings),
         logins=competitions.logins(),
         captures=competitions.captures(),
+        renewals=competitions.renewals(),
         env=env_file(settings, env),
     )

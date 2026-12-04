@@ -41,7 +41,7 @@ const settingsWith = (status: CaptureStatus, groups: SettingsGroup[] = [YAHOO]) 
     return { play, card: texts(play, YAHOO_CARD).join("") };
   });
 
-const NEVER_SYNCED: CaptureStatus = { active: true, synced_at: null, leagues: [], session: null };
+const NEVER_SYNCED: CaptureStatus = { active: true, synced_at: null, leagues: [], session: null, renews: false };
 
 describe("Yahoo status", () => {
   it.layer(page(), { buildPerTest: true })("in the Yahoo card", (it) => {
@@ -72,6 +72,7 @@ describe("Yahoo status", () => {
           synced_at: synced.toISOString(),
           leagues: ["Hoops", "Dunks"],
           session: null,
+          renews: false,
         });
 
         assert.match(card, /2 leagues · last synced 0?9:05/);
@@ -87,6 +88,7 @@ describe("Yahoo status", () => {
           synced_at: null,
           leagues: [],
           session: { fetched_at: null, expired: false },
+          renews: false,
         });
 
         assert.include(card, "pub-api-ro.fantasysports.yahoo.com");
@@ -106,6 +108,7 @@ describe("Yahoo status", () => {
           synced_at: null,
           leagues: [],
           session: { fetched_at: fetched.toISOString(), expired: false },
+          renews: false,
         });
 
         assert.match(card, /Last fetched 0?9:05/);
@@ -119,9 +122,50 @@ describe("Yahoo status", () => {
           synced_at: null,
           leagues: [],
           session: { fetched_at: null, expired: true },
+          renews: false,
         });
 
         assert.include(card, "Session expired");
+      }),
+    );
+
+    it.effect("offers taking the cookie from Ardia where the server can read it, and asks for it on a click", () =>
+      Effect.gen(function* () {
+        let renewed = 0;
+
+        server.use(
+          http.post("*/api/platforms/yahoo/session/refresh", () => {
+            renewed += 1;
+
+            return HttpResponse.json({ cookies: 2, changed: true });
+          }),
+        );
+
+        const { play } = yield* settingsWith({
+          active: false,
+          synced_at: null,
+          leagues: [],
+          session: { fetched_at: null, expired: true },
+          renews: true,
+        });
+
+        yield* play.click(Locator.inside(YAHOO_CARD, HtmlLocator.role("button", { name: "Refresh from Ardia" })));
+
+        assert.strictEqual(renewed, 1);
+      }),
+    );
+
+    it.effect("offers no Ardia button where the server cannot read it", () =>
+      Effect.gen(function* () {
+        const { play } = yield* settingsWith({
+          active: false,
+          synced_at: null,
+          leagues: [],
+          session: { fetched_at: null, expired: true },
+          renews: false,
+        });
+
+        yield* play.expect(Locator.inside(YAHOO_CARD, HtmlLocator.role("button", { name: "Refresh from Ardia" }))).toBeAbsent();
       }),
     );
   });
@@ -166,7 +210,7 @@ const GROUPS: SettingsGroup[] = [
 /** Settings with the fixed-value fields, and every PUT the page sends recorded. */
 const fixedValues = Effect.gen(function* () {
   const saved: Record<string, string>[] = [];
-  const capture: CaptureStatus = { active: false, synced_at: null, leagues: [], session: null };
+  const capture: CaptureStatus = { active: false, synced_at: null, leagues: [], session: null, renews: false };
 
   server.use(
     http.get("*/api/settings", () => HttpResponse.json(GROUPS)),
@@ -303,7 +347,7 @@ describe("Layout", () => {
   it.layer(page(), { buildPerTest: true })("sections", (it) => {
     it.effect("runs from the accounts read to what is rarely touched", () =>
       Effect.gen(function* () {
-        const { play } = yield* settingsWith({ active: false, synced_at: null, leagues: [], session: null }, [
+        const { play } = yield* settingsWith({ active: false, synced_at: null, leagues: [], session: null, renews: false }, [
           YAHOO,
           group("Model providers", "ai"),
           group("Tracing", "advanced"),
@@ -332,7 +376,7 @@ describe("A group read more than one way", () => {
     modes: { oauth: "needs a developer app", browser: "run the bookmark", session: "reads your cookie" },
   };
 
-  const session: CaptureStatus = { active: false, synced_at: null, leagues: [], session: { fetched_at: null, expired: false } };
+  const session: CaptureStatus = { active: false, synced_at: null, leagues: [], session: { fetched_at: null, expired: false }, renews: false };
 
   const switched = Effect.gen(function* () {
     const { play } = yield* settingsWith(session, [SWITCHED]);

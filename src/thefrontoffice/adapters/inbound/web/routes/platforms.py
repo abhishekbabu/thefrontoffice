@@ -1,12 +1,12 @@
-"""A platform's own way in: its browser login, and its browser sync."""
+"""A platform's own way in: its browser login, its browser sync, and its session renewed from the browser."""
 
 from fastapi import APIRouter
 
 from thefrontoffice.adapters.inbound.web.routes.deps import CurrentWiring, PlatformLogins
 from thefrontoffice.adapters.inbound.web.routes.state import Login, Logins, LoginState
 from thefrontoffice.domain.errors import NotFoundError
-from thefrontoffice.domain.models import Capture, CapturePlan, CaptureReceipt, CaptureStatus
-from thefrontoffice.domain.ports import BrowserCapture
+from thefrontoffice.domain.models import Capture, CapturePlan, CaptureReceipt, CaptureStatus, RenewedSession
+from thefrontoffice.domain.ports import BrowserCapture, SessionRenewal
 from thefrontoffice.wiring import Wiring
 
 router = APIRouter()
@@ -31,6 +31,12 @@ def _capture(wiring: Wiring, platform: str) -> BrowserCapture:
     return wiring.captures[platform]()
 
 
+def _renewal(wiring: Wiring, platform: str) -> SessionRenewal:
+    if platform not in wiring.renewals:
+        raise NotFoundError(f"a session renewal for {platform!r}")
+    return wiring.renewals[platform]
+
+
 @router.get(f"{PLATFORM}/login", response_model=LoginState)
 def login_state(platform: str, logins: PlatformLogins) -> LoginState:
     return _login(logins, platform).state
@@ -49,8 +55,20 @@ def start_login(platform: str, logins: PlatformLogins) -> LoginState:
 
 @router.get(f"{PLATFORM}/capture", response_model=CaptureStatus)
 def capture_status(platform: str, wiring: CurrentWiring) -> CaptureStatus:
-    """When the platform's browser sync last stored anything, for Settings to say beside the bookmark."""
-    return _capture(wiring, platform).status()
+    """When the platform's browser sync last stored anything, for Settings to say beside the bookmark,
+    and whether its session can be renewed from the browser here."""
+    status = _capture(wiring, platform).status()
+    return status.model_copy(update={"renews": platform in wiring.renewals})
+
+
+@router.post(f"{PLATFORM}/session/refresh", response_model=RenewedSession)
+def renew_session(platform: str, wiring: CurrentWiring) -> RenewedSession:
+    """Save the session the person's browser holds now as the platform's cookie, reading it that way from now on.
+
+    Answers how many cookies were kept and whether they changed, never a value:
+    the cookie goes from the browser to `.env` and nowhere else.
+    """
+    return _renewal(wiring, platform).renew()
 
 
 @router.get(f"{PLATFORM}/capture/plan", response_model=CapturePlan)

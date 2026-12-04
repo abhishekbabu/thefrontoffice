@@ -2,10 +2,10 @@
 
 from dataclasses import replace
 
-from support.wiring import FakeCapture, FakeCompetition, entry
+from support.wiring import FakeCapture, FakeCompetition, FakeRenewal, entry
 
 from thefrontoffice.adapters.inbound.web import data
-from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooLoginRequiredError
+from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooLoginRequiredError, YahooSessionExpiredError
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.domain.models import CompetitionContext
 
@@ -29,6 +29,22 @@ def test_a_configured_competition_can_still_be_unusable() -> None:
         str(YahooLoginRequiredError()),
     )
     assert listed.blocked.remedy is not None and listed.blocked.remedy.action == "authorize"
+
+
+def _expired() -> None:
+    raise YahooSessionExpiredError()
+
+
+def test_a_refused_session_offers_renewing_it_where_its_platform_can() -> None:
+    renewable = data.competition(
+        entry(FakeCompetition(), platform="yahoo", check_ready=_expired, renewal=FakeRenewal())
+    )
+    pasted = data.competition(entry(FakeCompetition(), platform="yahoo", check_ready=_expired))
+
+    assert renewable.blocked is not None and renewable.blocked.remedy is not None
+    assert renewable.blocked.remedy.action == "renew"
+    assert pasted.blocked is not None and pasted.blocked.remedy is not None
+    assert pasted.blocked.remedy.action == "settings"
 
 
 def test_a_competition_with_nothing_in_the_way_is_not_blocked() -> None:

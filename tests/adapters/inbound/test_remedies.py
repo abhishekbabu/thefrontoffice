@@ -18,7 +18,12 @@ from thefrontoffice.domain.errors import (
     UnknownCompetitionError,
 )
 
-EVERY = [*remedies.REMEDIES.values(), *remedies.LOGINS.values(), *remedies.APPROVALS.values()]
+EVERY = [
+    *remedies.REMEDIES.values(),
+    *remedies.LOGINS.values(),
+    *remedies.APPROVALS.values(),
+    *remedies.RENEWALS.values(),
+]
 
 
 def test_an_unapproved_application_is_sent_to_yahoos_real_developer_page() -> None:
@@ -72,3 +77,18 @@ def test_an_unapproved_application_elsewhere_is_not_sent_to_yahoo() -> None:
 def test_every_condition_fixed_in_settings_tells_a_terminal_what_to_do_instead() -> None:
     """A terminal has no Settings page, and the domain's message no longer names one."""
     assert all(fix.command for fix in EVERY if fix.action == "settings")
+
+
+def test_a_refused_session_is_renewed_from_the_browser_only_where_it_can_be() -> None:
+    renewed = remedies.remedy(YahooSessionExpiredError(), renewable={"yahoo"})
+    pasted = remedies.remedy(YahooSessionExpiredError())
+
+    assert renewed is not None and (renewed.action, renewed.platform) == ("renew", "yahoo")
+    assert renewed.command  # a terminal has its own way to do it
+    assert pasted is not None and pasted.action == "settings"
+
+
+def test_a_session_renewable_elsewhere_is_not_offered_for_this_one() -> None:
+    fix = remedies.remedy(YahooSessionExpiredError(), renewable={"elsewhere"})
+
+    assert fix is not None and fix.action == "settings"

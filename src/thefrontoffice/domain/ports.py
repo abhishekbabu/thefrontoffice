@@ -35,6 +35,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     RangeSearch,
     Remembered,
+    RenewedSession,
     SeasonInput,
     Slate,
     Summary,
@@ -561,6 +562,19 @@ class AccountLogin(Protocol):
 
     def verify(self) -> None:
         """Confirm the grant permits a read, raising where it does not."""
+        ...
+
+
+class SessionRenewal(Protocol):
+    """A platform read with the person's session cookie, which can take a fresh one from their browser."""
+
+    def renew(self) -> RenewedSession:
+        """Read the session the browser holds now and save it as the platform's credential, returning no value.
+
+        Raises:
+            PlatformUnavailableError: the browser could not be read.
+            SessionExpiredError: the browser is not signed in to the platform.
+        """
         ...
 
 

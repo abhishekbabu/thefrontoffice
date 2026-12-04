@@ -323,6 +323,49 @@ def test_read_with_the_session_yahoo_is_not_ready_once_yahoo_refused_that_cookie
     nba.check_ready()
 
 
+@pytest.mark.parametrize(("fresh", "ready"), [("A1=fresh", True), (COOKIE, False)])
+def test_a_refused_cookie_is_renewed_from_the_browser_before_the_competition_is_blocked(
+    tmp_path: Path, fresh: str, ready: bool
+) -> None:
+    from support.wiring import FakeRenewal
+
+    from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooSessionExpiredError
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionState
+
+    settings = isolated_settings(tmp_path, yahoo_source="session", yahoo_session_cookie=COOKIE)
+    state = SessionState(DiskCache(Path(settings.yahoo_cache_dir)), COOKIE)
+    state.refused()
+    state.record()
+    renewal = FakeRenewal(current=COOKIE, fresh=fresh)
+    renewals = Renewals(renewal, current=lambda: renewal.current)
+
+    if ready:
+        bootstrap._yahoo_ready(settings, renewals)
+    else:
+        with pytest.raises(YahooSessionExpiredError):
+            bootstrap._yahoo_ready(settings, renewals)
+        with pytest.raises(YahooSessionExpiredError):
+            bootstrap._yahoo_ready(settings, renewals)
+    assert renewal.calls == 1
+
+
+def test_only_an_entry_point_that_found_ardia_offers_renewing_from_it(tmp_path: Path) -> None:
+    settings = isolated_settings(tmp_path)
+
+    assert bootstrap.registry(settings).renewals() == {}
+    assert bootstrap.wiring(settings).renewals == {}
+    assert list(bootstrap.registry(settings, tmp_path / ".env", ardia=True).renewals()) == ["yahoo"]
+    assert list(bootstrap.wiring(settings, tmp_path / ".env", ardia=True).renewals) == ["yahoo"]
+
+
+def test_read_with_the_session_and_ardia_the_nba_provider_builds_without_reading_the_browser(tmp_path: Path) -> None:
+    settings = isolated_settings(tmp_path, yahoo_source="session", yahoo_session_cookie=COOKIE)
+
+    bootstrap.registry(settings, tmp_path / ".env", ardia=True).find("nba").open()
+
+    assert not (tmp_path / ".env").exists()
+
+
 def test_read_with_the_session_the_nba_provider_reads_what_is_kept_under_yahoos_paths(tmp_path: Path) -> None:
     """No token is cached and no frontend answers, so either would fail; the kept league list answers."""
     from support.yahoo import league_xml, leagues_xml

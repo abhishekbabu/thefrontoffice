@@ -6,6 +6,7 @@ inbound adapter's way of fixing it lives, side by side, so the two cannot drift
 apart: the web page offers `action`, the terminal prints `command`.
 """
 
+from collections.abc import Collection
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -15,6 +16,7 @@ from thefrontoffice.domain.errors import (
     ErrorCode,
     FrontOfficeError,
     LoginRequiredError,
+    SessionExpiredError,
 )
 
 YAHOO_DEVELOPER_ACCESS = "https://sports.yahoo.com/developer/access/"
@@ -24,14 +26,17 @@ YAHOO_DEVELOPER_ACCESS = "https://sports.yahoo.com/developer/access/"
 class Remedy(BaseModel):
     """The one thing worth offering for a failure."""
 
-    action: Literal["authorize", "settings", "retry", "link"] = Field(
+    action: Literal["authorize", "renew", "settings", "retry", "link"] = Field(
         description=(
-            "What the page offers: start the platform login, open Settings, ask again, or follow `url` off the app."
+            "What the page offers: start the platform login, renew its session from the browser, open Settings, "
+            "ask again, or follow `url` off the app."
         )
     )
     label: str = Field(description="The control's words: 'Apply for API access'.")
     url: str = Field(default="", description="Where a link goes; empty for every other action.")
-    platform: str = Field(default="", description="Whose login an authorize starts: 'yahoo'; empty otherwise.")
+    platform: str = Field(
+        default="", description="Whose login an authorize starts, or whose session a renew: 'yahoo'; empty otherwise."
+    )
     command: str = Field(
         default="",
         description="What a terminal does instead, or empty where it has nothing to run.",
@@ -60,6 +65,16 @@ APPROVALS: dict[str, Remedy] = {
 }
 """Where each platform's application applies for API access, by the registry's name for the platform."""
 
+RENEWALS: dict[str, Remedy] = {
+    "yahoo": Remedy(
+        action="renew",
+        label="Refresh from Ardia",
+        platform="yahoo",
+        command="Sign in to Yahoo Fantasy in Ardia, then run `just yahoo-cookie`.",
+    ),
+}
+"""Each platform whose session cookie can be renewed from the person's browser, by the registry's name for it."""
+
 REMEDIES: dict[ErrorCode, Remedy] = {
     "not_configured": Remedy(
         action="settings", label=SETTINGS, command="Set it in .env; `just doctor` shows what is set."
@@ -80,8 +95,15 @@ REMEDIES: dict[ErrorCode, Remedy] = {
 }
 
 
-def remedy(error: FrontOfficeError) -> Remedy | None:
-    """The remedy for `error`, or None where there is nothing to offer but the message."""
+def remedy(error: FrontOfficeError, *, renewable: Collection[str] = ()) -> Remedy | None:
+    """The remedy for `error`, or None where there is nothing to offer but the message.
+
+    Args:
+        renewable: the platforms whose session can be renewed from the browser here; a refused session on
+            one of them is fixed with one click, and on any other by pasting a fresh cookie in Settings.
+    """
+    if isinstance(error, SessionExpiredError) and error.login in renewable:
+        return RENEWALS.get(error.login)
     if isinstance(error, LoginRequiredError):
         return LOGINS.get(error.login)
     if isinstance(error, AccessNotApprovedError):
@@ -97,5 +119,5 @@ class ErrorBody(BaseModel):
     remedy: Remedy | None = None
 
     @classmethod
-    def of(cls, error: FrontOfficeError) -> ErrorBody:
-        return cls(detail=str(error), code=error.code, remedy=remedy(error))
+    def of(cls, error: FrontOfficeError, *, renewable: Collection[str] = ()) -> ErrorBody:
+        return cls(detail=str(error), code=error.code, remedy=remedy(error, renewable=renewable))

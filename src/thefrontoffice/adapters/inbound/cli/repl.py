@@ -74,7 +74,7 @@ def main() -> None:
     # After setup_logging, so the bridge attaches to a root logger that already
     # has its level and its console handler.
     setup_telemetry("front-office-cli")
-    run(bootstrap.wiring())
+    run(bootstrap.wiring(ardia=bootstrap.ardia_installed()))
 
 
 def run(wiring: Wiring) -> None:
