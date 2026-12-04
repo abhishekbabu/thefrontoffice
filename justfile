@@ -152,6 +152,14 @@ check-web: web-install lint-web
     # and nothing else. Without this the recipe passes on a change CI then rejects.
     cd web && pnpm build
 
+# Pin the UI's Effect UI snapshot to an Effect-TS/ui commit, the newest published one on main by default
+bump-effect-ui *args:
+    uv run python scripts/bump_effect_ui.py {{ args }}
+
+# The built UI in a real Chromium, its API answered from fixtures (web/browser/)
+test-web-browser: web-build
+    cd web && pnpm exec playwright test -c browser/playwright.config.ts
+
 # ============================================================================
 # Housekeeping
 # ============================================================================

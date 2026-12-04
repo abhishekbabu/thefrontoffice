@@ -1,9 +1,9 @@
 import { UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Html } from "@effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
-import { vi } from "vitest";
 import { SlideOver, SlideOverHeader } from "@/components/ui/overlays/dialog";
 import { page } from "@/test/play";
 
@@ -59,8 +59,9 @@ describe("a slide-over", () => {
 
         const { tag, attrs } = play.root.get(dialog);
 
+        // The kit's own: a modal popup says so, so the page behind is not read with it.
         assert.deepStrictEqual([tag, attrs?.["role"], attrs?.["aria-modal"], attrs?.["aria-label"]], [
-          "dialog",
+          "div",
           "dialog",
           "true",
           "Josh Allen",
@@ -72,7 +73,7 @@ describe("a slide-over", () => {
       Effect.gen(function* () {
         const play = yield* opened;
 
-        assert.strictEqual(HtmlLocator.popoverState(play.root.get(dialog)), "open");
+        assert.strictEqual(HtmlLocator.popoverState(play.root.get(Locator.attr("data-dialog-portal"))), "open");
       }),
     );
 
@@ -88,94 +89,10 @@ describe("a slide-over", () => {
       }),
     );
   });
-
-  /**
-   * Focus and Escape are the kit's DOM listeners, which only a real document
-   * runs: these mount on happy-dom through `BrowserHost`. happy-dom has no
-   * Popover API, so the top layer's two calls are given as doing nothing —
-   * what they decide (stacking above the page) is no fact a test here reads.
-   */
-  describe("in a document", () => {
-    if (!("showPopover" in HTMLElement.prototype)) {
-      Object.defineProperties(HTMLElement.prototype, {
-        showPopover: { value: () => {}, configurable: true },
-        hidePopover: { value: () => {}, configurable: true },
-      });
-    }
-
-    const opened = Effect.gen(function* () {
-      const container = document.createElement("div");
-
-      document.body.append(container);
-
-      yield* Effect.addFinalizer(() => Effect.sync(() => container.remove()));
-
-      const closes: Array<typeof PageEvents.Type> = [];
-
-      yield* BrowserHost.mountEffect(Page, {}, container, { onEmit: (event) => closes.push(event) });
-
-      const opener = yield* Effect.promise(() => vi.waitFor(() => container.querySelector("button")!));
-
-      opener.focus();
-
-      opener.click();
-
-      const panel = yield* Effect.promise(() =>
-        vi.waitFor(() => {
-          const found = document.querySelector<HTMLElement>("[data-drawer]");
-
-          assert.isTrue(found?.contains(document.activeElement));
-
-          return found;
-        }),
-      );
-
-      return { opener, panel, closes };
-    });
-
-    const press = (target: Element, key: string, shiftKey = false) =>
-      target.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
-
-    it.effect("takes focus when it opens", () =>
-      Effect.gen(function* () {
-        const { panel } = yield* opened;
-
-        assert.isTrue(panel.contains(document.activeElement));
-      }),
-    );
-
-    it.effect("closes on Escape and hands focus back to what opened it", () =>
-      Effect.gen(function* () {
-        const { opener, panel, closes } = yield* opened;
-
-        press(panel, "Escape");
-
-        yield* Effect.promise(() => vi.waitFor(() => assert.isNull(document.querySelector("dialog"))));
-
-        assert.deepStrictEqual(closes, [PageEvents.Closed()]);
-
-        assert.strictEqual(document.activeElement, opener);
-      }),
-    );
-
-    it.effect("keeps focus inside while it is open", () =>
-      Effect.gen(function* () {
-        const { panel } = yield* opened;
-
-        const buttons = [...panel.querySelectorAll<HTMLElement>("button")];
-        const first = buttons.at(0)!;
-        const last = buttons.at(-1)!;
-
-        last.focus();
-
-        press(last, "Tab");
-
-        yield* Effect.promise(() => vi.waitFor(() => assert.strictEqual(document.activeElement, first)));
-
-        press(first, "Tab", true);
-
-        yield* Effect.promise(() => vi.waitFor(() => assert.strictEqual(document.activeElement, last)));
-      }),
-    );
-  });
 });
+
+/*
+ * Focus moving in, Tab kept inside, Escape, focus handed back and the page
+ * behind made inert are the kit's DOM listeners on the browser's own top
+ * layer: `web/browser/drawer.spec.ts` checks them in Chromium.
+ */

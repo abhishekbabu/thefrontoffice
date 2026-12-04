@@ -10,9 +10,11 @@ const prePaint = (): Plugin => ({
   transformIndexHtml: () => [{ tag: "script", children: prePaintScript(), injectTo: "head" }],
 });
 
-// 150: the framework, its Router and query cache, and the shell. Every page,
+// 155: the framework, its Router and query cache, and the shell. Every page,
 // Settings, the landing page and the assistant load in chunks of their own.
-const BUDGET_KB = 150;
+// Raised from 150 for the ui-kit snapshot that made modals inert and fixed
+// their scroll lock (Effect-TS/ui#642), about 5 kB the tooltips bring along.
+const BUDGET_KB = 155;
 
 /**
  * Fail the build when what the first paint loads grows past what this app can justify.
@@ -64,5 +66,6 @@ export default defineConfig(({ mode }) => ({
   },
   // themes.css is read as text by a test of its own; every other stylesheet
   // stays out of the suite, which renders no styles.
-  test: { environment: "happy-dom", globals: true, css: { include: [/themes\.css/] } },
+  // `browser/` is the real-browser suite, which Playwright runs (`just test-web-browser`).
+  test: { environment: "happy-dom", globals: true, css: { include: [/themes\.css/] }, exclude: ["browser/**", "node_modules/**"] },
 }));

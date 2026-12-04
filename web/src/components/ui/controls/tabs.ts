@@ -44,7 +44,7 @@ export function Tabs<M, T extends string>(
         .attrs({
           type: "button",
           role: "tab",
-          "aria-selected": String(t.id === current),
+          "aria-selected": t.id === current ? "true" : "false",
           class: cn(
             "relative isolate shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium",
             pressable,

@@ -100,6 +100,54 @@ jobs:
         # inside the recipe is a no-op.
         run: uvx --from rust-just just check-web
 
+  web-browser:
+    name: web (browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: web
+
+      # Chromium is keyed on the Playwright version the lockfile resolved, so
+      # it downloads once per version rather than once per run.
+      - name: Playwright version
+        id: playwright
+        working-directory: web
+        run: echo "version=$(pnpm exec playwright --version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        working-directory: web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: true
+
+      - name: Real-browser suite
+        # The built app in Chromium, its API answered from fixtures: what
+        # TestHost cannot show — the top layer, focus, inert, view transitions.
+        run: uvx --from rust-just just test-web-browser
+
   hygiene:
     name: hygiene
     runs-on: ubuntu-latest
