@@ -84,13 +84,7 @@ export function SlideOver<M, C extends View.Children<M>>(
     onEmit: { RequestedOpen: () => undefined, RequestedClose: () => onClose, Settled: () => undefined },
     view: (dialog) =>
       h.div.class("contents").children(
-        dialog
-          .portal(h.dialog.attr("aria-label", label))
-          // Said outright, after the kit's part, which writes `aria-modal` only
-          // for a dialog that is not modal: a screen reader that does not take
-          // the top layer for modality would otherwise let the page behind be read.
-          ?.attrs({ role: "dialog", "aria-modal": "true" })
-          .children(
+        dialog.portal(h.div)?.children(
           dialog.backdrop(h.div.attr("class", cn("fixed inset-0 z-50 bg-scrim", swap === null && DIM))),
           dialog
             .viewport(h.div.class("pointer-events-none fixed inset-0 z-50 flex justify-end"))
@@ -106,7 +100,9 @@ export function SlideOver<M, C extends View.Children<M>>(
                     ),
                   ),
                 )
-                .attr("data-drawer", "")
+                // The popup is the dialog itself: the kit gives it `role="dialog"` and
+                // `aria-modal="true"`, and makes the page behind it inert.
+                .attrs({ "aria-label": label, "data-drawer": "" })
                 .children(children),
             ),
         ),

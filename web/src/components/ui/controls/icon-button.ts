@@ -43,7 +43,7 @@ const IconButtonMessage = UiSchema.TaggedEnum({
   ClickedButton: {},
 });
 
-const flag = (value: boolean | undefined) => (value === undefined ? undefined : String(value));
+const flag = (value: boolean | undefined) => (value === undefined ? undefined : value ? "true" : "false");
 
 export const IconButton = Html.component({
   name: "IconButton",

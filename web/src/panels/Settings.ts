@@ -131,7 +131,9 @@ const SettingsPanelNoDeps = Html.component({
     SucceededSaveSettings: ($) => $.evolve({ drafts: {}, saved: true, failed: null }),
     FailedSaveSettings: ($, { error }) => $.evolve({ failed: error }),
     ClickedPalette: ($, { palette }) =>
-      $.evolve({ palette }).run(PaintPalette.make({ palette }).pipe(Command.asNoop)).viewTransition([MARKER]),
+      // One view transition, `PaintPalette`'s crossfade, which morphs the chip's
+      // marker too: a second, asked for here, would skip the first.
+      $.evolve({ palette }).run(PaintPalette.make({ palette }).pipe(Command.asNoop)),
   },
   view: (h, model) => {
     const saving = h.isRunning(SaveSettings);

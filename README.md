@@ -579,6 +579,8 @@ removes the platform caches whole.
 ```sh
 just check          # Python: lint, format, types, tests, coverage (what CI runs)
 just check-web      # front end: API types, lint, types, tests, bundle budget
+just test-web-browser   # the built UI in Chromium, its API from fixtures (web/browser/)
+just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly, by workflow)
 just api            # API on PORT, reloading
 just web            # Vite with hot reload on :5173, proxying /api to PORT
 just shots          # screenshot every view into web/.shots (--dark for dark mode)
@@ -594,7 +596,7 @@ The backend is Python with FastAPI, organised as ports and adapters:
   per competition;
 - `bootstrap.py` is the only module that names a concrete class.
 
-The front end in `web/` is Effect UI, Vite and Tailwind. Its API
+The front end in `web/` is Effect UI (a pkg.pr.new snapshot pinned by commit), Vite and Tailwind. Its API
 types are generated from the backend. It is linted and type-checked by Oxlint (`web/.oxlintrc.json`)
 in one pass, type-aware through `tsrs` (there is no separate `tsc` step): its correctness rules,
 the promise and `any` checks, landmines' and anti-slop's rules (the latter vendored

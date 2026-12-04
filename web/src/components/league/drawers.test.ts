@@ -110,5 +110,41 @@ describe("a page's drawers", () => {
         yield* play.expect(move).toExist();
       }),
     );
+
+    it.effect("asks for one drawer per click, however deep the drawers nest", () =>
+      Effect.gen(function* () {
+        answering();
+
+        const move = HtmlLocator.role("dialog", { name: "Waiver by Me" });
+
+        const play = yield* opened(
+          moveDrawer({
+            when: "11 Nov",
+            who: "Me",
+            what: "Waiver",
+            detail: "",
+            is_mine: true,
+            bid: "",
+            moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me" }],
+          }),
+        );
+
+        yield* play.click(Locator.inside(move, HtmlLocator.role("button", { name: /Paul Reed/ })));
+
+        assert.deepStrictEqual(
+          play.root.emitted.map((event) => event._tag),
+          ["RequestedOpen"],
+        );
+
+        follow(play);
+
+        yield* play.click(Locator.inside(reed, HtmlLocator.role("button", { name: "Waiver · Me" })));
+
+        assert.deepStrictEqual(
+          play.root.emitted.map((event) => event._tag),
+          ["RequestedOpen", "RequestedOpen"],
+        );
+      }),
+    );
   });
 });

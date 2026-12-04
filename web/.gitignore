@@ -2,3 +2,5 @@ node_modules
 dist
 *.tsbuildinfo
 .shots
+test-results
+playwright-report

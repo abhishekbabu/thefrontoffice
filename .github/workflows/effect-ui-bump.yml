@@ -1,0 +1,91 @@
+name: Effect UI bump
+
+# `@effect/ui` and `@effect/ui-kit` are pinned to a pkg.pr.new snapshot of
+# Effect-TS/ui (web/package.json). Once a week this moves the pin to the newest
+# published commit on its main and opens — or updates — one pull request
+# listing the upstream commits since the old pin. CI, the real-browser suite
+# included, gates it like any other change, and nothing merges it but a person.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Effect-TS/ui commit to pin (the newest published one on main if empty)"
+        required: false
+
+concurrency:
+  group: effect-ui-bump
+
+permissions:
+  contents: write
+  pull-requests: write
+  # A pull request opened with this workflow's token starts no other workflow,
+  # so CI is dispatched on the branch by hand below.
+  actions: write
+
+env:
+  BRANCH: chore/effect-ui-snapshot
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: true
+
+      - name: Bump the pin
+        env:
+          SHA: ${{ inputs.sha }}
+        # SHA is empty on the schedule: unquoted, it then passes nothing.
+        run: uvx --from rust-just just bump-effect-ui $SHA --notes "$RUNNER_TEMP/notes.md"
+
+      - name: Changed?
+        id: changed
+        run: |
+          if git diff --quiet -- web/package.json; then
+            echo "bumped=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "bumped=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.changed.outputs.bumped == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add web/package.json web/pnpm-lock.yaml
+          git commit -m "chore(web): bump the Effect UI snapshot" -m "$(head -1 "$RUNNER_TEMP/notes.md")"
+          git push --force origin "$BRANCH"
+          {
+            echo "- **What:** moves \`@effect/ui\` and \`@effect/ui-kit\` to a newer pkg.pr.new snapshot (\`just bump-effect-ui\`)."
+            echo "- **Why:** the packages are an experimental preview pinned by commit; this weekly bump keeps the pin current and reviewable."
+            echo "- **Upstream commits:**"
+            echo
+            sed 's/^/  /' "$RUNNER_TEMP/notes.md"
+            echo "- **Limits:** opened by a workflow and never merged by one: read the commits above, and the CI results, before merging."
+          } > "$RUNNER_TEMP/body.md"
+          if gh pr view "$BRANCH" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "chore(web): bump the Effect UI snapshot" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"

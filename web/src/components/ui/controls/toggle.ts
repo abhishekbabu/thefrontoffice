@@ -27,7 +27,7 @@ export function ToggleChip<M>(
   return h.button
     .attrs({
       type: "button",
-      "aria-pressed": String(pressed),
+      "aria-pressed": pressed ? "true" : "false",
       class: cn(
         "relative isolate flex h-9 items-center gap-2 rounded-md border px-3 text-[13px]",
         pressable,
