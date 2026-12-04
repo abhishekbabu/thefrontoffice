@@ -15,7 +15,7 @@ from support.stores import FakeAnswers, FakeItemStates, FakeUntouchableStore
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings
-from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
+from thefrontoffice.domain.errors import FrontOfficeError, PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import (
     Capture,
     CapturePlan,
@@ -28,10 +28,11 @@ from thefrontoffice.domain.models import (
     PlayerDetail,
     PlayerPage,
     PlayerQuery,
+    RenewedSession,
     Summary,
     TeamRef,
 )
-from thefrontoffice.domain.ports import AnalysisModel, AnswerStore, CompetitionProvider, LeagueRef
+from thefrontoffice.domain.ports import AnalysisModel, AnswerStore, CompetitionProvider, LeagueRef, SessionRenewal
 from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring
 
 ABSENT = Path(__file__).with_name("absent.env")
@@ -90,6 +91,7 @@ def entry(
     needs: tuple[str, ...] = ("sleeper_username",),
     check_ready: Callable[[], None] = lambda: None,
     built: list[int] | None = None,
+    renewal: SessionRenewal | None = None,
 ) -> CompetitionEntry:
     """A registry entry whose provider is `provider`; each build appended to `built`, where given.
 
@@ -113,6 +115,7 @@ def entry(
         settings=isolated_settings(NOWHERE, **values),
         needs=needs,
         check_ready=check_ready,
+        renewal=renewal,
     )
 
 
@@ -150,6 +153,24 @@ class FakeLogin:
         self.verified.set()
 
 
+class FakeRenewal:
+    """A browser's session cookie: `current` is the one set, which a renewal replaces with `fresh`, or `error` refuses."""
+
+    def __init__(self, *, current: str = "", fresh: str = "", error: FrontOfficeError | None = None) -> None:
+        self.current = current
+        self.fresh = fresh
+        self.error = error
+        self.calls = 0
+
+    def renew(self) -> RenewedSession:
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        changed = self.fresh != self.current
+        self.current = self.fresh
+        return RenewedSession(cookies=2, changed=changed)
+
+
 class FakeCapture:
     """Stands in for a platform's browser sync: plans one step per league asked for, and records each hand-over."""
 
@@ -181,6 +202,7 @@ def wiring(
     capture: FakeCapture | None = None,
     registry: Sequence[CompetitionEntry] = (),
     env: EnvFile | None = None,
+    renewal: SessionRenewal | None = None,
 ) -> Wiring:
     """A wiring over `entries` (or a whole `registry`'s), with fakes for everything else."""
     model = ai or FakeAI()
@@ -194,5 +216,6 @@ def wiring(
         untouchables=untouchables or FakeUntouchableStore(),
         logins={"yahoo": lambda: account},
         captures={"yahoo": lambda: sync},
+        renewals={"yahoo": renewal} if renewal else {},
         env=env or EnvFile(ABSENT, settings=AppSettings(_env_file=None)),
     )

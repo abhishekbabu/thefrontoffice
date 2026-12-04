@@ -107,6 +107,9 @@ class SessionExpiredError(PlatformError):
 
     code = "session_expired"
 
+    login: str = ""
+    """The registry's name for the platform: 'yahoo' — a key, not a name to show."""
+
 
 class UnknownCompetitionError(FrontOfficeError):
     """Nothing in the registry goes by that name."""

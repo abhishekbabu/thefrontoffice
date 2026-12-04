@@ -22,6 +22,9 @@ const RemedyMessage = UiSchema.TaggedEnum({
   ClickedSettings: {},
   ClickedRetry: {},
   ClickedLogin: {},
+  ClickedRenew: {},
+  SucceededRenew: {},
+  FailedRenew: { message: Schema.String },
   SucceededStartLogin: {},
   FailedStartLogin: {},
   /** What the login query holds now: its status, or null while it has none. */
@@ -51,13 +54,32 @@ class StartLogin extends Command.Service<StartLogin>()("remedy/StartLogin", {
   );
 }
 
+/**
+ * Renews a platform's session cookie from the person's browser. Everything is
+ * asked again either way: what failed on the refused cookie may now succeed.
+ */
+class RenewSession extends Command.Service<RenewSession>()("remedy/RenewSession", {
+  args: { platform: Schema.String },
+  success: RemedyMessage,
+  invalidates: () => [tags.api],
+}) {
+  static readonly layer = this.toLayer(({ platform }) =>
+    fetching(() => api.renewSession(platform)).pipe(
+      Effect.match({
+        onSuccess: () => RemedyMessage.SucceededRenew(),
+        onFailure: (error) => RemedyMessage.FailedRenew({ message: error.message }),
+      }),
+    ),
+  );
+}
+
 const outline = buttonVariants({ variant: "outline" });
 
-/** The control a remedy asks for: a login, Settings, another try, or a page off the app. */
+/** The control a remedy asks for: a login, a session renewed from the browser, Settings, another try, or a page off the app. */
 const RemedyActionNoDeps = Html.component({
   name: "RemedyAction",
   props: Schema.Struct({ remedy: wire<Remedy>() }),
-  model: Schema.Struct({ watching: Schema.Boolean }),
+  model: Schema.Struct({ watching: Schema.Boolean, renewFailure: Schema.NullOr(Schema.String) }),
   message: RemedyMessage,
   queries: {
     login: {
@@ -70,11 +92,14 @@ const RemedyActionNoDeps = Html.component({
   },
   restore: false,
 }).make({
-  init: () => ({ watching: false }),
+  init: () => ({ watching: false, renewFailure: null }),
   update: {
     ClickedSettings: ($) => $.run(Router.push(AppRoute, AppRoute.Settings()).pipe(Command.asNoop)),
     ClickedRetry: ($) => $.run(AskAgain.make({})),
     ClickedLogin: ($) => $.run(StartLogin.make({ platform: $.props.remedy.platform })),
+    ClickedRenew: ($) => $.evolve({ renewFailure: null }).run(RenewSession.make({ platform: $.props.remedy.platform })),
+    SucceededRenew: ($) => $.model,
+    FailedRenew: ($, { message }) => $.evolve({ renewFailure: message }),
     SucceededStartLogin: ($) => $.evolve({ watching: true }),
     FailedStartLogin: ($) => $.model,
     // Everything about this competition failed on the missing authorization;
@@ -82,7 +107,7 @@ const RemedyActionNoDeps = Html.component({
     // stops on its own once the status is no longer running.
     ChangedLoginState: ($, { status }) => (status === "ok" ? $.run(AskAgain.make({})) : $.model),
   },
-  view: (h) => {
+  view: (h, model) => {
     const { remedy } = h.props;
 
 
@@ -106,6 +131,20 @@ const RemedyActionNoDeps = Html.component({
         );
       }
 
+      case "renew": {
+        const running = h.isRunning(RenewSession);
+
+        return h.div.class("flex flex-col gap-2").children(
+          h.button
+            .attrs({ type: "button", class: buttonVariants({ variant: "primary" }) })
+            .disabled(running)
+            .on("click", RemedyMessage.ClickedRenew())
+            .children(running ? "Reading Ardia…" : remedy.label),
+          model.renewFailure !== null &&
+            h.p.class("max-w-[70ch] text-[12.5px] leading-relaxed text-destructive").children(model.renewFailure),
+        );
+      }
+
       case "settings":
         return h.button
           .attrs({ type: "button", class: outline })
@@ -124,7 +163,9 @@ const RemedyActionNoDeps = Html.component({
   },
 });
 
-export const RemedyAction = RemedyActionNoDeps.pipe(Component.provide([AskAgain.layer, StartLogin.layer]));
+export const RemedyAction = RemedyActionNoDeps.pipe(
+  Component.provide([AskAgain.layer, StartLogin.layer, RenewSession.layer]),
+);
 
 /**
  * The failure, in the server's words, with what can be done about it.

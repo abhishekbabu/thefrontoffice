@@ -436,8 +436,9 @@ While Yahoo hasn't approved the app, the server can read Yahoo the way Yahoo's
 own pages do, with your signed-in session. No syncing: each page fetches what it
 needs.
 
-1. Signed in to Yahoo Fantasy in Ardia, run `just yahoo-cookie`. It saves
-   `YAHOO_SESSION_COOKIE` and sets `YAHOO_SOURCE` to `session`; skip 2–3.
+1. Signed in to Yahoo Fantasy in Ardia, click **Refresh from Ardia** in Settings
+   or run `just yahoo-cookie`. It saves `YAHOO_SESSION_COOKIE` and sets
+   `YAHOO_SOURCE` to `session`; skip 2–3.
 2. Otherwise, on a Yahoo Fantasy page in Dia or Chrome, open DevTools →
    **Network** → any request to `pub-api-ro.fantasysports.yahoo.com` →
    **Request Headers** → `cookie` → copy the value.
@@ -446,9 +447,10 @@ needs.
 
 **Settings → Platforms → NBA on Yahoo** shows how many leagues it read and when the
 server last fetched with that cookie.
-When Yahoo refuses it (you signed out, or the session timed out), NBA pages say
-"Yahoo session expired" and send you to Settings; run `just yahoo-cookie` or paste a
-fresh cookie and it works again at once.
+When Yahoo refuses it (you signed out, or the session timed out), the server
+takes a fresh one from Ardia once and asks again; failing that, NBA pages say
+"Yahoo session expired" with **Refresh from Ardia** (or, without Ardia, send you
+to Settings to paste a fresh cookie), and it works again at once.
 
 - **What it does.** The server GETs the same paths the browser sync plans from
   `https://pub-api-ro.fantasysports.yahoo.com/fantasy/v2/` with your cookie and

@@ -15,6 +15,7 @@ the cookie Yahoo last refused is still the one set.
 
 import hashlib
 import logging
+import threading
 from collections.abc import Callable, Mapping
 from datetime import timedelta
 from http.cookiejar import DefaultCookiePolicy
@@ -36,7 +37,9 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.client import (
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooSessionExpiredError
 from thefrontoffice.adapters.outbound.platforms.yahoo.paths import YahooRead
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
+from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import SessionStatus
+from thefrontoffice.domain.ports import SessionRenewal
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +112,11 @@ class SessionState:
         self._answered = False
         self._refused = False
 
+    def switch(self, cookie: str) -> None:
+        """Record for `cookie` from now on, forgetting a refusal the one before it earned."""
+        self._digest = _digest(cookie)
+        self._refused = False
+
     def answered(self) -> None:
         self._answered = True
 
@@ -175,6 +183,87 @@ class YahooSession:
         response.raise_for_status()
         self._state.answered()
         return response.text
+
+
+class Renewals:
+    """Renewing a refused cookie from the browser, at most once for each cookie refused, across the process.
+
+    Every request that finds the cookie refused — by Yahoo, or by the pause the
+    refusal opened — asks here; only the first for a given cookie reaches the
+    browser. Signed out there, the next request finds that cookie already tried
+    and fails as it always did, so nothing can loop or hammer either side.
+    """
+
+    def __init__(self, renewal: SessionRenewal, *, current: Callable[[], str | None]) -> None:
+        """
+        Args:
+            current: the cookie set now, which a renewal replaces in place.
+        """
+        self._renewal = renewal
+        self._current = current
+        self._tried: set[str] = set()
+        self._lock = threading.Lock()
+
+    def after_refusal(self, refused: str) -> str | None:
+        """The cookie to try again with once `refused` was refused, or None where there is none to try."""
+        with self._lock:
+            key = _digest(refused)
+            now = self._current() or ""
+            if now and _digest(now) != key:
+                return now  # replaced already: by another request, the button, or Settings
+            if key in self._tried:
+                return None
+            self._tried.add(key)
+            try:
+                renewed = self._renewal.renew()
+            except FrontOfficeError as e:
+                logger.warning(f"Yahoo refused the session cookie and the browser's could not be read: {e}")
+                return None
+            fresh = self._current() or ""
+            if not renewed.changed or not fresh or _digest(fresh) == key:
+                logger.warning("Yahoo refused the session cookie, and the browser holds the same one")
+                return None
+            logger.info(f"Renewed the Yahoo session from the browser ({renewed.cookies} cookies); trying again once")
+            return fresh
+
+
+class RenewingContext:
+    """A `YahooContext` that, when Yahoo refuses the cookie, renews it from the browser and asks once more.
+
+    `connect` builds the context for a cookie: a `YahooSession` in its own budget,
+    whose pause belongs to that cookie, so a renewed one starts unpaused.
+    """
+
+    def __init__(
+        self, cookie: str, *, connect: Callable[[str], YahooContext], state: SessionState, renewals: Renewals
+    ) -> None:
+        self._connect = connect
+        self._state = state
+        self._renewals = renewals
+        self._cookie = cookie
+        self._context = connect(cookie)
+        self._lock = threading.Lock()
+
+    def make_request(self, url: str, league: str | bool = False) -> str:
+        """As the wrapped context answers `url`, asked again at most once with a renewed cookie.
+
+        Raises:
+            YahooSessionExpiredError: Yahoo refused the cookie, and no different one could be had — or refused that too.
+        """
+        with self._lock:
+            cookie, context = self._cookie, self._context
+        try:
+            return context.make_request(url, league)
+        except YahooSessionExpiredError:
+            fresh = self._renewals.after_refusal(cookie)
+            if fresh is None:
+                raise
+        with self._lock:
+            if self._cookie == cookie:
+                self._cookie, self._context = fresh, self._connect(fresh)
+                self._state.switch(fresh)
+            context = self._context
+        return context.make_request(url, league)
 
 
 class SessionResponses:

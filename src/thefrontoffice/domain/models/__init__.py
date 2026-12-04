@@ -37,6 +37,7 @@ from thefrontoffice.domain.models.capture import (
     CaptureReceipt,
     CaptureStatus,
     CaptureStep,
+    RenewedSession,
     SessionStatus,
 )
 from thefrontoffice.domain.models.league import (
@@ -206,6 +207,7 @@ __all__ = [
     "RangeScore",
     "RangeSearch",
     "Remembered",
+    "RenewedSession",
     "SLOT_COLUMN",
     "STATUS_COLUMN",
     "ScheduleRow",

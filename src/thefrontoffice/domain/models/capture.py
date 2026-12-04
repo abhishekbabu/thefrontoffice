@@ -69,6 +69,13 @@ class SessionStatus(BaseModel):
     expired: bool = Field(default=False, description="Whether the platform refused the cookie now set.")
 
 
+class RenewedSession(BaseModel):
+    """A platform's session credential, replaced with the one the person's browser holds now. Never the value itself."""
+
+    cookies: int = Field(description="How many of the browser's cookies the platform's requests now carry.")
+    changed: bool = Field(description="Whether they differ from the ones set before.")
+
+
 class CaptureStatus(BaseModel):
     """How fresh the capture is, for the page that offers the sync."""
 
@@ -79,3 +86,7 @@ class CaptureStatus(BaseModel):
     leagues: list[str] = Field(default_factory=list, description="The leagues captured this season, by name.")
     session: SessionStatus | None = None
     """How reading with the person's session cookie is going, where the app reads that way; None otherwise."""
+
+    renews: bool = Field(
+        default=False, description="Whether the session cookie can be refreshed from the person's browser here."
+    )

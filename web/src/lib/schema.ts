@@ -160,7 +160,8 @@ export interface paths {
         };
         /**
          * Capture Status
-         * @description When the platform's browser sync last stored anything, for Settings to say beside the bookmark.
+         * @description When the platform's browser sync last stored anything, for Settings to say beside the bookmark,
+         *     and whether its session can be renewed from the browser here.
          */
         get: operations["capture_status"];
         put?: never;
@@ -169,6 +170,29 @@ export interface paths {
          * @description Store what the sync bookmark fetched before replying: the hand-over is the only copy.
          */
         post: operations["ingest_capture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platforms/{platform}/session/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Session
+         * @description Save the session the person's browser holds now as the platform's cookie, reading it that way from now on.
+         *
+         *     Answers how many cookies were kept and whether they changed, never a value:
+         *     the cookie goes from the browser to `.env` and nowhere else.
+         */
+        post: operations["renew_session"];
         delete?: never;
         options?: never;
         head?: never;
@@ -976,6 +1000,12 @@ export interface components {
              */
             leagues: string[];
             session: components["schemas"]["SessionStatus"] | null;
+            /**
+             * Renews
+             * @description Whether the session cookie can be refreshed from the person's browser here.
+             * @default false
+             */
+            renews: boolean;
         };
         /**
          * CaptureStep
@@ -1793,10 +1823,10 @@ export interface components {
         Remedy: {
             /**
              * Action
-             * @description What the page offers: start the platform login, open Settings, ask again, or follow `url` off the app.
+             * @description What the page offers: start the platform login, renew its session from the browser, open Settings, ask again, or follow `url` off the app.
              * @enum {string}
              */
-            action: "authorize" | "settings" | "retry" | "link";
+            action: "authorize" | "renew" | "settings" | "retry" | "link";
             /**
              * Label
              * @description The control's words: 'Apply for API access'.
@@ -1810,7 +1840,7 @@ export interface components {
             url: string;
             /**
              * Platform
-             * @description Whose login an authorize starts: 'yahoo'; empty otherwise.
+             * @description Whose login an authorize starts, or whose session a renew: 'yahoo'; empty otherwise.
              * @default
              */
             platform: string;
@@ -1820,6 +1850,22 @@ export interface components {
              * @default
              */
             command: string;
+        };
+        /**
+         * RenewedSession
+         * @description A platform's session credential, replaced with the one the person's browser holds now. Never the value itself.
+         */
+        RenewedSession: {
+            /**
+             * Cookies
+             * @description How many of the browser's cookies the platform's requests now carry.
+             */
+            cookies: number;
+            /**
+             * Changed
+             * @description Whether they differ from the ones set before.
+             */
+            changed: boolean;
         };
         /**
          * ScheduleRow
@@ -3387,6 +3433,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaptureReceipt"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    renew_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewedSession"];
                 };
             };
             /** @description Bad Request */

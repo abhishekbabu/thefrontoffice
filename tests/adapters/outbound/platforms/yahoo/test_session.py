@@ -5,6 +5,7 @@ reader, the real parser and the real cache.
 """
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -12,11 +13,14 @@ import pytest
 from support.cache import stored_text
 from support.http import NO_WAIT
 from support.logs import capture_logs
-from support.yahoo import FakeFrontend, league_xml, leagues_xml, scoreboard_xml, team_xml, teams_xml
+from support.wiring import FakeRenewal
+from support.yahoo import FakeFrontend, FrontendResponse, league_xml, leagues_xml, scoreboard_xml, team_xml, teams_xml
 
 from thefrontoffice.adapters.outbound import platforms
 from thefrontoffice.adapters.outbound.cache import DiskCache
+from thefrontoffice.adapters.outbound.platforms.ardia.errors import ArdiaUnavailableError
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
+from thefrontoffice.adapters.outbound.platforms.yahoo.budget import Budget, BudgetedContext
 from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooClient
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import (
@@ -25,6 +29,8 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.errors import (
 )
 from thefrontoffice.adapters.outbound.platforms.yahoo.session import (
     SITE,
+    Renewals,
+    RenewingContext,
     SessionResponses,
     SessionState,
     YahooSession,
@@ -231,3 +237,122 @@ def test_the_cookie_appears_in_no_log_line_or_error(tmp_path: Path, status: int)
         assert secret not in logs.text
         assert secret not in str(raised.value)
     assert "secret-session-value" not in stored_text(tmp_path / "cache")
+
+
+# ── a refused session, renewed from the browser ─────────────────────────
+
+FRESH = "A1=d=AQABBfresh-session-value; T=z=freshtoken"
+
+
+class ByCookie:
+    """Yahoo's frontend host accepting one cookie and refusing every other, keeping the cookie each request sent."""
+
+    def __init__(self, accepted: str) -> None:
+        self.accepted = accepted
+        self.cookies: list[str] = []
+
+    def get(self, url: str, *, headers: Mapping[str, str], timeout: int, allow_redirects: bool) -> FrontendResponse:
+        self.cookies.append(headers["Cookie"])
+        return FrontendResponse(200, TEAMS) if headers["Cookie"] == self.accepted else FrontendResponse(401, "")
+
+
+def _renewing(
+    tmp_path: Path, frontend: ByCookie, renewals: Renewals, budgets: dict[str, Budget]
+) -> tuple[SessionResponses, SessionState]:
+    """A reader wired as bootstrap wires one: each cookie in its own budget, so its pause is its own."""
+    cache = DiskCache(tmp_path / "cache")
+    state = SessionState(cache, COOKIE)
+
+    def connect(cookie: str) -> BudgetedContext:
+        return BudgetedContext(YahooSession(cookie, state=state, http=frontend), budgets.setdefault(cookie, Budget()))
+
+    context = RenewingContext(COOKIE, connect=connect, state=state, renewals=renewals)
+    return SessionResponses(context, state=state, cache=cache, retry=NO_WAIT), state
+
+
+def _renewals(renewal: FakeRenewal) -> Renewals:
+    return Renewals(renewal, current=lambda: renewal.current)
+
+
+def test_a_refused_cookie_renewed_to_a_different_one_is_asked_again_exactly_once(tmp_path: Path) -> None:
+    frontend, renewal = ByCookie(accepted=FRESH), FakeRenewal(current=COOKIE, fresh=FRESH)
+    reader, state = _renewing(tmp_path, frontend, _renewals(renewal), {})
+
+    teams = YahooClient(LEAGUE, responses=reader).teams()
+
+    assert [team.team_key for team in teams] == ["t1", "t2"]
+    assert frontend.cookies == [COOKIE, FRESH]
+    assert renewal.calls == 1
+    status = state.status()
+    assert not status.expired
+    assert status.fetched_at is not None
+    assert not SessionState(DiskCache(tmp_path / "cache"), FRESH).status().expired
+
+
+def test_the_browser_holding_the_refused_cookie_is_not_asked_again(tmp_path: Path) -> None:
+    frontend, renewal = ByCookie(accepted=FRESH), FakeRenewal(current=COOKIE, fresh=COOKIE)
+    reader, state = _renewing(tmp_path, frontend, _renewals(renewal), {})
+
+    with pytest.raises(YahooSessionExpiredError):
+        YahooClient(LEAGUE, responses=reader).teams()
+
+    assert frontend.cookies == [COOKIE]
+    assert renewal.calls == 1
+    assert state.status().expired
+
+
+def test_a_browser_that_cannot_be_read_fails_as_a_refusal_always_did(tmp_path: Path) -> None:
+    frontend = ByCookie(accepted=FRESH)
+    renewal = FakeRenewal(current=COOKIE, error=ArdiaUnavailableError("Ardia isn't running."))
+    reader, state = _renewing(tmp_path, frontend, _renewals(renewal), {})
+
+    with pytest.raises(YahooSessionExpiredError):
+        YahooClient(LEAGUE, responses=reader).teams()
+
+    assert frontend.cookies == [COOKIE]
+    assert state.status().expired
+
+
+def test_a_renewed_cookie_refused_too_is_not_renewed_again(tmp_path: Path) -> None:
+    frontend, renewal = ByCookie(accepted="nothing"), FakeRenewal(current=COOKIE, fresh=FRESH)
+    reader, _ = _renewing(tmp_path, frontend, _renewals(renewal), {})
+
+    with pytest.raises(YahooSessionExpiredError):
+        YahooClient(LEAGUE, responses=reader).teams()
+
+    assert frontend.cookies == [COOKIE, FRESH]
+    assert renewal.calls == 1
+
+
+def test_each_refused_cookie_reaches_the_browser_once_across_the_process(tmp_path: Path) -> None:
+    """Signed out in the browser, every later read finds the cookie already tried: no storm on either side."""
+    frontend, renewal = ByCookie(accepted=FRESH), FakeRenewal(current=COOKIE, fresh=COOKIE)
+    renewals, budgets = _renewals(renewal), {}
+
+    for _ in range(3):
+        reader, _ = _renewing(tmp_path, frontend, renewals, budgets)
+        reader.forget(lambda _: True)
+        with pytest.raises(YahooSessionExpiredError):
+            YahooClient(LEAGUE, responses=reader).teams()
+
+    assert renewal.calls == 1
+    assert frontend.cookies == [COOKIE], "the refused cookie's pause holds"
+
+
+def test_a_cookie_replaced_meanwhile_is_tried_without_asking_the_browser() -> None:
+    renewal = FakeRenewal(current=FRESH)
+
+    assert _renewals(renewal).after_refusal(COOKIE) == FRESH
+    assert renewal.calls == 0
+
+
+def test_renewing_logs_no_cookie(tmp_path: Path) -> None:
+    frontend, renewal = ByCookie(accepted=FRESH), FakeRenewal(current=COOKIE, fresh=FRESH)
+    reader, _ = _renewing(tmp_path, frontend, _renewals(renewal), {})
+
+    with capture_logs(platforms.__name__, logging.DEBUG) as logs:
+        YahooClient(LEAGUE, responses=reader).teams()
+
+    assert logs.text
+    for secret in ("secret-session-value", "tokenvalue", "fresh-session-value", "freshtoken"):
+        assert secret not in logs.text

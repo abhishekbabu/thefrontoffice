@@ -23,7 +23,7 @@ from support.reports import MOCK_FPL_REPORT
 from support.settings import NOWHERE, isolated_settings
 from support.simulation import FakeForecast
 from support.stores import FakeAnswers
-from support.wiring import FakeCapture, FakeCompetition, FakeLogin, entry
+from support.wiring import FakeCapture, FakeCompetition, FakeLogin, FakeRenewal, entry
 from support.wiring import wiring as fake_wiring
 
 from thefrontoffice import bootstrap
@@ -591,6 +591,55 @@ def test_the_old_sync_paths_stay_out_of_the_schema() -> None:
 def test_a_platform_with_no_browser_sync_is_a_404_with_its_code(client: TestClient) -> None:
     response = client.get("/api/platforms/sleeper/capture/plan")
     assert (response.status_code, response.json()["code"]) == (404, "not_found")
+
+
+# ── renewing a session from the browser ─────────────────────────────────
+
+
+def test_renewing_a_session_answers_how_many_cookies_and_never_a_value() -> None:
+    renewal = FakeRenewal(current="A=old", fresh="A=new")
+
+    response = _client(renewal=renewal).post("/api/platforms/yahoo/session/refresh")
+
+    assert (response.status_code, response.json()) == (200, {"cookies": 2, "changed": True})
+    assert renewal.calls == 1
+    assert "A=" not in response.text
+
+
+def test_renewing_is_not_offered_without_a_browser_to_read() -> None:
+    client = _client()
+
+    response = client.post("/api/platforms/yahoo/session/refresh")
+
+    assert (response.status_code, response.json()["code"]) == (404, "not_found")
+    assert client.get("/api/platforms/yahoo/capture").json()["renews"] is False
+
+
+def test_the_sync_status_says_when_the_session_can_be_renewed() -> None:
+    assert _client(renewal=FakeRenewal()).get("/api/platforms/yahoo/capture").json()["renews"] is True
+
+
+def test_a_failed_renewal_reaches_the_page_in_words() -> None:
+    from thefrontoffice.adapters.outbound.platforms.ardia.errors import ArdiaUnavailableError
+
+    renewal = FakeRenewal(error=ArdiaUnavailableError("Ardia isn't running."))
+
+    body = _client(renewal=renewal).post("/api/platforms/yahoo/session/refresh").json()
+
+    assert (body["code"], body["remedy"]["action"]) == ("platform_unavailable", "retry")
+
+
+@pytest.mark.parametrize(("renewal", "action"), [(FakeRenewal(), "renew"), (None, "settings")])
+def test_a_refused_session_is_renewed_in_one_click_where_the_browser_can_be_read(
+    renewal: FakeRenewal | None, action: str
+) -> None:
+    from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooSessionExpiredError
+
+    client = _client(FakeProvider(YahooSessionExpiredError()), renewal=renewal)
+
+    body = client.get("/api/competitions/nba-yahoo/leagues").json()
+
+    assert (body["code"], body["remedy"]["action"]) == ("session_expired", action)
 
 
 # ── settings ────────────────────────────────────────────────────────────

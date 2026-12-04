@@ -216,6 +216,9 @@ export const api = {
     settle(client.POST("/api/platforms/{platform}/login", { params: { path: { platform } } })),
   loginState: (platform: string) =>
     settle(client.GET("/api/platforms/{platform}/login", { params: { path: { platform } } })),
+  /** Renew a platform's session cookie from the person's browser: answers how many cookies, never a value. */
+  renewSession: (platform: string) =>
+    settle(client.POST("/api/platforms/{platform}/session/refresh", { params: { path: { platform } } })),
   /** When a platform's browser sync last stored anything, and which leagues it holds. */
   captureStatus: (platform: string) =>
     settle(client.GET("/api/platforms/{platform}/capture", { params: { path: { platform } } })),

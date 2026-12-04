@@ -5,7 +5,7 @@ entry point reads them, and a test builds them from fakes.
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.capabilities import CAPABILITIES
@@ -29,6 +29,7 @@ from thefrontoffice.domain.ports import (
     ContextProvider,
     ForecastProvider,
     SeasonProvider,
+    SessionRenewal,
     SubjectProvider,
     TradeMarketProvider,
     TradeProvider,
@@ -93,6 +94,10 @@ class CompetitionEntry:
 
     capture: Callable[[], BrowserCapture] | None = None
     """Its platform's browser sync, where it can be read that way: offered under the platform's name."""
+
+    renewal: SessionRenewal | None = None
+    """Its platform's session cookie, renewed from the person's browser, where it is read that way and the browser
+    can be: offered under the platform's name, and tried once when the platform refuses the cookie."""
 
     squad: Callable[[str], str] | None = None
     """The squad a league is played with, where one squad plays every league (FPL): what its untouchables are kept
@@ -233,6 +238,10 @@ class Registry:
         """Each platform that can be read from a browser sync, by the platform's name in its entries."""
         return {entry.platform: entry.capture for entry in self.entries if entry.capture is not None}
 
+    def renewals(self) -> dict[str, SessionRenewal]:
+        """Each platform whose session cookie can be renewed from the person's browser, by its name in its entries."""
+        return {entry.platform: entry.renewal for entry in self.entries if entry.renewal is not None}
+
 
 def is_set(value: object) -> bool:
     """Whether a setting holds a value: a blank one is as good as unset."""
@@ -263,6 +272,9 @@ class Wiring:
 
     env: EnvFile
     """The configuration, as the Settings page reads and edits it."""
+
+    renewals: Mapping[str, SessionRenewal] = field(default_factory=dict)
+    """Each platform whose session cookie can be renewed from the person's browser, by the platform's name."""
 
     def ai_available(self) -> bool:
         """Whether any model can be called at all.

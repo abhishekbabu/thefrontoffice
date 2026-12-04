@@ -88,5 +88,5 @@ def competition(entry: CompetitionEntry) -> Competition:
         syncs=entry.capture is not None,
         configured=entry.is_configured(),
         requires=entry.requires,
-        blocked=ErrorBody.of(blocker) if blocker else None,
+        blocked=ErrorBody.of(blocker, renewable=(entry.platform,) if entry.renewal else ()) if blocker else None,
     )

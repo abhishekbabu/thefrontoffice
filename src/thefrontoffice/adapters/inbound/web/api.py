@@ -18,7 +18,7 @@ import argparse
 import logging
 import socket
 import sys
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -63,8 +63,9 @@ STATUS: dict[ErrorCode, int] = {
 refused unread, a fault of this server's, the model's, or a platform that is down."""
 
 
-def _error_response(error: FrontOfficeError) -> JSONResponse:
-    return JSONResponse(status_code=STATUS.get(error.code, 400), content=ErrorBody.of(error).model_dump())
+def _error_response(error: FrontOfficeError, renewable: Collection[str] = ()) -> JSONResponse:
+    body = ErrorBody.of(error, renewable=renewable)
+    return JSONResponse(status_code=STATUS.get(error.code, 400), content=body.model_dump())
 
 
 def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS) -> FastAPI:
@@ -81,7 +82,7 @@ def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS)
     )
 
     @app.exception_handler(FrontOfficeError)
-    async def _domain_error(_: Request, exc: FrontOfficeError) -> JSONResponse:
+    async def _domain_error(request: Request, exc: FrontOfficeError) -> JSONResponse:
         """Every expected failure reaches the client as a readable message, with its code and remedy.
 
         400 rather than 500 for most: a credential that is not set, a league
@@ -89,7 +90,7 @@ def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS)
         on, not faults in the server. `STATUS` names the exceptions.
         """
         logger.info(f"Domain error: {exc}")
-        return _error_response(exc)
+        return _error_response(exc, renewable=request.app.state.wiring.renewals.keys())
 
     # FastAPI's own failures are rendered the same way, so the client reads
     # one shape for every failure and never guesses a code it was not sent.
@@ -121,7 +122,7 @@ def serve() -> FastAPI:
     """The application as this machine runs it, built once per process: what uvicorn starts."""
     setup_logging()
     setup_telemetry("front-office-web")
-    return create_app(bootstrap.wiring())
+    return create_app(bootstrap.wiring(ardia=bootstrap.ardia_installed()))
 
 
 def _serve_frontend(app: FastAPI, dist: Path) -> None:
