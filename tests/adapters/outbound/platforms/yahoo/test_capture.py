@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from support.yahoo import (
+    averaged_xml,
+    league_players_xml,
     league_standings_xml,
     league_xml,
     leagues_xml,
@@ -28,6 +30,7 @@ from support.yahoo import (
 from thefrontoffice.adapters.outbound.cache import DiskCache
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
 from thefrontoffice.adapters.outbound.platforms.yahoo.capture import (
+    ASKED,
     CAPTURE_TTL,
     SYNCED,
     YahooCapture,
@@ -36,7 +39,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.capture import (
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooClient
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooCaptureMissingError
 from thefrontoffice.adapters.outbound.platforms.yahoo.session import SessionState
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import Timeframe, YahooLeague
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import Average, Timeframe, YahooLeague
 from thefrontoffice.domain.errors import InvalidRequestError
 from thefrontoffice.domain.models import Capture, CapturedResponse, CaptureReceipt
 
@@ -583,6 +586,74 @@ def test_a_day_no_sync_carried_is_asked_for_by_the_next_and_read_once_it_has(tmp
 
     assert [p.name for p in client.day_rosters(["t1"], date(2025, 12, 1))["t1"]] == ["Then Center"]
     assert gone.path not in {step.path for step in capture.plan([KEY]).steps}
+
+
+def _planned(capture: YahooCapture) -> set[str]:
+    return {step.path for step in capture.plan([KEY]).steps}
+
+
+def test_averages_by_key_held_past_their_ttl_are_refreshed_by_the_next_sync_and_dated_until_then(
+    tmp_path: Path,
+) -> None:
+    """A player's averages are asked for only when his drawer opens, so a sync refreshes them only once asked."""
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    [read] = paths.averages(KEY, ["466.p.11"], Average.SEASON)
+    then = datetime.now(UTC) - timedelta(days=10)
+    line = league_players_xml(averaged_xml("466.p.11", "average_season", {"12": "15.7"}))
+    cache.set(read.path, line, now=then)
+    client = YahooClient(LEAGUE, responses=capture)
+
+    held = client.averages(["466.p.11"], (Average.SEASON,))[Average.SEASON]["466.p.11"]
+
+    assert (held.stats, held.as_of) == ({"12": "15.7"}, then)
+    assert read.path in _planned(capture)
+
+    _hand_over(capture, _answer(read.path, {read.path: line}))
+    fresh = client.averages(["466.p.11"], (Average.SEASON,))[Average.SEASON]["466.p.11"]
+
+    assert fresh.as_of is None
+    assert read.path not in _planned(capture)
+
+
+def test_averages_by_key_within_their_ttl_are_not_asked_for_again(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    [read] = paths.averages(KEY, ["466.p.11"], Average.SEASON)
+    cache.set(read.path, league_players_xml(averaged_xml("466.p.11", "average_season", {"12": "15.7"})))
+
+    YahooClient(LEAGUE, responses=capture).averages(["466.p.11"], (Average.SEASON,))
+
+    assert read.path not in _planned(capture)
+
+
+def test_a_lookup_by_key_held_past_its_ttl_is_asked_for_once_however_often_it_is_read(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    read = paths.by_keys(KEY, ["466.p.11"])
+    _held_copy(cache, read, "", "", at=datetime.now(UTC) - timedelta(days=10))
+    client = YahooClient(LEAGUE, responses=capture)
+
+    for _ in range(3):
+        client.players(["466.p.11"])
+
+    assert [step.path for step in capture.plan([KEY]).steps].count(read.path) == 1
+
+
+def test_a_path_asked_for_before_asks_were_dated_is_fetched_while_nothing_holds_it(tmp_path: Path) -> None:
+    """The list kept by an earlier version: a bare path, due until a sync carries it."""
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    gone = paths.day_roster("t1", date(2025, 12, 1))
+    cache.set(ASKED, [gone.path])
+
+    assert gone.path in _planned(capture)
+    _hand_over(capture, _answer(gone.path, {gone.path: roster_xml(rostered_xml("Then Center", "C"))}))
+    assert gone.path not in _planned(capture)
 
 
 def test_what_a_page_asks_of_another_league_is_not_planned_into_this_ones_sync(tmp_path: Path) -> None:

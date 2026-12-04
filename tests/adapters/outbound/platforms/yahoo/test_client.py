@@ -1049,6 +1049,19 @@ def test_averages_by_key_are_read_for_each_span_together_as_yahoo_prints_them(tm
     assert len(ctx.queries) == 2
 
 
+def test_averages_fetched_fresh_carry_no_day(tmp_path: Path) -> None:
+    """Asked of Yahoo as they expire, they are never older than their TTL."""
+    season = league_players_xml(averaged_xml("466.p.1", "average_season", {"12": "15.7"}))
+    stale = paths.averages(LEAGUE.league_key, ["466.p.1"], Average.SEASON)[0]
+    _stored(tmp_path, stale.path, season, stale.ttl * 3)
+    client, ctx = _client(tmp_path, season)
+
+    found = client.averages(["466.p.1"], (Average.SEASON,))
+
+    assert found[Average.SEASON]["466.p.1"].as_of is None
+    assert len(ctx.queries) == 1
+
+
 def test_a_player_yahoo_carries_no_line_for_has_no_averages(tmp_path: Path) -> None:
     client, _ = _client(tmp_path, players_xml("Nobody"))
 

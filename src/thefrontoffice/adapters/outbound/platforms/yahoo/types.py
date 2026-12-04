@@ -6,7 +6,7 @@ runtime and promise none of them.
 """
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 
 from thefrontoffice.domain.models import record
@@ -59,6 +59,9 @@ class YahooLine:
 
     points: str = ""
     """His fantasy points over the same span, in a points league; empty in a category one."""
+
+    as_of: datetime | None = None
+    """When Yahoo printed it, where that is longer ago than a line of its span stays fresh; None for a fresh one."""
 
 
 POINTS_SCORING = frozenset({"headpoint", "point"})
