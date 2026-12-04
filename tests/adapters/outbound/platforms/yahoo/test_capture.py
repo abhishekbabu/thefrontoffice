@@ -68,7 +68,10 @@ YAHOO = {
         )
     ),
     paths.available(KEY, 25, Timeframe.LAST_WEEK)[0].path: players_xml("Hot Hand", first=100),
-    **{read.path: players_xml("Shot Blocker") for read in paths.leaders(KEY, GAME.leaders, GAME.per_stat).values()},
+    **{
+        read.path: players_xml("Shot Blocker", first=200)
+        for read in paths.leaders(KEY, GAME.leaders, GAME.per_stat).values()
+    },
     **{paths.scoreboard(KEY, week).path: scoreboard_xml(start=f"2026-01-0{week}") for week in (1, 2, 3)},
     paths.roster("t1").path: roster_xml(rostered_xml("My Center", "C")),
     paths.roster("t2").path: roster_xml(rostered_xml("Their Guard", "PG", status="GTD")),
@@ -324,6 +327,107 @@ def test_a_player_is_found_by_key_among_every_player_the_league_captured(tmp_pat
     [found] = yahoo.players([guard.player_key, "466.p.unknown"])
 
     assert (found.name, found.status, found.slot) == ("Their Guard", "GTD", "")
+
+
+def test_a_player_found_by_key_says_whose_roster_he_is_on(tmp_path: Path) -> None:
+    capture = _capture(tmp_path)
+    _sweep(capture)
+    yahoo = YahooClient(LEAGUE, responses=capture)
+    guard = yahoo.roster("t2")[0]
+
+    [found] = yahoo.players([guard.player_key])
+
+    assert found.owner == "Theirs"
+
+
+THEIRS = "<ownership><ownership_type>team</ownership_type><owner_team_name>Theirs</owner_team_name></ownership>"
+
+
+def _held_copy(
+    cache: DiskCache, read: paths.YahooRead, status: str, note: str, *, at: datetime, ownership: str = THEIRS
+) -> None:
+    """`read`'s own copy as a page fetched it once, from Yahoo itself: the guard with `status`, held by Theirs."""
+    guard = (
+        "<player><player_key>466.p.11</player_key><name><full>Their Guard</full></name>"
+        f"<status>{status}</status><injury_note>{note}</injury_note>{ownership}</player>"
+    )
+    cache.set(read.path, f"<fantasy_content><league><players>{guard}</players></league></fantasy_content>", now=at)
+
+
+def test_a_player_ruled_out_in_a_lookup_held_from_long_ago_reads_as_the_latest_roster_has_him(tmp_path: Path) -> None:
+    """His own copy is never refreshed by a sync; the roster every sync carries is, and he is back on it healthy."""
+    cache = DiskCache(tmp_path / "cache")
+    healthy = {**YAHOO, paths.roster("t2").path: roster_xml(rostered_xml("Their Guard", "PG"))}
+    by_key, by_name = paths.by_keys(KEY, ["466.p.11"]), paths.search(KEY, "guard")
+    for read in (by_key, by_name):
+        _held_copy(cache, read, "O", "Heel", at=datetime.now(UTC) - timedelta(days=10))
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture, healthy)
+    yahoo = YahooClient(LEAGUE, responses=capture)
+
+    [found] = yahoo.players(["466.p.11"])
+    [searched] = yahoo.search_players("guard")
+
+    assert (found.status, found.injury_note, found.owner) == ("", "", "Theirs")
+    assert (searched.status, searched.injury_note) == ("", "")
+
+
+def test_a_lookup_held_since_the_last_sync_says_where_he_stands(tmp_path: Path) -> None:
+    """Read live after the sync carried the roster, his own copy is the later word."""
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    _held_copy(cache, paths.by_keys(KEY, ["466.p.11"]), "O", "Ankle", at=datetime.now(UTC) + timedelta(minutes=1))
+
+    [found] = YahooClient(LEAGUE, responses=capture).players(["466.p.11"])
+
+    assert (found.status, found.injury_note) == ("O", "Ankle")
+
+
+def test_a_free_agent_held_by_key_since_the_last_sync_is_still_nobodys(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    nobodys = "<ownership><ownership_type>freeagents</ownership_type></ownership>"
+    _held_copy(
+        cache, paths.by_keys(KEY, ["466.p.11"]), "", "", at=datetime.now(UTC) + timedelta(minutes=1), ownership=nobodys
+    )
+
+    [found] = YahooClient(LEAGUE, responses=capture).players(["466.p.11"])
+
+    assert (found.owner, found.waiver_date) == ("Free agent", None)
+
+
+def test_averages_no_sync_carried_are_none_rather_than_an_error(tmp_path: Path) -> None:
+    """A lookup by key no sync carried lines for: the captures name him, but no line of his."""
+    capture = _capture(tmp_path)
+    _sweep(capture)
+
+    averages = YahooClient(LEAGUE, responses=capture).averages(["466.p.11"], (paths.RECENT_AVERAGE,))
+
+    assert averages == {paths.RECENT_AVERAGE: {}}
+
+
+def test_a_lookup_held_in_a_league_no_sync_lists_is_served_as_held(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    _held_copy(cache, paths.by_keys(KEY, ["466.p.11"]), "O", "Heel", at=datetime.now(UTC))
+
+    [found] = YahooClient(LEAGUE, responses=YahooCapture(cache, games=(GAME,), active=True)).players(["466.p.11"])
+
+    assert found.status == "O"
+
+
+def test_a_player_on_a_page_held_from_before_his_roster_reads_as_the_roster_has_him(tmp_path: Path) -> None:
+    """A deep page a sync no longer plans is held until it expires; the roster carried since knows better."""
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    page = paths.available(KEY, 50)[0].path
+    cache.set(page, players_xml("Their Guard", first=11), now=datetime.now(UTC) - timedelta(days=3))
+
+    [found] = YahooClient(LEAGUE, responses=capture).players(["466.p.11"])
+
+    assert (found.status, found.owner) == ("GTD", "Theirs")
 
 
 def test_a_player_found_by_key_keeps_the_day_the_page_said_he_clears_waivers(tmp_path: Path) -> None:
