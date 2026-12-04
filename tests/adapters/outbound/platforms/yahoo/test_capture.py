@@ -372,6 +372,32 @@ def test_a_player_ruled_out_in_a_lookup_held_from_long_ago_reads_as_the_latest_r
     assert (searched.status, searched.injury_note) == ("", "")
 
 
+RULED_OUT = {"Austin Reaves": "Heel", "OG Anunoby": "Calf", "Aday Mara": "Lower Leg"}
+"""Three of one roster whose by-key copies held them out, with a body part, long after each was back."""
+
+
+def test_every_player_a_lookup_held_out_is_read_as_the_latest_roster_has_him(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    back = {**YAHOO, paths.roster("t1").path: roster_xml(*(rostered_xml(name, "G") for name in RULED_OUT))}
+    keys = {name: f"466.p.{len(name)}" for name in RULED_OUT}
+    for name, part in RULED_OUT.items():
+        out = (
+            f"<player><player_key>{keys[name]}</player_key><name><full>{name}</full></name>"
+            f"<status>O</status><injury_note>{part}</injury_note></player>"
+        )
+        held = f"<fantasy_content><league><players>{out}</players></league></fantasy_content>"
+        cache.set(paths.by_keys(KEY, [keys[name]]).path, held, now=datetime.now(UTC) - timedelta(days=10))
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture, back)
+    yahoo = YahooClient(LEAGUE, responses=capture)
+
+    found = {name: yahoo.players([key])[0] for name, key in keys.items()}
+
+    assert {name: (p.status, p.injury_note, p.owner) for name, p in found.items()} == dict.fromkeys(
+        RULED_OUT, ("", "", "Mine")
+    )
+
+
 def test_a_lookup_held_since_the_last_sync_says_where_he_stands(tmp_path: Path) -> None:
     """Read live after the sync carried the roster, his own copy is the later word."""
     cache = DiskCache(tmp_path / "cache")
