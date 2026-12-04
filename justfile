@@ -56,6 +56,10 @@ shots *args: web-build
 yahoo-login *args:
     uv run python scripts/yahoo_login.py {{ args }}
 
+# Save YAHOO_SESSION_COOKIE from the Yahoo session in Ardia; --app names the running app's URL
+yahoo-cookie *args:
+    uv run python scripts/yahoo_cookie.py {{ args }}
+
 # Search the settings that shape players' ranges, holding out the last week (reads the live league)
 tune *args:
     uv run python scripts/tune.py {{ args }}

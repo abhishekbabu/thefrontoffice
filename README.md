@@ -412,6 +412,7 @@ what's missing. It never prints a secret.
 | `just run` | The interactive CLI. |
 | `just doctor` | Check this machine's setup. |
 | `just yahoo-login [--force]` | Authorize Yahoo in a browser. `--force` replaces the token. |
+| `just yahoo-cookie [--app URL]` | Save the Yahoo session cookie from Ardia, through the running app or to `.env`. |
 | `just backtest` | Score the win-chance simulation on finished weeks. |
 | `just tune` | Search the simulation's range settings, holding out the last week. |
 | `just calibrate-nba` | Fit NBA category odds on last season's Sleeper box scores; Brier-check them on this season. |
@@ -435,17 +436,19 @@ While Yahoo hasn't approved the app, the server can read Yahoo the way Yahoo's
 own pages do, with your signed-in session. No syncing: each page fetches what it
 needs.
 
-1. On a Yahoo Fantasy page in Dia or Chrome, open DevTools → **Network**.
-2. Click any request to `pub-api-ro.fantasysports.yahoo.com` → **Request
-   Headers** → `cookie` → copy the value.
+1. Signed in to Yahoo Fantasy in Ardia, run `just yahoo-cookie`. It saves
+   `YAHOO_SESSION_COOKIE` and sets `YAHOO_SOURCE` to `session`; skip 2–3.
+2. Otherwise, on a Yahoo Fantasy page in Dia or Chrome, open DevTools →
+   **Network** → any request to `pub-api-ro.fantasysports.yahoo.com` →
+   **Request Headers** → `cookie` → copy the value.
 3. In **Settings**, paste it into `YAHOO_SESSION_COOKIE` and set `YAHOO_SOURCE`
    to `session` (no client id or secret needed).
 
 **Settings → Platforms → NBA on Yahoo** shows how many leagues it read and when the
 server last fetched with that cookie.
 When Yahoo refuses it (you signed out, or the session timed out), NBA pages say
-"Yahoo session expired" and send you to Settings; paste a fresh cookie and it
-works again at once.
+"Yahoo session expired" and send you to Settings; run `just yahoo-cookie` or paste a
+fresh cookie and it works again at once.
 
 - **What it does.** The server GETs the same paths the browser sync plans from
   `https://pub-api-ro.fantasysports.yahoo.com/fantasy/v2/` with your cookie and
