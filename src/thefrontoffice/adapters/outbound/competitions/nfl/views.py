@@ -41,7 +41,6 @@ from thefrontoffice.adapters.outbound.competitions.nfl.week import (
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.worth import plays, weekly
 from thefrontoffice.adapters.outbound.competitions.places import ordinal
-from thefrontoffice.adapters.outbound.competitions.teammates import WITHOUT_COLUMN
 from thefrontoffice.domain.models import (
     FIT_COLUMN,
     OPPONENT_COLUMN,
@@ -249,7 +248,6 @@ def cards(
                 TARGET_COLUMN: share(targets),
                 # Sorts by the size of the jump.
                 TREND_COLUMN: trend.short() if trend else "—",
-                WITHOUT_COLUMN: split.cell() if split else "—",
                 OPPONENT_COLUMN: versus,
                 STATUS_COLUMN: injury,
                 "Depth": depth_cell,
@@ -275,7 +273,6 @@ def cards(
                 # Who a fit is measured against, on hover: the cell has room for the gap alone.
                 notes={
                     **({FIT_COLUMN: fitted.against} if fitted else {}),
-                    **({WITHOUT_COLUMN: role.note()} if role and wire else {}),
                     # His projection is the figure the slump says is wrong.
                     **({"Proj": f"{sunk.label}: {sunk.short()}"} if sunk else {}),
                     **({OPPONENT_COLUMN: matchup.allowed_to()} if matchup else {}),

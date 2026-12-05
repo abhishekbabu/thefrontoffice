@@ -97,7 +97,7 @@ def test_a_star_who_lately_sat_counts_though_nothing_is_reported() -> None:
     (found,) = _splits(known={})
 
     assert found.back
-    assert found.cell() == "Barnes back"
+    assert [(m.regular.name, m.status) for m in found.teammates] == [("Scottie Barnes", "back")]
 
 
 def test_too_few_games_either_side_is_no_split() -> None:
@@ -131,7 +131,7 @@ def test_a_teammate_ruled_out_reads_without_and_leads_with_the_figure_without_hi
     (found,) = _splits()
 
     assert not found.back
-    assert found.cell() == "Barnes O"
+    assert [(m.regular.name, m.status) for m in found.teammates] == [("Scottie Barnes", "O")]
     assert found.label().startswith("Without Scottie Barnes")
     assert "~22 Nov" in found.label()
     assert found.figures().index("12.0") < found.figures().index("6.0")
@@ -247,7 +247,7 @@ def test_two_regulars_who_missed_the_same_games_share_one_split_naming_both() ->
     (found,) = _splits(_together(), {**OUT, GUARD: Condition(status="O")})
 
     assert [m.regular.player_id for m in found.teammates] == [STAR, GUARD]
-    assert found.cell() == "Barnes, Shead O"
+    assert [m.status for m in found.teammates] == ["O", "O"]
     assert "Scottie Barnes" in found.label() and "Jamal Shead" in found.label()
     assert found.games == 4
 
@@ -255,7 +255,7 @@ def test_two_regulars_who_missed_the_same_games_share_one_split_naming_both() ->
 def test_two_out_together_with_different_statuses_each_carry_their_own() -> None:
     (found,) = _splits(_together(), {**OUT, GUARD: Condition(status="INJ")})
 
-    assert found.cell() == "Barnes O, Shead INJ"
+    assert [m.status for m in found.teammates] == ["O", "INJ"]
 
 
 def test_one_out_and_one_due_back_are_not_merged() -> None:
@@ -302,7 +302,7 @@ def test_a_starter_due_back_whom_he_has_barely_played_beside_is_flagged() -> Non
     assert found.teammate.regular.name == "Jalen Duren"
     assert (found.without, found.alongside) == (8, 2)
     assert found.teammate.condition.returns == date(2026, 11, 24)
-    assert "Duren" in found.cell() and "24 Nov" in found.cell()
+    assert "24 Nov" in found.label()
     assert "Jalen Duren" in found.note() and "Jalen Duren" in found.prompt()
     assert found.stat().tone == "warning"
 

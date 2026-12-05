@@ -7,7 +7,7 @@ import { Drawers, playerDrawer, type DrawerState } from "@/components/league/dra
 import type { PlayerCard, PlayerDetail } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { playerDetail } from "@/test/players";
+import { playerDetail, role } from "@/test/players";
 import { server } from "@/test/server";
 
 const NFL = competitionOf({ key: "nfl-sleeper" });
@@ -103,6 +103,20 @@ describe("the player drawer", () => {
         assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", "Pos rank": "QB3", Owner: "Rival" });
 
         yield* play.expect(Locator.inside(drawer, Locator.text("Questionable"))).toExist();
+      }),
+    );
+
+    it.effect("names each teammate his role hangs on under his name, its figures on focus", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, dependences: [role("boosted"), role("leans")] });
+
+        const play = yield* opened();
+
+        yield* play
+          .expect(Locator.inside(drawer, HtmlLocator.role("button", { name: /^Boosted: Bowers out, back ~12 Dec\./ })))
+          .toExist();
+
+        yield* play.expect(Locator.inside(drawer, HtmlLocator.role("button", { name: /^Needs Bowers\./ }))).toExist();
       }),
     );
 

@@ -22,11 +22,6 @@ from typing import Protocol
 
 from thefrontoffice.domain.models import RoleDependence, RoleDirection, RoleTeammate, Tone
 
-WITHOUT_COLUMN = "Without"
-"""A hurt teammate a free agent's value hangs on, 'Bowers Q', with his figures without him and with in the
-tooltip (`PlayerCard.notes`, read off `PlayerCard.dependence`): whether a pickup chasing an injury actually gains
-from it."""
-
 SUFFIXES = frozenset({"jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "v"})
 
 

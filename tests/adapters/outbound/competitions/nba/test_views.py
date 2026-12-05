@@ -28,7 +28,6 @@ from thefrontoffice.adapters.outbound.competitions.nba.views import (
     priced,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.worth import COLD_SHOOTING, Reading, Shooting, Streak, Swing
-from thefrontoffice.adapters.outbound.competitions.teammates import WITHOUT_COLUMN
 from thefrontoffice.adapters.outbound.competitions.worth import HOT_LABEL, SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
@@ -384,26 +383,24 @@ BARNES_OUT = [
 ]
 
 
-def test_the_wire_shows_whose_absence_a_free_agent_gains_from_with_both_figures_on_hover() -> None:
+def test_the_wire_carries_whose_absence_a_free_agent_gains_from_with_both_figures() -> None:
     yahoo = FakeYahoo(available=[POELTL, make_player("Somebody Else", key="else")])
     provider = nba_provider(yahoo, nba=FakeNBA(scores=toronto()), espn=FakeESPN(injuries=BARNES_OUT))
 
     poeltl, other = provider.free_agents("", PlayerQuery()).players
 
-    assert poeltl.columns[WITHOUT_COLUMN] == "Barnes O"
-    assert poeltl.notes[WITHOUT_COLUMN].startswith("Without Scottie Barnes")
-    assert "12.0" in poeltl.notes[WITHOUT_COLUMN]
-    assert other.columns[WITHOUT_COLUMN] == "—"
-    assert WITHOUT_COLUMN not in other.notes
+    assert poeltl.dependence is not None
+    assert poeltl.dependence.note().startswith("Without Scottie Barnes")
+    assert "12.0" in poeltl.dependence.figures
+    assert other.dependence is None
 
 
-def test_a_roster_has_no_without_column_but_each_row_carries_whose_absence_it_hangs_on() -> None:
+def test_a_roster_row_carries_whose_absence_it_hangs_on() -> None:
     provider = nba_provider(
         FakeYahoo(roster=[POELTL]), nba=FakeNBA(scores=toronto()), espn=FakeESPN(injuries=BARNES_OUT)
     )
 
     [row] = provider.roster()
-    assert WITHOUT_COLUMN not in row.columns
     assert row.dependence is not None
     [mate] = row.dependence.teammates
     assert (mate.name, row.dependence.direction) == ("Scottie Barnes", "boosted")

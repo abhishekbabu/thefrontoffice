@@ -111,8 +111,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   `playoff_teams` and Sleeper's `playoff_round_type`, capped at week 18 — byes
   as zero; this week alone once none is left), snap and target share over the last 3 games, a
   role-jump trend, the playoff weeks' matchups, Sleeper's trending adds and an IR stash list, soonest back
-  first by ESPN's estimated return. "Without" names a hurt or recently absent
-  teammate his value hangs on (a regular at his position, or for a WR/TE the
+  first by ESPN's estimated return. A role chip on any row ("Boosted: Bowers out, back ~22 Nov",
+  "Behind Bowers") names a hurt or recently absent teammate his value hangs on (a regular at his position, or for a WR/TE the
   club's top target earner), with his points a game in the games that teammate
   missed or left under 30% of snaps against the games he played, on hover and
   in the drawer; once that teammate isn't ruled out, the figure beside him leads.
@@ -231,7 +231,7 @@ week counts only his club's games from the day he clears — a claim processes o
 and plays that night — and a pickup of him is a claim:
 "Claim Brook Lopez (clears 25 Nov, 2 games), drop …" on the to-do list and in the
 weeks ahead, until a week he will have cleared by.
-NBA free agents get the same "Without" column, and every NBA drawer a Teammates
+NBA rows get the same role chip, and every NBA drawer a Teammates
 group: a club regular (28+ minutes a game over his last 15, or its top usage
 player) who is out or day-to-day (Yahoo's status where his Yahoo row is on the
 page, else ESPN's, with its return day) or sat one of the club's last 5 games,
@@ -242,8 +242,8 @@ fewer than 3 games this season counts by last season's minutes (28+ over 20+ gam
 one Sleeper request shared by every player). Regulars who
 missed the same games share one row naming them all. Where a regular at the
 player's position (G, F or C) is out, ESPN dates his return within 7 days, and the
-player has fewer than 3 games beside him but 3 or more without, "Without" warns
-instead (`Duren back ~24 Nov`, "Jalen Duren (C, O) back ~24 Nov: 14 games without
+player has fewer than 3 games beside him but 3 or more without, the chip warns
+instead ("Boosted: Duren out, back ~24 Nov", "Jalen Duren (C, O) back ~24 Nov: 14 games without
 him · 2 with"): his role may be the one the absence gave him. The scout's
 roster and free-agent lines carry the same.
 Each NBA lineup row, both teams, shows games left this week and a game's value

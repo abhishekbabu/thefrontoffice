@@ -1980,8 +1980,8 @@ def test_a_backup_whose_role_a_returning_starter_propped_up_is_flagged_on_the_wi
 
     [row] = nba_provider(FakeYahoo(available=[reed]), nba=nba, espn=espn).free_agents("", PlayerQuery()).players
 
-    assert row.columns["Without"].startswith("Duren back")
-    assert "Jalen Duren" in row.notes["Without"]
+    assert row.dependence is not None
+    assert (row.dependence.direction, row.dependence.teammates[0].name) == ("boosted", "Jalen Duren")
 
 
 def test_last_seasons_minutes_that_will_not_load_leave_the_returning_starter_unflagged() -> None:
@@ -1998,7 +1998,7 @@ def test_last_seasons_minutes_that_will_not_load_leave_the_returning_starter_unf
 
     [row] = nba_provider(FakeYahoo(available=[reed]), nba=nba, espn=espn).free_agents("", PlayerQuery()).players
 
-    assert row.columns["Without"] == "—"
+    assert row.dependence is None
 
 
 # ── pickups weighed on the week's open slots ───────────────────────

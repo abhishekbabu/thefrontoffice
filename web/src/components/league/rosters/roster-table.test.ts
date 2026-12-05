@@ -5,6 +5,7 @@ import { Effect } from "effect";
 import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import type { PlayerCard } from "@/lib/types";
 import { page, showing } from "@/test/play";
+import { role } from "@/test/players";
 
 const card = (id: string, without: string, notes: Record<string, string> = {}): PlayerCard => ({
   player_id: id,
@@ -96,6 +97,20 @@ describe("RosterTable", () => {
         yield* play.expect(HtmlLocator.role("button", { name: `Bowers Q: ${note}` })).toExist();
 
         assert.include(play.root.text(), "—");
+      }),
+    );
+
+    it.effect("puts whose absence a player's role hangs on beside his name, its figures on focus", () =>
+      Effect.gen(function* () {
+        const leaning: PlayerCard = { ...card("Mayer", "—"), dependence: role("boosted") };
+
+        const play = yield* table([leaning, card("Kelce", "—")]);
+
+        yield* play
+          .expect(HtmlLocator.role("button", { name: /^Boosted: Bowers out, back ~12 Dec\. Without Brock Bowers/ }))
+          .toExist();
+
+        assert.lengthOf(noted(play), 1);
       }),
     );
 
