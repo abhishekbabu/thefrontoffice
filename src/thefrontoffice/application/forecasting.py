@@ -204,12 +204,32 @@ def categories(matchup: CategoryMatchup, seed: int = 0, simulations: int = CATEG
     index = {stat: i for i, stat in enumerate(matchup.stats)}
     margins = [0.0] * simulations
     chances = {}
+    projected = {}
     for category in matchup.categories:
         ours, other = _figures(category, index, mine), _figures(category, index, theirs)
         results = [result(a, b) for a, b in zip(ours, other, strict=True)]
         chances[category.name] = sum(results) / simulations if simulations else 0.5
         margins = [m + 2 * r - 1 for m, r in zip(margins, results, strict=True)]
-    return Forecast(win=_win_rate(margins), margin=_range(margins), simulations=simulations, categories=chances)
+        ends = _median(category, ours), _median(category, other)
+        if ends[0] is not None and ends[1] is not None:
+            projected[category.name] = (ends[0], ends[1])
+    return Forecast(
+        win=_win_rate(margins),
+        margin=_range(margins),
+        simulations=simulations,
+        categories=chances,
+        projected=projected,
+    )
+
+
+def _median(category: ScoredCategory, figures: Sequence[float]) -> float | None:
+    """A side's median figure in `category` across the simulated weeks, the right way up again (`_figures`);
+    None where no week has one — a percentage nobody attempts."""
+    ordered = sorted(f for f in figures if f != float("-inf"))
+    if not ordered:
+        return None
+    middle = quantile(ordered, 0.5)
+    return 0.0 - middle if category.fewer_wins else middle  # never -0.0
 
 
 def _stat_totals(

@@ -919,6 +919,7 @@ def _chained(bridge: Swap, keeper: Swap, by_points: bool, plan: Plan) -> Action:
         player_id=stream.player_key,
         drop=drop.player_key if drop else "",
         pickup="streamer",
+        swings=list(bridge.targets),
         players=views.compared(
             [
                 ("in", held(stream), bridge.pickup),
@@ -979,6 +980,8 @@ def _item(swap: Swap, by_points: bool, plan: Plan, instead: Swap | None = None) 
         player_id=pickup.player.player_key,
         drop=drop.player.player_key if drop is not None else "",
         pickup=swap.term,
+        # A keeper's targets are the roster's weakest for the season, not this week's margins.
+        swings=list(swap.targets) if swap.term == "streamer" else [],
         players=views.compared(
             [
                 ("in", held(pickup.player), pickup),

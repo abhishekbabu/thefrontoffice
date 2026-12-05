@@ -178,6 +178,13 @@ class Forecast(BaseModel):
         default_factory=dict,
         description="Each category's name and your chance of winning it, in a week won on categories; empty otherwise.",
     )
+    projected: dict[str, tuple[float, float]] = Field(
+        default_factory=dict,
+        description=(
+            "Each category's median figure by the week's end, yours then theirs, in a week won on categories; "
+            "a percentage nobody is drawn to attempt is left out."
+        ),
+    )
     provisional: bool = Field(
         default=False,
         description="Whether the week's schedule is not final yet, so the games it was played over are short.",

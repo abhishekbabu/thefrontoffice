@@ -853,6 +853,7 @@ def test_a_pickup_is_weighed_on_the_categories_still_in_play_this_week() -> None
 
     assert (item.player_id, item.drop, item.pickup) == ("Blocker", "Scorer", "streamer")
     assert "BLK" in item.reason and "PTS" not in item.reason
+    assert item.swings == ["BLK"]
 
 
 def test_a_category_all_but_settled_never_drives_a_pickup() -> None:
@@ -867,7 +868,7 @@ def test_a_keeper_is_judged_on_his_value_a_game_whatever_this_weeks_opponent() -
 
     [item] = streams(roster, [blocker], readings, 2, False, set(), plan=_targeting(PTS=0.5, BLK=0.99))
 
-    assert (item.player_id, item.pickup) == ("Blocker", "keeper")
+    assert (item.player_id, item.pickup, item.swings) == ("Blocker", "keeper", [])
 
 
 # ── the week's adds as one plan: GM 3, week 6 ──────────────────────

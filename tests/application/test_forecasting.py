@@ -420,6 +420,20 @@ def test_a_side_ahead_in_every_category_with_nothing_left_wins_each_and_the_week
     assert forecast.win == 1.0 and forecast.margin.median == 3.0
 
 
+def test_each_category_is_projected_to_its_median_figure_by_the_weeks_end() -> None:
+    scorer = StatLines("a", ((8.0, 16.0, 20.0, 1.0),), games=3)
+
+    forecast = categories(_week((50, 100, 90, 10), (40, 100, 100, 12), lines_mine=(scorer,)), simulations=FEW)
+
+    assert forecast.projected["PTS"] == (150.0, 100.0)
+    assert forecast.projected["TO"] == (13.0, 12.0)
+    assert forecast.projected["FG%"] == pytest.approx((74 / 148, 0.4))
+
+
+def test_a_percentage_nobody_attempts_is_not_projected() -> None:
+    assert categories(_week((0, 0, 0, 0), (0, 0, 0, 0), scored=(FG,)), simulations=FEW).projected == {}
+
+
 def test_fewer_turnovers_wins_turnovers() -> None:
     forecast = categories(_week((50, 100, 120, 14), (40, 100, 100, 12)), simulations=FEW)
 

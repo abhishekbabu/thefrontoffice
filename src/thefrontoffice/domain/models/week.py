@@ -7,6 +7,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
+from thefrontoffice.domain.models.contest import Contest
 from thefrontoffice.domain.models.players import StatGroup
 from thefrontoffice.domain.models.values import Stat, Tone
 
@@ -310,6 +311,13 @@ class Action(BaseModel):
             "matchup — 0.028 for +2.8 points of probability."
         ),
     )
+    swings: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The categories this week's contest is won on that the move pushes your way, by the league's name "
+            "for each: 'BLK', 'FT%'. Empty in a points week, and for a move made for the season."
+        ),
+    )
     evidence: list[Stat] = Field(
         default_factory=list,
         description=(
@@ -478,6 +486,14 @@ class Summary(BaseModel):
         description=(
             "A category league's head-to-head, one line per category, in the league's order. "
             "Empty in a points league, and in a week with no opponent."
+        ),
+    )
+
+    contest: Contest | None = Field(
+        default=None,
+        description=(
+            "The week as margins — one per category, or one of points — with the moves that turn them. "
+            "None where the week is not forecast."
         ),
     )
 
