@@ -90,7 +90,74 @@ export const noNativeTitle: Rule = {
   },
 };
 
+/** Competitions, sports and platforms, which a panel never branches on. */
+const IDENTITIES = new Set([
+  "nba",
+  "nfl",
+  "premier-league",
+  "premier_league",
+  "basketball",
+  "football",
+  "soccer",
+  "yahoo",
+  "sleeper",
+  "espn",
+  "fpl",
+]);
+
+/** Whether `node` is a string literal naming one; a type guard, since an ESTree literal may be any primitive. */
+function isIdentity(node: { type: string; value?: unknown }): node is { type: "Literal"; value: string } {
+  return node.type === "Literal" && typeof node.value === "string" && IDENTITIES.has(node.value.toLowerCase());
+}
+
+/**
+ * A panel or component never branches on which competition, sport or
+ * platform it shows: it branches on whether a field is there. `if (sport ===
+ * "basketball")` is a feature only one competition gets, decided where every
+ * competition is drawn; the server leaves a field out where a competition
+ * cannot fill it, and the panel shows less.
+ *
+ * Catches `===`/`!==`/`==`/`!=` against one, a `case` of one, and
+ * `[…].includes(x)` over a list holding one. A literal that is only data — a
+ * route segment, a label — is not a branch and is left alone.
+ */
+export const noIdentityBranch: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "Branch on a field being present, never on a competition, sport or platform name." },
+  },
+  create(context) {
+    const message =
+      "Branch on a field the server fills, never on a competition, sport or platform name: another competition would need this line changed.";
+
+    return {
+      BinaryExpression(node) {
+        if (!["===", "!==", "==", "!="].includes(node.operator)) return;
+
+        for (const side of [node.left, node.right]) if (isIdentity(side)) context.report({ node: side, message });
+      },
+      SwitchCase(node) {
+        if (node.test && isIdentity(node.test)) context.report({ node: node.test, message });
+      },
+      CallExpression(call) {
+        const { callee } = call;
+
+        if (callee.type !== "MemberExpression" || callee.computed || callee.property.type !== "Identifier") return;
+
+        if (callee.property.name !== "includes" || callee.object.type !== "ArrayExpression") return;
+
+        for (const element of callee.object.elements)
+          if (element && isIdentity(element)) context.report({ node: element, message });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "front-office" },
-  rules: { "semantic-color": semanticColor, "no-native-title": noNativeTitle },
+  rules: {
+    "semantic-color": semanticColor,
+    "no-native-title": noNativeTitle,
+    "no-identity-branch": noIdentityBranch,
+  },
 };

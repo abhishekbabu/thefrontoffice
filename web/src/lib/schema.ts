@@ -2033,6 +2033,11 @@ export interface components {
              */
             platform: string;
             /**
+             * Syncs
+             * @default false
+             */
+            syncs: boolean;
+            /**
              * Switch
              * @default
              */

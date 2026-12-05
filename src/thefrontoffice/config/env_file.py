@@ -127,6 +127,9 @@ class SettingsGroup(BaseModel):
     platform: str = ""
     """The platform it reads, where it reads one, so the page can set that platform's status beside it."""
 
+    syncs: bool = False
+    """Whether its platform can be read from a browser sync, so the page shows that sync's status beside it."""
+
     switch: str = ""
     """The key choosing how the platform is read, where there is a choice: only the settings
     whose `mode` it reads, and its note in `modes`, are about the way chosen."""

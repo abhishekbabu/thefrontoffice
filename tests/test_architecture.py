@@ -200,6 +200,69 @@ def test_a_competitions_rules_read_its_own_model_and_only_its_provider_names_the
     assert named == []
 
 
+IDENTITIES = frozenset(
+    {"nba", "nfl", "premier-league", "premier_league", "basketball", "football", "soccer"}
+    | {"yahoo", "sleeper", "espn", "fpl"}
+)
+"""Competitions, sports and platforms: what a feature must never branch on outside a competition's own provider."""
+
+SHARED = ("domain", "application", "adapters/inbound")
+"""Code that serves every competition, besides the shared seams directly under `competitions/`."""
+
+
+def _identities(node: ast.expr) -> list[str]:
+    """The identity literals `node` is, or a tuple, list or set literal of them holds."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.lower() in IDENTITIES:
+        return [node.value]
+    if isinstance(node, ast.Tuple | ast.List | ast.Set):
+        return [name for each in node.elts for name in _identities(each)]
+    return []
+
+
+def _branches_on_identity(source: str) -> list[str]:
+    """Every comparison or `case` in `source` against a competition, sport or platform literal, by line."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Compare):
+            operands = [node.left, *node.comparators]
+            found += [f"{node.lineno} compares {name!r}" for each in operands for name in _identities(each)]
+        elif isinstance(node, ast.MatchValue):
+            found += [f"{node.lineno} matches {name!r}" for name in _identities(node.value)]
+    return found
+
+
+def _shared_modules() -> list[Path]:
+    return [p for layer in SHARED for p in _modules(layer)] + sorted((PACKAGE / COMPETITIONS).glob("*.py"))
+
+
+def test_shared_code_never_branches_on_a_competitions_identity() -> None:
+    """`if competition == "nba"` is a feature only one competition can have, written where every one reads it.
+
+    What differs is a port the provider implements or a field it fills; the
+    shared code asks for that. A table keyed by a platform's name (a login's
+    remedy, a route) is lookup, not branching, and is not counted.
+    """
+    assert [
+        f"{path.relative_to(PACKAGE)}:{hit}"
+        for path in _shared_modules()
+        for hit in _branches_on_identity(path.read_text(encoding="utf-8"))
+    ] == []
+
+
+def test_the_identity_check_sees_a_comparison_a_membership_and_a_case() -> None:
+    """The check above passing means nothing unless it fails on the shapes it names."""
+    source = (
+        "def f(c):\n"
+        '    if c.sport == "basketball" or c.key in ("nba", "x"):\n'
+        "        pass\n"
+        "    match c.platform:\n"
+        '        case "Yahoo":\n'
+        "            pass\n"
+        '    return c.key == "nbax"\n'
+    )
+    assert _branches_on_identity(source) == ["2 compares 'basketball'", "2 compares 'nba'", "5 matches 'Yahoo'"]
+
+
 # ── the suite's own shape ───────────────────────────────────────────────
 
 TESTS = PACKAGE.parent.parent / "tests"

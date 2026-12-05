@@ -99,6 +99,17 @@
   },
   "overrides": [
     {
+      // Panels and components branch on field presence, never on which
+      // competition, sport or platform they show (the building-a-feature skill).
+      "files": ["src/panels/**", "src/components/**"],
+      "rules": { "front-office/no-identity-branch": "error" }
+    },
+    {
+      // A test's fixtures are a competition's, named as one.
+      "files": ["src/**/*.test.ts"],
+      "rules": { "front-office/no-identity-branch": "off" }
+    },
+    {
       // The rule's own tests hold the very strings it exists to reject.
       "files": ["lint/*.test.ts"],
       "rules": { "front-office/semantic-color": "off" }

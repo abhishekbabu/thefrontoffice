@@ -113,10 +113,13 @@ const SettingsPanelNoDeps = Html.component({
     settings: { query: GetSettings, args: () => ({}) },
     capture: {
       query: GetCaptureStatus,
-      args: ({ queries }) =>
-        AsyncResult.isSuccess(queries.settings) && queries.settings.value.some((group) => group.platform === "yahoo")
-          ? { platform: "yahoo" }
-          : undefined,
+      args: ({ queries }) => {
+        const syncing = AsyncResult.isSuccess(queries.settings)
+          ? queries.settings.value.find((group) => group.syncs)
+          : undefined;
+
+        return syncing ? { platform: syncing.platform } : undefined;
+      },
     },
   },
 }).make({
@@ -223,8 +226,7 @@ function GroupCard(
     capture,
   }: { group: SettingsGroup; drafts: Drafts; capture: AsyncResult.AsyncResult<CaptureStatus, ApiError> },
 ) {
-  const yahoo = group.platform === "yahoo";
-  const status = yahoo && AsyncResult.isSuccess(capture) ? capture.value : null;
+  const status = group.syncs && AsyncResult.isSuccess(capture) ? capture.value : null;
   const switched = group.settings.find((setting) => setting.key === group.switch);
   const chosen = switched ? (drafts[switched.key] ?? switched.effective) : "";
   const needed = (setting: Setting) => !setting.mode || setting.mode === chosen;
@@ -242,7 +244,7 @@ function GroupCard(
         h.p.key(text).class("max-w-[70ch] px-4 pt-3 text-[13px] leading-relaxed text-muted-foreground").children(text),
       ),
       h.div.class("flex flex-col px-4 py-1").children(group.settings.filter(needed).map(row)),
-      yahoo &&
+      group.syncs &&
         AsyncResult.isFailure(capture) &&
         ErrorNote(h, { error: Cause.squash(capture.cause), key: "capture", class: "mx-4 mt-0 mb-4" }),
       status !== null && YahooHowTo(h, status, chosen || readBy(status)),
