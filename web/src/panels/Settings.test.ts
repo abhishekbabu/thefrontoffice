@@ -14,6 +14,8 @@ const group = (title: string, section: SettingsGroup["section"], platform = "", 
   note: "",
   section,
   platform,
+  // Every platform group here is one read from a browser sync.
+  syncs: platform !== "",
   switch: "",
   modes: {},
   settings,

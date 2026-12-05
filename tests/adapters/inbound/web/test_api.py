@@ -678,6 +678,14 @@ def test_a_secret_is_never_sent_to_the_client(env_path: Path) -> None:
     assert "super-secret-value" not in response.text
 
 
+def test_a_group_says_whether_its_platform_syncs_from_the_browser(settings_client: TestClient) -> None:
+    """The page shows a sync's status by this flag, never by which platform the group names."""
+    syncing = {group["platform"]: group["syncs"] for group in settings_client.get("/api/settings").json()}
+
+    assert syncing["yahoo"] is True
+    assert syncing["sleeper"] is False
+
+
 def test_saving_writes_the_value_and_returns_the_new_state(settings_client: TestClient) -> None:
     body = settings_client.put("/api/settings", json={"values": {"FPL_ENTRY_ID": "4242"}}).json()
 

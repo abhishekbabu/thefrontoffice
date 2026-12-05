@@ -1,5 +1,5 @@
 import { RuleTester } from "oxlint/plugins-dev";
-import { noNativeTitle, semanticColor } from "./front-office";
+import { noIdentityBranch, noNativeTitle, semanticColor } from "./front-office";
 
 const tester = new RuleTester({ languageOptions: { sourceType: "module" } });
 
@@ -30,5 +30,23 @@ tester.run("no-native-title", noNativeTitle, {
     { code: 'h.span.attrs({ title: "Projected points", class: "x" });', errors: 1 },
     { code: 'h.span.attrs({ "title": hint });', errors: 1 },
     { code: "h.button.attrs({ title });", errors: 1 },
+  ],
+});
+
+tester.run("no-identity-branch", noIdentityBranch, {
+  valid: [
+    // Branching on a field the server fills is the point.
+    { code: "if (group.syncs) show();" },
+    // A literal that is only data is no branch.
+    { code: 'const route = { platform: "yahoo" };' },
+    // A word that merely contains one is not one.
+    { code: 'if (kind === "nba-ish") show();' },
+    { code: '["nba", "nfl"].map(label);' },
+  ],
+  invalid: [
+    { code: 'if (group.platform === "yahoo") show();', errors: 1 },
+    { code: 'const daily = "NBA" !== entry.competition;', errors: 1 },
+    { code: 'switch (sport) { case "basketball": break; }', errors: 1 },
+    { code: 'if (["nfl", "premier-league"].includes(key)) show();', errors: 2 },
   ],
 });
