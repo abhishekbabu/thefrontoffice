@@ -146,7 +146,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   link to it, and it can be carried over to this page. A measure over each
   player's latest games shares one row whatever his window ("82% (last 3)"
   beside "46% (last 2)").
-- **Rosters**: any team's squad, yours by default, and the weeks ahead where
+- **Rosters**: any team's squad, yours by default, each player with his Playoffs run as on the wire
+  (NBA: his club's games over the playoff weeks left, each weighed ±10% by the opponent's defense of his
+  position, against the median club's; also in his drawer), and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). A Returns card dates each hurt
   player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
   source leaves the day open), with whose work shrinks or grows when he is back. NBA counts each of

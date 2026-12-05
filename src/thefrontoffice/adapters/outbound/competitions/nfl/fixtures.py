@@ -8,9 +8,8 @@ plays it this week, so a club on bye this week still has one.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from statistics import fmean
 
-from thefrontoffice.adapters.outbound.competitions.matchups import Matchup, matchup_factor
+from thefrontoffice.adapters.outbound.competitions.matchups import Matchup
 from thefrontoffice.adapters.outbound.competitions.nfl.model import Game, by_club
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import playoff_round, season_end
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
@@ -73,11 +72,3 @@ class Fixtures:
     def playoffs(self, team: str, position: str) -> list[Fixture]:
         """The club's fantasy playoff weeks still to play."""
         return [f for f in self.of(team, position) if f.playoffs]
-
-
-def outlook(fixtures: Sequence[Fixture]) -> float | None:
-    """How kind these weeks are, as the mean of each one's `matchup_factor`: a bye counts nought, being a week
-    with no points at all, and a game against a defense with no record yet counts even. None for no weeks."""
-    if not fixtures:
-        return None
-    return fmean(0.0 if not f.opponent else matchup_factor(f.matchup) for f in fixtures)

@@ -2,11 +2,9 @@
 
 from collections.abc import Sequence
 
-import pytest
 from support.nfl import SLEEPER_USER_ID, game_line, sched, week_of
 
-from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, Matchup
-from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixture, Fixtures, outlook
+from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixtures
 from thefrontoffice.adapters.outbound.competitions.nfl.model import Game
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame, SleeperLeague, SleeperRoster
 
@@ -86,29 +84,3 @@ def test_a_player_on_no_club_has_no_weeks() -> None:
 
 def test_no_week_is_left_once_the_leagues_final_is_past() -> None:
     assert _fixtures(week=17).of("BUF", "RB") == []
-
-
-def _week(opponent: str, rank: int = 1, defenses: int = 3) -> Fixture:
-    matchup = (
-        Matchup(opponent=opponent, position="RB", allowed=10.0, rank=rank, defenses=defenses) if opponent else None
-    )
-    return Fixture(week=15, opponent=opponent, home=True, playoffs=True, matchup=matchup)
-
-
-def test_the_outlook_is_kindest_against_the_softest_defenses() -> None:
-    assert outlook([_week("MIA", rank=1)]) == pytest.approx(1 + MATCHUP_SWING)
-    assert outlook([_week("NYJ", rank=3)]) == pytest.approx(1 - MATCHUP_SWING)
-
-
-def test_a_bye_counts_nought_in_the_outlook() -> None:
-    assert outlook([_week("MIA", rank=1), _week("")]) == pytest.approx((1 + MATCHUP_SWING) / 2)
-
-
-def test_a_game_against_a_defense_with_no_record_counts_even() -> None:
-    unrecorded = Fixture(week=15, opponent="KC", home=True, playoffs=True, matchup=None)
-
-    assert outlook([unrecorded]) == 1.0
-
-
-def test_no_weeks_have_no_outlook() -> None:
-    assert outlook([]) is None

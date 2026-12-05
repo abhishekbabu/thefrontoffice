@@ -17,6 +17,9 @@ import { cn } from "@/lib/utils";
 /** What labels his ranking at his position, wherever it is shown. */
 const RANK = "Pos rank";
 
+/** What labels his club's run over the league's playoff periods left. */
+const PLAYOFFS = "Playoffs";
+
 /** What labels whose roster he is on, wherever it is shown. */
 const OWNER = "Owner";
 
@@ -40,8 +43,8 @@ function recordFact(record: PlayerDetail["track_record"][number]): Stat {
 /**
  * His key facts under his name, as the matchup page sets its own: each its
  * label over its value. The figure he is judged on leads, each projection
- * source's record on him beside it, then his rank at his position, then whose
- * roster he is on — whichever he has.
+ * source's record on him beside it, then his playoff run, his rank at his
+ * position, then whose roster he is on — whichever he has.
  *
  * The figure is never tinted by his status: the status badge above says that
  * in words, and a gold number read as a different number.
@@ -59,6 +62,7 @@ export function facts(detail: PlayerDetail): Stat[] {
   return [
     ...(detail.headline ? [fact(detail.headline_label || "Value", detail.headline)] : []),
     ...detail.track_record.map(recordFact),
+    ...(detail.playoff_run ? [fact(PLAYOFFS, detail.playoff_run.summary)] : []),
     ...(detail.rank ? [fact(RANK, detail.rank)] : []),
     ...(detail.owner ? [fact(OWNER, detail.owner)] : []),
   ];

@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
-from thefrontoffice.adapters.outbound.competitions import deadlines, injuries, paging, places
+from thefrontoffice.adapters.outbound.competitions import deadlines, injuries, paging, places, playoffs
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -36,6 +36,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSourc
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import drawn, reads, scouting, trading, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport
@@ -72,6 +73,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    PlayoffRun,
     Slate,
     Summary,
     TeamRef,
@@ -798,6 +800,7 @@ class YahooNBAProvider:
         rows = views.cards(
             players, recent, reads.returns(players, reports), weights is not None, splits, scored, readings, wire=wire
         )
+        rows = playoffs.with_runs(rows, playoff_runs(self.feeds, yahoo, league, players, weights))
         return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
 
     def _splits(
@@ -816,6 +819,14 @@ class YahooNBAProvider:
         except FrontOfficeError as e:
             logger.warning(f"Showing the roster without teammates' splits: {e}")
             return None
+
+    def playoff_runs(self, league_id: str, player_ids: Sequence[str]) -> dict[str, PlayoffRun]:
+        """Each player's games over the league's fantasy playoff weeks left, each weighed by its opponent's
+        softness at his position (`nba/playoffs.py`)."""
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        players = [reads.player(yahoo, pid) for pid in player_ids]
+        return playoff_runs(self.feeds, yahoo, league, players, reads.weights(league, yahoo))
 
     def player(self, league_id: str, player_id: str) -> PlayerDetail:
         """Any player in the league — yours, a rival's or a free agent — with his week, his averages and his games.
@@ -857,7 +868,8 @@ class YahooNBAProvider:
                 priority=yahoo.get_user_team().waiver_priority if player.waiver_date else 0,
             )
         )
-        return shown.model_copy(update={"expected_return": hurt.expected(player_id)})
+        run = playoff_runs(self.feeds, yahoo, league, [player], weights).get(player_id)
+        return shown.model_copy(update={"expected_return": hurt.expected(player_id), "playoff_run": run})
 
     def player_tab(self, league_id: str, player_id: str, tab: str) -> PlayerDetail:
         """One of his drawer's tabs read only when opened (`drawer.DEFERRED`), each a request of its own.

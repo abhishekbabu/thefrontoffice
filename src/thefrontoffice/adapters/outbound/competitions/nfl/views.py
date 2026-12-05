@@ -6,12 +6,13 @@ and the provider is the place a week is gathered, not drawn.
 """
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, RECENT_GAMES, Matchup, matchup_factor
+from thefrontoffice.adapters.outbound.competitions import playoffs
+from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES, Matchup, matchup_factor
 from thefrontoffice.adapters.outbound.competitions.nfl import evidence, injuries
-from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixture, Fixtures, outlook
+from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixture, Fixtures
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import LineupSlot, eligible_positions
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     FREE_AGENT,
@@ -52,6 +53,8 @@ from thefrontoffice.domain.models import (
     MovePlayer,
     MoveSide,
     PlayerCard,
+    PlayoffPeriod,
+    PlayoffRun,
     Side,
     Spot,
     SpotScoring,
@@ -123,39 +126,28 @@ def with_returns(rows: Sequence[PlayerCard], state: Week, schedule: Mapping[int,
     return out
 
 
-PLAYOFFS_COLUMN = "Playoffs"
-"""How kind his club's fantasy playoff weeks are to his position: the defense, kicker or stash question."""
+def playoff_runs(
+    state: Week, schedule: Mapping[int, Sequence[Game]], player_ids: Iterable[str]
+) -> dict[str, PlayoffRun]:
+    """Each player's run over his club's fantasy playoff weeks left (`competitions.playoffs.run`), by id: each week
+    one game weighed by its opponent's softness at his position, a bye nought, against a game a week."""
+    fixtures = Fixtures(state, schedule)
+    out = {}
+    for pid in player_ids:
+        meta = state.players.get(pid)
+        weeks = fixtures.playoffs(meta.team, meta.position) if meta else []
+        periods = [
+            PlayoffPeriod(label=f"W{f.week}", games=1 if f.opponent else 0, detail=_playoff_week(f)) for f in weeks
+        ]
+        softness = [matchup_factor(f.matchup) for f in weeks if f.opponent]
+        if found := playoffs.run(periods, softness, float(len(weeks)), _playoff_cell(weeks)):
+            out[pid] = found
+    return out
 
 
 def with_playoffs(rows: Sequence[PlayerCard], state: Week, schedule: Mapping[int, Sequence[Game]]) -> list[PlayerCard]:
-    """Each row with how soft his club's playoff weeks are, each week on hover; unchanged where none is left.
-
-    Sorts by the weeks' mean `matchup_factor`, a bye counting nought, so the
-    softest run of games leads and a playoff bye sinks him.
-    """
-    fixtures = Fixtures(state, schedule)
-    out = []
-    for row in rows:
-        meta = state.players.get(row.player_id)
-        weeks = fixtures.playoffs(meta.team, meta.position) if meta else []
-        kind = outlook(weeks)
-        if kind is None:
-            out.append(row)
-            continue
-        tone: Tone = (
-            "good" if kind >= 1 + MATCHUP_SWING / 2 else "warning" if kind <= 1 - MATCHUP_SWING / 2 else "neutral"
-        )
-        out.append(
-            row.model_copy(
-                update={
-                    "columns": _after(row.columns, OPPONENT_COLUMN, PLAYOFFS_COLUMN, _playoff_cell(weeks)),
-                    "values": {**row.values, PLAYOFFS_COLUMN: kind},
-                    "notes": {**row.notes, PLAYOFFS_COLUMN: " · ".join(_playoff_week(f) for f in weeks)},
-                    "tones": {**row.tones, **({PLAYOFFS_COLUMN: tone} if tone != "neutral" else {})},
-                }
-            )
-        )
-    return out
+    """Each row with how soft his club's playoff weeks are (`playoffs.with_runs`); unchanged where none is left."""
+    return playoffs.with_runs(rows, playoff_runs(state, schedule, (row.player_id for row in rows)))
 
 
 def _playoff_cell(weeks: Sequence[Fixture]) -> str:
@@ -169,21 +161,10 @@ def _playoff_cell(weeks: Sequence[Fixture]) -> str:
 
 
 def _playoff_week(fixture: Fixture) -> str:
-    """'W15 @ KC, 3rd-toughest', or 'W16 bye'."""
+    """'@ KC, 3rd-toughest', or 'bye'."""
     if fixture.matchup is None:
-        return f"W{fixture.week} {fixture.versus}"
-    return f"W{fixture.week} {fixture.versus}, {ranked_ease(fixture.matchup.rank, fixture.matchup.defenses)}"
-
-
-def _after(columns: Mapping[str, str], anchor: str, key: str, value: str) -> dict[str, str]:
-    """The columns with one more placed just after `anchor`, or last where there is none."""
-    out: dict[str, str] = {}
-    for name, cell in columns.items():
-        out[name] = cell
-        if name == anchor:
-            out[key] = value
-    out.setdefault(key, value)
-    return out
+        return fixture.versus
+    return f"{fixture.versus}, {ranked_ease(fixture.matchup.rank, fixture.matchup.defenses)}"
 
 
 def share(value: float | None) -> str:

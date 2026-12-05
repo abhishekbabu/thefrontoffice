@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "@/components/ui/controls/external-link";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { MARKER, Tabs } from "@/components/ui/controls/tabs";
-import { Label } from "@/components/ui/label";
+import { Label, Meta } from "@/components/ui/label";
 import { ListCard } from "@/components/ui/list";
 import { BackLink, SlideOver, Swap } from "@/components/ui/overlays/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -236,6 +236,11 @@ export const PlayerDrawer = Html.component({
             ),
           ),
           shownFacts.length > 0 && StatCells(h, { stats: shownFacts, class: "border-t border-border" }),
+          // The run's periods, each its games and whom against: what the Playoffs fact sums.
+          detail?.playoff_run &&
+            Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(
+              detail.playoff_run.periods.map((p) => [p.label, p.detail].filter(Boolean).join(" ")).join(" · "),
+            ),
           present.length > 1 &&
             Tabs(h, {
               group: "player",
