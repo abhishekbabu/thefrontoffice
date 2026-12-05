@@ -66,12 +66,15 @@ const AppDef = Html.component({
   queries: {
     competitions: { query: ListCompetitions, args: () => ({}), onChange: () => AppMessage.ChangedCompetitions() },
     capabilities: { query: GetCapabilities, args: () => ({}) },
+    // Asked for the competition the address names, beside the competitions
+    // rather than after them: waiting to learn it can be played put a round
+    // trip before the page could ask for anything. Read only once it can.
     leagues: {
       query: ListLeagues,
-      args: ({ model, queries }) => {
-        const active = activeOf(model.route, queries.competitions);
+      args: ({ model }) => {
+        const page = pageOf(model.route);
 
-        return active ? { competition: active.key } : undefined;
+        return page.page === "competition" ? { competition: page.competition } : undefined;
       },
       onChange: () => AppMessage.ChangedLeagues(),
     },
@@ -236,7 +239,7 @@ const AppNoDeps = AppDef.make({
           : Loading(h);
 
       if (!active || !league)
-        return AsyncResult.isFailure(h.queries.leagues)
+        return active && AsyncResult.isFailure(h.queries.leagues)
           ? ErrorNote(h, { error: AsyncResult.error(h.queries.leagues).pipe(Option.getOrUndefined) })
           : Loading(h);
 

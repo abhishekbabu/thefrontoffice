@@ -176,6 +176,9 @@
 
 html, body, #root { height: 100%; }
 
+/* The shell index.html paints before the app's script has run, gone once the app renders. */
+#root:not(:empty) + #boot { display: none; }
+
 body {
   margin: 0;
   background: var(--color-background);
