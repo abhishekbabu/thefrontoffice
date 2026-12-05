@@ -14,6 +14,7 @@ import { AsyncResult } from "effect/reactivity";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { MoveRow } from "@/components/league/move";
+import { WatchToggle } from "@/components/league/moves/watch";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
 import { RoleChip } from "@/components/league/roles/role-chip";
 import { UntouchableToggle } from "@/components/league/untouchable";
@@ -226,6 +227,7 @@ export const PlayerDrawer = Html.component({
                   onEmit: { Clicked: () => PlayerDrawerMessage.ClickedCompare() },
                 }),
               detail && UntouchableToggle(h, { key: "untouchable", props: { competition, league, player: id } }),
+              detail?.available && WatchToggle(h, { key: "watch", props: { competition, league, player: id } }),
               detail?.url &&
                 ExternalLink(h, { key: "platform", props: { href: detail.url, label: `Open ${detail.name} on the platform` } }),
               IconButton(h, {

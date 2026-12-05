@@ -353,6 +353,10 @@ class PlayerDetail(BaseModel):
         default_factory=list,
         description="Each projection source's recent record on him, where past projections were kept: empty otherwise.",
     )
+    available: bool = Field(
+        default=False,
+        description="Whether nobody in this league holds him, so he can be added or claimed; false where unknown.",
+    )
     owner: str = Field(
         default="",
         description=(

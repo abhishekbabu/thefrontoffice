@@ -50,9 +50,9 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
+    from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
     from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
-    from thefrontoffice.adapters.outbound.storage.untouchables import DiskUntouchableStore
     from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
 
 logger = logging.getLogger(__name__)
@@ -273,11 +273,11 @@ def _item_decisions(settings: AppSettings) -> ItemDecisions:
     return ItemDecisions(DiskItemStateStore(_disk_cache(settings.item_state_dir)))
 
 
-def _untouchable_store(settings: AppSettings) -> DiskUntouchableStore:
-    """The players each league's manager marked untouchable, kept beside the to-do decisions."""
-    from thefrontoffice.adapters.outbound.storage.untouchables import DiskUntouchableStore
+def _player_lists(settings: AppSettings) -> DiskPlayerListStore:
+    """The players each league's manager keeps a list of — untouchable, watched — kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
 
-    return DiskUntouchableStore(_disk_cache(settings.item_state_dir))
+    return DiskPlayerListStore(_disk_cache(settings.item_state_dir))
 
 
 def _verdict_store(settings: AppSettings) -> DiskVerdictStore:
@@ -317,7 +317,7 @@ def _day_log(settings: AppSettings) -> DiskDayLog:
 
 def _untouchable(entry: CompetitionEntry) -> UntouchableMarks:
     """What `entry`'s provider reads before choosing any drop, trade or transfer out."""
-    return UntouchableMarks(_untouchable_store(entry.settings), entry.key, entry.squad)
+    return UntouchableMarks(_player_lists(entry.settings), entry.key, entry.squad)
 
 
 # ── competitions ────────────────────────────────────────────────────
@@ -580,7 +580,8 @@ def wiring(
         model=lambda: default_model(settings),
         answers=_answer_store(settings),
         decisions=_item_decisions(settings),
-        untouchables=_untouchable_store(settings),
+        untouchables=_player_lists(settings),
+        watchlists=_player_lists(settings),
         verdicts=_verdict_store(settings),
         plans=_plan_store(settings),
         logins=competitions.logins(),

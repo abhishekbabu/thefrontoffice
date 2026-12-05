@@ -14,7 +14,7 @@ from thefrontoffice.adapters.outbound.competitions.dates import WEEKDAYS, day_mo
 from thefrontoffice.adapters.outbound.competitions.injuries import designation
 from thefrontoffice.adapters.outbound.competitions.matchups import Matchup
 from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS
-from thefrontoffice.adapters.outbound.competitions.nba.model import LeagueCategory, Player, PrintedLine
+from thefrontoffice.adapters.outbound.competitions.nba.model import UNHELD, LeagueCategory, Player, PrintedLine
 from thefrontoffice.adapters.outbound.competitions.nba.projections import ProjectedTotals
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     ASSISTS,
@@ -192,6 +192,7 @@ def detail(drawer: Drawer) -> PlayerDetail:
         team=player.team,
         image_url=player.image_url,
         owner=clears(player, drawer.priority) or player.owner,
+        available=player.owner in UNHELD or player.waiver_date is not None,
         headline=headline,
         headline_label=f"{unit}, season" if headline else "No games this season",
         note=status_word(player.status),

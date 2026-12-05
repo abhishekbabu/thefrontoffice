@@ -28,6 +28,10 @@ UNSTARTED_SLOTS = INJURED_SLOTS | {"BN"}
 """Roster slots whose players score nothing: the bench and the injured ones."""
 
 
+UNHELD = frozenset({"Free agent", "Waivers"})
+"""What `Player.owner` reads for a player nobody in the league holds: free to add, or on waivers to claim."""
+
+
 class PrintedLine(Protocol):
     """A player's line over some span, as the league prints it."""
 

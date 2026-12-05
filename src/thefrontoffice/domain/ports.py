@@ -102,14 +102,18 @@ class ItemStateStore(Protocol):
     def save(self, scope: str, states: dict[str, ItemState]) -> None: ...
 
 
-class UntouchableStore(Protocol):
-    """Where the players the manager marked untouchable are kept, per league."""
+class PlayerListStore(Protocol):
+    """Where a list of players the manager keeps is kept, per scope: those marked untouchable, those watched."""
 
     def player_ids(self, scope: str) -> list[str]:
-        """Every player marked untouchable under `scope`, in the order marked; none where nobody is."""
+        """Every player listed under `scope`, in the order listed; none where nobody is."""
         ...
 
     def save(self, scope: str, player_ids: list[str]) -> None: ...
+
+
+class UntouchableStore(PlayerListStore, Protocol):
+    """Where the players the manager marked untouchable are kept, per league."""
 
 
 class VerdictStore(Protocol):

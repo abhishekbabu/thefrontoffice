@@ -18,6 +18,8 @@ from thefrontoffice.domain.models import (
     RosterPlan,
     UntouchableMark,
     Untouchables,
+    Watchlist,
+    WatchMark,
 )
 from thefrontoffice.domain.ports import PlayerSearchProvider, PlayerTabProvider
 
@@ -108,3 +110,16 @@ def plan_move(key: str, league_id: str, draft: PlannedMoveDraft, wiring: Current
 def unplan_move(key: str, league_id: str, move_id: str, wiring: CurrentWiring, entry: Entry) -> RosterPlan:
     """Forget one planned move; every move planned after it."""
     return wiring.plan(entry).remove(league_id, move_id)
+
+
+@router.get("/watchlist", response_model=Watchlist)
+def watchlist(key: str, league_id: str, wiring: CurrentWiring, entry: Entry) -> Watchlist:
+    """The free agents you starred: the to-do list names an add for one once his role opens."""
+    return wiring.watchlist(entry).listed(league_id)
+
+
+@router.post("/watchlist", response_model=Watchlist)
+def mark_watched(key: str, league_id: str, mark: WatchMark, wiring: CurrentWiring) -> Watchlist:
+    """Star one player, or clear his star; the watchlist after it."""
+    # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
+    return wiring.watchlist(wiring.registry.by_key(key)).mark(league_id, mark)

@@ -2,15 +2,15 @@
 
 import pytest
 from pydantic import ValidationError
-from support.stores import FakeUntouchableStore
+from support.stores import FakePlayerListStore
 
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.domain.errors import PlatformError
 from thefrontoffice.domain.models import UntouchableMark, Untouchables
 
 
-def _marks(store: FakeUntouchableStore | None = None, key: str = "nfl-sleeper") -> UntouchableMarks:
-    return UntouchableMarks(store or FakeUntouchableStore(), key)
+def _marks(store: FakePlayerListStore | None = None, key: str = "nfl-sleeper") -> UntouchableMarks:
+    return UntouchableMarks(store or FakePlayerListStore(), key)
 
 
 def test_a_league_with_nobody_marked_has_no_untouchables() -> None:
@@ -32,7 +32,7 @@ def test_a_marked_player_is_untouchable_in_his_league_alone() -> None:
 
 def test_marks_are_kept_per_competition() -> None:
     """The same league id on another platform is another league."""
-    store = FakeUntouchableStore()
+    store = FakePlayerListStore()
     _marks(store, "nfl-sleeper").mark("L1", UntouchableMark(player_id="4881", untouchable=True))
 
     assert _marks(store, "nba-yahoo").of("L1") == frozenset()
@@ -62,12 +62,12 @@ def test_a_mark_has_to_name_a_player() -> None:
 # ── one squad, every league ─────────────────────────────────────────────
 
 
-def _squad(store: FakeUntouchableStore) -> UntouchableMarks:
+def _squad(store: FakePlayerListStore) -> UntouchableMarks:
     return UntouchableMarks(store, "premier-league-fpl", squad=lambda _: "42")
 
 
 def test_a_mark_on_a_squad_holds_in_every_league_it_plays() -> None:
-    store = FakeUntouchableStore()
+    store = FakePlayerListStore()
     _squad(store).mark("L1", UntouchableMark(player_id="7", untouchable=True))
 
     assert _squad(store).of("L2") == {"7"}
@@ -76,7 +76,7 @@ def test_a_mark_on_a_squad_holds_in_every_league_it_plays() -> None:
 
 
 def test_marks_kept_per_league_move_onto_the_squad_when_their_league_is_read() -> None:
-    store = FakeUntouchableStore()
+    store = FakePlayerListStore()
     _marks(store, "premier-league-fpl").mark("L1", UntouchableMark(player_id="7", untouchable=True))
     _marks(store, "premier-league-fpl").mark("L2", UntouchableMark(player_id="9", untouchable=True))
     _squad(store).mark("L3", UntouchableMark(player_id="3", untouchable=True))

@@ -20,6 +20,7 @@ from thefrontoffice.application.season import MarketEngine, SeasonEngine
 from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
 from thefrontoffice.application.trading import TradeEngine
 from thefrontoffice.application.untouchables import UntouchableMarks
+from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.application.week import WeekEngine
 from thefrontoffice.application.wire import WireEngine
 from thefrontoffice.config.env_file import EnvFile
@@ -37,6 +38,7 @@ from thefrontoffice.domain.ports import (
     MoveBudgetProvider,
     OfferProvider,
     PlatformSync,
+    PlayerListStore,
     RosterPlanStore,
     SeasonProvider,
     SessionRenewal,
@@ -284,6 +286,9 @@ class Wiring:
     untouchables: UntouchableStore
     """The players each league's manager marked untouchable, which every provider is built reading."""
 
+    watchlists: PlayerListStore
+    """The free agents each league's manager is watching, which the to-do list reads for a role opening."""
+
     verdicts: VerdictStore
     """The calls on offers evaluated, per league, which the trade log reads its trades against."""
 
@@ -321,6 +326,10 @@ class Wiring:
     def plan(self, entry: CompetitionEntry) -> RosterPlans:
         """One competition's planned moves, per league, refusing a drop of any of its untouchables."""
         return RosterPlans(self.plans, entry.key, self.untouchable(entry))
+
+    def watchlist(self, entry: CompetitionEntry, provider: SubjectProvider | None = None) -> WatchedPlayers:
+        """One competition's watchlists, per league; reading each watched player from `provider` where given."""
+        return WatchedPlayers(self.watchlists, entry.key, provider)
 
     def scout(self, entry: CompetitionEntry, provider: ContextProvider) -> ScoutEngine:
         """A scouting engine wired to the model and the judgments kept on disk."""
@@ -366,6 +375,7 @@ class Wiring:
             budget=provider if isinstance(provider, MoveBudgetProvider) else None,
             claims=provider if isinstance(provider, ClaimWindowProvider) else None,
             plans=self.plan(entry),
+            watching=self.watchlist(entry, provider),
         )
 
     def inbox(self) -> InboxEngine:

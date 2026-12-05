@@ -134,6 +134,7 @@ from thefrontoffice.domain.models.season import (
 )
 from thefrontoffice.domain.models.trade_log import KeptVerdict, LoggedTrade, LogMeasure, TradedSide, TradeLog
 from thefrontoffice.domain.models.values import Better, Stat, Tone
+from thefrontoffice.domain.models.watch import Watchlist, WatchMark
 from thefrontoffice.domain.models.week import (
     MOVE_WORDS,
     Action,
@@ -305,6 +306,8 @@ __all__ = [
     "Untouchables",
     "Urgency",
     "WeekAhead",
+    "WatchMark",
+    "Watchlist",
     "WeekRange",
     "WireDecision",
     "calibration",

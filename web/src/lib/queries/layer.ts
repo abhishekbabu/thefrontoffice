@@ -7,6 +7,7 @@ import { GetComparison, GetPlayer, GetPlayerTab, SearchPlayers } from "@/lib/que
 import { EvaluateOffer, GetTradeLog, GetTrades } from "@/lib/queries/trades";
 import { GetPlans } from "@/lib/queries/plans";
 import { GetOutlook, GetRoster, GetSeason, GetTeamRoster, GetUntouchables, ListTeams } from "@/lib/queries/teams";
+import { GetWatchlist } from "@/lib/queries/watch";
 import { GetDayOf, GetGamesOf, GetJudgment, GetWeek, GetWeekOf } from "@/lib/queries/week";
 
 /** Every query's fetch, provided once by the app's root and by a test of any part of it. */
@@ -28,6 +29,7 @@ export const QueriesLayer = Layer.mergeAll(
   GetRoster.layer,
   GetUntouchables.layer,
   GetPlans.layer,
+  GetWatchlist.layer,
   GetSeason.layer,
   ListTeams.layer,
   GetTeamRoster.layer,
