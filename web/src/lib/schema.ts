@@ -688,6 +688,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/trades/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offer
+         * @description An offer received, priced as a trade worth offering is, with the call on it.
+         *
+         *     A read, not a write: nothing is sent to the league, so it is a GET the
+         *     page can ask again.
+         */
+        get: operations["offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/judgment": {
         parameters: {
             query?: never;
@@ -1090,6 +1113,34 @@ export interface components {
             body: string;
         };
         /**
+         * CategoryFit
+         * @description What a trade does to one margin a categories week is won on, over the regular season left: how often you
+         *     take it now, where that leaves it (`Contest`'s standings), and how far the trade moves it.
+         */
+        CategoryFit: {
+            /**
+             * Name
+             * @description As the league abbreviates it: 'PTS', 'FG%'.
+             */
+            name: string;
+            /**
+             * Before
+             * @description Your chance of taking it in a regular-season week left, without the trade.
+             */
+            before: number;
+            /**
+             * Standing
+             * @description Where `before` leaves it: yours, either way, or theirs.
+             * @enum {string}
+             */
+            standing: "safe" | "close" | "lost";
+            /**
+             * Change
+             * @description That chance with the trade, less without it.
+             */
+            change: number;
+        };
+        /**
          * CategoryLine
          * @description One scoring category of a category league's week: each side's figure, and who leads it.
          */
@@ -1159,6 +1210,8 @@ export interface components {
             browses_days: boolean;
             /** Finds Trades */
             finds_trades: boolean;
+            /** Evaluates Offers */
+            evaluates_offers: boolean;
             /** Searches Players */
             searches_players: boolean;
             /** Refreshes */
@@ -1804,6 +1857,42 @@ export interface components {
              * @description The rows he is compared on, labelled alike for every player on the item; '—' where he has none.
              */
             figures: components["schemas"]["Stat"][];
+        };
+        /**
+         * OfferVerdict
+         * @description An offer priced as a trade worth offering is: what it does to your playoff race and your weeks, and the call.
+         */
+        OfferVerdict: {
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "accept" | "close" | "decline";
+            /** @description The offer priced: its figures for you and for them. */
+            idea: components["schemas"]["TradeIdea"];
+            /**
+             * Measure
+             * @default points
+             * @enum {string}
+             */
+            measure: "points" | "categories";
+            /**
+             * Decided By
+             * @description The figure the call reads: your playoff chance, or once that is safe, your expected points over the rest of the season.
+             * @default playoffs_change
+             * @enum {string}
+             */
+            decided_by: "playoffs_change" | "total";
+            /**
+             * Fit
+             * @description Each category a week is won on, weakest first, as the offer moves your chance of taking it; empty in a points league.
+             */
+            fit: components["schemas"]["CategoryFit"][];
+            /**
+             * Untouchable
+             * @description Players it asks for whom you marked untouchable, by name.
+             */
+            untouchable: string[];
         };
         /**
          * Opposition
@@ -5848,6 +5937,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Trades"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    offer: {
+        parameters: {
+            query: {
+                /** @description The team offering it. */
+                team_id: string;
+                /** @description Your players it asks for. */
+                giving_ids: string[];
+                /** @description Their players it gives you. */
+                receiving_ids: string[];
+            };
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferVerdict"];
                 };
             };
             /** @description Bad Request */

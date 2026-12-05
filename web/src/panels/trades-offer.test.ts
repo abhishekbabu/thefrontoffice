@@ -1,0 +1,121 @@
+import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
+import { assert, describe, expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { http, HttpResponse } from "msw";
+import type { Answer, LeagueApi } from "@/lib/queries/cache";
+import type { League, PlayerCard, TeamRef } from "@/lib/types";
+import { OfferCard, reason } from "@/panels/trades-offer";
+import { competitionOf } from "@/test/leagues";
+import { page } from "@/test/play";
+import { server } from "@/test/server";
+
+type OfferVerdict = Answer<LeagueApi["offer"]>;
+
+const competition = competitionOf({ key: "nba-yahoo", evaluates_offers: true });
+const league: League = { league_id: "L1", name: "GM 3", detail: "", url: "" };
+
+const teams: TeamRef[] = [
+  { team_id: "1", name: "Me", detail: "", url: "", is_mine: true },
+  { team_id: "2", name: "Rival", detail: "", url: "", is_mine: false },
+];
+
+const card = (id: string, name: string): PlayerCard => ({
+  player_id: id,
+  columns: { Player: name },
+  values: {},
+  ruled_out: false,
+  expected_return: null,
+  dependence: null,
+  notes: {},
+  tones: {},
+  roles: { Player: "player" },
+});
+
+const verdict = (over: Partial<OfferVerdict> = {}): OfferVerdict => ({
+  call: "decline",
+  idea: {
+    team_id: "2",
+    team: "Rival",
+    giving: ["Reaves"],
+    receiving: ["McDaniels"],
+    giving_ids: ["r"],
+    receiving_ids: ["m"],
+    playoffs: 0.4,
+    playoffs_change: -0.03,
+    their_playoffs_change: 0.02,
+    points: -0.2,
+    their_points: 0.3,
+    playoff_points: -0.1,
+    total: -0.7,
+    their_playoffs: 0.5,
+    pickup: "",
+    form: [],
+  },
+  measure: "categories",
+  decided_by: "playoffs_change",
+  fit: [{ name: "REB", before: 0.3, standing: "close", change: 0.08 }],
+  untouchable: ["Reaves"],
+  ...over,
+});
+
+describe("why the call is what it is", () => {
+  it("names the odds, the weeks now and in the playoffs, and their side, in the league's measure", () => {
+    const said = reason(verdict());
+
+    expect(said).toContain("cats");
+
+    expect(said).toContain("−0.20");
+
+    expect(said).toContain("Rival +0.30");
+  });
+
+  it("leaves out the playoffs before they are projected", () => {
+    const base = verdict();
+
+    expect(reason({ ...base, measure: "points", idea: { ...base.idea, playoff_points: null } })).not.toContain(
+      "playoffs",
+    );
+  });
+});
+
+describe("Evaluate an offer", () => {
+  it.layer(page("/nba-yahoo/L1/trades"), { buildPerTest: true })("the card", (it) => {
+    it.effect("asks for the players picked from both rosters and shows the call", () =>
+      Effect.gen(function* () {
+        let asked = "";
+
+        server.use(
+          http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
+          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves")])),
+          http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
+          http.get("*/trades/offer", ({ request }) => {
+            asked = new URL(request.url).search;
+
+            return HttpResponse.json(verdict());
+          }),
+        );
+
+        const play = yield* HtmlPlay.make(OfferCard, { competition, league });
+
+        yield* play.click(HtmlLocator.role("button", { name: /Rival/ }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "Reaves" }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "McDaniels" }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "Evaluate" }));
+
+        yield* play.expect(Locator.text("Decline")).toExist();
+
+        assert.include(asked, "giving_ids=r");
+
+        assert.include(asked, "receiving_ids=m");
+
+        assert.include(play.root.text(), "Untouchable: Reaves");
+
+        assert.include(play.root.text(), "REB");
+      }),
+    );
+  });
+});

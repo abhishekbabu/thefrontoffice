@@ -326,3 +326,10 @@ class CacheUnwritableError(FrontOfficeError):
 
     def __init__(self, path: str, detail: str) -> None:
         super().__init__(f"Could not drop cached reads from {path}: {detail}")
+
+
+class TradingClosedError(FrontOfficeError):
+    """A trade asked of a league that takes none now: past its deadline, or with no season left to play."""
+
+    def __init__(self) -> None:
+        super().__init__("This league takes no trades now: its deadline has passed, or its regular season is over.")

@@ -40,6 +40,7 @@ from thefrontoffice.domain.models import (
     LeagueSchedule,
     Match,
     MatchupInput,
+    Offer,
     Outlook,
     PlayerCall,
     PlayerCard,
@@ -1072,8 +1073,21 @@ class _SeasonProvider(_SummaryProvider):
         even = (TeamWeek("1", 8, 100.0, 20.0), TeamWeek("2", 8, 100.0, 20.0))
         season = SeasonInput(teams=teams, fixtures=(Fixture(8, "1", "2"),), scoring=even, spots=1, mine="1", week=7)
         rows = (TeamWeek("1", 8, 120.0, 20.0), TeamWeek("2", 8, 100.0, 20.0))
-        option = TradeOption("2", ("A (QB)",), ("B (WR)",), points=20.0, their_points=1.0, scoring=rows)
+        option = TradeOption(
+            "2",
+            ("A (QB)",),
+            ("B (WR)",),
+            points=20.0,
+            their_points=1.0,
+            scoring=rows,
+            giving_ids=("a",),
+            receiving_ids=("b",),
+        )
         return TradeMarket(season=season, options=(option,), regular_weeks=1, playoff_weeks=0)
+
+    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket:
+        self.offered = offer
+        return self.trade_market(league_id)
 
     def schedule(self, league_id: str) -> LeagueSchedule:
         from thefrontoffice.domain.models import LeagueSchedule, StandingRow
@@ -1090,6 +1104,31 @@ def test_trades_are_priced_in_playoff_chance() -> None:
 
     assert (idea["team"], idea["giving"], idea["receiving"]) == ("Them", ["A (QB)"], ["B (WR)"])
     assert idea["playoffs_change"] > 0
+
+
+def test_an_offer_received_is_priced_and_called_with_the_untouchables_it_asks_for() -> None:
+    from thefrontoffice.domain.models import Summary, UntouchableMark
+
+    provider = _SeasonProvider(Summary())
+    client = _client(provider)
+    league = "/api/competitions/nfl-sleeper/leagues/L1"
+    client.post(f"{league}/untouchables", json=UntouchableMark(player_id="a", untouchable=True).model_dump())
+
+    verdict = client.get(f"{league}/trades/offer", params={"team_id": "2", "giving_ids": ["a"], "receiving_ids": ["b"]})
+
+    body = verdict.json()
+    assert (body["call"], body["idea"]["team"], body["untouchable"]) == ("accept", "Them", ["A (QB)"])
+    assert provider.offered == Offer(team_id="2", giving_ids=["a"], receiving_ids=["b"])
+
+
+def test_an_offer_with_an_empty_side_is_refused() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_SeasonProvider(Summary()))
+
+    response = client.get("/api/competitions/nfl-sleeper/leagues/L1/trades/offer", params={"team_id": "2"})
+
+    assert response.status_code in (400, 422)
 
 
 class _OutlookProvider(_SummaryProvider):

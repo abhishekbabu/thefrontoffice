@@ -18,7 +18,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog,
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
 from thefrontoffice.domain.errors import PlayerNotFoundError, UnsupportedError
-from thefrontoffice.domain.models import CompetitionContext, TradeMarket, TradeProposal
+from thefrontoffice.domain.models import CompetitionContext, Offer, TradeMarket, TradeProposal
 
 POINTS_STAT = POINTS.yahoo_stat
 
@@ -222,6 +222,27 @@ def test_an_untouchable_player_is_never_given_away() -> None:
 
     assert market is not None
     assert not any(given in o.giving_ids for o in market.options)
+
+
+def _offer_market(yahoo: FakeYahoo, *give: str, get: str = "b1") -> TradeMarket | None:
+    offered = Offer(team_id="t.2", giving_ids=list(give), receiving_ids=[get])
+    return nba_provider(yahoo, nba=_market_nba(), league=_market_league()).offer_market("", offered)
+
+
+def test_an_offer_is_priced_in_each_category_from_the_leagues_own_rosters() -> None:
+    market = _offer_market(_market_yahoo(), "m1")
+
+    assert market is not None and market.measure == "categories"
+    [option] = market.options
+    assert (option.giving, option.receiving) == (("Mine One (PF)",), ("Their One (PF)",))
+    assert option.fit and all(0 <= line.before <= 1 for line in option.fit)
+
+
+def test_past_the_trade_deadline_no_offer_is_priced() -> None:
+    yahoo = _market_yahoo()
+    yahoo.trade_end = date(2020, 2, 25)
+
+    assert _offer_market(yahoo, "m1") is None
 
 
 def test_past_the_trade_deadline_there_is_no_market() -> None:

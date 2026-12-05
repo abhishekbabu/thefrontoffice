@@ -11,11 +11,12 @@ from datetime import date, timedelta
 import pytest
 from support.nba import make_player
 
-from thefrontoffice.adapters.outbound.competitions.nba.market import THEIR_GAIN, League, Week, build
+from thefrontoffice.adapters.outbound.competitions.nba.market import THEIR_GAIN, League, Week, build, offer
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS
 from thefrontoffice.adapters.outbound.competitions.nba.strength import POINTS, Profile, Scored, Totals, Uncertainty
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooPlayer
-from thefrontoffice.domain.models import Stat, TeamRecord, TradeMarket, TradeOption
+from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
+from thefrontoffice.domain.models import Offer, Stat, TeamRecord, TradeMarket, TradeOption, standing
 
 EARLY, LATE = "early", "late"
 """Clubs that play the first three nights of every week, and the next three."""
@@ -299,3 +300,65 @@ def test_a_player_you_would_take_on_in_trade_talk_is_said_with_no_pricing_line_o
 
     assert trade is not None
     assert [(line.label, "B2 a trade candidate" in line.value) for line in trade.form] == [("B2", True)]
+
+
+# ── an offer received ───────────────────────────────────────────────────
+
+
+def _offered(league: League, give: list[str], get: list[str], team: str = "b") -> TradeOption:
+    market = offer(league, Offer(team_id=team, giving_ids=give, receiving_ids=get))
+    assert market is not None
+    [option] = market.options
+    return option
+
+
+def test_an_offer_is_priced_however_bad_it_is_for_you() -> None:
+    """M1 plays every early night you start; B3 is worth a sixth of him. No search offers it; an offer is priced."""
+    option = _offered(_league(), ["m1"], ["b3"])
+
+    assert option.points < 0 and option.playoff_points is not None and option.playoff_points < 0
+    assert (option.giving_ids, option.receiving_ids) == (("m1",), ("b3",))
+
+
+def test_an_offer_is_priced_as_the_search_prices_the_same_trade() -> None:
+    found = _trade(_market(_league()), "M3", "B2")
+
+    assert found is not None
+    assert _offered(_league(), ["m3"], ["b2"]) == found
+
+
+def test_taking_two_for_one_into_a_full_roster_drops_your_least_valuable_player() -> None:
+    """You hold three of three: B1 and B2 for M1 leaves you one over, so M3 goes, and his nights with him."""
+    roomy = _offered(_league(), ["m1"], ["b1", "b2"])
+    full = _offered(_league(roster_size=3), ["m1"], ["b1", "b2"])
+
+    assert full.points < roomy.points
+
+
+def test_an_offer_from_a_team_not_in_the_league_or_your_own_is_refused() -> None:
+    for team in ("z", "a"):
+        with pytest.raises(TeamNotFoundError):
+            offer(_league(), Offer(team_id=team, giving_ids=["m1"], receiving_ids=["b1"]))
+
+
+def test_an_offer_naming_a_player_on_the_wrong_side_is_refused_naming_him() -> None:
+    with pytest.raises(PlayerNotFoundError) as refused:
+        offer(_league(), Offer(team_id="b", giving_ids=["b1"], receiving_ids=["c1"]))
+
+    assert refused.value.names == ["b1", "c1"]
+
+
+def test_once_the_regular_season_is_over_no_offer_is_priced() -> None:
+    assert offer(_league(current=8), Offer(team_id="b", giving_ids=["m1"], receiving_ids=["b1"])) is None
+
+
+def test_a_category_offer_says_how_it_moves_each_category_against_the_weeks_opponents() -> None:
+    """Blocks alone, C far ahead: B2's late nights add blocks you take too few of."""
+    [fit] = _offered(_category_league(), ["m3"], ["b2"]).fit
+
+    assert fit.name == BLOCKS.label and fit.standing == standing(fit.before)
+    assert 0 < fit.before < 1 and fit.change > 0
+
+
+def test_a_points_offer_has_no_category_fit() -> None:
+    assert _offered(_league(), ["m3"], ["b2"]).fit == ()

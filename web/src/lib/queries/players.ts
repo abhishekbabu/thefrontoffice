@@ -17,6 +17,24 @@ export class GetTrades extends Query.Service<GetTrades>()("api/Trades", {
   );
 }
 
+/** An offer received, priced as a trade, with the call on it. */
+export class EvaluateOffer extends Query.Service<EvaluateOffer>()("api/Offer", {
+  args: {
+    ...fields.league,
+    team_id: Schema.String,
+    giving_ids: Schema.Array(Schema.String),
+    receiving_ids: Schema.Array(Schema.String),
+  },
+  success: wire<Answer<LeagueApi["offer"]>>(),
+  error: ApiError,
+  staleTime: FRESH,
+  tags: [tags.api, tags.league],
+}) {
+  static readonly layer = this.toLayer(({ competition, league: id, ...offer }) =>
+    fetching(() => api.league(competition, id).offer(offer)),
+  );
+}
+
 /** Players side by side, by id. */
 export class GetComparison extends Query.Service<GetComparison>()("api/Compare", {
   args: { ...fields.league, ids: Schema.Array(Schema.String) },

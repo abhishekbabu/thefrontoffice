@@ -13,6 +13,7 @@ from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
+from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
 from thefrontoffice.application.trading import TradeEngine
@@ -30,6 +31,7 @@ from thefrontoffice.domain.ports import (
     CompetitionProvider,
     ContextProvider,
     ForecastProvider,
+    OfferProvider,
     SeasonProvider,
     SessionRenewal,
     SubjectProvider,
@@ -310,6 +312,10 @@ class Wiring:
     def market(self, provider: TradeMarketProvider) -> MarketEngine:
         """The trades worth offering, priced in playoff chance. Needs no model."""
         return MarketEngine(provider)
+
+    def offers(self, entry: CompetitionEntry, provider: OfferProvider) -> EvaluateOfferEngine:
+        """An offer received, priced like the trades worth offering, read against the league's untouchables."""
+        return EvaluateOfferEngine(provider, marks=self.untouchable(entry))
 
     def week(self, entry: CompetitionEntry, provider: CompetitionProvider) -> WeekEngine:
         """A competition's week, season and wire, with whichever generic engines it can feed."""

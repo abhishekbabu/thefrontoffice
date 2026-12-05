@@ -26,6 +26,7 @@ from thefrontoffice.domain.models import (
     OddsCheck,
     OddsFit,
     OddsModel,
+    Offer,
     Outcomes,
     Outlook,
     PlayedMatchup,
@@ -533,6 +534,24 @@ class TradeMarketProvider(Protocol):
 
     def trade_market(self, league_id: str) -> TradeMarket | None:
         """The season with the trades worth trying; None past the deadline or where there is no season to play."""
+        ...
+
+
+@runtime_checkable
+class OfferProvider(Protocol):
+    """A competition whose trades can be priced as offered: an offer received is weighed as a trade found would be.
+
+    Apart from TradeMarketProvider because pricing one trade asks nothing of the search: no worth to match, no
+    gain to clear — the other manager already chose the players.
+    """
+
+    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+        """The season, with `offer` priced as its only option; None past the deadline or with no season to play.
+
+        Raises:
+            TeamNotFoundError: no team in the league has the offer's team id.
+            PlayerNotFoundError: a player it names is not on the side it names him on.
+        """
         ...
 
 

@@ -141,6 +141,21 @@ export function leagueApi(key: string, league: string) {
           : client.GET("/api/competitions/{key}/leagues/{league_id}/outlook", { params: { path: at } }),
       ),
     trades: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades", { params: { path: at } })),
+    /** An offer received, priced as a trade: the other team, who you would give and who you would get. */
+    offer: ({
+      team_id,
+      giving_ids,
+      receiving_ids,
+    }: {
+      team_id: string;
+      giving_ids: readonly string[];
+      receiving_ids: readonly string[];
+    }) =>
+      settle(
+        client.GET("/api/competitions/{key}/leagues/{league_id}/trades/offer", {
+          params: { path: at, query: { team_id, giving_ids: [...giving_ids], receiving_ids: [...receiving_ids] } },
+        }),
+      ),
     teams: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams", { params: { path: at } })),
     teamRoster: (team: string, order: Loose<PlayerOrder> = {}) =>
       settle(

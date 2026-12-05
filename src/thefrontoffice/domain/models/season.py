@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from thefrontoffice.domain.models.contest import Standing
 from thefrontoffice.domain.models.values import Stat
 
 
@@ -176,6 +177,16 @@ class Outlook(BaseModel):
     )
 
 
+class CategoryFit(BaseModel):
+    """What a trade does to one margin a categories week is won on, over the regular season left: how often you
+    take it now, where that leaves it (`Contest`'s standings), and how far the trade moves it."""
+
+    name: str = Field(description="As the league abbreviates it: 'PTS', 'FG%'.")
+    before: float = Field(description="Your chance of taking it in a regular-season week left, without the trade.")
+    standing: Standing = Field(description="Where `before` leaves it: yours, either way, or theirs.")
+    change: float = Field(description="That chance with the trade, less without it.")
+
+
 @dataclass(frozen=True)
 class TradeOption:
     """One trade worth simulating: who moves, and how both teams score once it has.
@@ -209,6 +220,8 @@ class TradeOption:
     giving_ids: tuple[str, ...] = ()
     receiving_ids: tuple[str, ...] = ()
     """The same players by id, in the same order, for opening them."""
+    fit: tuple[CategoryFit, ...] = ()
+    """Each category a week is won on, as the trade moves your chance of taking it; none in a points league."""
 
 
 TradeMeasure = Literal["points", "categories"]
@@ -301,4 +314,37 @@ class Trades(BaseModel):
         default="",
         description="The free agent most of the two-for-ones would add to the spot they free; an idea "
         "names its own pickup only where it is someone else.",
+    )
+
+
+class Offer(BaseModel):
+    """A trade somebody offered you, by player id: who you would give, who you would get, and from whom."""
+
+    team_id: str = Field(description="The team offering it.")
+    giving_ids: list[str] = Field(description="Your players it asks for.")
+    receiving_ids: list[str] = Field(description="Their players it gives you.")
+
+
+OfferCall = Literal["accept", "close", "decline"]
+"""What to do with an offer: take it, weigh it — it moves nothing worth a trade either way — or turn it down."""
+
+
+class OfferVerdict(BaseModel):
+    """An offer priced as a trade worth offering is: what it does to your playoff race and your weeks, and the call."""
+
+    call: OfferCall
+    idea: TradeIdea = Field(description="The offer priced: its figures for you and for them.")
+    measure: TradeMeasure = "points"
+    decided_by: TradeRank = Field(
+        default="playoffs_change",
+        description="The figure the call reads: your playoff chance, or once that is safe, your expected points "
+        "over the rest of the season.",
+    )
+    fit: list[CategoryFit] = Field(
+        default_factory=list,
+        description="Each category a week is won on, weakest first, as the offer moves your chance of taking it; "
+        "empty in a points league.",
+    )
+    untouchable: list[str] = Field(
+        default_factory=list, description="Players it asks for whom you marked untouchable, by name."
     )
