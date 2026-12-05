@@ -32,6 +32,7 @@ from thefrontoffice.domain.models import (
     Offer,
     Outcomes,
     Outlook,
+    PlannedMove,
     PlayedMatchup,
     PlayerCard,
     PlayerDetail,
@@ -119,6 +120,16 @@ class VerdictStore(Protocol):
         ...
 
     def save(self, scope: str, verdicts: list[KeptVerdict]) -> None: ...
+
+
+class RosterPlanStore(Protocol):
+    """Where the moves each league's manager planned for a later day are kept."""
+
+    def moves(self, scope: str) -> list[PlannedMove]:
+        """Every move kept under `scope`, in the order planned; none where nothing is."""
+        ...
+
+    def save(self, scope: str, moves: list[PlannedMove]) -> None: ...
 
 
 class UntouchableSource(Protocol):

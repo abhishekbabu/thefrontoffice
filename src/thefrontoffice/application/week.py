@@ -16,6 +16,7 @@ from thefrontoffice.application.answers import Answers
 from thefrontoffice.application.contest import chase_or_concede, contest
 from thefrontoffice.application.forecasting import ForecastEngine, ranked
 from thefrontoffice.application.items import ItemDecisions
+from thefrontoffice.application.plans import RosterPlans
 from thefrontoffice.application.scouting import last_judgment, with_verdicts
 from thefrontoffice.application.season import SeasonEngine
 from thefrontoffice.domain.errors import FrontOfficeError
@@ -87,6 +88,7 @@ class WeekEngine:
         season: SeasonEngine | None,
         budget: MoveBudgetProvider | None,
         claims: ClaimWindowProvider | None,
+        plans: RosterPlans | None = None,
     ):
         self.provider = provider
         self.key = key
@@ -96,6 +98,7 @@ class WeekEngine:
         self.season_engine = season
         self.budget = budget
         self.claims = claims
+        self.plans = plans
 
     def week(self, league_id: str) -> WeekView:
         """The week as it stands, with the chance of winning it and what it is worth to the playoffs."""
@@ -120,8 +123,8 @@ class WeekEngine:
     def _marked(
         self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None
     ) -> list[Action] | None:
-        """The to-do list ranked by the forecast, each add with the window its claim waits on, each item with the last
-        verdict on it and the manager's decisions."""
+        """The to-do list ranked by the forecast, then any planned move due, each add with the window its claim waits
+        on, each item with the last verdict on it and the manager's decisions."""
         if forecast is not None:
             tactic = chase_or_concede(*forecast)
             if actions is not None and tactic is not None:
@@ -129,7 +132,11 @@ class WeekEngine:
             actions = ranked(actions, *forecast)
         if actions is None:
             return None
-        judged = with_verdicts(self._claimed(league_id, actions), last_judgment(self.answers, self.key, league_id))
+        # A planned move whose day has come is an item like any other, after the ranked ones.
+        planned = self.plans.due(league_id) if self.plans is not None else []
+        judged = with_verdicts(
+            self._claimed(league_id, [*actions, *planned]), last_judgment(self.answers, self.key, league_id)
+        )
         return self.decisions.apply(self.key, league_id, judged)
 
     def season(self, league_id: str) -> SeasonView:

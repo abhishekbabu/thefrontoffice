@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionResponses, SessionState
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
+    from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
     from thefrontoffice.adapters.outbound.storage.untouchables import DiskUntouchableStore
@@ -284,6 +285,13 @@ def _verdict_store(settings: AppSettings) -> DiskVerdictStore:
     from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
 
     return DiskVerdictStore(_disk_cache(settings.item_state_dir))
+
+
+def _plan_store(settings: AppSettings) -> DiskPlanStore:
+    """The moves each league's manager planned for a later day, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
+
+    return DiskPlanStore(_disk_cache(settings.item_state_dir))
 
 
 def _starter_log(settings: AppSettings) -> DiskStarterLog:
@@ -574,6 +582,7 @@ def wiring(
         decisions=_item_decisions(settings),
         untouchables=_untouchable_store(settings),
         verdicts=_verdict_store(settings),
+        plans=_plan_store(settings),
         logins=competitions.logins(),
         captures=competitions.captures(),
         renewals=competitions.renewals(),

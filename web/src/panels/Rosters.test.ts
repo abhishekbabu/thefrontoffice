@@ -59,6 +59,7 @@ function rosters(mine: PlayerCard, outlook?: Outlook) {
     http.get("*/leagues/:league/roster", () => HttpResponse.json([mine])),
     http.get("*/leagues/:league/untouchables", () => HttpResponse.json({ player_ids: ["u"] })),
     http.get("*/leagues/:league/outlook", () => HttpResponse.json(outlook ?? null)),
+    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [] })),
   );
 }
 
@@ -217,6 +218,47 @@ describe("Rosters", () => {
         assert.include(play.root.text(), "Brock Bowers");
 
         assert.include(play.root.text(), "Mayer loses work");
+      }),
+    );
+
+    it.effect("plans your player's drop for the day his teammate is back, and lists it to forget", () =>
+      Effect.gen(function* () {
+        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted") });
+
+        const sent: unknown[] = [];
+
+        const move = {
+          move_id: "p1",
+          day: "2026-12-12",
+          drop_id: "m",
+          drop_name: "Michael Mayer",
+          add_id: "",
+          add_name: "",
+          returning: "Brock Bowers",
+        };
+
+        server.use(
+          http.post("*/leagues/:league/plans", async ({ request }) => {
+            sent.push(await request.json());
+
+            return HttpResponse.json({ moves: [move] });
+          }),
+          http.delete("*/leagues/:league/plans/:move", () => HttpResponse.json({ moves: [] })),
+        );
+
+        const play = yield* opened(competition);
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plan: drop Michael Mayer 12 Dec" }));
+
+        yield* play.expect(Locator.text("Planned")).toExist();
+
+        assert.deepStrictEqual(sent, [
+          { day: "2026-12-12", drop_id: "m", drop_name: "Michael Mayer", returning: "Brock Bowers" },
+        ]);
+
+        yield* play.click(HtmlLocator.role("button", { name: "Forget: Drop Michael Mayer" }));
+
+        yield* play.expect(Locator.text("Planned")).toBeAbsent();
       }),
     );
 

@@ -8,10 +8,11 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime
 
 from support.simulation import FakeForecast, outcome
-from support.stores import FakeAnswers, FakeItemStates
+from support.stores import FakeAnswers, FakeItemStates, FakePlanStore, FakeUntouchable
 
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.items import ItemDecisions, item_scope
+from thefrontoffice.application.plans import RosterPlans, plan_scope
 from thefrontoffice.application.scouting import scout_scope
 from thefrontoffice.application.season import SeasonEngine
 from thefrontoffice.application.week import WeekEngine
@@ -26,6 +27,7 @@ from thefrontoffice.domain.models import (
     LineupMove,
     MatchupInput,
     MoveBudget,
+    PlannedMove,
     PlayerCard,
     PlayerPage,
     PlayerQuery,
@@ -106,6 +108,7 @@ def _engine(
     store: FakeItemStates | None = None,
     answers: FakeAnswers | None = None,
     budgeted: bool = True,
+    plans: RosterPlans | None = None,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -116,6 +119,7 @@ def _engine(
         season=SeasonEngine(provider) if simulated else None,
         budget=provider if budgeted else None,
         claims=provider,
+        plans=plans,
     )
 
 
@@ -325,3 +329,17 @@ def test_a_list_without_adds_asks_for_no_windows() -> None:
     _engine(provider, simulated=False).week("L1")
 
     assert provider.claimed == []
+
+
+def test_a_planned_move_whose_day_has_come_joins_the_to_do_list_and_takes_decisions_like_any_item() -> None:
+    store = FakePlanStore()
+    store.save(plan_scope("nfl-sleeper", "L1"), [PlannedMove(move_id="a", day=date(2026, 10, 25), drop_id="w")])
+    plans = RosterPlans(store, "nfl-sleeper", FakeUntouchable(), today=lambda: date(2026, 10, 25))
+    planned = plans.due("L1")[0]
+    states = FakeItemStates()
+    states.save(item_scope("nfl-sleeper", "L1"), {"plan:a": ItemState(key="plan:a", dismissed_as=planned.fingerprint)})
+
+    actions = _engine(_Provider(), simulated=False, plans=plans, store=states).week("L1").summary.actions or []
+
+    assert [a.key for a in actions] == [DEADLINE.key, SWAP.key, "plan:a"]
+    assert actions[-1].mark.hidden == "dismissed"

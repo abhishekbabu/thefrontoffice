@@ -14,6 +14,7 @@ from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.offers import EvaluateOfferEngine
+from thefrontoffice.application.plans import RosterPlans
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
 from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
@@ -36,6 +37,7 @@ from thefrontoffice.domain.ports import (
     MoveBudgetProvider,
     OfferProvider,
     PlatformSync,
+    RosterPlanStore,
     SeasonProvider,
     SessionRenewal,
     SubjectProvider,
@@ -285,6 +287,9 @@ class Wiring:
     verdicts: VerdictStore
     """The calls on offers evaluated, per league, which the trade log reads its trades against."""
 
+    plans: RosterPlanStore
+    """The moves each league's manager planned for a later day, which the to-do list brings back on it."""
+
     logins: Mapping[str, Callable[[], AccountLogin]]
     """Each platform that logs in through a browser, by the platform's name in its entries."""
 
@@ -312,6 +317,10 @@ class Wiring:
     def untouchable(self, entry: CompetitionEntry) -> UntouchableMarks:
         """One competition's untouchables, per league, as the page marks them."""
         return UntouchableMarks(self.untouchables, entry.key, entry.squad)
+
+    def plan(self, entry: CompetitionEntry) -> RosterPlans:
+        """One competition's planned moves, per league, refusing a drop of any of its untouchables."""
+        return RosterPlans(self.plans, entry.key, self.untouchable(entry))
 
     def scout(self, entry: CompetitionEntry, provider: ContextProvider) -> ScoutEngine:
         """A scouting engine wired to the model and the judgments kept on disk."""
@@ -356,6 +365,7 @@ class Wiring:
             season=SeasonEngine(provider) if isinstance(provider, SeasonProvider) else None,
             budget=provider if isinstance(provider, MoveBudgetProvider) else None,
             claims=provider if isinstance(provider, ClaimWindowProvider) else None,
+            plans=self.plan(entry),
         )
 
     def inbox(self) -> InboxEngine:
