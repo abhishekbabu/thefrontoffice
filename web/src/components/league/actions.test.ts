@@ -13,6 +13,7 @@ import { GetWeek } from "@/lib/queries/week";
 import type { Comparing } from "@/lib/comparing";
 import type { Action, ItemDecision, MovePlayer, TaskVerdict } from "@/lib/types";
 import { wire } from "@/lib/wire";
+import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
 import { server } from "@/test/server";
@@ -20,28 +21,7 @@ import { server } from "@/test/server";
 const competition = competitionOf({ key: "nfl-sleeper" });
 
 function action(key: string, verdict: TaskVerdict | null = null, stale = false): Action {
-  return {
-    kind: "waiver",
-    urgency: "soon",
-    key,
-    title: `Pick up ${key}`,
-    reason: "Projects 7.56, best DEF available.",
-    when: "",
-    deadline: null,
-    player_id: "",
-    replaces: "",
-    drop: "",
-    pickup: null,
-    win_change: null,
-    swings: [],
-    evidence: [],
-    players: [],
-    verdict,
-    stale,
-    mark: { hidden: null, snoozed_until: null, resurfaced: false },
-    chance: null,
-    fingerprint: key,
-  };
+  return actionOf({ key, verdict, stale });
 }
 
 const dismissed = (item: Action): Action => ({ ...item, mark: { hidden: "dismissed", snoozed_until: null, resurfaced: false } });

@@ -218,6 +218,7 @@ export function leagueApi(key: string, league: string) {
 export const api = {
   competitions: () => settle(client.GET("/api/competitions")),
   capabilities: () => settle(client.GET("/api/capabilities")),
+  inbox: () => settle(client.GET("/api/inbox")),
   leagues: (key: string) => settle(client.GET("/api/competitions/{key}/leagues", { params: { path: { key } } })),
   league: leagueApi,
   /** What has been said in a conversation: the server keeps it, so a reopened chat shows it. */

@@ -3,8 +3,10 @@ import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
+import type { Inbox } from "@/lib/queries/inbox";
 import type { League } from "@/lib/types";
 import { Landing, LandingEvents } from "@/panels/Landing";
+import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
@@ -13,11 +15,21 @@ import { server } from "@/test/server";
 const NFL = competitionOf({ key: "nfl-sleeper", label: "NFL", configured: true, blocked: null });
 const LEAGUE: League = { league_id: "900", name: "Work League", detail: "3 of 12", url: "https://sleeper.example/900" };
 
-const landing = Effect.gen(function* () {
-  server.use(http.get("*/api/competitions/nfl-sleeper/leagues", () => HttpResponse.json([LEAGUE])));
+const NOTHING: Inbox = { items: [], failures: [] };
 
-  return yield* HtmlPlay.make(Landing, { competitions: [NFL] });
-});
+const landingWith = (inbox: Inbox) =>
+  Effect.gen(function* () {
+    server.use(
+      http.get("*/api/competitions/nfl-sleeper/leagues", () => HttpResponse.json([LEAGUE])),
+      http.get("*/api/inbox", () => HttpResponse.json(inbox)),
+    );
+
+    return yield* HtmlPlay.make(Landing, { competitions: [NFL] });
+  });
+
+const landing = landingWith(NOTHING);
+
+const ITEM = { key: "nfl-sleeper", league_id: "900", league: "Work League", action: actionOf({ key: "swap:a:b", title: "Start A over B" }) };
 
 describe("the landing page", () => {
   it.layer(page(), { buildPerTest: true })("leagues", (it) => {
@@ -40,6 +52,37 @@ describe("the landing page", () => {
         yield* play.click(HtmlLocator.role("button", { name: /Work League/ }));
 
         assert.deepStrictEqual(play.root.emitted, [LandingEvents.Picked({ competition: NFL, league: LEAGUE })]);
+      }),
+    );
+  });
+});
+
+describe("the inbox", () => {
+  it.layer(page(), { buildPerTest: true })("across leagues", (it) => {
+    it.effect("opens the league an item is from", () =>
+      Effect.gen(function* () {
+        const play = yield* landingWith({ items: [ITEM], failures: [] });
+
+        yield* play.click(HtmlLocator.role("button", { name: /Start A over B/ }));
+
+        assert.deepStrictEqual(play.root.emitted, [LandingEvents.Picked({ competition: NFL, league: LEAGUE })]);
+      }),
+    );
+
+    it.effect("shows a league that failed beside the items that came back", () =>
+      Effect.gen(function* () {
+        const play = yield* landingWith({
+          items: [ITEM],
+          failures: [
+            { key: "nfl-sleeper", league_id: "901", league: "Home League", error: { detail: "Sleeper is down.", code: "platform_unavailable", remedy: null } },
+          ],
+        });
+
+        yield* play.expect(HtmlLocator.role("alert")).toHaveText(/Sleeper is down/);
+
+        const text = play.root.text();
+
+        assert.isTrue(["Start A over B", "Home League"].every((said) => text.includes(said)));
       }),
     );
   });
