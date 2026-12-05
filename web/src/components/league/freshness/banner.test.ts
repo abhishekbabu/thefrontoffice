@@ -17,6 +17,7 @@ const fresh = (extra: Partial<Freshness> & Pick<Freshness, "session">): Freshnes
   synced_at: null,
   stale: 0,
   renews: false,
+  sync_due: false,
   ...extra,
 });
 
@@ -25,6 +26,12 @@ group("the freshness line", () => {
     const line = freshnessLine(fresh({ session: "capture", synced_at: hoursAgo(3), stale: 12 }), now);
 
     expect([line.detail, line.variant, line.action]).toEqual(["synced 3h ago · 12 stale", "warn", "sync"]);
+  });
+
+  fact("asks for a sync in so many words once one is due", () => {
+    const line = freshnessLine(fresh({ session: "capture", synced_at: hoursAgo(2), sync_due: true }), now);
+
+    expect([line.state, line.variant, line.action]).toEqual(["Sync needed", "warn", "sync"]);
   });
 
   fact("reads a session by its last read and offers a refresh", () => {

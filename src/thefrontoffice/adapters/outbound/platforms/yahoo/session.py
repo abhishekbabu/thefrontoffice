@@ -299,6 +299,15 @@ class SessionResponses:
     def stored_at(self, read: YahooRead) -> datetime | None:
         return self._live.stored_at(read)
 
+    def fetch(self, read: YahooRead) -> str:
+        """`read` asked of Yahoo now with the cookie, and stored, whatever is held (`LiveResponses.fetch`).
+
+        Raises:
+            YahooSessionExpiredError: Yahoo refused the cookie.
+            FrontOfficeError: Yahoo could not be reached, or answered unreadably.
+        """
+        return self._recorded(lambda: self._live.fetch(read))
+
     def find_leagues(self, game_code: str, season: int) -> list[YahooLeague]:
         """Every league the session's login plays in for one game and season; none is an answer.
 

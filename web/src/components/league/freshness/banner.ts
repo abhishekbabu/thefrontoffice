@@ -46,9 +46,10 @@ export function freshnessLine(freshness: Freshness, now: Date = new Date()): Fre
       };
     case "capture":
       return {
-        state: "Browser sync",
+        // Only the person's browser can sync, so a sync come due is asked for in so many words.
+        state: freshness.sync_due ? "Sync needed" : "Browser sync",
         detail: (synced_at ? `synced ${ago(synced_at, now)}` : "never synced") + staleness,
-        variant: synced_at ? tone : "warn",
+        variant: freshness.sync_due ? "warn" : tone,
         action: "sync",
       };
     case "expired":
@@ -91,6 +92,7 @@ export const FreshnessBanner = Html.component({
 
     const line = freshnessLine(freshness);
     const expired = line.variant === "fail";
+    const due = freshness.sync_due;
 
     return h.div
       .attrs({
@@ -98,7 +100,7 @@ export const FreshnessBanner = Html.component({
         "data-freshness": freshness.session,
         class: cn(
           "flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b px-5 py-1.5 text-[12px]",
-          expired ? "border-destructive/30 bg-destructive/8" : "border-border bg-card",
+          expired ? "border-destructive/30 bg-destructive/8" : due ? "border-warn/30 bg-warn/8" : "border-border bg-card",
         ),
       })
       .children(

@@ -166,6 +166,13 @@ class AppSettings(BaseSettings):
     yahoo_max_weekly_adds: Annotated[
         int, YAHOO, Hint("Only for a league whose own weekly add limit Yahoo doesn't report.")
     ] = Field(default=3, ge=0)
+    yahoo_sync_minutes: Annotated[
+        int,
+        YAHOO,
+        Hint("Session: refreshed this often in the background. Browser: a sync this old is flagged. 0 turns it off."),
+    ] = Field(default=30, ge=0)
+    """How often Yahoo is brought up to date: by the server itself with the session cookie, on start and every this
+    many minutes; or, read from the sync bookmark, how old a sync may get before every page asks for another."""
 
     # ── Sleeper (fantasy football) ──────────────────────────────────────
     # Sleeper needs no credentials; the username is only used to find leagues.

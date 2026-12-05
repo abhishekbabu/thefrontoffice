@@ -7,6 +7,7 @@ commands exactly what they read, and patches nothing.
 
 import threading
 from collections.abc import Callable, Sequence
+from datetime import timedelta
 from pathlib import Path
 
 from support.ai import FakeAI
@@ -190,6 +191,26 @@ class FakeCapture:
 
     def status(self) -> CaptureStatus:
         return CaptureStatus(active=True)
+
+
+class FakeSync:
+    """Stands in for a platform the server syncs by itself (`PlatformSync`): stores `stored` reads a run, or fails each with `error`."""
+
+    def __init__(self, every: timedelta = timedelta(minutes=30), stored: int = 4, error: Exception | None = None):
+        self._every = every
+        self.stored = stored
+        self.error = error
+        self.runs = 0
+
+    @property
+    def every(self) -> timedelta:
+        return self._every
+
+    def sync(self) -> int:
+        self.runs += 1
+        if self.error:
+            raise self.error
+        return self.stored
 
 
 def wiring(

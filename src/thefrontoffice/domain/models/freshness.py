@@ -25,6 +25,13 @@ class Freshness(BaseModel):
         default=0,
         description="How many of the league's reads stand on a copy held past the time it stays fresh.",
     )
+    sync_due: bool = Field(
+        default=False,
+        description=(
+            "Whether the person has to sync: read from their browser, there has been none, or the last is older "
+            "than syncs are set to be apart. Never where the server brings the platform up to date itself."
+        ),
+    )
     renews: bool = Field(
         default=False, description="Whether the session cookie can be refreshed from the person's browser here."
     )

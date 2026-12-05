@@ -768,3 +768,22 @@ def test_a_days_lines_held_past_their_ttl_carry_the_day_they_were_printed(tmp_pa
     [center] = YahooClient(LEAGUE, responses=capture).day_rosters(["t1"], today)["t1"]
 
     assert (center.as_of, center.line.as_of) == (then, then)
+
+
+def test_read_from_a_capture_a_sync_is_due_before_the_first_and_once_the_last_is_older_than_syncs_are_apart(
+    tmp_path: Path,
+) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True, sync_every=timedelta(minutes=30))
+    never = capture.freshness(KEY).sync_due
+    _sweep(capture)
+    just = capture.freshness(KEY).sync_due
+    cache.set(SYNCED, 1, now=datetime.now(UTC) - timedelta(minutes=31))
+
+    assert (never, just, capture.freshness(KEY).sync_due) == (True, False, True)
+
+
+def test_read_with_the_session_no_sync_is_ever_due_of_the_person(tmp_path: Path) -> None:
+    capture = YahooCapture(DiskCache(tmp_path / "cache"), games=(GAME,), active=False, sync_every=timedelta(1))
+
+    assert capture.freshness(KEY).sync_due is False
