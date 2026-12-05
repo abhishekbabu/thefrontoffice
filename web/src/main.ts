@@ -11,7 +11,7 @@ import { QueriesLayer } from "@/lib/queries/layer";
 import { AppRoute, parse, type Route } from "@/lib/route";
 import { currentTheme } from "@/lib/theme";
 import { Landing, PANELS, SettingsPanel } from "@/pages";
-import { assertPalettesResolve } from "@/themes/paint";
+import { assertPalettesResolve, paintThemeColor } from "@/themes/paint";
 import "@/index.css";
 
 assertPalettesResolve();
@@ -33,6 +33,14 @@ function preload(route: Route): Promise<void> {
 }
 
 void preload(parse(location.pathname));
+
+// The browser's chrome in the mode and palette painted, where they differ from the system's.
+paintThemeColor();
+
+// Only a production build has a worker to register (`src/sw/worker.ts`). One
+// that will not register leaves the app as it was, a page that needs the network.
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(console.warn);
 
 const { mode, followsSystem } = currentTheme();
 

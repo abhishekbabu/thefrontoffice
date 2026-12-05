@@ -52,6 +52,10 @@ preview *args: web-build
 shots *args: web-build
     cd web && node scripts/shoot.mjs {{ args }}
 
+# Render the home-screen icons into web/public/icons from web/public/favicon.svg
+web-icons:
+    cd web && node scripts/icons.mjs
+
 # Authorize this machine with Yahoo (opens a browser); --force replaces the token
 yahoo-login *args:
     uv run python scripts/yahoo_login.py {{ args }}

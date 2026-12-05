@@ -1,7 +1,9 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
+import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
+import { manifest, themeColorTags } from "./src/themes/install";
 import { prePaintScript } from "./src/themes/prepaint";
 
 /** The theme applied before first paint, written into the page from the registry (`src/themes/prepaint.ts`). */
@@ -9,6 +11,22 @@ const prePaint = (): Plugin => ({
   name: "pre-paint",
   transformIndexHtml: () => [{ tag: "script", children: prePaintScript(), injectTo: "head" }],
 });
+
+/**
+ * Installing the app: the manifest, and the browser chrome's color before the
+ * app runs, both from the default palette's tokens (`src/themes/install.ts`).
+ */
+const installable = (): Plugin => {
+  const tokens = () => readFileSync(fileURLToPath(new URL("./src/index.css", import.meta.url)), "utf8");
+
+  return {
+    name: "installable",
+    transformIndexHtml: () => themeColorTags(tokens()),
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: JSON.stringify(manifest(tokens()), null, 2) });
+    },
+  };
+};
 
 // 155: the framework, its Router and query cache, and the shell. Every page,
 // Settings, the landing page and the assistant load in chunks of their own.
@@ -56,7 +74,15 @@ const bundleBudget = (): Plugin => ({
 const apiPort = (mode: string): string => loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), "").PORT || "8000";
 
 export default defineConfig(({ mode }) => ({
-  plugins: [tailwindcss(), prePaint(), bundleBudget()],
+  plugins: [tailwindcss(), prePaint(), installable(), bundleBudget()],
+  // The service worker is an entry of its own, at the root so its scope is the
+  // whole app, and under a fixed name so a registered worker finds its update.
+  build: {
+    rolldownOptions: {
+      input: { index: "index.html", sw: "src/sw/worker.ts" },
+      output: { entryFileNames: (chunk) => (chunk.name === "sw" ? "sw.js" : "assets/[name]-[hash].js") },
+    },
+  },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     // The dev server owns the page; anything under /api is the Python process.
@@ -64,8 +90,8 @@ export default defineConfig(({ mode }) => ({
     // The port is the repo's PORT setting (`.env` beside web/), which `just api` listens on.
     proxy: { "/api": { target: `http://127.0.0.1:${apiPort(mode)}`, changeOrigin: true } },
   },
-  // themes.css is read as text by a test of its own; every other stylesheet
+  // themes.css, and index.css as text, are read by tests of their own; every other stylesheet
   // stays out of the suite, which renders no styles.
   // `browser/` is the real-browser suite, which Playwright runs (`just test-web-browser`).
-  test: { environment: "happy-dom", globals: true, css: { include: [/themes\.css/] }, exclude: ["browser/**", "node_modules/**"] },
+  test: { environment: "happy-dom", globals: true, css: { include: [/themes\.css/, /index\.css\?raw$/] }, exclude: ["browser/**", "node_modules/**"] },
 }));
