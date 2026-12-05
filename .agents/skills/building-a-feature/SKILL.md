@@ -21,7 +21,9 @@ Build in this order; each step knows only the ones before it.
 2. **Port** in `domain/ports.py` — a `@runtime_checkable` `Protocol` a provider
    opts into, separate from `CompetitionProvider` unless every competition
    already answers it. Register it in `application/capabilities.py` with its
-   refusal and, where the picker offers it, a `flag`. What a competition can do
+   refusal and, where the picker offers it, a `flag` — or, if its absence only
+   leaves a field empty, as an enrichment in `tests/application/test_capabilities.py`,
+   which holds every port to one or the other. What a competition can do
    is read off the ports its provider implements (`entry.can(Port)`); there is
    nothing to declare.
 3. **Shared seam** under `adapters/outbound/competitions/<what>.py` — the policy
