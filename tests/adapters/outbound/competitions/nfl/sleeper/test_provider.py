@@ -562,6 +562,19 @@ def test_the_drawer_says_what_he_scored_without_his_hurt_teammate() -> None:
     row = next(stat for stat in week.stats if stat.label.startswith("Without"))
     assert "Hurt Starter" in row.label
     assert row.tone == "warning"
+    [role] = detail.dependences
+    assert (role.teammates[0].player_id, role.direction, role.note()) == ("wr8", "leans", f"{row.label}: {row.value}")
+
+
+def test_a_roster_row_carries_whose_absence_his_role_hangs_on_without_a_column_for_it() -> None:
+    client = _hurt_starter_client()
+    client.rosters = [SleeperRoster(roster_id=1, owner_id=SLEEPER_USER_ID, player_ids=["wr9"], starter_ids=["wr9"])]
+
+    cards = {card.player_id: card for card in nfl_provider(client).roster("L1")}
+
+    assert "Without" not in cards["wr9"].columns
+    assert cards["wr9"].dependence is not None
+    assert cards["wr9"].dependence.teammates[0].name == "Hurt Starter"
 
 
 # ── the roster as rows ──────────────────────────────────────────────────────

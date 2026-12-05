@@ -42,6 +42,7 @@ const card = (id: string): PlayerCard => ({
   values: {},
   ruled_out: false,
   expected_return: null,
+  dependence: null,
   notes: {},
   tones: {},
   roles: { Player: "player" },

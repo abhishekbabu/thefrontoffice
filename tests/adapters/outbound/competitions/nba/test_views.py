@@ -32,6 +32,7 @@ from thefrontoffice.adapters.outbound.competitions.teammates import WITHOUT_COLU
 from thefrontoffice.adapters.outbound.competitions.worth import HOT_LABEL, SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
+from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     ScheduledGame,
 )
@@ -396,12 +397,25 @@ def test_the_wire_shows_whose_absence_a_free_agent_gains_from_with_both_figures_
     assert WITHOUT_COLUMN not in other.notes
 
 
-def test_a_roster_has_no_without_column() -> None:
+def test_a_roster_has_no_without_column_but_each_row_carries_whose_absence_it_hangs_on() -> None:
     provider = nba_provider(
         FakeYahoo(roster=[POELTL]), nba=FakeNBA(scores=toronto()), espn=FakeESPN(injuries=BARNES_OUT)
     )
 
-    assert WITHOUT_COLUMN not in provider.roster()[0].columns
+    [row] = provider.roster()
+    assert WITHOUT_COLUMN not in row.columns
+    assert row.dependence is not None
+    [mate] = row.dependence.teammates
+    assert (mate.name, row.dependence.direction) == ("Scottie Barnes", "boosted")
+    assert mate.expected_return is not None and mate.expected_return.day == date(2026, 11, 22)
+
+
+def test_a_roster_stands_without_dependences_when_the_box_scores_will_not_load() -> None:
+    nba = FakeNBA(scores=toronto())
+    nba.scores_error = SleeperAPIError("down")
+    provider = nba_provider(FakeYahoo(roster=[POELTL]), nba=nba, espn=FakeESPN())
+
+    assert provider.roster()[0].dependence is None
 
 
 def test_the_drawer_lists_his_line_without_each_teammate_out() -> None:
@@ -414,6 +428,8 @@ def test_the_drawer_lists_his_line_without_each_teammate_out() -> None:
     [row] = group.stats
     assert row.label.startswith("Without Scottie Barnes")
     assert row.tone == "good"
+    detail = provider.player("", "poeltl")
+    assert [d.label for d in detail.dependences] == [row.label]
 
 
 def test_a_teammate_who_lately_sat_counts_when_espns_report_will_not_load() -> None:

@@ -288,6 +288,7 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
         headline_label=_headline_label(projection, scheduled, state.week),
         note=meta.injury_notes or injury,
         expected_return=state.injuries.expected(player_id),
+        dependences=[split.dependence(state.injuries.expected) for split in state.teammates.splits(meta)],
         tables=tables,
         rank=_rank(meta.position, seasons),
         tone="warning" if injury else "neutral",

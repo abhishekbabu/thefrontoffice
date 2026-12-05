@@ -14,6 +14,7 @@ from support.nfl import game_line
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import gather
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import HurtTeammates, split
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NFLGameLine, PlayerMeta
+from thefrontoffice.domain.models import ExpectedReturn
 
 SCORING = "pts_ppr"
 
@@ -172,3 +173,18 @@ def test_a_receiver_weighs_his_clubs_hurt_top_target_earner_at_tight_end() -> No
     assert [m.player_id for m in hurt.of(receiver)] == ["te1"]
     # Counted once, though he is both a hurt regular at tight end and the top target earner.
     assert [m.player_id for m in hurt.of(BACKUP)] == ["te1"]
+
+
+def test_a_split_as_the_api_carries_it_names_the_teammate_his_return_and_both_sides() -> None:
+    back = ExpectedReturn(source="ESPN", status="Out")
+    found = split(gather(_season(), SCORING), BACKUP, replace(STAR, injury_status="Out"))
+    assert found is not None
+
+    role = found.dependence(lambda pid: back if pid == STAR.player_id else None)
+
+    [mate] = role.teammates
+    assert (mate.player_id, mate.position, mate.status, mate.expected_return) == ("te1", "TE", "O", back)
+    assert (role.back, role.measure, role.games, role.alongside_games) == (False, "pts", 2, 3)
+    # Mayer scored less without Bowers: his role leans on him.
+    assert role.direction == "leans"
+    assert role.note() == found.note()

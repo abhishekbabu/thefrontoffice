@@ -20,11 +20,12 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from thefrontoffice.domain.models import Tone
+from thefrontoffice.domain.models import RoleDependence, RoleDirection, RoleTeammate, Tone
 
 WITHOUT_COLUMN = "Without"
 """A hurt teammate a free agent's value hangs on, 'Bowers Q', with his figures without him and with in the
-tooltip (`PlayerCard.notes`): whether a pickup chasing an injury actually gains from it."""
+tooltip (`PlayerCard.notes`, read off `PlayerCard.dependence`): whether a pickup chasing an injury actually gains
+from it."""
 
 SUFFIXES = frozenset({"jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "v"})
 
@@ -144,3 +145,45 @@ def tone(back: bool, without: float, alongside: float | None) -> Tone:
 
 def mean(values: Sequence[float]) -> float:
     return sum(values) / len(values)
+
+
+def direction(back: bool, gain: float | None) -> RoleDirection:
+    """Which way his role hangs on them (`RoleDirection`), from how much more a game he does without them.
+
+    `gain` is None where there is nothing beside them to weigh it against: his
+    role so far is the one their absence gave him, which is boosted while they
+    sit and behind them once they play. No more without them is leaning on them.
+    """
+    if gain is not None and gain <= 0:
+        return "leans"
+    return "behind" if back else "boosted"
+
+
+def dependence(
+    mates: Sequence[RoleTeammate],
+    *,
+    back: bool,
+    label: str,
+    figures: str,
+    measure: str = "",
+    without: float | None = None,
+    games: int = 0,
+    alongside: float | None = None,
+    alongside_games: int = 0,
+    gain: float | None = None,
+    tone: Tone = "neutral",
+) -> RoleDependence:
+    """A split as the API carries it, its direction read off `gain` (`direction`), the same in every competition."""
+    return RoleDependence(
+        direction=direction(back, gain),
+        teammates=list(mates),
+        back=back,
+        measure=measure,
+        without=without,
+        games=games,
+        alongside=alongside,
+        alongside_games=alongside_games,
+        label=label,
+        figures=figures,
+        tone=tone,
+    )

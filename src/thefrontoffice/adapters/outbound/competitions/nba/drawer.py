@@ -195,6 +195,7 @@ def detail(drawer: Drawer) -> PlayerDetail:
         headline=headline,
         headline_label=f"{unit}, season" if headline else "No games this season",
         note=status_word(player.status),
+        dependences=[split.dependence() for split in drawer.splits],
         tone="warning" if player.status else "neutral",
         tabs=[WEEK_TAB, GAME_LOG_TAB, *DEFERRED],
         deferred=list(DEFERRED),

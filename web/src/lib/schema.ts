@@ -1790,6 +1790,8 @@ export interface components {
             };
             /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
             expected_return: components["schemas"]["ExpectedReturn"] | null;
+            /** @description The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer. */
+            dependence: components["schemas"]["RoleDependence"] | null;
             /**
              * Roles
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
@@ -1878,6 +1880,11 @@ export interface components {
             image_url: string;
             /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
             expected_return: components["schemas"]["ExpectedReturn"] | null;
+            /**
+             * Dependences
+             * @description Each teammate his numbers hang on, the one that matters most first; empty where none is hurt or out.
+             */
+            dependences: components["schemas"]["RoleDependence"][];
             /**
              * Tone
              * @default neutral
@@ -2044,6 +2051,100 @@ export interface components {
              * @description Whether they differ from the ones set before.
              */
             changed: boolean;
+        };
+        /**
+         * RoleDependence
+         * @description How a player's numbers move with teammates, read off the games they missed against the games they played.
+         *
+         *     A backup is picked up the day the starter ahead of him gets hurt; the
+         *     season already says whether the starter's work became his. This is that
+         *     reading, typed: who, which way, the figures on each side and the games each
+         *     rests on, and when the teammates are due back.
+         */
+        RoleDependence: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "boosted" | "behind" | "leans";
+            /**
+             * Teammates
+             * @description Who missed the same games together: usually one.
+             */
+            teammates: components["schemas"]["RoleTeammate"][];
+            /**
+             * Back
+             * @description Whether the teammates are due to play, so the figure beside them is the one that counts.
+             */
+            back: boolean;
+            /**
+             * Measure
+             * @description What the figures count, a game: 'pts', 'fpts', 'PTS'.
+             */
+            measure: string;
+            /**
+             * Without
+             * @description His figure a game without them; null where none is read.
+             */
+            without: number | null;
+            /**
+             * Games
+             * @description His games without them.
+             * @default 0
+             */
+            games: number;
+            /**
+             * Alongside
+             * @description His figure a game beside them; null where too few.
+             */
+            alongside: number | null;
+            /**
+             * Alongside Games
+             * @default 0
+             */
+            alongside_games: number;
+            /**
+             * Label
+             * @description The reading's heading: 'Without Brock Bowers (TE, O)'.
+             */
+            label: string;
+            /**
+             * Figures
+             * @description Both sides as read, the one that counts first: '6.10/game in 3 games · 8.60 with'.
+             */
+            figures: string;
+            /**
+             * Tone
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "good" | "warning";
+        };
+        /**
+         * RoleTeammate
+         * @description A teammate a player's role hangs on, and whether and when he plays.
+         */
+        RoleTeammate: {
+            /** Name */
+            name: string;
+            /**
+             * Player Id
+             * @description His id on the league's platform, where he is one of its players; empty otherwise.
+             * @default
+             */
+            player_id: string;
+            /**
+             * Position
+             * @default
+             */
+            position: string;
+            /**
+             * Status
+             * @description His injury status in the platform's words: 'O', 'Q'. Empty when fit.
+             * @default
+             */
+            status: string;
+            expected_return: components["schemas"]["ExpectedReturn"] | null;
         };
         /**
          * ScheduleRow

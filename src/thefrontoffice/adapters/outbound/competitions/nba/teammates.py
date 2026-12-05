@@ -38,7 +38,13 @@ from datetime import date, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import teammates
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
-from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries, approximately, by_club, matched
+from thefrontoffice.adapters.outbound.competitions.injuries import (
+    PlayerInjuries,
+    approximately,
+    by_club,
+    expected_return,
+    matched,
+)
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.form import (
@@ -63,7 +69,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import ROLE, Valuer
 from thefrontoffice.adapters.outbound.competitions.teammates import surname
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, NBASeason
-from thefrontoffice.domain.models import Stat
+from thefrontoffice.domain.models import ExpectedReturn, RoleDependence, RoleTeammate, Stat
 
 REGULAR_MINUTES = 28.0
 """Minutes a game at which a teammate is a regular: a starter's share of a 48-minute game, whose
@@ -146,6 +152,8 @@ class Condition:
 
     status: str = ""
     returns: date | None = None
+    expected: ExpectedReturn | None = None
+    """ESPN's estimate in full, where its report has him: what the API carries of his return."""
 
 
 def espn_status(status: str) -> str:
@@ -169,6 +177,16 @@ class Absent:
     def status(self) -> str:
         """'O' for a status; 'back' for a teammate who carries none."""
         return self.condition.status or "back"
+
+    def teammate(self) -> RoleTeammate:
+        """Him as a role names him: his status where he carries one, and ESPN's estimate of his return."""
+        mate = self.regular
+        return RoleTeammate(
+            name=mate.name,
+            position=mate.position,
+            status=self.condition.status,
+            expected_return=self.condition.expected,
+        )
 
     def detail(self, back: bool) -> str:
         """'O, back ~22 Nov' while he sits and ESPN dates his return; his status alone otherwise."""
@@ -233,6 +251,23 @@ class Split:
     def stat(self) -> Stat:
         """The drawer's row, toned by whether the figure that counts beats the other."""
         return Stat(label=self.label(), value=self.figures(), tone=teammates.tone(self.back, self.gain, 0.0))
+
+    def dependence(self) -> RoleDependence:
+        """The split as the API carries it (`RoleDependence`): in fantasy points in a points league, else points."""
+        points = self.without_points is not None and self.alongside_points is not None
+        return teammates.dependence(
+            [m.teammate() for m in self.teammates],
+            back=self.back,
+            label=self.label(),
+            figures=self.figures(),
+            measure="fpts" if points else POINTS.label,
+            without=self.without_points if points else self.without.get(POINTS.label, 0.0),
+            games=self.games,
+            alongside=self.alongside_points if points else self.alongside.get(POINTS.label, 0.0),
+            alongside_games=self.alongside_games,
+            gain=self.gain,
+            tone=teammates.tone(self.back, self.gain, 0.0),
+        )
 
     def prompt(self) -> str:
         """'WITHOUT Giannis Antetokounmpo (O): 18.2p 7.1r 3.0a = 31.4 fpts in 4G, with 12.0p … in 10G'."""
@@ -328,6 +363,18 @@ class Returning:
     def stat(self) -> Stat:
         """The drawer's row: a warning, since the role he has shown ends on the return."""
         return Stat(label=self.label(), value=self.figures(), tone="warning")
+
+    def dependence(self) -> RoleDependence:
+        """The warning as the API carries it (`RoleDependence`): games on each side, and no figures to weigh."""
+        return teammates.dependence(
+            [self.teammate.teammate()],
+            back=not ruled_out(self.teammate.condition.status),
+            label=self.label(),
+            figures=self.figures(),
+            games=self.without,
+            alongside_games=self.alongside,
+            tone="warning",
+        )
 
     def prompt(self) -> str:
         """'RETURNING Jalen Duren (C, O) back ~24 Nov: 14G without him, 2G with'."""
@@ -512,7 +559,9 @@ def reported(regulars: Sequence[Regular], reports: Sequence[InjuryReport]) -> di
         by_player=matched(reports, clubs, {r.espn_id: r.player_id for r in regulars if r.espn_id})
     )
     return {
-        r.player_id: Condition(status=espn_status(report.status), returns=report.returns)
+        r.player_id: Condition(
+            status=espn_status(report.status), returns=report.returns, expected=expected_return(report)
+        )
         for r in regulars
         if (report := injuries.of(r.player_id))
     }
@@ -535,6 +584,6 @@ def conditions(
         on_espn = espn.get(regular.player_id, Condition())
         status = rows.get((normalize_name(regular.name), regular.team.upper()))
         found[regular.player_id] = Condition(
-            status=on_espn.status if status is None else status, returns=on_espn.returns
+            status=on_espn.status if status is None else status, returns=on_espn.returns, expected=on_espn.expected
         )
     return found

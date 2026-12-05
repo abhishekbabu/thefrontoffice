@@ -100,7 +100,7 @@ from thefrontoffice.domain.models.players import (
     UntouchableMark,
     Untouchables,
 )
-from thefrontoffice.domain.models.roles import ExpectedReturn
+from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence, RoleDirection, RoleTeammate
 from thefrontoffice.domain.models.season import (
     Fixture,
     FixtureRun,
@@ -178,6 +178,9 @@ __all__ = [
     "FixtureRun",
     "FixtureWeek",
     "ExpectedReturn",
+    "RoleDependence",
+    "RoleDirection",
+    "RoleTeammate",
     "Forecast",
     "Held",
     "ItemDecision",

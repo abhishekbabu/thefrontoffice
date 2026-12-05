@@ -211,7 +211,6 @@ def cards(
     without it there is no such column, rather than one of noughts.
     """
     reserve = reserve or {}
-    hurt = state.teammates if wire else None
     rows = []
     for player_id in player_ids:
         meta = state.players.get(player_id)
@@ -227,7 +226,8 @@ def cards(
         snaps, targets = (role.snap_share, role.target_share) if role else (None, None)
         rest = ahead.get(player_id, 0.0) if ahead is not None else None
         # The teammate whose absence he would gain most from, first; the rest are in the drawer.
-        split = next(iter(hurt.splits(meta)), None) if hurt else None
+        split = next(iter(state.teammates.splits(meta)), None)
+        role = split.dependence(state.injuries.expected) if split else None
         identity = {PLAYER_COLUMN: meta.name, POSITION_COLUMN: meta.position, "Team": meta.team}
         proj = f"{projection.points:.2f}" if projection else "0.00"
         ros = {ROS_COLUMN: f"{rest:.1f}"} if rest is not None else {}
@@ -271,10 +271,11 @@ def cards(
                 player_id=player_id,
                 ruled_out=ruled_out(injury),
                 expected_return=state.injuries.expected(player_id),
+                dependence=role,
                 # Who a fit is measured against, on hover: the cell has room for the gap alone.
                 notes={
                     **({FIT_COLUMN: fitted.against} if fitted else {}),
-                    **({WITHOUT_COLUMN: split.note()} if split else {}),
+                    **({WITHOUT_COLUMN: role.note()} if role and wire else {}),
                     # His projection is the figure the slump says is wrong.
                     **({"Proj": f"{sunk.label}: {sunk.short()}"} if sunk else {}),
                     **({OPPONENT_COLUMN: matchup.allowed_to()} if matchup else {}),

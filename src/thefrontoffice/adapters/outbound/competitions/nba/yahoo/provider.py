@@ -31,13 +31,14 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
     position_filters,
 )
+from thefrontoffice.adapters.outbound.competitions.nba.teammates import Teammate
 from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSource
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import drawn, reads, scouting, trading, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
-from thefrontoffice.adapters.outbound.platforms.espn.types import NBA
+from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperProjectionSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.auth import YahooLeagueSource
@@ -769,7 +770,7 @@ class YahooNBAProvider:
         """
         reports = self.feeds.reports()
         weights = reads.weights(league, yahoo)
-        splits = self.feeds.splits(players, weights, reports) if wire else None
+        splits = self._splits(players, weights, reports, wire)
         scored = [] if weights else yahoo.settings().categories
         readings = weighing.valued(self.feeds, yahoo, league, players, weights) if wire or not weights else {}
         hurt = reads.injuries(players, reports)
@@ -777,6 +778,23 @@ class YahooNBAProvider:
             players, recent, reads.returns(players, reports), weights is not None, splits, scored, readings, wire=wire
         )
         return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
+
+    def _splits(
+        self,
+        players: Sequence[Player],
+        weights: Mapping[str, float] | None,
+        reports: Sequence[InjuryReport],
+        wire: bool,
+    ) -> Callable[[Player], list[Teammate]] | None:
+        """Each player's teammates worth weighing (`Feeds.splits`). The wire's column needs them; a roster's rows
+        are only enriched by them, so there they are left out where the box scores will not load."""
+        if wire:
+            return self.feeds.splits(players, weights, reports)
+        try:
+            return self.feeds.splits(players, weights, reports)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the roster without teammates' splits: {e}")
+            return None
 
     def player(self, league_id: str, player_id: str) -> PlayerDetail:
         """Any player in the league — yours, a rival's or a free agent — with his week, his averages and his games.
