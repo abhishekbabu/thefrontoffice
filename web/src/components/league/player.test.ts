@@ -294,6 +294,45 @@ describe("the player drawer", () => {
       }),
     );
   });
+
+  it.layer(page(), { buildPerTest: true })("watching", (it) => {
+    it.effect("offers no star on a player somebody holds", () =>
+      Effect.gen(function* () {
+        answering(ALLEN);
+
+        const play = yield* opened();
+
+        yield* play.expect(drawer).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Watch for a role opening" })).toBeAbsent();
+      }),
+    );
+
+    it.effect("stars a player nobody holds on the server, and the star and its name say so", () =>
+      Effect.gen(function* () {
+        const sent: unknown[] = [];
+
+        answering({ ...ALLEN, available: true });
+
+        server.use(
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+          http.post("*/watchlist", async ({ request }) => {
+            sent.push(await request.json());
+
+            return HttpResponse.json({ player_ids: [ALLEN.player_id] });
+          }),
+        );
+
+        const play = yield* opened();
+
+        yield* play.click(HtmlLocator.role("button", { name: "Watch for a role opening" }));
+
+        assert.deepStrictEqual(sent, [{ player_id: ALLEN.player_id, watched: true }]);
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Watching: stop" })).toHaveAttribute("aria-pressed", "true");
+      }),
+    );
+  });
 });
 
 /** The facts under his name, each label to its value: the first list in the drawer, its header's. */

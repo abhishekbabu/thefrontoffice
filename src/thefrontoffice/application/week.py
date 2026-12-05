@@ -19,6 +19,7 @@ from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.plans import RosterPlans
 from thefrontoffice.application.scouting import last_judgment, with_verdicts
 from thefrontoffice.application.season import SeasonEngine
+from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
     Action,
@@ -89,6 +90,7 @@ class WeekEngine:
         budget: MoveBudgetProvider | None,
         claims: ClaimWindowProvider | None,
         plans: RosterPlans | None = None,
+        watching: WatchedPlayers | None,
     ):
         self.provider = provider
         self.key = key
@@ -99,6 +101,7 @@ class WeekEngine:
         self.budget = budget
         self.claims = claims
         self.plans = plans
+        self.watching = watching
 
     def week(self, league_id: str) -> WeekView:
         """The week as it stands, with the chance of winning it and what it is worth to the playoffs."""
@@ -124,7 +127,9 @@ class WeekEngine:
         self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None
     ) -> list[Action] | None:
         """The to-do list ranked by the forecast, then any planned move due, each add with the window its claim waits
-        on, each item with the last verdict on it and the manager's decisions."""
+        on, each item with the last verdict on it and the manager's decisions; first, an add for each watched player
+        whose role opened."""
+        actions = self._watched(league_id, actions)
         if forecast is not None:
             tactic = chase_or_concede(*forecast)
             if actions is not None and tactic is not None:
@@ -160,6 +165,18 @@ class WeekEngine:
             logger.warning(f"Showing free agents without their chance of winning: {e}")
             return WirePage(page=page)
         return WirePage(page=page, chances=chances, priced=True)
+
+    def _watched(self, league_id: str, actions: list[Action] | None) -> list[Action] | None:
+        """The list with an add for each watched player whose role opened and whom it does not already move."""
+        if self.watching is None:
+            return actions
+        moved = {pid for a in actions or [] for pid in (a.player_id, a.replaces, a.drop) if pid}
+        try:
+            found = self.watching.items(league_id, moved)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the to-do list without the watchlist: {e}")
+            return actions
+        return [*(actions or []), *found] if found or actions is not None else None
 
     def _claimed(self, league_id: str, actions: list[Action]) -> list[Action]:
         """Each add with the window its claim waits on, where the player is on waivers."""

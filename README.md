@@ -139,6 +139,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   where waivers run daily). Every add is a Streamer or a Keeper, its reason first: a
   keeper's role is his own, not an injured starter's due back within three weeks, and
   his value a game over the weeks left holds against the player he costs.
+  Star a free agent in his drawer to watch him: once a teammate his role hangs on is
+  out and nobody holds him, the to-do list names him as a streamer add (12 a league).
 - **Player pages**: tabs for this week, the NFL weeks left (each opponent's points allowed to his position, playoff weeks marked), the game log, past seasons, league
   history (draft pick, then each add, drop and trade, opening in full as in
   Activity) and linked news. An injured NFL player shows ESPN's injury, its

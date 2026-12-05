@@ -297,7 +297,8 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
     return PlayerDetail(
         player_id=player_id,
         name=meta.name,
-        owner=history.owner(state, player_id),
+        owner=(owner := history.owner(state, player_id)),
+        available=owner == history.FREE_AGENT,
         moves=history.moves(client, state, player_id),
         moves_tab=HISTORY_TAB,
         tabs=[WEEK_TAB, SCHEDULE_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB],

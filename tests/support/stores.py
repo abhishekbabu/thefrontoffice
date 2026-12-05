@@ -41,7 +41,7 @@ class FakeAnswers:
         self._saved[scope] = remembered.model_dump(mode="json")
 
 
-class FakeUntouchableStore:
+class FakePlayerListStore:
     """Stands in for the untouchable store: each league's marked ids, in memory."""
 
     def __init__(self) -> None:

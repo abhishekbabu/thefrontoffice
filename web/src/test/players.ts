@@ -17,6 +17,7 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     image_url: "",
     tone: "neutral",
     rank: "",
+    available: false,
     owner: "",
     tabs: [],
     groups: [],

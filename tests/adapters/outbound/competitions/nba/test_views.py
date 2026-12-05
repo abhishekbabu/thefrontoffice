@@ -134,7 +134,7 @@ def test_the_drawer_heads_with_his_games_left_this_week_and_carries_his_photo_an
 
     assert detail.groups[0].title == "This week"
     assert {s.label: s.value for s in detail.groups[0].stats} == {"G left": "3"}
-    assert (detail.image_url, detail.owner) == ("https://cdn/ab.png", "My Team")
+    assert (detail.image_url, detail.owner, detail.available) == ("https://cdn/ab.png", "My Team", False)
 
 
 CLEARS = date(2026, 2, 11)
@@ -156,8 +156,15 @@ def test_the_drawer_on_a_player_on_waivers_says_when_he_clears_and_counts_the_ga
 
     week = {s.label: s.value for s in detail.groups[0].stats}
     assert "Wed 11 Feb" in detail.owner and "#7" in detail.owner
+    assert detail.available
     assert week["G left"] == "3"
     assert week["Games"].count("vs BOS") == 3  # the 11th, 12th and 14th
+
+
+def test_a_free_agent_yahoo_lists_as_one_is_available() -> None:
+    free = replace(make_player("A B", key="ab"), owner="Free agent")
+
+    assert nba_provider(FakeYahoo(available=[free]), nba=_clubs_play(10)).player("", "ab").available
 
 
 def test_the_drawer_on_a_free_agent_counts_every_game_his_club_has_left() -> None:

@@ -4,7 +4,7 @@ The provider and the simulations are stood in for, so each test can say what
 the week must come back as when one of its parts is missing or fails.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 
 from support.simulation import FakeForecast, outcome
@@ -15,6 +15,7 @@ from thefrontoffice.application.items import ItemDecisions, item_scope
 from thefrontoffice.application.plans import RosterPlans, plan_scope
 from thefrontoffice.application.scouting import scout_scope
 from thefrontoffice.application.season import SeasonEngine
+from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.application.week import WeekEngine
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
@@ -109,6 +110,7 @@ def _engine(
     answers: FakeAnswers | None = None,
     budgeted: bool = True,
     plans: RosterPlans | None = None,
+    watching: WatchedPlayers | None = None,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -120,6 +122,7 @@ def _engine(
         budget=provider if budgeted else None,
         claims=provider,
         plans=plans,
+        watching=watching,
     )
 
 
@@ -343,3 +346,32 @@ def test_a_planned_move_whose_day_has_come_joins_the_to_do_list_and_takes_decisi
 
     assert [a.key for a in actions] == [DEADLINE.key, SWAP.key, "plan:a"]
     assert actions[-1].mark.hidden == "dismissed"
+
+
+class _OneOpen(WatchedPlayers):
+    """A watchlist whose one watched player's role is open, and which records what the list already moves."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.skipped: set[str] = set()
+        self.error = error
+
+    def items(self, league_id: str, skip: Iterable[str] = ()) -> list[Action]:
+        if self.error:
+            raise self.error
+        self.skipped = set(skip)
+        return [Action(kind="waiver", urgency="soon", title="Add D", reason="", key="watch:d", player_id="d")]
+
+
+def test_a_watched_players_add_joins_the_list_and_never_one_it_already_moves() -> None:
+    watching = _OneOpen()
+
+    actions = _engine(_Provider(actions=[SWAP]), simulated=False, watching=watching).week("L1").summary.actions or []
+
+    assert [a.key for a in actions] == [SWAP.key, "watch:d"]
+    assert watching.skipped == {"x", "w"}
+
+
+def test_a_watchlist_that_fails_still_leaves_the_list() -> None:
+    engine = _engine(_Provider(actions=[SWAP]), simulated=False, watching=_OneOpen(FrontOfficeError("down")))
+
+    assert [a.key for a in engine.week("L1").summary.actions or []] == [SWAP.key]

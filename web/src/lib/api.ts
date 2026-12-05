@@ -188,6 +188,11 @@ export function leagueApi(key: string, league: string) {
           params: { path: { ...at, move_id: moveId } },
         }),
       ),
+    /** The free agents you starred to watch for a role opening. */
+    watchlist: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/watchlist", { params: { path: at } })),
+    /** Star one player or clear his star; answered with the watchlist after it. */
+    markWatched: (mark: components["schemas"]["WatchMark"]) =>
+      settle(client.POST("/api/competitions/{key}/leagues/{league_id}/watchlist", { params: { path: at }, body: mark })),
     decide: (decision: ItemDecision) =>
       settle(
         client.POST("/api/competitions/{key}/leagues/{league_id}/items", { params: { path: at }, body: decision }),

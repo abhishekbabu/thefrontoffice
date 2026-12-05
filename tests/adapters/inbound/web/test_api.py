@@ -1438,3 +1438,12 @@ def test_a_read_the_competition_cannot_serve_is_refused_rather_than_answered_emp
     response = client.get(f"/api/competitions/nfl-sleeper/leagues/L1/{path}")
 
     assert (response.status_code, response.json()["code"]) == (400, "unsupported")
+
+
+def test_a_star_answers_with_the_watchlist_and_is_read_back(client: TestClient) -> None:
+    watchlist = "/api/competitions/nfl-sleeper/leagues/L1/watchlist"
+
+    starred = client.post(watchlist, json={"player_id": "4881", "watched": True}).json()
+
+    assert starred == {"player_ids": ["4881"]}
+    assert client.get(watchlist).json() == starred

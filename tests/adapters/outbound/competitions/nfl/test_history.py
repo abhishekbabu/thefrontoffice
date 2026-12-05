@@ -36,6 +36,7 @@ def test_the_drawer_says_whose_roster_he_is_on() -> None:
     assert _detail(client, "qb1").owner == "Me"
     assert _detail(client, "rb2").owner != _detail(client, "qb1").owner
     assert _detail(client, "wr9").owner == FREE_AGENT
+    assert [_detail(client, pid).available for pid in ("qb1", "rb2", "wr9")] == [False, False, True]
 
 
 def test_his_draft_pick_is_placed_in_its_round_and_names_who_made_it() -> None:
