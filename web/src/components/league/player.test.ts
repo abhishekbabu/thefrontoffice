@@ -120,6 +120,16 @@ describe("the player drawer", () => {
       }),
     );
 
+    it.effect("sets each projection source's record on him beside his projection", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, track_record: [{ source: "Sleeper", games: 6, miss: 4.66, lean: -0.47 }] });
+
+        const play = yield* opened();
+
+        assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", "Sleeper miss, last 6": "±4.7 · -47%" });
+      }),
+    );
+
     it.effect("says why there is no figure, and shows only the facts he has", () =>
       Effect.gen(function* () {
         answering({ ...ALLEN, headline: "", headline_label: "Not projected in week 11", owner: "Free agent" });

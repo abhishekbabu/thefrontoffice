@@ -254,6 +254,17 @@ class StatTable(BaseModel):
     )
 
 
+class ProjectionRecord(BaseModel):
+    """How one source's projections of a player held up over his recent games: what his projection is read with."""
+
+    source: str = Field(description="Whose projections: 'Sleeper'.")
+    games: int = Field(description="His recent games the source projected, the record is read over.")
+    miss: float = Field(description="How far his score fell from the projection, either way, a game: in points.")
+    lean: float = Field(
+        description="His points over those games against what was projected, less one: +0.12 ran 12% over."
+    )
+
+
 class PlayerDetail(BaseModel):
     """Everything worth knowing about one player, on demand.
 
@@ -323,6 +334,10 @@ class PlayerDetail(BaseModel):
     rank: str = Field(
         default="",
         description="Where he ranks at his position this season: 'WR12'. Empty before he has played.",
+    )
+    track_record: list[ProjectionRecord] = Field(
+        default_factory=list,
+        description="Each projection source's recent record on him, where past projections were kept: empty otherwise.",
     )
     owner: str = Field(
         default="",

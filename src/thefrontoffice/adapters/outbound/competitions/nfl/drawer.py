@@ -8,6 +8,7 @@ when somebody opens him.
 import logging
 from collections.abc import Callable, Mapping, Sequence
 
+from thefrontoffice.adapters.outbound.competitions.accuracy import track_record
 from thefrontoffice.adapters.outbound.competitions.careers import experience, recent_seasons
 from thefrontoffice.adapters.outbound.competitions.injuries import designation
 from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES
@@ -31,6 +32,7 @@ from thefrontoffice.domain.models import (
     NOT_APPLICABLE,
     Better,
     PlayerDetail,
+    ProjectionRecord,
     Stat,
     StatGroup,
     StatRow,
@@ -193,6 +195,24 @@ def _opponent(projection: Projection | None, state: Week) -> Stat:
     return Stat(label="Opponent", value=f"{versus} · {matchup.allowed_to()}", tone=matchup.tone)
 
 
+def _track_record(state: Week, player_id: str) -> list[ProjectionRecord]:
+    """Sleeper's record on him over his games before this week: each against his projection as first read before
+    it where that was kept (`Week.pregame`), else as Sleeper serves it now (`Week.past`)."""
+    games = sorted(
+        (game for game in state.evidence.appearances.get(player_id, ()) if game.week < state.week),
+        key=lambda game: game.week,
+    )
+    pairs = [
+        (
+            game.points,
+            state.pregame.get(game.week, {}).get(player_id) or state.past.get(game.week, {}).get(player_id, 0.0),
+        )
+        for game in games
+    ]
+    found = track_record("Sleeper", pairs)
+    return [found] if found else []
+
+
 POSITION_RANK = "Position rank"
 
 WEEK_TAB, SCHEDULE_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB = (
@@ -291,6 +311,7 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
         dependences=[split.dependence(state.injuries.expected) for split in state.teammates.splits(meta)],
         tables=tables,
         rank=_rank(meta.position, seasons),
+        track_record=_track_record(state, player_id),
         tone="warning" if injury else "neutral",
         groups=groups,
     )

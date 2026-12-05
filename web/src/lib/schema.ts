@@ -2003,6 +2003,11 @@ export interface components {
              */
             rank: string;
             /**
+             * Track Record
+             * @description Each projection source's recent record on him, where past projections were kept: empty otherwise.
+             */
+            track_record: components["schemas"]["ProjectionRecord"][];
+            /**
              * Owner
              * @description Whose roster he is on in this league — a team's name, or 'Free agent'. Empty where the league has no such thing, as in FPL, where any number of managers can hold one player.
              * @default
@@ -2094,6 +2099,32 @@ export interface components {
              * @default
              */
             detail: string;
+        };
+        /**
+         * ProjectionRecord
+         * @description How one source's projections of a player held up over his recent games: what his projection is read with.
+         */
+        ProjectionRecord: {
+            /**
+             * Source
+             * @description Whose projections: 'Sleeper'.
+             */
+            source: string;
+            /**
+             * Games
+             * @description His recent games the source projected, the record is read over.
+             */
+            games: number;
+            /**
+             * Miss
+             * @description How far his score fell from the projection, either way, a game: in points.
+             */
+            miss: number;
+            /**
+             * Lean
+             * @description His points over those games against what was projected, less one: +0.12 ran 12% over.
+             */
+            lean: number;
         };
         /**
          * Refreshed
