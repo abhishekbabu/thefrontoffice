@@ -10,6 +10,7 @@ import logging
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 
+from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
 from thefrontoffice.adapters.outbound.competitions import untouchables
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -21,7 +22,7 @@ from thefrontoffice.adapters.outbound.competitions.nba import strength as nba_st
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.context import PlayerContextBuilder
 from thefrontoffice.adapters.outbound.competitions.nba.form import nine_cat
-from thefrontoffice.adapters.outbound.competitions.nba.rules import PACIFIC, amount
+from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, PACIFIC, amount
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
@@ -31,7 +32,15 @@ from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource, once
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import CompetitionContext, Offer, TeamRecord, TradeLog, TradeMarket, TradeProposal
+from thefrontoffice.domain.models import (
+    CompetitionContext,
+    Offer,
+    TeamNeeds,
+    TeamRecord,
+    TradeLog,
+    TradeMarket,
+    TradeProposal,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -259,3 +268,45 @@ def log(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> TradeLog:
         name=lambda key: names.get(key, key),
         scored=scored,
     )
+
+
+def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[TeamNeeds]:
+    """Every team's needs, yours first (`competitions.needs`): in a category league, the categories its season
+    rates a game sit furthest under the league's in (`worth.team_rates`); and the players due back from an IL slot
+    with no open spot, by ESPN's return.
+
+    A points league has no category to be short of, and its positions all
+    score alike, so it names only its crunch.
+    """
+    rules = yahoo.settings()
+    teams = yahoo.standings()
+    mine = yahoo.get_user_team().team_key
+    points = reads.weights(league, yahoo) is not None
+    stands: dict[str, dict[str, float]] = {}
+    if not points:
+        played = weighing.games_played(yahoo, league.current_week or 0)
+        figures = {}
+        for team in teams:
+            rates = nba_worth.team_rates(team.season, played.get(team.team_key, 0))
+            figures[team.team_key] = {c.name: rates[c.stat_id] for c in rules.categories if c.stat_id in rates}
+        stands = shared_needs.standing(figures, {c.name for c in rules.categories if c.fewer_wins})
+    rosters = yahoo.rosters([team.team_key for team in teams])
+    returns = reads.returns([p for players in rosters.values() for p in players], feeds.reports())
+    today = datetime.now(PACIFIC).date()
+    found = []
+    for team in teams:
+        players = rosters.get(team.team_key, [])
+        hurt = [p for p in players if p.slot in INJURED_SLOTS]
+        room = rules.roster_size - (len(players) - len(hurt)) if rules.roster_size else len(hurt)
+        returning = [shared_needs.Returning(p.player_key, p.name, returns.get(p.player_key)) for p in hurt]
+        found.append(
+            shared_needs.needs(
+                team.team_key,
+                team.name,
+                stands.get(team.team_key, {}),
+                format="points" if points else "categories",
+                is_mine=team.team_key == mine,
+                crunched=shared_needs.crunch(returning, room, today),
+            )
+        )
+    return sorted(found, key=lambda needs: not needs.is_mine)

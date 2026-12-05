@@ -9,6 +9,7 @@ import pytest
 from support.espn import FakeESPN
 from support.nfl import (
     DEFAULT_PROJECTIONS,
+    SLEEPER_USER_ID,
     FakeSleeper,
     at_week,
     game_line,
@@ -20,7 +21,7 @@ from support.nfl import (
 
 from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
-from thefrontoffice.adapters.outbound.platforms.sleeper.types import SleeperMatchup, Transaction
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import SleeperMatchup, SleeperRoster, Transaction
 
 # ── the league beyond this week ─────────────────────────────────────────
 
@@ -433,3 +434,33 @@ def test_a_game_lists_your_players_in_it_starters_first_and_your_opponents() -> 
     assert [(p.player_id, p.detail.split(" · ")[1]) for p in game.yours] == [("qb1", "starting"), ("rb1", "bench")]
     assert all(p.player_id == "rb2" for p in game.theirs)
     assert all(not m.theirs for m in matches if not m.yours)
+
+
+# ── each team's needs ───────────────────────────────────────────────────
+
+
+def _needy() -> FakeSleeper:
+    """Four rosters of a quarterback and a back each: yours the weakest quarterback, every back alike."""
+    quarterbacks = {1: 10.0, 2: 22.0, 3: 20.0, 4: 21.0}
+    projections = {
+        **{f"qb{team}": proj(f"qb{team}", f"QB {team}", "QB", points) for team, points in quarterbacks.items()},
+        **{f"rb{team}": proj(f"rb{team}", f"RB {team}", "RB", 15.0) for team in quarterbacks},
+    }
+    rosters = [
+        SleeperRoster(
+            roster_id=team,
+            owner_id=SLEEPER_USER_ID if team == 1 else f"u{team}",
+            player_ids=[f"qb{team}", f"rb{team}"],
+            starter_ids=[f"qb{team}", f"rb{team}"],
+        )
+        for team in quarterbacks
+    ]
+    return FakeSleeper(projections=projections, rosters=rosters)
+
+
+def test_each_roster_is_read_for_the_positions_its_lineup_is_thin_at() -> None:
+    [mine, *others] = nfl_provider(_needy()).team_needs("L1")
+
+    assert (mine.team_id, mine.is_mine, mine.format, mine.weak) == ("1", True, "points", ["QB"])
+    assert {t.team_id for t in others} == {"2", "3", "4"}
+    assert all("QB" not in t.weak and not t.crunch for t in others)

@@ -164,7 +164,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Rosters**: any team's squad, yours by default, each player with his Playoffs run as on the wire
   (NBA: his club's games over the playoff weeks left, each weighed ±10% by the opponent's defense of his
   position, against the median club's; also in his drawer), and the weeks ahead where
-  somebody is out on a bye or hurt (one line when nobody is). A Returns card dates each hurt
+  somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
+  up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
+  on season rates a game, NFL positions in its best lineup's projection — and players due back from
+  an injured slot within 7 days with no open spot (No room). A Returns card dates each hurt
   player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
   source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per

@@ -6,6 +6,7 @@ import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers"
 import { LeagueHeader } from "@/components/league/page-header";
 import { PlannedMoves } from "@/components/league/roles/plans";
 import { ReturnCalendar } from "@/components/league/roles/return-calendar";
+import { NeedsLine } from "@/components/league/rosters/needs";
 import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -20,6 +21,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import type { ApiError } from "@/lib/api";
 import { Clickable } from "@/lib/clickable";
 import { signed } from "@/lib/format";
+import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetOutlook, GetRoster, GetTeamRoster, GetUntouchables, ListTeams } from "@/lib/queries/teams";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, Outlook, TeamRef } from "@/lib/types";
@@ -70,6 +72,11 @@ export const RostersPanel = Html.component({
     teams: {
       query: ListTeams,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
+    },
+    needs: {
+      query: GetTeamNeeds,
+      args: ({ props }) =>
+        props.competition.reads_needs ? { competition: props.competition.key, league: props.league.league_id } : undefined,
     },
     mine: {
       query: GetRoster,
@@ -164,6 +171,12 @@ export const RostersPanel = Html.component({
                 t.is_mine && h.span.class("font-mono text-[10px] uppercase tracking-[0.08em] opacity-70").children("you"),
               ),
           ),
+        ),
+
+      AsyncResult.isSuccess(h.queries.needs) &&
+        NeedsLine(
+          h,
+          h.queries.needs.value.find((n) => (selected === undefined ? n.is_mine : n.team_id === selected.team_id)),
         ),
 
       QueryState(h, roster, { lines: 5 }),

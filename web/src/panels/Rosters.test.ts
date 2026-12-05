@@ -283,5 +283,26 @@ describe("Rosters", () => {
         assert.lengthOf(play.root.all(Locator.attr("aria-label", "Untouchable")), 1);
       }),
     );
+
+    it.effect("says what the team shown is short of, where the competition reads needs", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        server.use(
+          http.get("*/teams/needs", () =>
+            HttpResponse.json([
+              { team_id: "1", team: "Me", is_mine: true, format: "points", weak: ["QB"], spare: ["WR"], crunch: [] },
+              { team_id: "2", team: "Rival", is_mine: false, format: "points", weak: ["TE"], spare: [], crunch: [] },
+            ]),
+          ),
+        );
+
+        const play = yield* opened({ ...competition, reads_needs: true });
+
+        yield* play.expect(Locator.text("Short: QB · Spare: WR")).toExist();
+
+        assert.notInclude(play.root.text(), "TE");
+      }),
+    );
   });
 });

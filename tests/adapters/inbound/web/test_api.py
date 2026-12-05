@@ -57,6 +57,7 @@ from thefrontoffice.domain.models import (
     StatRow,
     StatTable,
     Summary,
+    TeamNeeds,
     TradeLog,
     TradeMarket,
     TradeProposal,
@@ -1189,6 +1190,27 @@ def test_a_trade_made_is_logged_beside_the_call_on_it_as_an_offer() -> None:
     [trade] = client.get(f"{league}/trades/log").json()["trades"]
 
     assert (trade["team"], trade["got"]["scored"], trade["verdict"]["call"]) == ("Them", 31.0, "accept")
+
+
+class _NeedsProvider(_SummaryProvider):
+    def team_needs(self, league_id: str) -> list[TeamNeeds]:
+        return [TeamNeeds(team_id="2", team="Them", format="categories", weak=["FT%"], spare=["REB"])]
+
+
+def test_each_teams_needs_come_back_as_the_provider_reads_them() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    [needs] = _client(_NeedsProvider(Summary())).get("/api/competitions/nba-yahoo/leagues/L1/teams/needs").json()
+
+    assert (needs["team"], needs["weak"], needs["spare"]) == ("Them", ["FT%"], ["REB"])
+
+
+def test_a_competition_that_reads_no_needs_refuses_them() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    response = _client(_SummaryProvider(Summary())).get("/api/competitions/nba-yahoo/leagues/L1/teams/needs")
+
+    assert response.json()["code"] == "unsupported"
 
 
 class _OutlookProvider(_SummaryProvider):

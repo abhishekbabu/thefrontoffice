@@ -90,6 +90,7 @@ from thefrontoffice.domain.models import (
     PlayoffRun,
     Slate,
     Summary,
+    TeamNeeds,
     TeamRef,
     TradeLog,
     TradeMarket,
@@ -756,6 +757,11 @@ class YahooNBAProvider:
         return trading.market(
             self.feeds, self._yahoo_for(league), league, self.untouchable.of(league.league_key), days=self.days
         )
+
+    def team_needs(self, league_id: str) -> list[TeamNeeds]:
+        """Every team's needs: weak categories on its season rates, strong ones, and IL returns with no spot."""
+        league = self._league(league_id)
+        return trading.team_needs(self.feeds, self._yahoo_for(league), league)
 
     def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Yahoo keys.

@@ -622,6 +622,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/teams/needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Needs
+         * @description Each team's needs, yours first: what it is short of, has to spare, and has coming back with no room.
+         */
+        get: operations["team_needs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/teams/{team_id}/roster": {
         parameters: {
             query?: never;
@@ -1319,6 +1339,8 @@ export interface components {
             evaluates_offers: boolean;
             /** Logs Trades */
             logs_trades: boolean;
+            /** Reads Needs */
+            reads_needs: boolean;
             /** Searches Players */
             searches_players: boolean;
             /** Refreshes */
@@ -3403,6 +3425,44 @@ export interface components {
             decision: "AGREE" | "OVERRULE" | "WAIT";
             /** Reason */
             reason: string;
+        };
+        /**
+         * TeamNeeds
+         * @description One team's needs, read against the rest of the league.
+         *
+         *     Keyed on the scoring format, never the sport: in a categories league the
+         *     margins are categories; in a points league they are the lineup's positions.
+         */
+        TeamNeeds: {
+            /** Team Id */
+            team_id: string;
+            /** Team */
+            team: string;
+            /**
+             * Is Mine
+             * @default false
+             */
+            is_mine: boolean;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "categories" | "points";
+            /**
+             * Weak
+             * @description The categories, or positions, it sits furthest below the league in, weakest first.
+             */
+            weak: string[];
+            /**
+             * Spare
+             * @description Those it sits furthest above the league in, strongest first: what it can give up.
+             */
+            spare: string[];
+            /**
+             * Crunch
+             * @description Players due back soon from an injured slot with no open spot to return to; `detail` says when.
+             */
+            crunch: components["schemas"]["PlayerRef"][];
         };
         /**
          * TeamRef
@@ -6224,6 +6284,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamRef"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    team_needs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamNeeds"][];
                 };
             };
             /** @description Bad Request */

@@ -11,9 +11,10 @@ import math
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
+from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
 from thefrontoffice.adapters.outbound.competitions import places
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import SNAP_POSITIONS, misses, season_lines
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import lineup_points
@@ -26,6 +27,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Team,
     active,
     fielded,
+    open_spots,
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.outcomes import UNDER_WAY
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, playoff_round, season_end
@@ -56,6 +58,7 @@ from thefrontoffice.domain.models import (
     SeasonInput,
     StandingRow,
     Stat,
+    TeamNeeds,
     TeamRecord,
     TeamWeek,
     outcome,
@@ -651,3 +654,39 @@ def _strength_error(
         return DEFAULT_STRENGTH_ERROR
     luck = spread**2 / played
     return max(0.0, statistics.pvariance(gaps) - luck) ** 0.5
+
+
+def team_needs(state: Week, today: date) -> list[TeamNeeds]:
+    """Every team's needs, yours first: the positions its best lineup this week projects furthest under the league's
+    (`competitions.needs`), those it is deepest at, and the players due back from reserve with no open spot.
+
+    A position is what its starters there project together, a flex counted at the position of who fills it: a team
+    starting two good running backs and a weak receiver is short a receiver, whatever the flex says.
+    """
+    figures: dict[str, dict[str, float]] = {}
+    for team in state.rosters:
+        by_position: dict[str, float] = {}
+        for slot in lineup_for(state, active(team), state.projections):
+            if slot.player is not None:
+                by_position[slot.player.position] = by_position.get(slot.player.position, 0.0) + slot.points
+        figures[str(team.roster_id)] = by_position
+    stands = shared_needs.standing(figures)
+    found = []
+    for team in state.rosters:
+        returning = [
+            shared_needs.Returning(
+                pid, meta.name if (meta := state.players.get(pid)) else pid, state.injuries.returns(pid)
+            )
+            for pid in team.reserve_ids
+        ]
+        found.append(
+            shared_needs.needs(
+                str(team.roster_id),
+                state.team_name(team),
+                stands[str(team.roster_id)],
+                format="points",
+                is_mine=team.roster_id == state.roster.roster_id,
+                crunched=shared_needs.crunch(returning, open_spots(state.league, team), today),
+            )
+        )
+    return sorted(found, key=lambda needs: not needs.is_mine)

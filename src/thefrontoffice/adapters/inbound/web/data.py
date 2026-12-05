@@ -54,6 +54,8 @@ class Competition(BaseModel):
 
     logs_trades: bool
     """Whether the trades you made can be read back, with how each side has scored since."""
+    reads_needs: bool
+    """Whether each team can be read for what it is short of, has to spare, and has coming back."""
 
     searches_players: bool
     """Whether any player can be found by name, rostered or not: who a comparison adds."""

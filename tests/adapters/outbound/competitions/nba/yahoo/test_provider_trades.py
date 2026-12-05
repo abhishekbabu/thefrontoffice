@@ -1,22 +1,25 @@
 """Tests for the Yahoo provider's trades: the context a proposal is judged in, and the market searched for them."""
 
 import logging
-from datetime import UTC, date, datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
+from support.espn import FakeESPN
 from support.logs import capture_logs
-from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider
+from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, yahoo_team
 from support.stores import FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba.form import PlayerStats, RecentForm, nine_cat
-from thefrontoffice.adapters.outbound.competitions.nba.rules import POINTS
+from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, reads, trading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUBT_DELAY, doubted
+from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import MovedPlayer, YahooLeague, YahooTransaction
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import MovedPlayer, YahooLeague, YahooTeam, YahooTransaction
 from thefrontoffice.domain.errors import PlayerNotFoundError, UnsupportedError
 from thefrontoffice.domain.models import CompetitionContext, Offer, TradeMarket, TradeProposal
 
@@ -376,3 +379,54 @@ def test_a_category_leagues_trade_is_logged_in_its_value_a_game() -> None:
     log = nba_provider(yahoo, nba=_market_nba(), league=_market_league()).trades_made("")
 
     assert log.measure == "value" and [t.gave.player_ids for t in log.trades] == [["m3"]]
+
+
+# ── each team's needs ───────────────────────────────────────────────────
+
+
+def _blocks_team(name: str, key: str, blocks: str, mine: bool = False) -> YahooTeam:
+    """A team whose season totals are its blocks and its points, everyone level on points."""
+    return replace(
+        yahoo_team(name, key, rank=1, wins=3, losses=3, mine=mine),
+        season={BLOCKS.yahoo_stat: blocks, POINTS.yahoo_stat: "1000"},
+    )
+
+
+def _needy_yahoo() -> FakeYahoo:
+    """Four teams, yours the fewest blocks and the most; your third man on IL, back tomorrow, into a full roster."""
+    yahoo = FakeYahoo(
+        roster=[
+            make_player("Mine One", team="LAL", key="m1", selected_position="PF"),
+            make_player("Mine Two", team="LAL", key="m2", selected_position="C"),
+            make_player("Mine Three", team="LAL", key="m3", selected_position="IL", status="O"),
+        ],
+        teams=[
+            _blocks_team("My Team", "t.1", "40", mine=True),
+            _blocks_team("Their Team", "t.2", "100"),
+            _blocks_team("Third", "t.3", "100"),
+            _blocks_team("Fourth", "t.4", "100"),
+        ],
+    )
+    yahoo.slots = {"PF": 1, "C": 1, "IL": 1}
+    return yahoo
+
+
+def test_each_team_is_read_for_the_categories_it_is_short_of_and_its_returns_with_no_room() -> None:
+    back = datetime.now(PACIFIC).date() + timedelta(days=1)
+    hurt = InjuryReport(name="Mine Three", club="LAL", status="Out", updated=datetime.now(UTC), returns=back)
+
+    [mine, *others] = nba_provider(_needy_yahoo(), espn=FakeESPN(injuries=[hurt])).team_needs("")
+
+    assert (mine.team_id, mine.is_mine, mine.format, mine.weak) == ("t.1", True, "categories", [BLOCKS.label])
+    assert [p.player_id for p in mine.crunch] == ["m3"]
+    assert {t.team_id for t in others} == {"t.2", "t.3", "t.4"}
+    assert all(not t.weak and not t.crunch for t in others)
+
+
+def test_a_points_league_names_no_category_need() -> None:
+    yahoo = _needy_yahoo()
+    yahoo.weights = {POINTS_STAT: 1.0}
+
+    needs = nba_provider(yahoo, league=_market_league("headpoint")).team_needs("")
+
+    assert all(t.format == "points" and not t.weak for t in needs)
