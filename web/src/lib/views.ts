@@ -5,18 +5,19 @@
 
 /**
  * Every view a competition has, in the order the rail lists them: this week,
- * then the season, your roster, the moves that change it, the league around
- * you, and last the tool you bring players to.
+ * then what moved since (news and the league's moves, which are what change
+ * the week's decisions), the season, your roster, the moves that change it,
+ * the league around you, and last the tool you bring players to.
  */
 export const VIEWS = [
   "matchup",
+  "activity",
   "fixtures",
   "schedule",
   "rosters",
   "free-agents",
   "trades",
   "league",
-  "activity",
   "compare",
 ] as const;
 
