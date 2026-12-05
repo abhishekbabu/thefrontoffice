@@ -130,6 +130,29 @@ describe("the player drawer", () => {
       }),
     );
 
+    it.effect("sums his playoff run beside his projection, and lists each period under it", () =>
+      Effect.gen(function* () {
+        answering({
+          ...ALLEN,
+          playoff_run: {
+            periods: [
+              { label: "W15", games: 1, detail: "@ KC, 3rd-toughest" },
+              { label: "W16", games: 0, detail: "bye" },
+            ],
+            games: 1,
+            strength: 0.47,
+            summary: "3rd-toughest · W16 bye",
+          },
+        });
+
+        const play = yield* opened();
+
+        assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", Playoffs: "3rd-toughest · W16 bye" });
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("W15 @ KC, 3rd-toughest · W16 bye"))).toExist();
+      }),
+    );
+
     it.effect("says why there is no figure, and shows only the facts he has", () =>
       Effect.gen(function* () {
         answering({ ...ALLEN, headline: "", headline_label: "Not projected in week 11", owner: "Free agent" });

@@ -39,6 +39,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATE
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YahooNBAProvider
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.reads import MISSED, WIRE_DEPTH
+from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN
 from thefrontoffice.adapters.outbound.competitions.tasks import task_lines
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import Athlete, InjuryReport, NewsArticle, ScoreboardGame
@@ -2431,3 +2432,26 @@ def test_a_roster_read_records_its_players_statuses() -> None:
     nba_provider(yahoo, days=log).roster("")
 
     assert any(kept == {"laker": "O"} for kept in log.kept_statuses.values())
+
+
+def test_in_the_playoffs_each_player_carries_his_clubs_games_over_the_weeks_left() -> None:
+    """Weeks 19 and 20 share one fake week of dates: LAL plays twice in it, BOS once."""
+    slate = [
+        ScheduledGame(week=0, date="2026-02-09", home="LAL", away="BOS"),
+        ScheduledGame(week=0, date="2026-02-11", home="LAL", away="NYK"),
+    ]
+    yahoo = FakeYahoo(roster=[make_player("Laker", team="LAL"), make_player("Celtic", team="BOS")])
+    league = replace(yahoo_league(), current_week=19, end_week=20)
+    provider = nba_provider(yahoo, nba=FakeNBA(slate=slate), league=league)
+
+    runs = {card.player_id: card.values.get(PLAYOFFS_COLUMN) for card in provider.roster("")}
+    detail = provider.player("", "laker")
+
+    assert runs["laker"] is not None and runs["celtic"] is not None and runs["laker"] > runs["celtic"]
+    assert detail.playoff_run is not None
+    assert [(p.label, p.games) for p in detail.playoff_run.periods] == [("W19", 2), ("W20", 2)]
+    assert set(provider.playoff_runs("", ["celtic"])) == {"celtic"}
+
+
+def test_before_the_playoffs_are_in_reach_of_the_season_a_roster_has_no_playoff_column() -> None:
+    assert all(PLAYOFFS_COLUMN not in card.columns for card in nba_provider(FakeYahoo()).roster(""))

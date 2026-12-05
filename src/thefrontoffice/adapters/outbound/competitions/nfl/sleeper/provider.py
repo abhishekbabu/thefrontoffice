@@ -104,6 +104,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    PlayoffRun,
     RangeSearch,
     SeasonInput,
     Side,
@@ -228,9 +229,10 @@ class SleeperNFLProvider:
     def roster(self, league_id: str) -> list[PlayerCard]:
         """The full roster, with the depth and experience a week view leaves out."""
         state = self._week(league_id)
-        return views.cards(
+        cards = views.cards(
             state, views.lineup_order(state, state.roster), state.starter_ids, reserve=views.held(state.roster)
         )
+        return views.with_playoffs(cards, state, self.scoreboard.schedule(state.season))
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the league, yours first. Records only, so no week is gathered for it."""
@@ -253,9 +255,10 @@ class SleeperNFLProvider:
         """Somebody else's squad, in the same columns as your own."""
         state = self._week(league_id)
         roster = self._team(state, team_id)
-        return views.cards(
+        cards = views.cards(
             state, views.lineup_order(state, roster), set(roster.starter_ids), reserve=views.held(roster)
         )
+        return views.with_playoffs(cards, state, self.scoreboard.schedule(state.season))
 
     @staticmethod
     def _team(state: Week, team_id: str) -> Team:
@@ -337,12 +340,19 @@ class SleeperNFLProvider:
             for pid, meta in found[:limit]
         ]
 
+    def playoff_runs(self, league_id: str, player_ids: Sequence[str]) -> dict[str, PlayoffRun]:
+        """Each player's run over the league's fantasy playoff weeks left (`views.playoff_runs`)."""
+        state = self._week(league_id)
+        return views.playoff_runs(state, self.scoreboard.schedule(state.season), player_ids)
+
     def player(self, league_id: str, player_id: str) -> PlayerDetail:
         """One player: the week, what makes the projection, and who they are."""
         state = self._week(league_id)
-        detail = drawer.detail(self.client, state, player_id, self.scoreboard.schedule(state.season))
+        schedule = self.scoreboard.schedule(state.season)
+        detail = drawer.detail(self.client, state, player_id, schedule)
         return detail.model_copy(
             update={
+                "playoff_run": views.playoff_runs(state, schedule, [player_id]).get(player_id),
                 "url": PLAYER_URL.format(player_id=player_id),
                 "team_logo_url": TEAM_LOGO_URL.format(team=detail.team.lower()) if detail.team != FREE_AGENT else "",
                 # A team defense has no headshot — the CDN 404s on its abbreviation —

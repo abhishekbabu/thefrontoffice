@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
+from thefrontoffice.domain.models.season import PlayoffRun
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 
 PAGE_SIZE = 50
@@ -345,6 +346,10 @@ class PlayerDetail(BaseModel):
             "Whose roster he is on in this league — a team's name, or 'Free agent'. Empty where "
             "the league has no such thing, as in FPL, where any number of managers can hold one player."
         ),
+    )
+    playoff_run: PlayoffRun | None = Field(
+        default=None,
+        description="His club's schedule over the league's playoff periods left; None where none is left or read.",
     )
     tabs: list[str] = Field(
         default_factory=list,

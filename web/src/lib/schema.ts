@@ -2151,6 +2151,8 @@ export interface components {
              * @default
              */
             owner: string;
+            /** @description His club's schedule over the league's playoff periods left; None where none is left or read. */
+            playoff_run: components["schemas"]["PlayoffRun"] | null;
             /**
              * Tabs
              * @description The drawer's tabs in the order shown, by the names its groups and tables carry. Empty is one page of everything, in the order sent.
@@ -2237,6 +2239,54 @@ export interface components {
              * @default
              */
             detail: string;
+        };
+        /**
+         * PlayoffPeriod
+         * @description One of the league's playoff periods still to play, for one player: his club's games in it and how soft.
+         */
+        PlayoffPeriod: {
+            /**
+             * Label
+             * @description The period as the league names it: 'W15'.
+             */
+            label: string;
+            /**
+             * Games
+             * @description His club's games in it; nought is a bye.
+             */
+            games: number;
+            /**
+             * Detail
+             * @description Whom they are against and how soft: '@ KC, 3rd-toughest'.
+             * @default
+             */
+            detail: string;
+        };
+        /**
+         * PlayoffRun
+         * @description One player's schedule over the league's playoff periods still to play: what a stash or a trade is for.
+         */
+        PlayoffRun: {
+            /**
+             * Periods
+             * @description Each playoff period left, soonest first.
+             */
+            periods: components["schemas"]["PlayoffPeriod"][];
+            /**
+             * Games
+             * @description His club's games over them.
+             */
+            games: number;
+            /**
+             * Strength
+             * @description Those games against the usual run, each weighed by its opponent's softness at his position: 1 is a typical club's run, 1.1 a tenth more — more games, softer ones, or both.
+             */
+            strength: number;
+            /**
+             * Summary
+             * @description The run in a cell: '11 games · 9th-easiest', '9th-easiest · W15 bye'.
+             */
+            summary: string;
         };
         /**
          * ProjectionRecord

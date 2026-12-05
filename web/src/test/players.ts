@@ -27,6 +27,7 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     expected_return: null,
     dependences: [],
     track_record: [],
+    playoff_run: null,
     ...extra,
   };
 }

@@ -35,6 +35,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    PlayoffRun,
     RangeSearch,
     Remembered,
     RenewedSession,
@@ -520,6 +521,19 @@ class SeasonProvider(Protocol):
 
     def season_input(self, league_id: str) -> SeasonInput | None:
         """The rest of the regular season; None where it is over or has no playoffs to reach."""
+        ...
+
+
+@runtime_checkable
+class PlayoffScheduleProvider(Protocol):
+    """A competition with fantasy playoff periods, whose players' schedules over them can be read.
+
+    What a stash, a defense or a deadline trade is for: games and their softness in the weeks that decide
+    the title, not this one. A competition without playoffs, or without a schedule to read, lacks it.
+    """
+
+    def playoff_runs(self, league_id: str, player_ids: Sequence[str]) -> dict[str, PlayoffRun]:
+        """Each player's run over the playoff periods left, by id; none for one with no period left or no club."""
         ...
 
 

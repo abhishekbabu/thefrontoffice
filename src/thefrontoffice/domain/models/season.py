@@ -144,6 +144,28 @@ class FixtureRun(BaseModel):
     )
 
 
+class PlayoffPeriod(BaseModel):
+    """One of the league's playoff periods still to play, for one player: his club's games in it and how soft."""
+
+    label: str = Field(description="The period as the league names it: 'W15'.")
+    games: int = Field(description="His club's games in it; nought is a bye.")
+    detail: str = Field(default="", description="Whom they are against and how soft: '@ KC, 3rd-toughest'.")
+
+
+class PlayoffRun(BaseModel):
+    """One player's schedule over the league's playoff periods still to play: what a stash or a trade is for."""
+
+    periods: list[PlayoffPeriod] = Field(description="Each playoff period left, soonest first.")
+    games: int = Field(description="His club's games over them.")
+    strength: float = Field(
+        description=(
+            "Those games against the usual run, each weighed by its opponent's softness at his position: 1 is a "
+            "typical club's run, 1.1 a tenth more — more games, softer ones, or both."
+        )
+    )
+    summary: str = Field(description="The run in a cell: '11 games · 9th-easiest', '9th-easiest · W15 bye'.")
+
+
 class Outlook(BaseModel):
     """The next few weeks for your roster, soonest first, each measured against the same usual week."""
 

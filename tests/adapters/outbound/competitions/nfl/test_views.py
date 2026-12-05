@@ -10,8 +10,9 @@ import pytest
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, sched, slumping
 
 from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, RECENT_GAMES, Matchup, Recent
-from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, PLAYOFFS_COLUMN, ease, spot
+from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, ease, spot
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Live
+from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     NFLGameLine,
@@ -256,6 +257,18 @@ def test_the_playoffs_column_sits_beside_the_opponent() -> None:
     columns = list(card.columns)
 
     assert columns.index(PLAYOFFS_COLUMN) == columns.index(OPPONENT_COLUMN) + 1
+
+
+def test_your_roster_and_his_drawer_carry_his_playoff_weeks_too() -> None:
+    """Wade Starter's Chiefs play neither playoff week here: two byes, no games."""
+    provider = nfl_provider(_playoffs())
+
+    [card] = [c for c in provider.roster("L1") if c.player_id == "wr1"]
+    run = provider.player("L1", "wr9").playoff_run
+
+    assert card.columns[PLAYOFFS_COLUMN] == "W4 bye · W5 bye"
+    assert run is not None and [(p.label, p.games) for p in run.periods] == [("W4", 1), ("W5", 1)]
+    assert set(provider.playoff_runs("L1", ["wr9", "wr8"])) == {"wr9", "wr8"}
 
 
 def test_a_league_naming_no_playoff_weeks_has_no_playoffs_column() -> None:
