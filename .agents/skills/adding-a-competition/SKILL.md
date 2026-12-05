@@ -7,6 +7,8 @@ description: Add a new competition or fantasy platform to The Front Office. Use 
 
 This codebase exists to make this a small change. A competition is a provider
 plus a prompt — no entry point, renderer or UI should learn its name.
+Adding a *feature* every competition may offer is the other axis: see
+`building-a-feature`.
 
 A **competition** is what a fantasy game is played over: the NBA, the NFL, the
 Premier League. A **sport** is basketball, football or soccer, and one sport can

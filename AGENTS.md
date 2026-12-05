@@ -159,12 +159,11 @@ competition: the same one runs on more than one platform, with separate credenti
 separate leagues. Address entries by `entry.key` everywhere outside the
 registry; `find` accepts a bare competition only while one platform carries it.
 
-**Adding a competition.** See the `adding-a-competition` skill: a provider under
-`adapters/outbound/competitions/`, a prompt template, one `CompetitionEntry` in
-`bootstrap.py`. Never name a provider in an entry point, nor put competition specifics
-in `domain/`, `application/` or the inbound adapters. If a competition needs a field
-the shared models lack, widen them — in the league's own vocabulary, `gains`
-rather than `categories_gained`.
+**Adding a competition or a feature.** See the `adding-a-competition` and `building-a-feature`
+skills: model → optional port → shared seam → per-competition providers, gated by port or field
+presence, never by a competition, sport or platform name. Never name a provider in an entry point,
+nor put competition specifics in `domain/`, `application/` or the inbound adapters. Widen the shared
+models in the league's own vocabulary — `gains`, not `categories_gained`.
 
 ## Testing
 
