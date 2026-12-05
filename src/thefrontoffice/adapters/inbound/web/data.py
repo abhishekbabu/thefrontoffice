@@ -49,6 +49,9 @@ class Competition(BaseModel):
     finds_trades: bool
     """Whether the trades worth offering can be found."""
 
+    evaluates_offers: bool
+    """Whether an offer received can be priced as a trade."""
+
     searches_players: bool
     """Whether any player can be found by name, rostered or not: who a comparison adds."""
 

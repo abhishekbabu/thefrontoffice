@@ -2,13 +2,15 @@
 
 from dataclasses import replace
 
+import pytest
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, slumping
 from support.stores import FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nfl.market import slumped
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import PlayerMeta, SleeperMatchup, SleeperRoster
-from thefrontoffice.domain.models import TradeMarket, TradeOption
+from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
+from thefrontoffice.domain.models import Offer, TradeMarket, TradeOption
 
 # You hold two quarterbacks and no receiver; they hold receivers and no quarterback.
 PROJECTIONS = {
@@ -322,3 +324,52 @@ def test_a_slumping_starter_is_labelled_for_a_trade_as_the_week_plan_labels_him(
 
 
 SLUMP_STREAMER = proj("fa", "Aj Streamer", "TE", 7.0, team="SEA", opp="ARI")
+
+
+# ── an offer received ───────────────────────────────────────────────────
+
+
+def _offered(client: FakeSleeper, give: list[str], get: list[str], team: str = "2") -> TradeOption:
+    market = nfl_provider(client).offer_market("L1", Offer(team_id=team, giving_ids=give, receiving_ids=get))
+    assert market is not None
+    [option] = market.options
+    return option
+
+
+def test_an_offer_is_priced_as_the_search_prices_the_same_trade() -> None:
+    best, *_ = _market(_client()).options
+
+    assert _offered(_client(), ["qb2"], ["wr1"]) == best
+
+
+def test_an_offer_is_priced_however_bad_it_is_for_you() -> None:
+    """Your quarterback and back for their third receiver: no search offers it; an offer is priced."""
+    option = _offered(_client(), ["qb1", "rb1"], ["wr3"])
+
+    assert option.points < 0 and option.fit == ()
+    assert option.receiving == ("Third WR (WR)",)
+
+
+def test_an_offer_of_two_for_your_one_moves_both() -> None:
+    option = _offered(_client(), ["qb2"], ["wr1", "wr2"])
+
+    assert option.receiving_ids == ("wr1", "wr2") and option.points > 0
+
+
+def test_an_offer_from_no_other_roster_is_refused() -> None:
+    for team in ("9", "1"):
+        with pytest.raises(TeamNotFoundError):
+            _offered(_client(), ["qb2"], ["wr1"], team=team)
+
+
+def test_an_offer_naming_a_player_on_the_wrong_side_is_refused_naming_him() -> None:
+    with pytest.raises(PlayerNotFoundError) as refused:
+        _offered(_client(), ["wr1"], ["qb2"])
+
+    assert refused.value.names == ["wr1", "qb2"]
+
+
+def test_past_the_deadline_no_offer_is_priced() -> None:
+    offered = Offer(team_id="2", giving_ids=["qb2"], receiving_ids=["wr1"])
+
+    assert nfl_provider(_client(week=12)).offer_market("L1", offered) is None

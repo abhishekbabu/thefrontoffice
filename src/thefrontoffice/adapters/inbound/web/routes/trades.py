@@ -1,12 +1,12 @@
-"""The trades worth offering."""
+"""The trades worth offering, and an offer received priced as one."""
 
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
-from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring
-from thefrontoffice.domain.models import Trades
-from thefrontoffice.domain.ports import TradeMarketProvider
+from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry
+from thefrontoffice.domain.models import Offer, OfferVerdict, Trades
+from thefrontoffice.domain.ports import OfferProvider, TradeMarketProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -24,3 +24,20 @@ def trades(
     seconds, not the instant a table should take to appear.
     """
     return wiring.market(provider).trades(league_id)
+
+
+@router.get("/trades/offer", response_model=OfferVerdict)
+def offer(
+    key: str,
+    league_id: str,
+    offered: Annotated[Offer, Query()],
+    wiring: CurrentWiring,
+    entry: Entry,
+    provider: Annotated[OfferProvider, Capability(OfferProvider)],
+) -> OfferVerdict:
+    """An offer received, priced as a trade worth offering is, with the call on it.
+
+    A read, not a write: nothing is sent to the league, so it is a GET the
+    page can ask again.
+    """
+    return wiring.offers(entry, provider).evaluate(league_id, offered)

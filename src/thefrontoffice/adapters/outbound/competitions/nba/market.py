@@ -28,7 +28,7 @@ open it anyway.
 import logging
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
@@ -49,8 +49,11 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import (
     week_totals,
 )
 from thefrontoffice.adapters.outbound.competitions.trades import offers
+from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import (
+    CategoryFit,
     Fixture,
+    Offer,
     SeasonInput,
     Stat,
     TeamRecord,
@@ -58,6 +61,7 @@ from thefrontoffice.domain.models import (
     TradeMarket,
     TradeMeasure,
     TradeOption,
+    standing,
 )
 
 logger = logging.getLogger(__name__)
@@ -134,18 +138,59 @@ class League:
 def build(league: League) -> TradeMarket | None:
     """The rest of the season, and every trade near even in worth that improves your weeks; None once the
     regular season is over."""
-    current = league.weeks[0].week if league.weeks else 0
-    if not current or current >= league.playoff_start or league.mine not in league.rosters:
+    if not _open(league):
         return None
     model = _Model(league)
-    after = [w for w in league.weeks if w.week > current]
-    regular = [w for w in after if w.week < league.playoff_start]
-    playoffs = [w for w in after if w.week >= league.playoff_start]
+    regular, playoffs = _after(league)
     options: list[TradeOption] = []
     for team in league.rosters:
         if team != league.mine:
             options += _Search(model, team, regular, playoffs).options()
     logger.info(f"Found {len(options)} basketball trades near even in worth that help your weeks")
+    return _market(model, options, regular, playoffs)
+
+
+def offer(league: League, offered: Offer) -> TradeMarket | None:
+    """The rest of the season, with the trade `offered` priced as its only option; None once the regular season
+    is over.
+
+    Raises:
+        TeamNotFoundError: no other team in the league has the offer's team id.
+        PlayerNotFoundError: a player is not on the roster the offer names him on.
+    """
+    if not _open(league):
+        return None
+    partner = offered.team_id
+    if partner == league.mine or partner not in league.rosters:
+        raise TeamNotFoundError(partner)
+    held = {team: {p.player_key for p in players} for team, players in league.rosters.items()}
+    missing = [pid for pid in offered.giving_ids if pid not in held[league.mine]]
+    missing += [pid for pid in offered.receiving_ids if pid not in held[partner]]
+    if missing:
+        raise PlayerNotFoundError(missing)
+    model = _Model(league)
+    regular, playoffs = _after(league)
+    option = _Search(model, partner, regular, playoffs).priced(offered.giving_ids, offered.receiving_ids)
+    return _market(model, [option], regular, playoffs)
+
+
+def _open(league: League) -> bool:
+    """Whether a trade made now still has regular-season weeks to change."""
+    current = league.weeks[0].week if league.weeks else 0
+    return bool(current) and current < league.playoff_start and league.mine in league.rosters
+
+
+def _after(league: League) -> tuple[list[Week], list[Week]]:
+    """The weeks a trade made now changes: the regular season's after this one, and the playoffs'."""
+    current = league.weeks[0].week
+    after = [w for w in league.weeks if w.week > current]
+    return [w for w in after if w.week < league.playoff_start], [w for w in after if w.week >= league.playoff_start]
+
+
+def _market(
+    model: _Model, options: Sequence[TradeOption], regular: Sequence[Week], playoffs: Sequence[Week]
+) -> TradeMarket:
+    league = model.league
     return TradeMarket(
         season=_season(model),
         options=tuple(options),
@@ -212,6 +257,16 @@ class _Model:
 
     def per_week(self, team: str, rosters: Mapping[str, Lineup], weeks: Sequence[Week]) -> float:
         return statistics.fmean(self.worth(team, rosters, w) for w in weeks) if weeks else 0.0
+
+    def taken(self, team: str, rosters: Mapping[str, Lineup], weeks: Sequence[Week]) -> list[float]:
+        """A team's chance of taking each category a week, on average over `weeks`: against the team it plays, or
+        each of the others in turn where nobody is drawn yet."""
+        by_week = []
+        for week in weeks:
+            opponent = self.opponents[week.week].get(team)
+            faced = [opponent] if opponent else [other for other in rosters if other != team]
+            by_week += [self.chances(rosters[team], rosters[other], week) for other in faced]
+        return [statistics.fmean(column) for column in zip(*by_week, strict=True)] if by_week else []
 
     def fixture(self, home: str, away: str, rosters: Mapping[str, Lineup], week: Week) -> Fixture:
         """A category week between two rosters, as each side's chance of taking it."""
@@ -286,59 +341,86 @@ class _Search:
         return max(0.0, self.model.value.get(key, 0.0) - self.replacement) * self.games.get(key, 0)
 
     def options(self) -> list[TradeOption]:
-        model, mine, partner = self.model, self.league.mine, self.partner
-        base = model.base
-        my_regular = model.per_week(mine, base, self.regular)
-        my_playoffs = model.per_week(mine, base, self.playoffs)
-        theirs_now = model.per_week(partner, base, self.every)
+        mine, base = self.league.mine, self.model.base
         my_ids = [key for key in self._tradeable(mine) if key not in self.league.untouchable]
-        their_ids = self._tradeable(partner)
-
-        def gain_for_you(rosters: Mapping[str, Lineup]) -> tuple[float, float]:
-            regular = model.per_week(mine, rosters, self.regular) - my_regular
-            playoffs = model.per_week(mine, rosters, self.playoffs) - my_playoffs
-            return regular, playoffs
-
-        def total(gain: tuple[float, float]) -> float:
-            return gain[0] * len(self.regular) + gain[1] * len(self.playoffs)
+        their_ids = self._tradeable(self.partner)
 
         # Losing a player never helps a lineup, so a trade can only help you if
         # what you get improves it on its own; that alone prunes most of theirs.
-        wanted = [pid for pid in their_ids if total(gain_for_you({**base, mine: self._with(mine, add=[pid])})) > 0]
+        wanted = [pid for pid in their_ids if self._total(self._gain({**base, mine: self._with(mine, add=[pid])})) > 0]
         found = []
         for get in wanted:
             for give in offers(my_ids, self.worth, self.worth(get)):
-                rosters = {
-                    **base,
-                    mine: self._with(mine, add=[get], drop=give),
-                    partner: self._fitted(self._with(partner, add=give, drop=[get]), give),
-                }
-                gain = gain_for_you(rosters)
-                if total(gain) <= 0:
+                rosters = self._after(give, [get])
+                gain = self._gain(rosters)
+                if self._total(gain) <= 0:
                     continue
                 # Both sides must come out ahead: a manager out of the race still says no to a worse team.
-                theirs = model.per_week(partner, rosters, self.every) - theirs_now
+                theirs = self._theirs(rosters)
                 if theirs < THEIR_GAIN[self.league.measure]:
                     continue
-                found.append(self._option(rosters, give, get, gain, theirs))
+                found.append(self._option(rosters, give, [get], gain, theirs))
         return sorted(found, key=lambda option: -(option.playoff_points or option.points))
 
+    def priced(self, give: Sequence[str], get: Sequence[str]) -> TradeOption:
+        """One trade as it stands, whatever it does to either side: an offer is priced, not searched for."""
+        rosters = self._after(give, get)
+        option = self._option(rosters, give, get, self._gain(rosters), self._theirs(rosters))
+        if not self.league.categories:
+            return option
+        mine, base = self.league.mine, self.model.base
+        before, after = (self.model.taken(mine, lineups, self.regular) for lineups in (base, rosters))
+        fit = tuple(
+            CategoryFit(name=category.label, before=was, standing=standing(was), change=now - was)
+            for category, was, now in zip(self.league.categories, before, after, strict=True)
+        )
+        return replace(option, fit=fit)
+
+    def _after(self, give: Sequence[str], get: Sequence[str]) -> dict[str, Lineup]:
+        """Every roster once the trade is made, each side within its limit."""
+        mine, partner = self.league.mine, self.partner
+        return {
+            **self.model.base,
+            mine: self._fitted(self._with(mine, add=get, drop=give), get),
+            partner: self._fitted(self._with(partner, add=give, drop=get), give),
+        }
+
+    def _gain(self, rosters: Mapping[str, Lineup]) -> tuple[float, float]:
+        """What your weeks gain: a regular-season week's, and a playoff week's."""
+        model, mine, base = self.model, self.league.mine, self.model.base
+        regular = model.per_week(mine, rosters, self.regular) - model.per_week(mine, base, self.regular)
+        playoffs = model.per_week(mine, rosters, self.playoffs) - model.per_week(mine, base, self.playoffs)
+        return regular, playoffs
+
+    def _total(self, gain: tuple[float, float]) -> float:
+        return gain[0] * len(self.regular) + gain[1] * len(self.playoffs)
+
+    def _theirs(self, rosters: Mapping[str, Lineup]) -> float:
+        """What the other side's weeks gain, across every week left."""
+        model, partner = self.model, self.partner
+        return model.per_week(partner, rosters, self.every) - model.per_week(partner, model.base, self.every)
+
     def _option(
-        self, rosters: Mapping[str, Lineup], give: Sequence[str], get: str, gain: tuple[float, float], theirs: float
+        self,
+        rosters: Mapping[str, Lineup],
+        give: Sequence[str],
+        get: Sequence[str],
+        gain: tuple[float, float],
+        theirs: float,
     ) -> TradeOption:
         model, mine, partner = self.model, self.league.mine, self.partner
         changed = (mine, partner)
         return TradeOption(
             team_id=partner,
             giving=tuple(self._label(pid) for pid in give),
-            receiving=(self._label(get),),
+            receiving=tuple(self._label(pid) for pid in get),
             giving_ids=tuple(give),
-            receiving_ids=(get,),
+            receiving_ids=tuple(get),
             points=gain[0],
             their_points=theirs,
             playoff_points=gain[1] if self.playoffs else None,
-            pickup=self._pickup(rosters) if len(give) > 1 else "",
-            form=self._form([*give, get], get),
+            pickup=self._pickup(rosters) if len(give) > len(get) else "",
+            form=self._form([*give, *get], get),
             scoring=()
             if self.league.categories
             else tuple(model.scored(team, rosters[team], week) for team in changed for week in self.regular),
@@ -391,13 +473,13 @@ class _Search:
                 best, gain = self._label(player.player_key), more
         return best
 
-    def _form(self, keys: Sequence[str], received: str) -> tuple[Stat, ...]:
+    def _form(self, keys: Sequence[str], received: Sequence[str]) -> tuple[Stat, ...]:
         """The pricing lines for the players a trade moves (`League.form`), the one received in trade talk with his
         story: you would take on a role that may move again."""
         lines = []
         for key in keys:
             found = self.league.form.get(key)
-            story = self.league.talk.get(key) if key == received else None
+            story = self.league.talk.get(key) if key in received else None
             if story:
                 talk = f"{TRADE_TALK}: {story}"
                 name = self.model.players[key].name

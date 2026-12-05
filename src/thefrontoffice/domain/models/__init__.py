@@ -103,9 +103,13 @@ from thefrontoffice.domain.models.players import (
 )
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence, RoleDirection, RoleTeammate
 from thefrontoffice.domain.models.season import (
+    CategoryFit,
     Fixture,
     FixtureRun,
     FixtureWeek,
+    Offer,
+    OfferCall,
+    OfferVerdict,
     Opposition,
     Outlook,
     PlayoffOdds,
@@ -164,6 +168,7 @@ __all__ = [
     "CaptureStatus",
     "CaptureStep",
     "CapturedResponse",
+    "CategoryFit",
     "CategoryLine",
     "CLOSE",
     "CategoryMatchup",
@@ -209,6 +214,9 @@ __all__ = [
     "OddsCheck",
     "OddsFit",
     "OddsModel",
+    "Offer",
+    "OfferCall",
+    "OfferVerdict",
     "Opposition",
     "Outcome",
     "Outcomes",

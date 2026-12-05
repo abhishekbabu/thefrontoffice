@@ -100,7 +100,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   player on an IL slot neither moves nor is moved for; a full roster taking two
   for one drops its least valuable player. Leagues counting every category in the
   table, or a best game only, are not searched. About 2s for the page on a cached
-  10-team league.
+  10-team league. **Evaluate an offer** (NBA, NFL) prices an offer received —
+  partner, then players picked from both rosters — the same way, unfiltered: accept
+  where a found trade would be offered, decline where it costs the odds (or, once
+  safe, the total), close otherwise; in categories, each category's weekly chance
+  and its move, and any untouchable it asks for.
 - **Free agents**: best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
   lineup he could replace, who on hover, both valued as the to-do list values a

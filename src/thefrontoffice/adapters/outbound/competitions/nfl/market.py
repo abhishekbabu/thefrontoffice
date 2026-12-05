@@ -40,7 +40,8 @@ from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSI
 from thefrontoffice.adapters.outbound.competitions.nfl.slump import slump
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Scoreboard, Week, lineup_for
 from thefrontoffice.adapters.outbound.competitions.trades import FAIR_SHARE, offers
-from thefrontoffice.domain.models import TeamWeek, TradeMarket, TradeOption
+from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
+from thefrontoffice.domain.models import Offer, TeamWeek, TradeMarket, TradeOption
 
 logger = logging.getLogger(__name__)
 
@@ -57,12 +58,69 @@ class _Weeks:
         return self.regular + self.playoffs
 
 
+@dataclass(frozen=True)
+class _Market:
+    """The season a trade is priced against, every player bent by his form, and how to price one."""
+
+    model: SeasonModel
+    weeks: _Weeks
+    mine: Team
+    found: Mapping[str, form.Form]
+    pickup: Callable[[list[str], int], str]
+
+
 def build(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None = None) -> TradeMarket | None:
     """The season, and every trade near even in worth that improves your lineup; None once trading is over.
 
     A trade lands after the league's review, so it changes the weeks after
     this one: this week's lineups are already set.
     """
+    market = _open(client, state, seed, scoreboard)
+    if market is None:
+        return None
+    model, weeks = market.model, market.weeks
+    worth = _over_the_wire(model, weeks.every)
+    options: list[TradeOption] = []
+    for theirs in model.rosters:
+        if theirs.roster_id != market.mine.roster_id:
+            options += _with(market, state, worth, theirs)
+    logger.info(f"Found {len(options)} trades near even in worth that help your lineup")
+    return _market(market, options)
+
+
+def offer(
+    client: NFLSource, state: Week, seed: int, offered: Offer, scoreboard: Scoreboard | None = None
+) -> TradeMarket | None:
+    """The season, with the trade `offered` priced as its only option; None once trading is over.
+
+    Raises:
+        TeamNotFoundError: no other roster in the league has the offer's team id.
+        PlayerNotFoundError: a player is not on the roster the offer names him on.
+    """
+    market = _open(client, state, seed, scoreboard)
+    if market is None:
+        return None
+    theirs = next(
+        (
+            r
+            for r in market.model.rosters
+            if str(r.roster_id) == offered.team_id and r.roster_id != market.mine.roster_id
+        ),
+        None,
+    )
+    if theirs is None:
+        raise TeamNotFoundError(f"roster {offered.team_id}")
+    missing = [pid for pid in offered.giving_ids if pid not in active(market.mine)]
+    missing += [pid for pid in offered.receiving_ids if pid not in active(theirs)]
+    if missing:
+        raise PlayerNotFoundError(missing)
+    mean = _cached(market.model, state)
+    option = _priced(market, state, mean, theirs, offered.giving_ids, offered.receiving_ids)
+    return _market(market, [option])
+
+
+def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None) -> _Market | None:
+    """The season a trade made now is priced against; None past the deadline or with no regular week left."""
     deadline = state.league.trade_deadline
     if deadline and state.week > deadline:
         return None
@@ -77,18 +135,15 @@ def build(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | No
     model, weeks = _with_playoffs(client, state, model, regular)
     found = form.forms(state.evidence, model.projections, weeks.every)
     model = _formed(model, state, found)
-    worth = _over_the_wire(model, weeks.every)
-    pickup = _pickup(model, state, weeks)
-    options: list[TradeOption] = []
-    for theirs in model.rosters:
-        if theirs.roster_id != mine.roster_id:
-            options += _with(model, state, weeks, worth, pickup, found, mine, theirs)
-    logger.info(f"Found {len(options)} trades near even in worth that help your lineup")
+    return _Market(model=model, weeks=weeks, mine=mine, found=found, pickup=_pickup(model, state, weeks))
+
+
+def _market(market: _Market, options: Sequence[TradeOption]) -> TradeMarket:
     return TradeMarket(
-        season=model.season,
+        season=market.model.season,
         options=tuple(options),
-        regular_weeks=len(weeks.regular),
-        playoff_weeks=len(weeks.playoffs),
+        regular_weeks=len(market.weeks.regular),
+        playoff_weeks=len(market.weeks.playoffs),
     )
 
 
@@ -125,17 +180,9 @@ def _formed(model: SeasonModel, state: Week, found: Mapping[str, form.Form]) -> 
     return replace(model, season=replace(model.season, scoring=scoring))
 
 
-def _with(
-    model: SeasonModel,
-    state: Week,
-    weeks: _Weeks,
-    worth: Callable[[str], float],
-    pickup: Callable[[list[str], int], str],
-    found: Mapping[str, form.Form],
-    mine: Team,
-    theirs: Team,
-) -> list[TradeOption]:
+def _with(market: _Market, state: Week, worth: Callable[[str], float], theirs: Team) -> list[TradeOption]:
     """Every trade with this team that improves your lineup and is near even in worth, best for you first."""
+    model, weeks, mine = market.model, market.weeks, market.mine
     mean = _cached(model, state)
 
     def per_week(ids: Iterable[str], over: Sequence[int]) -> float:
@@ -145,9 +192,8 @@ def _with(
     my_ids = [pid for pid in _tradeable(mine, state) if pid not in state.untouchable]
     their_ids = _tradeable(theirs, state)
     # Each lineup from who can start in it: a reserve or taxi player stays where he is.
-    my_held, their_held = active(mine), active(theirs)
-    my_now, their_now = per_week(my_held, weeks.every), per_week(their_held, weeks.every)
-    my_regular, my_playoffs = per_week(my_held, weeks.regular), per_week(my_held, weeks.playoffs)
+    my_held = active(mine)
+    my_now = per_week(my_held, weeks.every)
     # Losing a player never helps a lineup, so a trade can only help you if
     # what you get improves it on its own; that alone prunes most of theirs.
     # He must also start for you: the lineup's worth counts a backup's cover
@@ -160,8 +206,6 @@ def _with(
         if per_week([*my_held, pid], weeks.every) > my_now and _starts(model, state, [*my_held, pid], pid, weeks.every)
     ]
 
-    names = {pid: meta.name for pid in [*my_ids, *wanted] if (meta := state.players.get(pid))}
-    labels = slumped(state, [*my_ids, *wanted])
     options = []
     for get in wanted:
         for give in offers(my_ids, worth, worth(get)):
@@ -170,32 +214,55 @@ def _with(
             mine_after = [pid for pid in my_held if pid not in give] + [get]
             if per_week(mine_after, weeks.every) <= my_now:
                 continue
-            theirs_after = [pid for pid in their_held if pid != get] + list(give)
-            options.append(
-                TradeOption(
-                    team_id=str(theirs.roster_id),
-                    giving=tuple(_label(pid, state) for pid in give),
-                    receiving=(_label(get, state),),
-                    giving_ids=tuple(give),
-                    receiving_ids=(get,),
-                    points=per_week(mine_after, weeks.regular) - my_regular,
-                    their_points=per_week(theirs_after, weeks.every) - their_now,
-                    playoff_points=per_week(mine_after, weeks.playoffs) - my_playoffs if weeks.playoffs else None,
-                    pickup=_label(added, state) if (added := pickup(mine_after, len(give) - 1)) else "",
-                    form=form.said(found, [*give, get], names, labels),
-                    scoring=tuple(
-                        TeamWeek(
-                            team_id=str(roster.roster_id),
-                            week=week,
-                            mean=mean(frozenset(ids), week),
-                            spread=model.spread,
-                        )
-                        for roster, ids in ((mine, mine_after), (theirs, theirs_after))
-                        for week in weeks.regular
-                    ),
-                )
-            )
+            options.append(_priced(market, state, mean, theirs, give, [get]))
     return sorted(options, key=lambda option: -(option.playoff_points or option.points))
+
+
+def _priced(
+    market: _Market,
+    state: Week,
+    mean: Callable[[frozenset[str], int], float],
+    theirs: Team,
+    give: Sequence[str],
+    get: Sequence[str],
+) -> TradeOption:
+    """One trade as it stands, whatever it does to either side: what each lineup gains, and the season's rows."""
+    weeks, mine = market.weeks, market.mine
+
+    def per_week(ids: Iterable[str], over: Sequence[int]) -> float:
+        held = frozenset(ids)
+        return sum(mean(held, week) for week in over) / len(over) if over else 0.0
+
+    my_held, their_held = active(mine), active(theirs)
+    mine_after = [pid for pid in my_held if pid not in give] + list(get)
+    theirs_after = [pid for pid in their_held if pid not in get] + list(give)
+    names = {pid: meta.name for pid in [*give, *get] if (meta := state.players.get(pid))}
+    labels = slumped(state, [*give, *get])
+    freed = len(give) - len(get)
+    return TradeOption(
+        team_id=str(theirs.roster_id),
+        giving=tuple(_label(pid, state) for pid in give),
+        receiving=tuple(_label(pid, state) for pid in get),
+        giving_ids=tuple(give),
+        receiving_ids=tuple(get),
+        points=per_week(mine_after, weeks.regular) - per_week(my_held, weeks.regular),
+        their_points=per_week(theirs_after, weeks.every) - per_week(their_held, weeks.every),
+        playoff_points=per_week(mine_after, weeks.playoffs) - per_week(my_held, weeks.playoffs)
+        if weeks.playoffs
+        else None,
+        pickup=_label(added, state) if freed > 0 and (added := market.pickup(mine_after, freed)) else "",
+        form=form.said(market.found, [*give, *get], names, labels),
+        scoring=tuple(
+            TeamWeek(
+                team_id=str(roster.roster_id),
+                week=week,
+                mean=mean(frozenset(ids), week),
+                spread=market.model.spread,
+            )
+            for roster, ids in ((mine, mine_after), (theirs, theirs_after))
+            for week in weeks.regular
+        ),
+    )
 
 
 def slumped(state: Week, player_ids: Iterable[str]) -> dict[str, str]:

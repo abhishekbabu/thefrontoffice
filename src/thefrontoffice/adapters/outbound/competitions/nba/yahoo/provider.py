@@ -63,6 +63,7 @@ from thefrontoffice.domain.models import (
     Forecast,
     LeagueSchedule,
     MatchupInput,
+    Offer,
     Outlook,
     PlayedMatchup,
     PlayerCard,
@@ -682,6 +683,16 @@ class YahooNBAProvider:
         return trading.market(
             self.feeds, self._yahoo_for(league), league, self.untouchable.of(league.league_key), days=self.days
         )
+
+    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+        """The rest of the season with one trade offered priced (`market.offer`), by Yahoo keys.
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
+            UnsupportedError, PlatformError: as `trade_market` raises them.
+        """
+        league = self._league(league_id)
+        return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days)
 
     # ── players and teams ───────────────────────────────────────────
 

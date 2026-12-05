@@ -19,6 +19,7 @@ import { AppRoute } from "@/lib/route";
 import type { Competition, League, TradeIdea, Trades } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
+import { OfferCard } from "@/panels/trades-offer";
 
 /**
  * Half a point — of playoff chance, or of starters' points a week — below
@@ -90,6 +91,8 @@ export const TradesPanel = Html.component({
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-col gap-4 p-5").children(
+        competition.evaluates_offers &&
+          OfferCard(h, { key: "offer", props: { competition, league } }),
         ListCard(h, {
           title: "Trades worth offering",
           count: ideas ? `${ideas.length} found${closes}` : undefined,

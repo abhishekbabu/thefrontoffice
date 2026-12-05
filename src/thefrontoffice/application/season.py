@@ -223,9 +223,9 @@ class MarketEngine:
         tried = sorted(_per_team(acceptable, for_you), key=lambda option: -for_you(option))[:TRADES_TRIED]
         logger.info(f"Pricing {len(tried)} of {len(market.options)} trades against the playoff race")
         names = {t.team_id: t.name for t in market.season.teams}
-        ideas = [_priced(market, before, option, names) for option in tried]
+        ideas = [priced(market, before, option, names) for option in tried]
         total_least = MIN_TOTAL_GAIN if market.least_total_gain is None else market.least_total_gain
-        worth = [idea for idea in ideas if _worth_offering(idea, total_least)]
+        worth = [idea for idea in ideas if worth_offering(idea, total_least)]
         if safe:
             shown = sorted(worth, key=lambda idea: (-idea.total, -idea.playoffs_change))
         else:
@@ -288,7 +288,7 @@ def _depth_for_nothing(option: TradeOption) -> bool:
     return more and option.playoff_points is not None and option.playoff_points <= 0
 
 
-def _worth_offering(idea: TradeIdea, total_least: float) -> bool:
+def worth_offering(idea: TradeIdea, total_least: float) -> bool:
     """It raises your playoff chance, or your points over the rest of the season by `total_least` without
     costing you that chance — and never a trade that loses you points both before the playoffs and in them."""
     if idea.points < 0 and idea.playoff_points is not None and idea.playoff_points < 0:
@@ -298,7 +298,7 @@ def _worth_offering(idea: TradeIdea, total_least: float) -> bool:
     return idea.total >= total_least and idea.playoffs_change > -MIN_TRADE_CHANGE
 
 
-def _priced(market: TradeMarket, before: PlayoffOdds, option: TradeOption, names: dict[str, str]) -> TradeIdea:
+def priced(market: TradeMarket, before: PlayoffOdds, option: TradeOption, names: dict[str, str]) -> TradeIdea:
     season = market.season
     after = simulate_season(
         replace(

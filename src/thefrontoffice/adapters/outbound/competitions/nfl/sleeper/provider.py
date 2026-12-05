@@ -94,6 +94,7 @@ from thefrontoffice.domain.models import (
     CompetitionContext,
     LeagueSchedule,
     MatchupInput,
+    Offer,
     Outcomes,
     Outlook,
     PlayedMatchup,
@@ -707,3 +708,13 @@ class SleeperNFLProvider:
         """The rest of the season, with the one-for-one trades that would help both lineups."""
         state = self._week(league_id)
         return market.build(self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard)
+
+    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+        """The rest of the season with one trade offered priced (`market.offer`), by Sleeper ids.
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: the offer names a roster or a player not where it says.
+        """
+        state = self._week(league_id)
+        seed = self._season_seed(league_id, state)
+        return market.offer(self.client, state, seed, offer, scoreboard=self.scoreboard)
