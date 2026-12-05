@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import pytest
 
 from thefrontoffice.adapters.outbound.competitions.teammates import (
+    dependence,
+    direction,
     figures,
     games,
     heading,
@@ -16,6 +18,7 @@ from thefrontoffice.adapters.outbound.competitions.teammates import (
     surname,
     tone,
 )
+from thefrontoffice.domain.models import RoleTeammate
 
 
 @dataclass(frozen=True)
@@ -128,3 +131,38 @@ def test_a_count_of_games_reads_in_the_singular_for_one() -> None:
 )
 def test_a_surname_leaves_a_generational_suffix_off(name: str, short: str) -> None:
     assert surname(name) == short
+
+
+@pytest.mark.parametrize(
+    ("back", "gain", "expected"),
+    [
+        (False, 4.0, "boosted"),
+        (True, 4.0, "behind"),
+        (False, None, "boosted"),
+        (True, None, "behind"),
+        (False, -2.0, "leans"),
+        (True, 0.0, "leans"),
+    ],
+)
+def test_a_role_is_boosted_while_they_sit_behind_them_once_they_play_and_leans_on_them_if_no_better_without(
+    back: bool, gain: float | None, expected: str
+) -> None:
+    assert direction(back, gain) == expected
+
+
+def test_a_dependence_carries_its_figures_and_reads_its_heading_and_figures_as_one_note() -> None:
+    found = dependence(
+        [RoleTeammate(name="Brock Bowers", status="O")],
+        back=False,
+        label="Without Brock Bowers (TE, O)",
+        figures="6.10/game in 3 games · 8.60 with",
+        measure="pts",
+        without=6.1,
+        games=3,
+        alongside=8.6,
+        alongside_games=5,
+        gain=-2.5,
+    )
+
+    assert (found.direction, found.without, found.games, found.alongside) == ("leans", 6.1, 3, 8.6)
+    assert found.note() == "Without Brock Bowers (TE, O): 6.10/game in 3 games · 8.60 with"

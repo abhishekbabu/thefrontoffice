@@ -137,9 +137,9 @@ def cards(
     is a column only where somebody holds one: on the wire nobody does, and
     the column would be blank down its whole length. `returns` is the day ESPN
     expects each player back, by Yahoo's key. A value read on a streak carries its arrow and, in its note, what the streak was
-    (`form_note`). `splits`, on the wire, adds the
-    teammate whose absence matters most to each (`teammates.Teammate`), the rest
-    being in his drawer. The `wire` adds who is trending: his minutes against
+    (`form_note`). `splits` gives each the
+    teammate whose absence matters most (`teammates.Teammate`, the rest being in
+    his drawer), and on the wire a column of it. The `wire` adds who is trending: his minutes against
     the window's (`MINUTES_COLUMN`), and how many leagues are adding him
     (`ROSTERED_COLUMN`) where his page carried it.
     """
@@ -150,6 +150,7 @@ def cards(
     for player in players:
         line = recent.get(player.player_key, NO_LINE)
         split = next(iter(splits(player)), None) if splits else None
+        role = split.dependence() if split else None
         back = returns.get(player.player_key) if player.status else None
         if by_points:
             shown = {
@@ -173,6 +174,7 @@ def cards(
             PlayerCard(
                 player_id=player.player_key,
                 ruled_out=ruled_out(player.status),
+                dependence=role,
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={
                     PLAYER_COLUMN: player.name,
@@ -180,12 +182,12 @@ def cards(
                     "Team": player.team,
                     **({SLOT_COLUMN: player.slot} if slotted else {}),
                     **cells,
-                    **({WITHOUT_COLUMN: split.cell() if split else NO_FIGURE} if splits else {}),
+                    **({WITHOUT_COLUMN: split.cell() if split else NO_FIGURE} if splits and wire else {}),
                     STATUS_COLUMN: status(player),
                 },
                 notes={
                     **({STATUS_COLUMN: note} if (note := status_note(player, back)) else {}),
-                    **({WITHOUT_COLUMN: split.note()} if split else {}),
+                    **({WITHOUT_COLUMN: role.note()} if role and wire else {}),
                     **{column: said for column, (_, _, said) in trends.items() if said},
                     **({VALUE: said} if not by_points and (said := form_note(valued.get(player.player_key))) else {}),
                 },

@@ -30,6 +30,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.teammates import (
 )
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, NBASeason
+from thefrontoffice.domain.models import ExpectedReturn
 
 STAR, CENTRE, GUARD = "s1", "c1", "g1"
 NAMES = {STAR: "Scottie Barnes", CENTRE: "Jakob Poeltl", GUARD: "Jamal Shead"}
@@ -197,7 +198,10 @@ def test_a_regular_is_found_on_espns_report_by_his_club_and_name() -> None:
 
     found = reported([barnes], [_report("Scottie Barnes"), _report("Scottie Barnes", club="BOS")])
 
-    assert found == {STAR: Condition(status="O", returns=date(2026, 11, 22))}
+    [condition] = found.values()
+    assert (set(found), condition.status, condition.returns) == ({STAR}, "O", date(2026, 11, 22))
+    assert condition.expected is not None
+    assert (condition.expected.day, condition.expected.source) == (date(2026, 11, 22), "ESPN")
 
 
 def test_a_regular_is_found_on_espns_report_by_espns_id_first() -> None:
@@ -214,11 +218,12 @@ def test_a_regular_cleared_by_espn_carries_nothing() -> None:
 
 def test_yahoos_status_stands_over_espns_and_espns_return_date_is_kept() -> None:
     barnes = Regular(player_id=STAR, name="Scottie Barnes", team="TOR")
-    espn = {STAR: Condition(status="O", returns=date(2026, 11, 22))}
+    expected = ExpectedReturn(day=date(2026, 11, 22), source="ESPN")
+    espn = {STAR: Condition(status="O", returns=date(2026, 11, 22), expected=expected)}
 
     found = conditions([barnes], [make_player("Scottie Barnes", team="TOR", status="GTD")], espn)
 
-    assert found[STAR] == Condition(status="GTD", returns=date(2026, 11, 22))
+    assert found[STAR] == Condition(status="GTD", returns=date(2026, 11, 22), expected=expected)
 
 
 def test_a_yahoo_row_at_another_club_or_shared_by_two_is_not_his() -> None:
@@ -423,3 +428,29 @@ def test_the_teammate_taking_his_minutes_is_the_one_at_his_position_whose_rose_a
     assert taking(scores, make_player("Myles Turner", "C", team="MIL")) == "Kel'el Ware"
     assert taking(scores, make_player("Kel'el Ware", "C", team="MIL")) == ""
     assert taking(scores, make_player("Nobody", "C", team="MIL")) == ""
+
+
+def test_a_split_as_the_api_carries_it_is_in_the_leagues_currency_and_reads_which_way() -> None:
+    (out,) = _splits()
+    (points,) = _splits(weights={"12": 1.0, "15": 1.2})
+    (due,) = _splits(known={STAR: Condition(status="GTD")})
+
+    role = out.dependence()
+    assert ([m.name for m in role.teammates], role.measure, role.direction) == (["Scottie Barnes"], "PTS", "boosted")
+    assert role.note() == out.note()
+    assert (points.dependence().measure, points.dependence().without) == ("fpts", pytest.approx(18.0))
+    assert due.dependence().direction == "behind"
+
+
+def test_a_teammate_returning_soon_is_a_role_boosted_by_his_absence_with_no_figures_to_weigh() -> None:
+    (found,) = _returning()
+
+    role = found.dependence()
+    assert (role.direction, role.without, role.alongside, role.games, role.alongside_games) == (
+        "boosted",
+        None,
+        None,
+        8,
+        2,
+    )
+    assert role.tone == "warning"

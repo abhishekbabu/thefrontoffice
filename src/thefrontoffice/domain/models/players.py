@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
-from thefrontoffice.domain.models.roles import ExpectedReturn
+from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 
 PAGE_SIZE = 50
@@ -163,6 +163,10 @@ class PlayerCard(BaseModel):
         default=None,
         description="When he is due back, as the injury source estimates it; null for a player it does not list as hurt.",
     )
+    dependence: RoleDependence | None = Field(
+        default=None,
+        description="The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer.",
+    )
 
     @computed_field(
         description="The columns a table renders as more than text, by what they hold — so no client matches names."
@@ -310,6 +314,10 @@ class PlayerDetail(BaseModel):
     expected_return: ExpectedReturn | None = Field(
         default=None,
         description="When he is due back, as the injury source estimates it; null for a player it does not list as hurt.",
+    )
+    dependences: list[RoleDependence] = Field(
+        default_factory=list,
+        description="Each teammate his numbers hang on, the one that matters most first; empty where none is hurt or out.",
     )
     tone: Tone = "neutral"
     rank: str = Field(

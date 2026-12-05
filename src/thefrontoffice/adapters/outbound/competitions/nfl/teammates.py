@@ -26,7 +26,7 @@ part, and how a split reads, is shared with basketball (`competitions/teammates.
 """
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from thefrontoffice.adapters.outbound.competitions import teammates
@@ -34,7 +34,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.evidence import RECEIVERS
 from thefrontoffice.adapters.outbound.competitions.nfl.model import FREE_AGENT, PlayerInfo
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import ruled_out
 from thefrontoffice.adapters.outbound.competitions.teammates import surname
-from thefrontoffice.domain.models import Stat
+from thefrontoffice.domain.models import ExpectedReturn, RoleDependence, RoleTeammate, Stat
 
 HURT = frozenset({"QUESTIONABLE", "DOUBTFUL", "OUT", "IR", "PUP"})
 """The designations at which a teammate's absence is worth weighing: this week's report, and the long rulings."""
@@ -89,6 +89,31 @@ class Split:
         """The drawer's row, toned by whether the figure that counts beats the other — and the figures say so too."""
         return Stat(
             label=self.label(), value=self.figures(), tone=teammates.tone(self.back, self.without, self.alongside)
+        )
+
+    def dependence(self, expected: Callable[[str], ExpectedReturn | None]) -> RoleDependence:
+        """The split as the API carries it (`RoleDependence`), the teammate's return as `expected` has it."""
+        mate = self.teammate
+        return teammates.dependence(
+            [
+                RoleTeammate(
+                    name=mate.name,
+                    player_id=mate.player_id,
+                    position=mate.position,
+                    status=SHORT_STATUS.get(mate.injury_status.upper(), mate.injury_status),
+                    expected_return=expected(mate.player_id),
+                )
+            ],
+            back=self.back,
+            label=self.label(),
+            figures=self.figures(),
+            measure="pts",
+            without=self.without,
+            games=self.games,
+            alongside=self.alongside,
+            alongside_games=self.alongside_games,
+            gain=self.without - self.alongside if self.alongside is not None else None,
+            tone=teammates.tone(self.back, self.without, self.alongside),
         )
 
 

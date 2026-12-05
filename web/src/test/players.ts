@@ -24,6 +24,7 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     moves_tab: "",
     deferred: [],
     expected_return: null,
+    dependences: [],
     ...extra,
   };
 }
