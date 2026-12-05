@@ -41,6 +41,7 @@ const ANSWERS = new Map(
   Object.entries({
   "/api/competitions": [COMPETITION],
   "/api/capabilities": { ai: false, limits: { judged: 10 } },
+  "/api/inbox": { items: [], failures: [] },
   "/api/competitions/nfl-sleeper/leagues": [LEAGUE],
   "/api/competitions/nfl-sleeper/leagues/L1/season": SEASON,
   "/api/competitions/nfl-sleeper/leagues/L1/players/qb1": STAR_QB,

@@ -4,7 +4,7 @@ import { Clock, Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { BestTrade } from "@/components/league/best-trade";
-import { Row, rowName } from "@/components/league/action-row";
+import { Row, URGENCY, rowName } from "@/components/league/action-row";
 import { Agreed, VerdictLine, WhyButton, askWhy } from "@/components/league/verdicts";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/controls/button";
@@ -16,20 +16,13 @@ import { CardNote } from "@/components/ui/state";
 import { ApiError, api } from "@/lib/api";
 import type { Comparing } from "@/lib/comparing";
 import { fetching } from "@/lib/queries/cache";
+import { GetInbox } from "@/lib/queries/inbox";
 import { GetWeek } from "@/lib/queries/week";
 import { SNOOZES } from "@/lib/snooze";
 import { moment } from "@/lib/times";
-import type { Variant } from "@/lib/tone";
-import type { Action, Competition, Move, Summary, Urgency } from "@/lib/types";
+import type { Action, Competition, Move, Summary } from "@/lib/types";
 import { offers } from "@/lib/views";
 import { wire } from "@/lib/wire";
-
-/** Said in words as well as color, so the order survives without the hue. */
-const URGENCY: Record<Urgency, { label: string; variant: Variant }> = {
-  now: { label: "Now", variant: "warn" },
-  soon: { label: "Soon", variant: "info" },
-  later: { label: "Later", variant: "muted" },
-};
 
 /**
  * The view-transition type of the update that puts an item aside or brings it
@@ -78,8 +71,8 @@ class DecideItem extends Command.Service<DecideItem>()("actions/DecideItem", {
     snooze: Schema.optional(Schema.String),
   },
   success: ActionListMessage,
-  // Covers the write, which stores the week fresh rather than asking for it again.
-  invalidates: ({ competition, league }) => [GetWeek.entry({ competition, league })],
+  // Covers the write, which stores the week fresh rather than asking for it again; the inbox holds the item too.
+  invalidates: ({ competition, league }) => [GetWeek.entry({ competition, league }), GetInbox.entry({})],
   writes: (message, { competition, league }) =>
     message._tag === "SucceededDecideItem" && message.week !== null
       ? [GetWeek.set({ competition, league }, message.week)]
