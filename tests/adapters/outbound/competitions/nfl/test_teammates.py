@@ -65,7 +65,7 @@ def test_a_teammate_is_back_unless_ruled_out_and_his_cell_abbreviates_his_design
     found = split(gather(_season(), SCORING), BACKUP, replace(STAR, injury_status=status))
     assert found is not None
 
-    assert (found.back, found.cell()) == (back, cell)
+    assert (found.back, f"Bowers {found.status}") == (back, cell)
 
 
 def test_a_teammate_back_whom_he_scored_more_beside_is_good_news() -> None:

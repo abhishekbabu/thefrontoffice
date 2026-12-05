@@ -23,6 +23,13 @@ export function addDays(day: string, count: number): string {
   return new Date((dayNumber(day) + count) * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** "12 Dec": a day a return is estimated for, where the weekday adds nothing. */
+export function dayMonth(day: string): string {
+  const when = new Date(`${day}T00:00:00Z`);
+
+  return `${when.getUTCDate()} ${MONTHS[when.getUTCMonth()]}`;
+}
+
 /** "Tue 24 Nov": what somebody checks a lineup against. */
 export function dayLabel(day: string): string {
   const when = new Date(`${day}T00:00:00Z`);

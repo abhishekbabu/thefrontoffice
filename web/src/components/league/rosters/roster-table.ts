@@ -1,5 +1,6 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
+import { RoleChip } from "@/components/league/role-chip";
 import { UntouchableLock } from "@/components/league/untouchable";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type SortState } from "@/components/ui/data-table";
@@ -92,12 +93,19 @@ export function RosterTable<M, D extends View.Children<M> = []>(
         return Hint(h, { key, props: { label: note, name: `${value}: ${note}` }, slots: { content: badge } });
       }
 
+      // His name, a lock where he is untouchable, and whose absence his role hangs on.
       if (role === "player") {
-        if (!untouchable?.(row.player_id)) return h.span.class("font-medium").children(value);
+        const locked = untouchable?.(row.player_id) ?? false;
+
+        if (!locked && !row.dependence) return h.span.class("font-medium").children(value);
 
         return h.span
           .class("inline-flex items-center gap-1.5")
-          .children(h.span.class("font-medium").children(value), UntouchableLock(h, row.player_id));
+          .children(
+            h.span.class("font-medium").children(value),
+            locked && UntouchableLock(h, row.player_id),
+            row.dependence && RoleChip(h, { id: row.player_id, role: row.dependence }),
+          );
       }
 
       if (role === "slot") return Meta(h).children(value);

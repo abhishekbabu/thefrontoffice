@@ -34,7 +34,6 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     kept_value,
     moved,
 )
-from thefrontoffice.adapters.outbound.competitions.teammates import WITHOUT_COLUMN
 from thefrontoffice.domain.models import (
     PLAYER_COLUMN,
     POSITION_COLUMN,
@@ -139,7 +138,7 @@ def cards(
     expects each player back, by Yahoo's key. A value read on a streak carries its arrow and, in its note, what the streak was
     (`form_note`). `splits` gives each the
     teammate whose absence matters most (`teammates.Teammate`, the rest being in
-    his drawer), and on the wire a column of it. The `wire` adds who is trending: his minutes against
+    his drawer). The `wire` adds who is trending: his minutes against
     the window's (`MINUTES_COLUMN`), and how many leagues are adding him
     (`ROSTERED_COLUMN`) where his page carried it.
     """
@@ -182,12 +181,10 @@ def cards(
                     "Team": player.team,
                     **({SLOT_COLUMN: player.slot} if slotted else {}),
                     **cells,
-                    **({WITHOUT_COLUMN: split.cell() if split else NO_FIGURE} if splits and wire else {}),
                     STATUS_COLUMN: status(player),
                 },
                 notes={
                     **({STATUS_COLUMN: note} if (note := status_note(player, back)) else {}),
-                    **({WITHOUT_COLUMN: role.note()} if role and wire else {}),
                     **{column: said for column, (_, _, said) in trends.items() if said},
                     **({VALUE: said} if not by_points and (said := form_note(valued.get(player.player_key))) else {}),
                 },

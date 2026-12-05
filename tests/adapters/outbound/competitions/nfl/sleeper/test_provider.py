@@ -283,7 +283,7 @@ def test_the_wire_reads_identity_then_value_then_usage_then_context() -> None:
     columns = list(_available(FakeSleeper(projections=DEFAULT_PROJECTIONS))["wr9"])
 
     assert columns[:6] == ["Player", "Pos", "Team", "Fits", "Proj", "ROS"]
-    assert columns.index("Snap%") < columns.index("Without") < columns.index("Opponent") < columns.index("Status")
+    assert columns.index("Snap%") < columns.index("Opponent") < columns.index("Status")
 
 
 def test_the_wire_sorts_by_fit_across_the_whole_pool() -> None:
@@ -545,14 +545,15 @@ def _hurt_starter_client() -> FakeSleeper:
     return client
 
 
-def test_a_free_agent_names_the_hurt_starter_he_would_replace_with_his_split_in_the_tooltip() -> None:
+def test_a_free_agent_names_the_hurt_starter_he_would_replace_with_his_split() -> None:
     page = nfl_provider(_hurt_starter_client()).free_agents("L1", PlayerQuery())
     cards = {card.player_id: card for card in page.players}
 
-    assert "Starter" in cards["wr9"].columns["Without"]
-    assert "4.00" in cards["wr9"].notes["Without"] and "10.00" in cards["wr9"].notes["Without"]
-    assert cards["bye1"].columns["Without"] == "—"
-    assert cards["bye1"].notes == {}
+    role = cards["wr9"].dependence
+    assert role is not None
+    assert role.teammates[0].name == "Hurt Starter"
+    assert (role.without, role.alongside) == (4.0, 10.0)
+    assert cards["bye1"].dependence is None
 
 
 def test_the_drawer_says_what_he_scored_without_his_hurt_teammate() -> None:

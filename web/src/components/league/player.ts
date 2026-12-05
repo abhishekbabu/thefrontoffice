@@ -15,6 +15,7 @@ import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { MoveRow } from "@/components/league/move";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
+import { RoleChip } from "@/components/league/role-chip";
 import { UntouchableToggle } from "@/components/league/untouchable";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "@/components/ui/controls/external-link";
@@ -201,6 +202,10 @@ export const PlayerDrawer = Html.component({
                         class:
                           "mt-1.5 h-auto min-h-5 max-w-full items-start whitespace-normal rounded-md py-[3px] leading-snug before:mt-[3.5px]",
                       }).children(detail.note),
+                    detail.dependences.length > 0 &&
+                      h.div
+                        .class("mt-1.5 flex flex-wrap gap-1.5")
+                        .children(detail.dependences.map((role, i) => RoleChip(h, { id: `${detail.player_id}-${i}`, role }))),
                     // No figure to lead with: why not, as a sentence rather than a blank cell.
                     !detail.headline &&
                       detail.headline_label &&

@@ -226,13 +226,6 @@ class Split:
             return self.without_points - self.alongside_points
         return self.without.get(POINTS.label, 0.0) - self.alongside.get(POINTS.label, 0.0)
 
-    def cell(self) -> str:
-        """'Antetokounmpo O', or 'Williams, Holmgren O' for two out together; each his own status where they differ."""
-        statuses = {mate.status for mate in self.teammates}
-        if len(statuses) == 1:
-            return f"{', '.join(surname(m.regular.name) for m in self.teammates)} {statuses.pop()}"
-        return ", ".join(f"{surname(m.regular.name)} {m.status}" for m in self.teammates)
-
     def label(self) -> str:
         """'Without Giannis Antetokounmpo (O, back ~22 Nov)', or 'With … (GTD)' once he is due to play."""
         first, *more = [(m.regular.name, m.detail(self.back)) for m in self.teammates]
@@ -349,7 +342,7 @@ class Returning:
         return f"{mate.name} ({mate.position}, {self.teammate.status}){self.back}"
 
     def cell(self) -> str:
-        """'Duren back ~24 Nov'."""
+        """'Duren back ~24 Nov': what a to-do line says the role leans on."""
         return f"{surname(self.teammate.regular.name)}{self.back}"
 
     def figures(self) -> str:

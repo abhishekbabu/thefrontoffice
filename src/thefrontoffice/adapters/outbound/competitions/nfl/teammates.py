@@ -33,7 +33,6 @@ from thefrontoffice.adapters.outbound.competitions import teammates
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import RECEIVERS, REGULAR, ROLE_GAMES, Evidence
 from thefrontoffice.adapters.outbound.competitions.nfl.model import FREE_AGENT, PlayerInfo
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import ruled_out
-from thefrontoffice.adapters.outbound.competitions.teammates import surname
 from thefrontoffice.domain.models import ExpectedReturn, RoleDependence, RoleTeammate, Stat
 
 HURT = frozenset({"QUESTIONABLE", "DOUBTFUL", "OUT", "IR", "PUP"})
@@ -67,10 +66,6 @@ class Split:
         """'Q' for a designation; 'back' for a teammate who carries none."""
         status = self.teammate.injury_status
         return SHORT_STATUS.get(status.upper(), status) or "back"
-
-    def cell(self) -> str:
-        """'Bowers Q', for a table cell."""
-        return f"{surname(self.teammate.name)} {self.status}"
 
     def figures(self) -> str:
         """'6.10/game in 3 games · 8.60 with', the sample stated; the figure with him first once he is back."""

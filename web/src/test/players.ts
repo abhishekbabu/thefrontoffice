@@ -1,3 +1,4 @@
+import type { RoleDependence } from "@/components/league/role-chip";
 import type { PlayerComparison, PlayerDetail } from "@/lib/types";
 
 /** A player as the drawer receives him, with nothing in it but what a test sets. */
@@ -45,3 +46,37 @@ export const REED_WHITE: PlayerComparison = {
     },
   ],
 };
+
+/** A role hanging on Brock Bowers, out and due back 12 Dec, read the way `direction` says. */
+export function role(direction: RoleDependence["direction"], extra: Partial<RoleDependence> = {}): RoleDependence {
+  return {
+    direction,
+    teammates: [
+      {
+        name: "Brock Bowers",
+        player_id: "te1",
+        position: "TE",
+        status: "O",
+        expected_return: {
+          day: "2026-12-12",
+          firm: true,
+          source: "ESPN",
+          status: "Out",
+          word: "",
+          as_of: "2026-12-01",
+          url: "",
+        },
+      },
+    ],
+    back: direction !== "boosted",
+    measure: "pts",
+    without: 11.2,
+    games: 3,
+    alongside: 6.1,
+    alongside_games: 8,
+    label: "Without Brock Bowers (TE, O)",
+    figures: "11.20/game in 3 games · 6.10 with",
+    tone: "good",
+    ...extra,
+  };
+}
