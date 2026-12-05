@@ -21,6 +21,7 @@ const card = (player_id: string, name: string): PlayerCard => ({
   ruled_out: false,
   notes: {},
   tones: {},
+  expected_return: null,
   roles: { Player: "player" },
 });
 
