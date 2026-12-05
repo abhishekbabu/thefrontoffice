@@ -87,6 +87,8 @@ class SleeperLeague:
     """Whether each week also plays the league's median: a second win or loss, for finishing in the top half."""
     waiver_budget: int = 0
     """Each team's FAAB for the season; nought where the league uses none."""
+    daily_waivers: bool = False
+    """Whether waivers run every day rather than once a week."""
     draft_id: str = ""
     """The league's draft for this season; empty where it has none."""
     ir_allows: frozenset[str] = frozenset({"IR"})

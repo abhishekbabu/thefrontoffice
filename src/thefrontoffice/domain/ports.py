@@ -18,6 +18,7 @@ from thefrontoffice.domain.models import (
     CapturePlan,
     CaptureReceipt,
     CaptureStatus,
+    ClaimWindow,
     CompetitionContext,
     Freshness,
     ItemState,
@@ -456,6 +457,19 @@ class DayBrowsingProvider(Protocol):
 
         Raises:
             NotFoundError: the season has no such week, or the week no such day.
+        """
+        ...
+
+
+@runtime_checkable
+class ClaimWindowProvider(Protocol):
+    """A competition with waivers: a player on them is claimed, not added, and is yours only once the claim clears."""
+
+    def claim_windows(self, league_id: str, player_ids: Sequence[str]) -> list[ClaimWindow]:
+        """The window of each of `player_ids` a claim must wait on; none for a player added at once.
+
+        Raises:
+            FrontOfficeError: the league is missing.
         """
         ...
 

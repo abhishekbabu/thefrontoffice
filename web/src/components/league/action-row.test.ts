@@ -2,7 +2,7 @@ import { HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { Compared } from "@/components/league/action-row";
+import { Compared, Row } from "@/components/league/action-row";
 import type { MovePlayer } from "@/lib/types";
 import { page, showing } from "@/test/play";
 
@@ -32,6 +32,37 @@ it.layer(page(), { buildPerTest: true })("players compared", (it) => {
       assert.deepStrictEqual(explained, ["Cat value/g: A game's worth across the categories."]);
 
       assert.include(play.root.text(), "Weak inFG% .380FG% .380");
+    }),
+  );
+});
+
+it.layer(page(), { buildPerTest: true })("a claim on waivers", (it) => {
+  it.effect("says when it clears and the games of his it misses", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(
+        showing((h) =>
+          h.ol(
+            Row(h, {
+              key: "add",
+              badge: { label: "Soon", variant: "warn" },
+              title: "Claim X, drop Y",
+              reason: "",
+              when: "",
+              claim: {
+                player_id: "x",
+                clears: "2026-11-25",
+                missed: 1,
+                plays_before: true,
+                label: "Clears Wed 25 Nov · misses 1 game",
+                tone: "warning",
+              },
+            }),
+          ),
+        ),
+        {},
+      );
+
+      assert.include(play.root.text(), "Clears Wed 25 Nov · misses 1 game");
     }),
   );
 });

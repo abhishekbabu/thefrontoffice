@@ -32,7 +32,7 @@ from thefrontoffice.domain.models import (
     PlayoffOdds,
     Summary,
 )
-from thefrontoffice.domain.ports import AnswerStore, MoveBudgetProvider, WeekProvider
+from thefrontoffice.domain.ports import AnswerStore, ClaimWindowProvider, MoveBudgetProvider, WeekProvider
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,8 @@ class WeekEngine:
 
     `forecast` and `season` are None for a competition that cannot be
     simulated; the week is then the provider's alone. `budget` is None for
-    one that rations no moves, or cannot say what is left of them.
+    one that rations no moves, or cannot say what is left of them; `claims` for
+    one without waivers.
     """
 
     def __init__(
@@ -85,6 +86,7 @@ class WeekEngine:
         forecast: ForecastEngine | None,
         season: SeasonEngine | None,
         budget: MoveBudgetProvider | None,
+        claims: ClaimWindowProvider | None,
     ):
         self.provider = provider
         self.key = key
@@ -93,6 +95,7 @@ class WeekEngine:
         self.forecast = forecast
         self.season_engine = season
         self.budget = budget
+        self.claims = claims
 
     def week(self, league_id: str) -> WeekView:
         """The week as it stands, with the chance of winning it and what it is worth to the playoffs."""
@@ -117,7 +120,8 @@ class WeekEngine:
     def _marked(
         self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None
     ) -> list[Action] | None:
-        """The to-do list ranked by the forecast, each item with the last verdict on it and the manager's decisions."""
+        """The to-do list ranked by the forecast, each add with the window its claim waits on, each item with the last
+        verdict on it and the manager's decisions."""
         if forecast is not None:
             tactic = chase_or_concede(*forecast)
             if actions is not None and tactic is not None:
@@ -125,7 +129,7 @@ class WeekEngine:
             actions = ranked(actions, *forecast)
         if actions is None:
             return None
-        judged = with_verdicts(actions, last_judgment(self.answers, self.key, league_id))
+        judged = with_verdicts(self._claimed(league_id, actions), last_judgment(self.answers, self.key, league_id))
         return self.decisions.apply(self.key, league_id, judged)
 
     def season(self, league_id: str) -> SeasonView:
@@ -149,6 +153,21 @@ class WeekEngine:
             logger.warning(f"Showing free agents without their chance of winning: {e}")
             return WirePage(page=page)
         return WirePage(page=page, chances=chances, priced=True)
+
+    def _claimed(self, league_id: str, actions: list[Action]) -> list[Action]:
+        """Each add with the window its claim waits on, where the player is on waivers."""
+        ids = [a.player_id for a in actions if a.kind == "waiver" and a.player_id]
+        if self.claims is None or not ids:
+            return actions
+        try:
+            windows = {w.player_id: w for w in self.claims.claim_windows(league_id, ids)}
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the to-do list without when its claims clear: {e}")
+            return actions
+        return [
+            a.model_copy(update={"claim": windows[a.player_id]}) if a.kind == "waiver" and a.player_id in windows else a
+            for a in actions
+        ]
 
     def _budget(self, league_id: str) -> list[MoveBudget]:
         if self.budget is None:

@@ -40,6 +40,7 @@ from thefrontoffice.domain.models.capture import (
     RenewedSession,
     SessionStatus,
 )
+from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.contest import (
     CLOSE,
     LOCKED,
@@ -179,6 +180,7 @@ __all__ = [
     "CategoryLine",
     "CLOSE",
     "CategoryMatchup",
+    "ClaimWindow",
     "ColumnRole",
     "CompetitionContext",
     "Contest",

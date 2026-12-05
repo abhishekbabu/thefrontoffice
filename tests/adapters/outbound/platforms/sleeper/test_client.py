@@ -143,6 +143,15 @@ def test_a_league_has_a_waiver_budget_only_where_its_claims_are_bid_for(tmp_path
     assert plain.get_leagues("42", "2026")[0].waiver_budget == 0
 
 
+def test_a_league_says_whether_its_waivers_run_daily(tmp_path: Path) -> None:
+    payload = [{**LEAGUE_PAYLOAD[0], "settings": {"daily_waivers": 1}}]
+    client, _ = _client({"leagues/nfl": payload}, tmp_path)
+    assert client.get_leagues("42", "2026")[0].daily_waivers
+
+    plain, _ = _client({"leagues/nfl": LEAGUE_PAYLOAD}, tmp_path / "plain")
+    assert not plain.get_leagues("42", "2026")[0].daily_waivers
+
+
 def test_a_leagues_ir_slot_takes_ir_and_whatever_its_settings_switch_on(tmp_path: Path) -> None:
     payload = [{**LEAGUE_PAYLOAD[0], "settings": {"reserve_allow_out": 1, "reserve_allow_doubtful": 0}}]
     client, _ = _client({"leagues/nfl": payload}, tmp_path)
