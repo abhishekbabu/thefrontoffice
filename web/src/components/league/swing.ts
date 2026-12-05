@@ -27,6 +27,11 @@ const GROUPS: readonly { standing: Standing; word: string; variant: "ok" | "info
 export function Swing<M>(h: Html.H<M>, { contest }: { contest: Contest }) {
   return Card(h).children(
     CardHeader(h).children(h.span("Swing"), h.span(`${percent(contest.win)} to win`)),
+    contest.games_mine != null &&
+      contest.games_theirs != null &&
+      h.div
+        .class("flex items-baseline gap-3 border-b border-border px-4 py-2 font-mono text-[12.5px]")
+        .children(Label(h).children("Games left"), h.span(`${contest.games_mine}–${contest.games_theirs}`)),
     contest.lines.length > 0 ? Categories(h, contest) : Points(h, contest),
   );
 }

@@ -10,6 +10,8 @@ from thefrontoffice.domain.models import (
     MarginRange,
     MatchupInput,
     ScoredCategory,
+    Side,
+    Spot,
     Summary,
 )
 
@@ -93,3 +95,12 @@ def test_a_points_week_is_one_margin_and_the_moves_that_raise_the_chance() -> No
 
 def test_a_figure_is_printed_as_the_league_prints_it() -> None:
     assert (figure(41.6, None), figure(0.4781, 3), figure(1.0, 3)) == ("42", ".478", "1.000")
+
+
+def test_each_side_carries_the_games_its_lineup_has_left_where_the_rows_say() -> None:
+    def side(*games: int | None) -> Side:
+        return Side(name="", lineup=[Spot(player="", detail="", value="", games_left=g) for g in games])
+
+    found = contest(Summary(mine=side(3, None, 4), opponent=side(None)), _forecast(), POINTS)
+
+    assert (found.games_mine, found.games_theirs) == (7, None)

@@ -403,6 +403,8 @@ def spot(
         scored="" if points is None else str(points),
         projection="" if expected is None else f"{expected:.1f}",
         kickoff=first_kickoff(opponents) if state == "projected" else None,
+        # A double gameweek is two; a blank none.
+        games_left=sum(not o.started for o in opponents),
     )
 
 

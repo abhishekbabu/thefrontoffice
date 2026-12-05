@@ -575,7 +575,16 @@ def spot(
         scored=f"{scored:.2f}" if scored is not None else "",
         projection=f"{points:.2f}",
         kickoff=live.kickoff.get(projection.team) if live and scored is None else None,
+        games_left=_games_left(projection, scheduled, scored),
     )
+
+
+def _games_left(projection: Projection, scheduled: bool, scored: float | None) -> int | None:
+    """One game while his is still to kick off; none on a bye, ruled out, or once it has. None before any
+    fixture is published."""
+    if not scheduled:
+        return None
+    return 1 if scored is None and projection.opponent else 0
 
 
 def _scoring(team: str, live: Live | None) -> SpotScoring:

@@ -68,6 +68,7 @@ def test_the_summary_reports_a_blank_gameweek_on_the_player_not_just_the_club() 
 
     assert all("no fixture" in spot.detail for spot in mine(summary).lineup)
     assert all(spot.tone == "warning" for spot in mine(summary).lineup)
+    assert all(spot.games_left == 0 for spot in mine(summary).lineup)
 
 
 # ── the matchup ─────────────────────────────────────────────────────────
@@ -154,6 +155,7 @@ def test_a_player_yet_to_kick_a_ball_keeps_their_projection() -> None:
     waiting = [s for s in lineup if s.value.endswith("xPts")]
     assert waiting, "a squad of eleven cannot all have played"
     assert all("0 pts" not in s.value for s in waiting)
+    assert all(s.games_left for s in waiting)
 
 
 def _triple_captain() -> Squad:

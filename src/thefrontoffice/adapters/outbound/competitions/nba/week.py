@@ -286,6 +286,7 @@ def _spot(
         detail=f"{about} · {player.status}" if shown and player.status else about,
         value=shown or player.status,
         tone="warning" if ruled_out(player.status) else "neutral",
+        games_left=reading.games if reading else None,
     )
 
 

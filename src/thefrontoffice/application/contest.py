@@ -15,6 +15,7 @@ from thefrontoffice.domain.models import (
     ContestMove,
     Forecast,
     MatchupInput,
+    Side,
     Summary,
     locked,
     standing,
@@ -24,8 +25,9 @@ from thefrontoffice.domain.models import (
 def contest(summary: Summary, forecast: Forecast, matchup: MatchupInput) -> Contest:
     """The week `forecast` played out, as margins, with the moves on `summary`'s list that turn one."""
     actions = [a for a in summary.actions or [] if a.mark.hidden is None]
+    games = {"games_mine": games_left(summary.mine), "games_theirs": games_left(summary.opponent)}
     if matchup.categories is None:
-        return Contest(format="points", win=forecast.win, margin=forecast.margin, moves=_points_moves(actions))
+        return Contest(format="points", win=forecast.win, margin=forecast.margin, moves=_points_moves(actions), **games)
     printed = {line.name: line for line in summary.categories}
     lines = [
         _line(category.name, printed.get(category.name), forecast, category.places)
@@ -39,7 +41,14 @@ def contest(summary: Summary, forecast: Forecast, matchup: MatchupInput) -> Cont
         margin=forecast.margin,
         lines=lines,
         moves=_category_moves(actions, turnable),
+        **games,
     )
+
+
+def games_left(side: Side | None) -> int | None:
+    """The games a side's lineup has still to play this period; None where no row says (`Spot.games_left`)."""
+    counts = [spot.games_left for spot in side.lineup if spot.games_left is not None] if side else []
+    return sum(counts) if counts else None
 
 
 def _line(name: str, printed: CategoryLine | None, forecast: Forecast, places: int | None) -> ContestLine:

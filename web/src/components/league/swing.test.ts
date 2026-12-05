@@ -27,6 +27,8 @@ it.layer(page(), { buildPerTest: true })("Swing", (it) => {
         margin,
         lines: [line("BLK", 0.5, "close"), line("PTS", 0.99, "safe", true), line("FG%", 0.05, "lost")],
         moves: [{ key: "a", title: "Add Gobert", flips: ["BLK"], win_change: null }],
+        games_mine: null,
+        games_theirs: null,
       });
 
       assert.include(shown, "62% to win");
@@ -49,7 +51,11 @@ it.layer(page(), { buildPerTest: true })("Swing", (it) => {
         margin,
         lines: [],
         moves: [{ key: "s", title: "Start X over Y", flips: [], win_change: 0.028 }],
+        games_mine: 9,
+        games_theirs: 11,
       });
+
+      assert.include(shown, "Games left9–11");
 
       assert.include(shown, "55% to win");
 

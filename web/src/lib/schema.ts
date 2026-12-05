@@ -1152,6 +1152,16 @@ export interface components {
              * @description The moves on the to-do list that turn a margin, most first; empty where none does.
              */
             moves: components["schemas"]["ContestMove"][];
+            /**
+             * Games Mine
+             * @description Games your lineup has still to play this period (`Spot.games_left`); None where unknown.
+             */
+            games_mine: number | null;
+            /**
+             * Games Theirs
+             * @description Theirs, the same way.
+             */
+            games_theirs: number | null;
         };
         /**
          * ContestLine
@@ -2480,6 +2490,11 @@ export interface components {
              * @default
              */
             projection: string;
+            /**
+             * Games Left
+             * @description Games he has still to play this period: his club's left in a week played daily, one or none (a bye, a game under way) in a week played once, two in a double gameweek. None where unknown.
+             */
+            games_left: number | null;
             /**
              * Line
              * @description His figures in each category the league scores, in its order, where a row shows them as columns — a category week played, or his game today once it tips off. Labelled alike on every row of the side; empty for most.
