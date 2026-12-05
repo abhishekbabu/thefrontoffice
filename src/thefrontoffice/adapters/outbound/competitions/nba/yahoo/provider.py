@@ -15,7 +15,16 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
-from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, injuries, paging, places, playoffs
+from thefrontoffice.adapters.outbound.competitions import (
+    budget,
+    claims,
+    deadlines,
+    injuries,
+    paging,
+    pickups,
+    places,
+    playoffs,
+)
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -61,6 +70,7 @@ from thefrontoffice.domain.errors import (
     UnsupportedError,
 )
 from thefrontoffice.domain.models import (
+    Action,
     ClaimWindow,
     CompetitionContext,
     DayRange,
@@ -285,10 +295,32 @@ class YahooNBAProvider:
 
         board = self._board(yahoo, league, my_team, week, roster, read) if week else Summary()
         # Without a matchup this week there is no week to weigh anybody on: only the IL moves stand.
-        items = decided[0].actions if decided else nba_week.off_il(roster)
+        items = self._checked(yahoo, league, decided[0].actions) if decided else nba_week.off_il(roster)
         volume = nba_week.volume(*decided[0].volume, decided[0].streams) if decided and decided[0].volume else []
         dated = deadlines.at_kickoff(items or None, board.mine, "tip-off")
         return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": dated})
+
+    def _checked(self, yahoo: YahooSource, league: YahooLeague, items: list[Action]) -> list[Action]:
+        """Each keeper the week weighed on value, turned streamer where his role is an injured starter's who is due
+        back (`pickups.checked`): read off his teammates' splits (`Feeds.splits`). Enrichment: the list as weighed
+        where the box scores will not load."""
+        keepers = {a.player_id for a in items if a.pickup == "keeper"}
+        if not keepers:
+            return items
+        today = self.feeds.day()
+        try:
+            players = [p for p in reads.wire(yahoo) if p.player_key in keepers]
+            splits = self.feeds.splits(players, reads.weights(league, yahoo), self.feeds.reports())
+            roles = {
+                p.player_key: next(
+                    (role for split in splits(p) if pickups.returning(role := split.dependence(), today)), None
+                )
+                for p in players
+            }
+        except FrontOfficeError as e:
+            logger.warning(f"Keeping the week's keepers without their teammates' splits: {e}")
+            return items
+        return [pickups.checked(a, roles.get(a.player_id), today) for a in items]
 
     def week_of(self, league_id: str, week: int) -> Summary:
         """Any week of the season: its score as it finished or stands, and no to-do list.

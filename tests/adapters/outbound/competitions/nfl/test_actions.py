@@ -826,6 +826,13 @@ def test_a_pickup_on_a_full_roster_names_who_to_drop() -> None:
     assert WEAK.name in action.title
 
 
+def test_every_pickup_is_marked_streamer_or_keeper_with_the_reason_first() -> None:
+    [action] = [a for a in _actions(_full_roster()) if a.kind == "waiver"]
+
+    assert action.pickup in ("streamer", "keeper")
+    assert action.reason.startswith(f"{action.pickup.capitalize()}: ")
+
+
 def test_an_untouchable_player_is_never_the_drop_however_little_he_is_worth() -> None:
     """The weakest on the bench is the manager's to keep: the next weakest goes instead."""
     untouchable = FakeUntouchable(WEAK.player_id)

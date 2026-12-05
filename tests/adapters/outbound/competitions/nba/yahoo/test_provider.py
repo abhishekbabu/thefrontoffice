@@ -1529,6 +1529,18 @@ def test_a_points_league_plays_the_week_out_for_its_pickups_but_weighs_no_catego
     assert [a.pickup for a in summary.actions or [] if a.kind == "waiver"] == ["keeper"]
 
 
+def test_a_keeper_stands_where_his_teammates_splits_will_not_load() -> None:
+    forecast = FakeForecast(categories={"PTS": 0.99}, win=0.02)
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": _line(24)}, games=WEEK_GAMES)
+    provider = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE, forecast=forecast)
+    nba.scores_error = SleeperAPIError("box scores down")
+
+    summary = provider.summary("")
+
+    assert [a.pickup for a in summary.actions or [] if a.kind == "waiver"] == ["keeper"]
+
+
 def test_a_hurt_player_counts_only_the_games_from_his_return() -> None:
     week = (date(2026, 11, 16), date(2026, 11, 22))
     dated = {"GSW": [date(2026, 11, 18), date(2026, 11, 21), date(2026, 11, 22)]}
