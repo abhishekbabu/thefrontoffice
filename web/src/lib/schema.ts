@@ -899,6 +899,8 @@ export interface components {
              * @description For an add, what he is added for: 'streamer' (this week's games) or 'keeper' (the rest of the season). None for anything else, and where the league does not say.
              */
             pickup: ("streamer" | "keeper") | null;
+            /** @description For an add of a player on waivers, when the claim clears and the games of his it misses. */
+            claim: components["schemas"]["ClaimWindow"] | null;
             /**
              * Win Change
              * @description How much the move changes the chance of winning this week, from simulating the matchup — 0.028 for +2.8 points of probability.
@@ -1200,6 +1202,45 @@ export interface components {
             message: string;
             /** On Screen */
             on_screen?: components["schemas"]["Subject"][];
+        };
+        /**
+         * ClaimWindow
+         * @description A player on waivers: claimed rather than added, so he is yours only once the claim clears.
+         *
+         *     Only a player a claim must wait on has one. A free agent added at once has
+         *     none, and nor does a game with no waivers at all.
+         */
+        ClaimWindow: {
+            /** Player Id */
+            player_id: string;
+            /**
+             * Clears
+             * Format: date
+             * @description The day the claim goes through, on the league's clock: he can play from it.
+             */
+            clears: string;
+            /**
+             * Missed
+             * @description His games before it clears: the ones a claim made now comes too late for.
+             * @default 0
+             */
+            missed: number;
+            /**
+             * Plays Before
+             * @description Whether he plays before the claim clears, so a claim misses at least one of his games.
+             */
+            readonly plays_before: boolean;
+            /**
+             * Label
+             * @description 'Clears Wed 25 Nov', then '· misses 2 games' where it comes too late for some of his.
+             */
+            readonly label: string;
+            /**
+             * Tone
+             * @description 'warning' where a claim misses some of his games; neutral where it clears in time for all of them.
+             * @enum {string}
+             */
+            readonly tone: "neutral" | "good" | "warning";
         };
         /**
          * Competition

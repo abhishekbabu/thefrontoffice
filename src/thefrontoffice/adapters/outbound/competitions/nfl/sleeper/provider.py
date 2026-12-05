@@ -20,9 +20,11 @@ What a week is gathered from is `gather.py`; the rosters as a week saw them, `ro
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
-from thefrontoffice.adapters.outbound.competitions import budget, deadlines, freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, freshness, paging
+from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
@@ -81,6 +83,7 @@ from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperNFLSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
+    ScheduledGame,
     SleeperLeague,
     SleeperRoster,
 )
@@ -92,6 +95,7 @@ from thefrontoffice.domain.errors import (
 )
 from thefrontoffice.domain.models import (
     Action,
+    ClaimWindow,
     CompetitionContext,
     Freshness,
     LeagueSchedule,
@@ -144,6 +148,13 @@ TRENDING_HOURS, TRENDING_LIMIT = 24, 50
 
 ADDS_COLUMN = "Adds"
 """How many leagues added a trending player in the window."""
+
+
+EASTERN = ZoneInfo("America/New_York")
+"""The clock the NFL's game days are dated on, and so a claim's day beside them."""
+
+WEEKLY_RUN, DAILY_RUN = timedelta(days=7), timedelta(days=1)
+"""How often a league's waivers run: once a week, or every day where it sets `daily_waivers`."""
 
 
 class SleeperNFLProvider:
@@ -229,6 +240,35 @@ class SleeperNFLProvider:
         mine = self._mine(self.client.get_rosters(league_id), league_id)
         faab = league.waiver_budget - mine.waiver_budget_used if league.waiver_budget else None
         return budget.waivers(faab, mine.waiver_position)
+
+    def claim_windows(self, league_id: str, player_ids: Sequence[str]) -> list[ClaimWindow]:
+        """Each of `player_ids` dropped since the league's last waiver run, so on waivers until the next: a week
+        on from the last its transactions show (a day where waivers run daily), with his club's games before it.
+
+        Sleeper publishes the run's weekday only as an undocumented number, so the run is read off when the
+        league's claims last went through; with none in this week or the last, no window is guessed.
+        """
+        state = self.client.get_nfl_state()
+        weeks = [w for w in (state.week - 1, state.week) if w > 0]
+        moves = [t for found in self.client.get_transactions_bulk(league_id, weeks).values.values() for t in found]
+        runs = [t.when for t in moves if t.kind == "waiver" and t.when]
+        if not runs:
+            return []
+        last = max(runs)
+        wanted = set(player_ids)
+        waiting = sorted({pid for t in moves if t.when > last for pid in t.drops if pid in wanted})
+        if not waiting:
+            return []
+        now = datetime.now(UTC)
+        every = DAILY_RUN if self._this_season(league_id).daily_waivers else WEEKLY_RUN
+        clears = claims.next_run(datetime.fromtimestamp(last / 1000, UTC), every, now).astimezone(EASTERN).date()
+        today = now.astimezone(EASTERN).date()
+        catalog = self.client.get_nfl_players()
+        games = self.client.get_nfl_schedule(state.season)
+        return [
+            claims.window(pid, clears, _game_days(catalog[pid].team if pid in catalog else "", games), today)
+            for pid in waiting
+        ]
 
     @staticmethod
     def _signable(state: Week) -> Callable[[str], bool]:
@@ -748,3 +788,8 @@ class SleeperNFLProvider:
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your roster made this season, each side's fantasy points in the weeks since."""
         return history.trades(self.client, self._week(league_id))
+
+
+def _game_days(club: str, games: Sequence[ScheduledGame]) -> list[date]:
+    """The days `club` plays among `games`; none for a player with no club."""
+    return [day for g in games if club and club in (g.home, g.away) and (day := parse_day(g.date)) is not None]

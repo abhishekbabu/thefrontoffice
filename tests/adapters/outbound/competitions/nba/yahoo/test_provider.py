@@ -1187,6 +1187,23 @@ def test_a_waiver_budget_yahoo_prints_unreadably_is_left_out() -> None:
     assert [b.kind for b in nba_provider(yahoo).move_budget("")] == ["adds"]
 
 
+def test_a_player_on_waivers_clears_the_day_yahoo_says_and_misses_his_games_before_it() -> None:
+    claimed = make_player("Brook Lopez", "C", "LAC", key="466.p.3", waiver_date=date(2026, 2, 12))
+    free = make_player("Free One", "PG", "LAC", key="466.p.4")
+    yahoo = FakeYahoo(available=[claimed, free])
+    days = [date(2026, 2, 10), date(2026, 2, 11), date(2026, 2, 12)]
+    slate = [ScheduledGame(week=0, date=d.isoformat(), home="LAC", away="BOS") for d in days]
+    provider = nba_provider(yahoo, nba=FakeNBA(slate=slate, today=date(2026, 2, 10)))
+
+    [window] = provider.claim_windows("", ["466.p.3", "466.p.4"])
+
+    assert (window.player_id, window.clears, window.missed) == ("466.p.3", date(2026, 2, 12), 2)
+
+
+def test_a_player_not_on_the_wire_has_no_window() -> None:
+    assert nba_provider(FakeYahoo()).claim_windows("", ["nobody"]) == []
+
+
 # ── a points league ─────────────────────────────────────────────────────
 
 WEIGHTS = {"12": 1.0, "15": 1.2, "16": 1.5, "17": 3.0, "18": 3.0, "19": -1.0}

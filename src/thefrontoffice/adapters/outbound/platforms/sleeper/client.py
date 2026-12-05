@@ -288,6 +288,7 @@ class SleeperClient:
             ir_slots=int((data.get("settings") or {}).get("reserve_slots") or 0),
             draft_id=str(data.get("draft_id") or ""),
             waiver_budget=SleeperClient.faab(data.get("settings") or {}),
+            daily_waivers=bool((data.get("settings") or {}).get("daily_waivers")),
             scoring_rules={str(k): float(v) for k, v in settings_blob.items() if isinstance(v, int | float)},
         )
 
