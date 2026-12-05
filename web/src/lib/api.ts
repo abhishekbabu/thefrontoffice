@@ -201,6 +201,9 @@ export function leagueApi(key: string, league: string) {
     /** The kept judgment, without asking the model. */
     judgment: () =>
       settle(client.GET("/api/competitions/{key}/leagues/{league_id}/judgment", { params: { path: at } })),
+    /** How current the league's pages are: when the platform last said so, how it is read, how much is stale. */
+    freshness: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/freshness", { params: { path: at } })),
     /** Drop what the server keeps of this league that a move or a new week changes. */
     refresh: () =>
       settle(client.POST("/api/competitions/{key}/leagues/{league_id}/refresh", { params: { path: at } })),

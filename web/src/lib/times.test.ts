@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { moment, startsAt } from "@/lib/times";
+import { ago, moment, startsAt } from "@/lib/times";
+
+describe("how long ago", () => {
+  const now = new Date(2026, 11, 4, 12, 0);
+  const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+
+  it("counts in the largest whole unit", () => {
+    expect([before(0), before(12), before(185), before(60 * 24 * 4 + 5)].map((iso) => ago(iso, now))).toEqual([
+      "just now",
+      "12m ago",
+      "3h ago",
+      "4d ago",
+    ]);
+  });
+});
 
 describe("a recent moment", () => {
   it("names the day of a moment only when it was not today", () => {

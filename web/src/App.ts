@@ -12,6 +12,7 @@ import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider } from "@/components/league/compare-provider";
+import { Freshness } from "@/components/league/freshness/lazy";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Icon } from "@/components/ui/icon";
@@ -253,6 +254,13 @@ const AppNoDeps = AppDef.make({
         .key(key)
         .attrs({ "data-page": WIDTH[view], class: "animate-rise" })
         .children(
+          // Above every league page, so a figure read weeks ago never passes for today's.
+          active.dates_reads &&
+            Freshness(h, {
+              key: `freshness:${active.key}:${league.league_id}`,
+              props: { competition: active, league: league.league_id },
+              fallback: () => h.div.class("hidden"),
+            }),
           PANELS[view](h, {
             key,
             props: { competition: active, league, route },

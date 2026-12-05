@@ -510,7 +510,7 @@ Set `YAHOO_SOURCE=browser` (no client id or secret needed), then in
    network. Allow it: that's how the page reaches the app on `127.0.0.1`.
 
 A banner on the page shows progress and the result (`Synced 5 leagues`). Run it
-again whenever you want fresh data; Settings shows when it last ran. The app
+again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are stale (red once a session expires). The app
 reads only the sync in this mode and never calls Yahoo, and a sync older than
 30 days is refused as stale.
 
