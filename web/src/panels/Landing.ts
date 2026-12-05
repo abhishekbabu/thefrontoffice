@@ -2,19 +2,23 @@ import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Row, URGENCY } from "@/components/league/action-row";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "@/components/ui/controls/external-link";
-import { RemedyAction } from "@/components/ui/error-note";
+import { ErrorNote, RemedyAction } from "@/components/ui/error-note";
 import { Icon } from "@/components/ui/icon";
 import { Meta } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
 import { CardNote } from "@/components/ui/state";
+import { failure } from "@/lib/api";
 import { ListLeagues } from "@/lib/queries/app";
+import { GetInbox, type InboxFailure, type InboxItem } from "@/lib/queries/inbox";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
 const LandingMessage = UiSchema.TaggedEnum({
   ClickedLeague: { competition: wire<Competition>(), league: wire<League>() },
+  ClickedItem: { item: wire<InboxItem>() },
 });
 
 /** `Picked`: the league chosen, with the competition it is in. The shell opens it. */
@@ -36,6 +40,9 @@ export const Landing = Html.component({
   message: LandingMessage,
   events: LandingEvents,
   queries: {
+    // Its own endpoint rather than every league's week read here: the server reads
+    // them at once, and a league that fails comes back as that league's failure.
+    inbox: { query: GetInbox, args: () => ({}) },
     // One query per competition rather than one combined endpoint: they fail
     // independently — one platform being down must not take the page down — and
     // each is the entry the panels already read. A competition that is
@@ -53,6 +60,23 @@ export const Landing = Html.component({
   init: () => null,
   update: {
     ClickedLeague: ($, { competition, league }) => $.emit(LandingEvents.Picked({ competition, league })),
+    ClickedItem: ($, { item }) => {
+      const competition = $.props.competitions.find((c) => c.key === item.key);
+
+      if (competition === undefined) return $.model;
+
+      // The league as its card lists it, link and all; as the inbox names it where that list has not loaded.
+      const listed = Option.flatMap($.queries.leagues.get({ competition: item.key }), (entry) => AsyncResult.value(entry.result));
+
+      const league = Option.getOrUndefined(listed)?.find((l) => l.league_id === item.league_id) ?? {
+        league_id: item.league_id,
+        name: item.league,
+        detail: "",
+        url: "",
+      };
+
+      return $.emit(LandingEvents.Picked({ competition, league }));
+    },
   },
   view: (h) => {
     const { competitions } = h.props;
@@ -118,6 +142,47 @@ export const Landing = Html.component({
           Icon(h, "chevron-right", { class: "size-4 shrink-0 text-muted-foreground" }),
         );
 
+    const label = (key: string) => competitions.find((competition) => competition.key === key)?.label ?? key;
+    const inbox = h.queries.inbox;
+    const found = AsyncResult.isSuccess(inbox) ? inbox.value : null;
+
+    // A to-do row as the league's own list shows it, saying which league it is from.
+    const item = (entry: InboxItem) =>
+      Row(h, {
+        key: `${entry.key}/${entry.league_id}/${entry.action.key || entry.action.title}`,
+        badge: URGENCY[entry.action.urgency],
+        title: entry.action.title,
+        reason: entry.action.reason,
+        when: entry.action.when,
+        pickup: entry.action.pickup,
+        chance: entry.action.chance,
+        detail: [Meta(h, { as: "div" }).children(`${entry.league} · ${label(entry.key)}`)],
+        open: LandingMessage.ClickedItem({ item: entry }),
+      });
+
+    // Beside the items rather than in place of them: one platform being down says nothing about the others.
+    const failed = (entry: InboxFailure) =>
+      h.div.key(`failed/${entry.key}/${entry.league_id}`).class("border-t border-border first:border-t-0").children(
+        Meta(h, { as: "div", class: "px-4 pt-3" }).children(entry.league || label(entry.key)),
+        ErrorNote(h, {
+          error: failure(entry.error, ""),
+          key: `failed/${entry.key}/${entry.league_id}`,
+          class: "mx-4 mt-1.5 mb-3",
+        }),
+      );
+
+    const needs = ListCard(h, {
+      title: "Needs you now",
+      count: found === null ? undefined : `${found.items.length} ${found.items.length === 1 ? "item" : "items"}`,
+      loading: AsyncResult.isInitial(inbox),
+      error: AsyncResult.isFailure(inbox) ? Cause.squash(inbox.cause) : null,
+      children: [
+        found !== null && found.items.length === 0 && found.failures.length === 0 && CardNote(h).children("Nothing to do."),
+        found !== null && found.items.length > 0 && h.ul.class("flex flex-col").children(found.items.map(item)),
+        ...(found?.failures ?? []).map(failed),
+      ],
+    });
+
     return h.div.class("mx-auto max-w-3xl px-6 py-10").children(
       h.div.class("flex items-center gap-3").children(
         h.span
@@ -125,10 +190,11 @@ export const Landing = Html.component({
           .children(Icon(h, "trophy", { class: "size-5", strokeWidth: 2.25 })),
         h.div(
           h.h1.class("font-display text-2xl font-semibold tracking-tight").children("The Front Office"),
-          h.p.class("font-mono text-[12px] text-muted-foreground").children("Pick a league"),
+          h.p.class("font-mono text-[12px] text-muted-foreground").children("What needs you, then every league"),
         ),
       ),
-      h.div.class("mt-8 flex flex-col gap-4").children(configured.map(card)),
+      configured.length > 0 && h.div.class("mt-8 animate-list-item").children(needs),
+      h.div.class("mt-4 flex flex-col gap-4").children(configured.map(card)),
       missing.length > 0 &&
         h.p
           .class("mt-6 text-[13px] text-muted-foreground")
