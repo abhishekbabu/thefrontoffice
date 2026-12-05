@@ -141,6 +141,9 @@ export function leagueApi(key: string, league: string) {
           : client.GET("/api/competitions/{key}/leagues/{league_id}/outlook", { params: { path: at } }),
       ),
     trades: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades", { params: { path: at } })),
+    /** The trades you made, each beside its call as an offer, with both sides' scoring since. */
+    tradeLog: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades/log", { params: { path: at } })),
     /** An offer received, priced as a trade: the other team, who you would give and who you would get. */
     offer: ({
       team_id,

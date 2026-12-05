@@ -1,4 +1,4 @@
-"""A player's season in this league: who holds him, where he was drafted, and every move since.
+"""A player's season in this league: who holds him, where he was drafted, and every move since; and your trades.
 
 Read when his drawer opens, never for a page: a season of transactions is a
 request a week, and only one player at a time is asked about. Each move
@@ -8,12 +8,14 @@ mistake it was.
 
 import logging
 from collections.abc import Mapping
+from datetime import UTC, datetime
 
 from thefrontoffice.adapters.outbound.competitions.nfl.league import activity_rows
 from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueMove, NFLSource, Team
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
+from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.domain.errors import PlatformError
-from thefrontoffice.domain.models import ActivityRow, Stat
+from thefrontoffice.domain.models import ActivityRow, Stat, TradeLog
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +69,56 @@ def _drafted(client: NFLSource, state: Week, player_id: str, by_roster: Mapping[
             value=f"Round {pick.round}, pick {in_round} ({_ordinal(pick.pick_no)} overall) by {_team(pick.roster_id, state, by_roster)}",
         )
     ]
+
+
+def trades(client: NFLSource, state: Week) -> TradeLog:
+    """Every trade your team made this season, each side's fantasy points since in the weeks after its own.
+
+    A trade lands between weeks' lineups, so the week it went through is
+    left out of both sides: what counts is from the next week on, the week
+    being played included as it stands. A week whose moves or matchups would
+    not load is left out, as `moves` leaves one out.
+    """
+    league_id, mine = state.league.league_id, state.roster.roster_id
+    batch = client.get_transactions_bulk(league_id, list(range(1, state.week + 1)))
+    for week, error in batch.failures.items():
+        logger.warning(f"Leaving week {week} out of the trade log: {error}")
+    weeks: dict[Made, int] = {}
+    for week, moved in batch.values.items():
+        for t in moved:
+            partner = next((rid for rid in t.roster_ids if rid != mine), None)
+            if t.kind != "trade" or mine not in t.roster_ids or partner is None:
+                continue
+            trade = Made(
+                when=datetime.fromtimestamp(t.when / 1000, UTC),
+                team_id=str(partner),
+                gave=tuple(pid for pid, rid in t.adds.items() if rid != mine),
+                got=tuple(pid for pid, rid in t.adds.items() if rid == mine),
+            )
+            weeks[trade] = week
+    since = list(range(min(weeks.values(), default=state.week) + 1, state.week + 1))
+    points: dict[int, dict[str, float]] = {}
+    if weeks and since:
+        scores = client.get_matchups_bulk(league_id, since)
+        for week, error in scores.failures.items():
+            logger.warning(f"Leaving week {week}'s points out of the trade log: {error}")
+        points = {
+            week: {pid: score for side in sides for pid, score in side.players_points.items()}
+            for week, sides in scores.values.items()
+        }
+
+    def scored(player_id: str, trade: Made) -> tuple[float, int]:
+        lines = [scores[player_id] for w, scores in points.items() if w > weeks[trade] and player_id in scores]
+        return sum(lines), len(lines)
+
+    teams = {str(team.roster_id): state.team_name(team) for team in state.rosters}
+    return logged(
+        list(weeks),
+        measure="points",
+        team=lambda rid: teams.get(rid, f"Roster {rid}"),
+        name=lambda pid: meta.name if (meta := state.players.get(pid)) else pid,
+        scored=scored,
+    )
 
 
 def _involves(move: LeagueMove, player_id: str) -> bool:

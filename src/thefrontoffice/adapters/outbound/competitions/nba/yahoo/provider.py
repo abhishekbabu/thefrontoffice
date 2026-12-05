@@ -77,6 +77,7 @@ from thefrontoffice.domain.models import (
     Slate,
     Summary,
     TeamRef,
+    TradeLog,
     TradeMarket,
     TradeProposal,
     WeekRange,
@@ -704,6 +705,11 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days)
+
+    def trades_made(self, league_id: str) -> TradeLog:
+        """Every trade your team made this season, each side's games since in the league's scoring (`trading.log`)."""
+        league = self._league(league_id)
+        return trading.log(self.feeds, self._yahoo_for(league), league)
 
     # ── players and teams ───────────────────────────────────────────
 

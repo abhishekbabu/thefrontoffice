@@ -56,6 +56,7 @@ from thefrontoffice.domain.models import (
     StatRow,
     StatTable,
     Summary,
+    TradeLog,
     TradeMarket,
     TradeProposal,
 )
@@ -1089,6 +1090,16 @@ class _SeasonProvider(_SummaryProvider):
         self.offered = offer
         return self.trade_market(league_id)
 
+    def trades_made(self, league_id: str) -> TradeLog:
+        from datetime import UTC, datetime
+
+        from thefrontoffice.domain.models import LoggedTrade, TradedSide
+
+        gave = TradedSide(players=["A"], player_ids=["a"], scored=10.0, games=2)
+        got = TradedSide(players=["B"], player_ids=["b"], scored=31.0, games=2)
+        made = LoggedTrade(when=datetime(2099, 1, 1, tzinfo=UTC), team_id="2", team="Them", gave=gave, got=got)
+        return TradeLog(trades=[made])
+
     def schedule(self, league_id: str) -> LeagueSchedule:
         from thefrontoffice.domain.models import LeagueSchedule, StandingRow
 
@@ -1129,6 +1140,18 @@ def test_an_offer_with_an_empty_side_is_refused() -> None:
     response = client.get("/api/competitions/nfl-sleeper/leagues/L1/trades/offer", params={"team_id": "2"})
 
     assert response.status_code in (400, 422)
+
+
+def test_a_trade_made_is_logged_beside_the_call_on_it_as_an_offer() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_SeasonProvider(Summary()))
+    league = "/api/competitions/nfl-sleeper/leagues/L1"
+    client.get(f"{league}/trades/offer", params={"team_id": "2", "giving_ids": ["a"], "receiving_ids": ["b"]})
+
+    [trade] = client.get(f"{league}/trades/log").json()["trades"]
+
+    assert (trade["team"], trade["got"]["scored"], trade["verdict"]["call"]) == ("Them", 31.0, "accept")
 
 
 class _OutlookProvider(_SummaryProvider):

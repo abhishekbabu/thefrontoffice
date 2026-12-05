@@ -11,7 +11,7 @@ from pathlib import Path
 
 from support.ai import FakeAI
 from support.settings import NOWHERE, isolated_settings
-from support.stores import FakeAnswers, FakeItemStates, FakeUntouchableStore
+from support.stores import FakeAnswers, FakeItemStates, FakeUntouchableStore, FakeVerdictStore
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings
@@ -214,6 +214,7 @@ def wiring(
         answers=answers or FakeAnswers(),
         decisions=ItemDecisions(states or FakeItemStates()),
         untouchables=untouchables or FakeUntouchableStore(),
+        verdicts=FakeVerdictStore(),
         logins={"yahoo": lambda: account},
         captures={"yahoo": lambda: sync},
         renewals={"yahoo": renewal} if renewal else {},

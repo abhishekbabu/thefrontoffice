@@ -16,6 +16,7 @@ from thefrontoffice.application.season import (
     simulate_season,
     worth_offering,
 )
+from thefrontoffice.application.trade_log import KeptVerdicts
 from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError
 from thefrontoffice.domain.models import CategoryFit, Offer, OfferCall, OfferVerdict, TradeIdea, TradeRank
 from thefrontoffice.domain.ports import OfferProvider, UntouchableSource
@@ -26,13 +27,15 @@ logger = logging.getLogger(__name__)
 class EvaluateOfferEngine:
     """Turns any OfferProvider into a call on an offer received."""
 
-    def __init__(self, provider: OfferProvider, *, marks: UntouchableSource):
+    def __init__(self, provider: OfferProvider, *, marks: UntouchableSource, verdicts: KeptVerdicts):
         """
         Args:
             marks: the manager's untouchables, which an offer asking for one is flagged on, never refused.
+            verdicts: where each call is kept, for the trade log to read the trade it becomes against.
         """
         self.provider = provider
         self.marks = marks
+        self.verdicts = verdicts
 
     def evaluate(self, league_id: str, offer: Offer) -> OfferVerdict:
         """The offer priced, with the call on it.
@@ -57,7 +60,7 @@ class EvaluateOfferEngine:
         marked = self.marks.of(league_id)
         given = [name for pid, name in zip(option.giving_ids, option.giving, strict=True) if pid in marked]
         decided_by: TradeRank = "total" if safe else "playoffs_change"
-        return OfferVerdict(
+        verdict = OfferVerdict(
             call=call,
             idea=idea,
             measure=market.measure,
@@ -65,6 +68,8 @@ class EvaluateOfferEngine:
             fit=_weakest_first(option.fit),
             untouchable=given,
         )
+        self.verdicts.keep(league_id, offer, verdict)
+        return verdict
 
 
 def _check(offer: Offer) -> None:

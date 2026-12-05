@@ -1,7 +1,7 @@
 """Tests for the Yahoo provider's trades: the context a proposal is judged in, and the market searched for them."""
 
 import logging
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -16,7 +16,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, rea
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUBT_DELAY, doubted
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import MovedPlayer, YahooLeague, YahooTransaction
 from thefrontoffice.domain.errors import PlayerNotFoundError, UnsupportedError
 from thefrontoffice.domain.models import CompetitionContext, Offer, TradeMarket, TradeProposal
 
@@ -321,3 +321,58 @@ def test_a_return_in_doubt_is_priced_a_week_later_and_a_firm_one_as_reported() -
         "back": date(2026, 11, 27) + DOUBT_DELAY,
         "none": today + DOUBT_DELAY,
     }
+
+
+# ── your trades ─────────────────────────────────────────────────────────
+
+TRADED = int(datetime(2026, 2, 10, 20, tzinfo=UTC).timestamp())
+"""Noon on 10 February, Pacific: a game that night was played for the side he left."""
+
+
+def _game(day: str, points: float) -> NBAGameLog:
+    return NBAGameLog(player_id="p", date=day, opponent="BOS", stats={"pts": points})
+
+
+def _moved(key: str, name: str, source: str, destination: str) -> MovedPlayer:
+    return MovedPlayer(key, name, "PF", "LAL", kind="trade", source=source, destination=destination)
+
+
+def test_a_trade_you_made_is_logged_with_each_sides_games_since_in_the_leagues_points() -> None:
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0})
+    gave = _moved("m3", "Mine Three", "My Team", "Their Team")
+    got = _moved("b1", "Their One", "Their Team", "My Team")
+    yahoo.moves = [YahooTransaction(kind="trade", timestamp=TRADED, players=(gave, got))]
+    logs = {
+        "Mine Three": [_game("2026-02-09", 50.0), _game("2026-02-12", 12.0)],
+        "Their One": [_game("2026-02-10", 40.0), _game("2026-02-11", 20.0), _game("2026-02-13", 25.0)],
+    }
+
+    log = nba_provider(yahoo, nba=FakeNBA(logs=logs), league=_market_league("headpoint")).trades_made("")
+
+    [trade] = log.trades
+    assert (log.measure, trade.team_id, trade.team) == ("points", "t.2", "Their Team")
+    assert (trade.gave.players, trade.gave.scored, trade.gave.games) == (["Mine Three"], 12.0, 1)
+    assert (trade.got.player_ids, trade.got.scored, trade.got.games) == (["b1"], 45.0, 2)
+
+
+def test_moves_that_are_not_your_trades_are_not_logged() -> None:
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0})
+    theirs = _moved("b1", "Their One", "Their Team", "Other")
+    added = MovedPlayer("x", "Free One", "PF", "BOS", kind="add", source="freeagents", destination="My Team")
+    yahoo.moves = [
+        YahooTransaction(kind="trade", timestamp=TRADED, players=(theirs,)),
+        YahooTransaction(kind="add", timestamp=TRADED, players=(added,)),
+    ]
+
+    assert nba_provider(yahoo, nba=FakeNBA(), league=_market_league("headpoint")).trades_made("").trades == []
+
+
+def test_a_category_leagues_trade_is_logged_in_its_value_a_game() -> None:
+    yahoo = _market_yahoo()
+    yahoo.moves = [
+        YahooTransaction(kind="trade", timestamp=TRADED, players=(_moved("m3", "Mine Three", "My Team", "Their Team"),))
+    ]
+
+    log = nba_provider(yahoo, nba=_market_nba(), league=_market_league()).trades_made("")
+
+    assert log.measure == "value" and [t.gave.player_ids for t in log.trades] == [["m3"]]

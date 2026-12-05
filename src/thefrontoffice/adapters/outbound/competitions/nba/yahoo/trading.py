@@ -8,7 +8,7 @@ doubt counted from a week later (`doubted`), and each trade's players' pricing a
 
 import logging
 from collections.abc import Mapping
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import untouchables
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
@@ -18,17 +18,20 @@ from thefrontoffice.adapters.outbound.competitions.nba import market as nba_mark
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import prompt, views
 from thefrontoffice.adapters.outbound.competitions.nba import strength as nba_strength
+from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.context import PlayerContextBuilder
+from thefrontoffice.adapters.outbound.competitions.nba.form import nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.rules import PACIFIC, amount
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
+from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource, once
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import CompetitionContext, Offer, TeamRecord, TradeMarket, TradeProposal
+from thefrontoffice.domain.models import CompetitionContext, Offer, TeamRecord, TradeLog, TradeMarket, TradeProposal
 
 logger = logging.getLogger(__name__)
 
@@ -205,3 +208,54 @@ def doubted(returns: Mapping[str, date], readings: Mapping[str, Reading], today:
     rather than from none, which would price him at nothing."""
     later = {key: (returns.get(key) or today) + DOUBT_DELAY for key, reading in readings.items() if reading.missed}
     return {**returns, **later}
+
+
+def log(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> TradeLog:
+    """Every trade your team made this season, each side's games since in the league's scoring.
+
+    A points league counts their fantasy points; a category league their value
+    a game (`worth.category_value`), scaled across your roster and each partner's
+    as a page's value is across the rosters it reads. A game on the day a trade
+    went through, Pacific, is left out: he played it for the side he left.
+    """
+    # Yahoo names the teams a move went between by their names, not their keys.
+    me = yahoo.get_user_team()
+    made: list[Made] = []
+    names: dict[str, str] = {}
+    trades = [move for move in yahoo.transactions() if move.kind == "trade"]
+    keys = {team.name: team.team_key for team in yahoo.standings()} if trades else {}
+    for move in trades:
+        moved = [p for p in move.players if me.name in (p.source, p.destination)]
+        partner = next((t for p in moved for t in (p.source, p.destination) if t and t != me.name), None)
+        if partner is None:
+            continue
+        names |= {p.player_key: p.name for p in moved}
+        made.append(
+            Made(
+                when=datetime.fromtimestamp(move.timestamp, UTC),
+                team_id=keys.get(partner, partner),
+                gave=tuple(p.player_key for p in moved if p.source == me.name),
+                got=tuple(p.player_key for p in moved if p.destination == me.name),
+            )
+        )
+    weights = reads.weights(league, yahoo)
+    value = reads.points_valuer(weights)
+    if value is None and made:
+        pool = [p for team in {me.team_key, *(t.team_id for t in made)} for p in yahoo.roster(team)]
+        lines = [line for p in once(pool) if (line := nba_worth.per_game(feeds.form.get_player_stats(p.name), None))]
+        value, _ = reads.valuer(yahoo, None, lines)
+
+    def scored(player_key: str, trade: Made) -> tuple[float, int]:
+        day = trade.when.astimezone(PACIFIC).date().isoformat()
+        games = [game for game in feeds.form.games(names[player_key]) if game.date > day]
+        worth = value or (lambda _: 0.0)
+        return sum(worth(nine_cat([game])) or 0.0 for game in games), len(games)
+
+    teams = {key: name for name, key in keys.items()}
+    return logged(
+        made,
+        measure="points" if weights else "value",
+        team=lambda key: teams.get(key, key),
+        name=lambda key: names.get(key, key),
+        scored=scored,
+    )

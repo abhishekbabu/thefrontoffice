@@ -52,6 +52,9 @@ class Competition(BaseModel):
     evaluates_offers: bool
     """Whether an offer received can be priced as a trade."""
 
+    logs_trades: bool
+    """Whether the trades you made can be read back, with how each side has scored since."""
+
     searches_players: bool
     """Whether any player can be found by name, rostered or not: who a comparison adds."""
 

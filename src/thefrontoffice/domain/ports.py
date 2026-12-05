@@ -21,6 +21,7 @@ from thefrontoffice.domain.models import (
     CompetitionContext,
     Freshness,
     ItemState,
+    KeptVerdict,
     LeagueSchedule,
     MatchupInput,
     OddsCheck,
@@ -43,6 +44,7 @@ from thefrontoffice.domain.models import (
     Slate,
     Summary,
     TeamRef,
+    TradeLog,
     TradeMarket,
     TradeProposal,
 )
@@ -105,6 +107,16 @@ class UntouchableStore(Protocol):
         ...
 
     def save(self, scope: str, player_ids: list[str]) -> None: ...
+
+
+class VerdictStore(Protocol):
+    """Where the calls on offers evaluated are kept, per league, for the trades they become."""
+
+    def verdicts(self, scope: str) -> list[KeptVerdict]:
+        """Every call kept under `scope`, oldest first; none where none is."""
+        ...
+
+    def save(self, scope: str, verdicts: list[KeptVerdict]) -> None: ...
 
 
 class UntouchableSource(Protocol):
@@ -566,6 +578,16 @@ class OfferProvider(Protocol):
             TeamNotFoundError: no team in the league has the offer's team id.
             PlayerNotFoundError: a player it names is not on the side it names him on.
         """
+        ...
+
+
+@runtime_checkable
+class TradeLogProvider(Protocol):
+    """A competition whose trades made can be read back from the league, with how each side has scored since."""
+
+    def trades_made(self, league_id: str) -> TradeLog:
+        """Every trade your team made this season, newest first, each side's scoring since; no verdicts, which the
+        engine adds."""
         ...
 
 

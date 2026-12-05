@@ -14,11 +14,12 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
 import { traded } from "@/lib/comparing";
 import { percent, percentPoints, signed } from "@/lib/format";
-import { GetTrades } from "@/lib/queries/players";
+import { GetTrades } from "@/lib/queries/trades";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, TradeIdea, Trades } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
+import { TradeLogCard } from "@/panels/trades-log";
 import { OfferCard } from "@/panels/trades-offer";
 
 /**
@@ -166,6 +167,7 @@ export const TradesPanel = Html.component({
             trades?.pickup && CardNote(h).children(`Two-for-ones free a spot: add ${trades.pickup}`),
           ],
         }),
+        competition.logs_trades && TradeLogCard(h, { key: "log", props: { competition, league } }),
       ),
       Drawers(h, {
         props: { competition: competition.key, league: league.league_id, open: model.drawer },

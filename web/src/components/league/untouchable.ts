@@ -16,7 +16,7 @@ import { Icon } from "@/components/ui/icon";
 import { Hint } from "@/components/ui/overlays/hint";
 import { ApiError, api } from "@/lib/api";
 import { fetching, type Answer, type LeagueApi } from "@/lib/queries/cache";
-import { GetTrades } from "@/lib/queries/players";
+import { GetTrades } from "@/lib/queries/trades";
 import { GetOutlook, GetRoster, GetUntouchables } from "@/lib/queries/teams";
 import { GetWeek } from "@/lib/queries/week";
 import { wire } from "@/lib/wire";

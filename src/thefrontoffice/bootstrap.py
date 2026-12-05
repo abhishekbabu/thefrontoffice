@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
     from thefrontoffice.adapters.outbound.storage.untouchables import DiskUntouchableStore
+    from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
 
 logger = logging.getLogger(__name__)
 
@@ -275,6 +276,13 @@ def _untouchable_store(settings: AppSettings) -> DiskUntouchableStore:
     from thefrontoffice.adapters.outbound.storage.untouchables import DiskUntouchableStore
 
     return DiskUntouchableStore(_disk_cache(settings.item_state_dir))
+
+
+def _verdict_store(settings: AppSettings) -> DiskVerdictStore:
+    """The calls on offers evaluated, kept beside the to-do decisions for the season's trade log."""
+    from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
+
+    return DiskVerdictStore(_disk_cache(settings.item_state_dir))
 
 
 def _starter_log(settings: AppSettings) -> DiskStarterLog:
@@ -538,6 +546,7 @@ def wiring(
         answers=_answer_store(settings),
         decisions=_item_decisions(settings),
         untouchables=_untouchable_store(settings),
+        verdicts=_verdict_store(settings),
         logins=competitions.logins(),
         captures=competitions.captures(),
         renewals=competitions.renewals(),
