@@ -15,7 +15,7 @@ import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { MoveRow } from "@/components/league/move";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
-import { RoleChip } from "@/components/league/role-chip";
+import { RoleChip } from "@/components/league/roles/role-chip";
 import { UntouchableToggle } from "@/components/league/untouchable";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "@/components/ui/controls/external-link";

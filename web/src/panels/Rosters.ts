@@ -4,6 +4,7 @@ import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
+import { ReturnCalendar } from "@/components/league/roles/return-calendar";
 import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -169,6 +170,7 @@ export const RostersPanel = Html.component({
       AsyncResult.isSuccess(roster) &&
         h.div.class("flex flex-col gap-4 p-5").children(
           competition.plans_weeks && WeeksAhead(h, { outlook: h.queries.outlook, onOpen: open }),
+          ReturnCalendar(h, { players: roster.value, onOpen: open }),
           Card(h).children(
             CardHeader(h).children(
               h.span.class("flex items-center gap-1").children(

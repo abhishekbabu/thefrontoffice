@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roleText, soonestReturn, surname } from "@/components/league/role-chip";
+import { roleText, soonestReturn, surname } from "@/components/league/roles/role-chip";
 import { role } from "@/test/players";
 
 describe("a role chip", () => {
