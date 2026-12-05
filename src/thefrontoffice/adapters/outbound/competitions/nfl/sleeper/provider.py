@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date
 
-from thefrontoffice.adapters.outbound.competitions import budget, deadlines, freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, deadlines, freshness, paging, scored
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
@@ -111,6 +111,7 @@ from thefrontoffice.domain.models import (
     SeasonInput,
     Side,
     Slate,
+    Stat,
     Summary,
     TeamRef,
     TradeLog,
@@ -196,6 +197,12 @@ class SleeperNFLProvider:
             )
             for lg in leagues
         ]
+
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """Each player's points, in this league's scoring, in every game from `week` on that he played."""
+        appearances = self._week(league_id).evidence.appearances
+        played = {pid: [(game.week, game.points) for game in appearances.get(pid, ())] for pid in player_ids}
+        return scored.since(played, week, "game")
 
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""

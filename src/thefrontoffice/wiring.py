@@ -10,6 +10,7 @@ from functools import cache
 
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.capabilities import CAPABILITIES
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
@@ -287,6 +288,9 @@ class Wiring:
     renewals: Mapping[str, SessionRenewal] = field(default_factory=dict)
     """Each platform whose session cookie can be renewed from the person's browser, by the platform's name."""
 
+    log: DecisionLog | None = None
+    """The moves the app suggested that the manager made, per league; None keeps none."""
+
     def ai_available(self) -> bool:
         """Whether any model can be called at all.
 
@@ -342,6 +346,7 @@ class Wiring:
             forecast=ForecastEngine(provider) if isinstance(provider, ForecastProvider) else None,
             season=SeasonEngine(provider) if isinstance(provider, SeasonProvider) else None,
             budget=provider if isinstance(provider, MoveBudgetProvider) else None,
+            log=self.log,
         )
 
     def inbox(self) -> InboxEngine:

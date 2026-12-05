@@ -131,6 +131,7 @@ export function leagueApi(key: string, league: string) {
         }),
       ),
     season: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/season", { params: { path: at } })),
+    moves: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/moves", { params: { path: at } })),
     /** A team's next few weeks: your own unless another team is named. */
     outlook: (team = "") =>
       settle(

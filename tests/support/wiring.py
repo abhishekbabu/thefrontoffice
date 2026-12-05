@@ -12,6 +12,7 @@ from pathlib import Path
 from support.ai import FakeAI
 from support.settings import NOWHERE, isolated_settings
 from support.stores import FakeAnswers, FakeItemStates, FakeUntouchableStore, FakeVerdictStore
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings
@@ -203,6 +204,7 @@ def wiring(
     registry: Sequence[CompetitionEntry] = (),
     env: EnvFile | None = None,
     renewal: SessionRenewal | None = None,
+    log: DecisionLog | None = None,
 ) -> Wiring:
     """A wiring over `entries` (or a whole `registry`'s), with fakes for everything else."""
     model = ai or FakeAI()
@@ -219,4 +221,5 @@ def wiring(
         captures={"yahoo": lambda: sync},
         renewals={"yahoo": renewal} if renewal else {},
         env=env or EnvFile(ABSENT, settings=AppSettings(_env_file=None)),
+        log=log,
     )
