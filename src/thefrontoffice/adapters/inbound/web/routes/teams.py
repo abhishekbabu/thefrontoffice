@@ -1,12 +1,12 @@
-"""Everyone else in the league: their rosters, and their weeks ahead."""
+"""Everyone else in the league: their rosters, their needs, and their weeks ahead."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, Provider
-from thefrontoffice.domain.models import Outlook, PlayerCard, PlayerOrder, TeamRef
-from thefrontoffice.domain.ports import OutlookProvider
+from thefrontoffice.domain.models import Outlook, PlayerCard, PlayerOrder, TeamNeeds, TeamRef
+from thefrontoffice.domain.ports import OutlookProvider, TeamNeedsProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -15,6 +15,14 @@ router = APIRouter(prefix=LEAGUE)
 def teams(key: str, league_id: str, provider: Provider) -> list[TeamRef]:
     """Everyone in the league, so their rosters can be opened."""
     return provider.teams(league_id)
+
+
+@router.get("/teams/needs", response_model=list[TeamNeeds])
+def team_needs(
+    key: str, league_id: str, provider: Annotated[TeamNeedsProvider, Capability(TeamNeedsProvider)]
+) -> list[TeamNeeds]:
+    """Each team's needs, yours first: what it is short of, has to spare, and has coming back with no room."""
+    return provider.team_needs(league_id)
 
 
 @router.get("/teams/{team_id}/roster", response_model=list[PlayerCard])

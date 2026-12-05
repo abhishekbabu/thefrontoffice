@@ -46,6 +46,7 @@ from thefrontoffice.domain.models import (
     SeasonInput,
     Slate,
     Summary,
+    TeamNeeds,
     TeamRef,
     TradeLog,
     TradeMarket,
@@ -630,6 +631,15 @@ class TradeLogProvider(Protocol):
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your team made this season, newest first, each side's scoring since; no verdicts, which the
         engine adds."""
+        ...
+
+
+@runtime_checkable
+class TeamNeedsProvider(Protocol):
+    """A competition whose teams can be read for what each is short of: the pitch a trade is made on."""
+
+    def team_needs(self, league_id: str) -> list[TeamNeeds]:
+        """Every team's needs against the rest of the league, yours first."""
         ...
 
 

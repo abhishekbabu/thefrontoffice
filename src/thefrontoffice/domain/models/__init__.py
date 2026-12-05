@@ -79,6 +79,7 @@ from thefrontoffice.domain.models.matchup import (
     StatLines,
 )
 from thefrontoffice.domain.models.moves import BudgetKind, MoveBudget
+from thefrontoffice.domain.models.needs import TeamNeeds
 from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
     FIT_COLUMN,
@@ -285,6 +286,7 @@ __all__ = [
     "Subject",
     "Summary",
     "TaskVerdict",
+    "TeamNeeds",
     "TeamOdds",
     "TeamRecord",
     "TeamRef",

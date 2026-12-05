@@ -116,6 +116,7 @@ from thefrontoffice.domain.models import (
     Side,
     Slate,
     Summary,
+    TeamNeeds,
     TeamRef,
     TradeLog,
     TradeMarket,
@@ -774,6 +775,10 @@ class SleeperNFLProvider:
         """The rest of the season, with the one-for-one trades that would help both lineups."""
         state = self._week(league_id)
         return market.build(self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard)
+
+    def team_needs(self, league_id: str) -> list[TeamNeeds]:
+        """Every roster's needs: thin positions in its best lineup this week, depth, and returns with no spot."""
+        return league.team_needs(self._week(league_id), datetime.now(UTC).date())
 
     def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Sleeper ids.
