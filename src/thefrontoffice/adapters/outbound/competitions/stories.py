@@ -108,13 +108,16 @@ def moved(
 ) -> bool:
     """Whether one of the players is the object of one of the verbs, or the subject of one of the `after` phrases.
 
-    `titles` are what may stand between a verb and its player: 'cut QB Daniel Jones'.
+    `titles` are what may stand between a verb and its player: 'cut QB Daniel Jones'. Each is empty or ends
+    in a space, so only a player the story names can be moved by it: the rest are skipped before any phrase is
+    built, which on a week's news for every rostered player is most of the time the page takes.
     """
     verbs, after, titles = tuple(verbs), tuple(after), tuple(titles)
     return any(
         any(f" {verb} {title}{key} " in text for verb in verbs for title in titles)
         or any(f" {key} {phrase} " in text for phrase in after)
         for key in keys
+        if f" {key} " in text
     )
 
 

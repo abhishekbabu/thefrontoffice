@@ -65,6 +65,38 @@ describe("App", () => {
   });
 });
 
+describe("first load", () => {
+  it.layer(page("/nba-yahoo/478.l.1"), { buildPerTest: true })("a league's address", (it) => {
+    it.effect("asks for its leagues before the competitions have answered", () =>
+      Effect.gen(function* () {
+        let asked = (): void => {};
+        const leaguesAsked = new Promise<void>((resolve) => (asked = resolve));
+
+        server.use(
+          // Answers only once the leagues have been asked for: were they to wait on it, neither would arrive.
+          http.get("/api/competitions", async () => {
+            await leaguesAsked;
+
+            return HttpResponse.json([competitionOf({ key: "nba-yahoo", sport: "basketball" })]);
+          }),
+          http.get("/api/competitions/nba-yahoo/leagues", () => {
+            asked();
+
+            return HttpResponse.json([leagueOf("478.l.1")]);
+          }),
+          http.get("/api/capabilities", () => HttpResponse.json({ ai: false, limits: { judged: 10 } })),
+          // The page itself, which this test does not read.
+          http.get("*", () => new HttpResponse(null, { status: 404 })),
+        );
+
+        yield* HtmlPlay.make(App, Router.props(AppRoute).pipe(Effect.map(({ route }) => ({ route, ...theme }))));
+
+        yield* Effect.promise(() => leaguesAsked).pipe(Effect.timeout("2 seconds"));
+      }),
+    );
+  });
+});
+
 describe("the address", () => {
   for (const [from, settled] of [
     ["/nba-yahoo/478.l.1/matchup?week=5&day=2026-11-16", "/nba-yahoo/478.l.1?week=5&day=2026-11-16"],
