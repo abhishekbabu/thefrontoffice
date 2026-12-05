@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date
 
-from thefrontoffice.adapters.outbound.competitions import paging
+from thefrontoffice.adapters.outbound.competitions import deadlines, paging
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
@@ -551,7 +551,7 @@ class SleeperNFLProvider:
         )
         # No fixture notes: a bye is on the player's own row, and on the to-do
         # list when it costs a starter, so a list of clubs would say it twice.
-        return Summary(
+        summary = Summary(
             headline=prompt.headline(
                 state, kicked_off=bool(live.started), over=self.scoreboard.over(state.season, state.week)
             ),
@@ -577,6 +577,7 @@ class SleeperNFLProvider:
                 last=max(season_end(state.league), state.current or state.week),
             ),
         )
+        return summary.model_copy(update={"actions": deadlines.at_kickoff(to_do, summary.mine, "kickoff")})
 
     def _tasks(self, state: Week) -> list[actions.Item]:
         """The week's to-do list, each item with what it is about: the week's moves, then any IR stash."""

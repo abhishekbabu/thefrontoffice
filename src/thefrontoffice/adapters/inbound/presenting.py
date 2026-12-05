@@ -54,11 +54,12 @@ def week(view: WeekView) -> Summary:
         stats.append(_win_chance(view.forecast))
     if view.odds is not None:
         stats.append(_stake(view.odds, view.forecast.win if view.forecast else None))
-    actions = None if summary.actions is None else [_priced(action) for action in summary.actions]
+    actions = None if summary.actions is None else [priced(action) for action in summary.actions]
     return summary.model_copy(update={"headline": stats, "actions": actions})
 
 
-def _priced(action: Action) -> Action:
+def priced(action: Action) -> Action:
+    """`action` with its effect on the chance of winning in words, where it was priced."""
     if action.win_change is None:
         return action
     change = action.win_change

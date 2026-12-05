@@ -32,7 +32,7 @@ from thefrontoffice.application.formats import CallAnswer, WireAnswer
 from thefrontoffice.application.scouting import scout_scope
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings, env_var
-from thefrontoffice.domain.errors import PlatformError, PortInUseError
+from thefrontoffice.domain.errors import PlatformError, PlatformUnavailableError, PortInUseError
 from thefrontoffice.domain.models import (
     Action,
     CompetitionContext,
@@ -859,6 +859,27 @@ def test_the_week_carries_the_last_verdict_on_each_item() -> None:
     )
 
     assert (shown["verdict"]["decision"], shown["stale"]) == ("WAIT", True)
+
+
+# ── the inbox across leagues ────────────────────────────────────────────
+
+
+def test_the_inbox_lists_each_leagues_pressing_items_with_their_chance_in_words() -> None:
+    priced = ITEM.model_copy(update={"win_change": 0.03})
+
+    body = _client(_SummaryProvider(Summary(actions=[priced]))).get("/api/inbox").json()
+
+    assert {(i["key"], i["league_id"], i["league"]) for i in body["items"]} >= {("nfl-sleeper", "900", "Work League")}
+    assert all(i["action"]["chance"]["tone"] == "good" for i in body["items"])
+    assert body["failures"] == []
+
+
+def test_a_league_that_fails_is_reported_beside_the_inbox_as_any_failure_is() -> None:
+    body = _client(FakeProvider(PlatformUnavailableError("Sleeper"))).get("/api/inbox").json()
+
+    assert body["items"] == []
+    assert {f["error"]["code"] for f in body["failures"]} == {"platform_unavailable"}
+    assert all(f["league_id"] == "" for f in body["failures"])
 
 
 # ── untouchables ────────────────────────────────────────────────────────

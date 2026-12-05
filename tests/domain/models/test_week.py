@@ -1,6 +1,11 @@
 """Tests for the week's models."""
 
-from thefrontoffice.domain.models import Action, Move, MovePlayer, Stat, Urgency, urgency_rank
+from datetime import UTC, datetime
+
+import pytest
+from pydantic import ValidationError
+
+from thefrontoffice.domain.models import Action, Deadline, Move, MovePlayer, Stat, Urgency, urgency_rank
 
 # ── urgency ─────────────────────────────────────────────────────────────
 
@@ -66,3 +71,20 @@ def test_an_item_lists_its_players_before_its_evidence_for_a_model() -> None:
     )
 
     assert item.lines() == [DIKE.text(), "Chimere Dike: News: promoted"]
+
+
+# ── deadlines ───────────────────────────────────────────────────────────
+
+
+def test_a_deadline_names_an_aware_instant() -> None:
+    """A naive one would sort against an aware one by whatever zone wrote it."""
+    with pytest.raises(ValidationError):
+        Deadline(at=datetime.fromisoformat("2026-12-06T18:00"), locks="kickoff")
+
+
+def test_a_deadline_does_not_make_an_item_read_as_changed() -> None:
+    """The moment it locks says nothing new about the move: a verdict on it stays current."""
+    item = Action(kind="lineup", urgency="now", title="Start A", reason="r")
+    dated = item.model_copy(update={"deadline": Deadline(at=datetime(2026, 12, 6, 18, tzinfo=UTC), locks="kickoff")})
+
+    assert dated.fingerprint == item.fingerprint

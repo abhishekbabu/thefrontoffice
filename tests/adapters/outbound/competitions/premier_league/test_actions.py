@@ -106,6 +106,13 @@ def test_a_bench_player_worth_more_starts_over_the_weakest_starter() -> None:
     assert (start.player_id, start.replaces, start.urgency) == ("15", "7", "soon")
 
 
+def test_every_move_of_the_gameweek_locks_at_its_deadline() -> None:
+    [start] = _starts(_items())
+
+    assert start.deadline is not None
+    assert (start.deadline.at, start.deadline.locks) == (datetime(2026, 9, 12, tzinfo=UTC), "GW5 deadline")
+
+
 def test_a_swap_gaining_less_than_the_margin_is_left_alone() -> None:
     """P14 at 0.8 over P7 at 0.5 gains less than half a point."""
     assert _starts(_items({**SETTLED, 14: player(14, "FWD", 0.8)})) == []
@@ -248,6 +255,18 @@ def test_a_chip_with_weeks_to_spare_or_already_played_is_not() -> None:
     assert _of(_items(SETTLED, chips=FIRST_HALF), "chip") == []
     played = [ChipPlay(name="bboost", event=3), ChipPlay(name="wildcard", event=4)]
     assert _of(_items(SETTLED, upcoming=17, weeks=_chip_weeks(), chips=FIRST_HALF, played=played), "chip") == []
+
+
+def test_a_chip_locks_with_the_gameweek_only_in_its_last() -> None:
+    """One with weeks to spare has no deadline yet: this gameweek's would be a guess at when it is played."""
+    last = _of(_items(SETTLED, upcoming=19, weeks={19: AVERAGE_WEEK}, chips=FIRST_HALF), "chip")
+    spare = _of(_items(SETTLED, upcoming=17, weeks=_chip_weeks(), chips=FIRST_HALF), "chip")
+
+    assert {(c.deadline.at, c.deadline.locks) for c in last if c.deadline} == {
+        (datetime(2026, 9, 12, tzinfo=UTC), "GW19 deadline")
+    }
+    assert len(last) == 2
+    assert [c.deadline for c in spare] == [None, None]
 
 
 def test_a_double_gameweek_in_the_window_says_when_to_play_the_chip_it_suits() -> None:
