@@ -1,6 +1,6 @@
 """Tests for the week as margins: `application/contest.py`."""
 
-from thefrontoffice.application.contest import contest, figure
+from thefrontoffice.application.contest import chase_or_concede, contest, figure
 from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
@@ -104,3 +104,15 @@ def test_each_side_carries_the_games_its_lineup_has_left_where_the_rows_say() ->
     found = contest(Summary(mine=side(3, None, 4), opponent=side(None)), _forecast(), POINTS)
 
     assert (found.games_mine, found.games_theirs) == (7, None)
+
+
+def test_a_categories_week_chases_the_close_ones_and_concedes_the_lost() -> None:
+    item = chase_or_concede(_forecast({"PTS": 0.5, "FG%": 0.05, "BLK": 0.99}), CATEGORIES)
+
+    assert item is not None and item.key == "contest:chase:PTS:concede:FG%"
+
+
+def test_nothing_to_chase_or_nothing_to_concede_is_no_item_and_a_points_week_none() -> None:
+    assert chase_or_concede(_forecast({"PTS": 0.5, "BLK": 0.99}), CATEGORIES) is None
+    assert chase_or_concede(_forecast({"FG%": 0.05, "BLK": 0.99}), CATEGORIES) is None
+    assert chase_or_concede(_forecast({"PTS": 0.5, "FG%": 0.05}), POINTS) is None

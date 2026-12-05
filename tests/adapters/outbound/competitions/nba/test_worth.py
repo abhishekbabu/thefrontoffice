@@ -27,6 +27,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     Reading,
     Targeting,
     category_value,
+    conceded,
     counted,
     edges,
     falling,
@@ -272,6 +273,12 @@ def test_a_game_this_week_weighs_each_category_by_how_winnable_it_is() -> None:
 
     assert (even.value(BLOCKER) or 0) > (even.value(SCORER) or 0)
     assert (targeted.value(SCORER) or 0) > (targeted.value(BLOCKER) or 0)
+
+
+def test_a_category_the_week_concedes_counts_only_the_floor_while_a_close_one_counts_as_winnable() -> None:
+    assert conceded(0.1) == TARGET_FLOOR < winnable(0.1)
+    assert conceded(0.5) == winnable(0.5)
+    assert conceded(0.9) == winnable(0.9)
 
 
 def test_a_sure_category_still_counts_for_something() -> None:

@@ -31,6 +31,7 @@ from thefrontoffice.domain.models import (
     ScoredCategory,
     ScoutReport,
     SeasonInput,
+    StatLines,
     Summary,
     TaskVerdict,
     TeamRecord,
@@ -226,3 +227,26 @@ def test_the_wire_is_priced() -> None:
 def test_a_failed_pricing_still_leaves_the_wire_page_unpriced() -> None:
     failed = _engine(_Provider(forecast_error=FrontOfficeError("down"))).wire("L1", PlayerQuery())
     assert failed.chances == [] and not failed.priced and failed.page.players
+
+
+class _Split(_Categories):
+    """A category week with one category close and one gone."""
+
+    def summary(self, league_id: str) -> Summary:
+        return Summary(actions=[])
+
+    def matchup(self, candidates: Sequence[str]) -> MatchupInput | None:
+        lines = (StatLines("a", ((10.0, 0.0),), games=1),)
+        scored = (ScoredCategory("PTS", "pts"), ScoredCategory("BLK", "blk"))
+        week = CategoryMatchup(("pts", "blk"), scored, lines, lines, (0.0, 0.0), (0.0, 50.0))
+        return MatchupInput(mine=(), theirs=(), categories=week)
+
+
+def test_a_category_week_with_a_close_and_a_lost_category_lists_what_to_chase_and_concede() -> None:
+    actions = _engine(_Split()).week("L1").summary.actions or []
+
+    assert [a.key for a in actions] == ["contest:chase:PTS:concede:BLK"]
+
+
+def test_a_points_week_never_lists_one() -> None:
+    assert all(not a.key.startswith("contest:") for a in _engine(_Provider()).week("L1").summary.actions or [])

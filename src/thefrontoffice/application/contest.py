@@ -45,6 +45,38 @@ def contest(summary: Summary, forecast: Forecast, matchup: MatchupInput) -> Cont
     )
 
 
+def chase_or_concede(forecast: Forecast, matchup: MatchupInput) -> Action | None:
+    """In a categories week, the categories to concede — lost or settled — and the close ones to chase, as one
+    to-do item; None in a points week, or where nothing is close or nothing is gone.
+
+    Read off the forecast alone, so the item is the same however the list around it is ranked or marked.
+    """
+    if matchup.categories is None:
+        return None
+    chances = [
+        (c.name, forecast.categories[c.name]) for c in matchup.categories.categories if c.name in forecast.categories
+    ]
+    chase = [(name, win) for name, win in chances if standing(win) == "close" and not locked(win)]
+    concede = [(name, win) for name, win in chances if standing(win) == "lost"]
+    if not chase or not concede:
+        return None
+    return Action(
+        kind="waiver",
+        urgency="soon",
+        key=f"contest:chase:{_names(chase)}:concede:{_names(concede)}",
+        title=f"Chase {_names(chase)}; concede {_names(concede)}",
+        reason=f"Close: {_odds(chase)} to win. Gone: {_odds(concede)}. Streams weigh the close ones.",
+    )
+
+
+def _names(found: list[tuple[str, float]]) -> str:
+    return ", ".join(name for name, _ in found)
+
+
+def _odds(found: list[tuple[str, float]]) -> str:
+    return ", ".join(f"{name} {win:.0%}" for name, win in found)
+
+
 def games_left(side: Side | None) -> int | None:
     """The games a side's lineup has still to play this period; None where no row says (`Spot.games_left`)."""
     counts = [spot.games_left for spot in side.lineup if spot.games_left is not None] if side else []
