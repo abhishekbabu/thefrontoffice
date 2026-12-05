@@ -94,6 +94,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/freshness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Freshness
+         * @description How current one league's pages are, for the banner above every page: read from what is kept, contacting
+         *     nothing, and whether its platform's session can be renewed from the browser here.
+         */
+        get: operations["freshness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox": {
         parameters: {
             query?: never;
@@ -767,6 +788,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        Access: "live" | "ok" | "expired" | "capture";
         /**
          * Action
          * @description One decision the week asks of the manager, and why it is one.
@@ -1140,6 +1163,8 @@ export interface components {
             searches_players: boolean;
             /** Refreshes */
             refreshes: boolean;
+            /** Dates Reads */
+            dates_reads: boolean;
             /** Syncs */
             syncs: boolean;
             /** One Squad */
@@ -1405,6 +1430,30 @@ export interface components {
             week: number;
             /** Games */
             games: components["schemas"]["Opposition"][];
+        };
+        /**
+         * Freshness
+         * @description How current one league's reads are, for the banner every page carries.
+         */
+        Freshness: {
+            /** @description How the platform is read, and whether it last answered. */
+            session: components["schemas"]["Access"];
+            /** As Of */
+            as_of: string | null;
+            /** Synced At */
+            synced_at: string | null;
+            /**
+             * Stale
+             * @description How many of the league's reads stand on a copy held past the time it stays fresh.
+             * @default 0
+             */
+            stale: number;
+            /**
+             * Renews
+             * @description Whether the session cookie can be refreshed from the person's browser here.
+             * @default false
+             */
+            renews: boolean;
         };
         /**
          * Inbox
@@ -3369,6 +3418,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Refreshed"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    freshness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Freshness"];
                 };
             };
             /** @description Bad Request */

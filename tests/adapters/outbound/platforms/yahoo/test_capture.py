@@ -664,3 +664,73 @@ def test_what_a_page_asks_of_another_league_is_not_planned_into_this_ones_sync(t
         capture.raw(paths.day_roster("999.l.9.t.1", date(2025, 12, 1)))
 
     assert not [step for step in capture.plan([KEY]).steps if "999.l.9" in step.path]
+
+
+# ── freshness ───────────────────────────────────────────────────────────
+
+
+def test_read_from_a_capture_a_league_is_as_of_the_last_sync_with_nothing_stale_right_after_it(
+    tmp_path: Path,
+) -> None:
+    capture = _capture(tmp_path)
+    _sweep(capture)
+
+    fresh = capture.freshness(KEY)
+
+    assert (fresh.session, fresh.stale) == ("capture", 0)
+    assert fresh.as_of is not None and fresh.as_of == fresh.synced_at == capture.status().synced_at
+
+
+def test_a_lookup_held_past_its_ttl_counts_as_stale_until_a_sync_carries_it(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    [read] = paths.averages(KEY, ["466.p.11"], Average.SEASON)
+    line = league_players_xml(averaged_xml("466.p.11", "average_season", {"12": "15.7"}))
+    cache.set(read.path, line, now=datetime.now(UTC) - timedelta(days=10))
+    YahooClient(LEAGUE, responses=capture).averages(["466.p.11"], (Average.SEASON,))
+
+    assert capture.freshness(KEY).stale == 1
+    _hand_over(capture, _answer(read.path, {read.path: line}))
+    assert capture.freshness(KEY).stale == 0
+
+
+def test_a_roster_held_past_its_ttl_is_stale_and_one_never_held_is_not(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    roster = paths.roster("t1")
+    cache.set(roster.path, YAHOO[roster.path], now=datetime.now(UTC) - roster.ttl - timedelta(minutes=1))
+    cache.forget(lambda key: key == paths.roster("t2").path)
+
+    assert capture.freshness(KEY).stale == 1
+
+
+def test_a_league_no_sync_lists_has_nothing_stale(tmp_path: Path) -> None:
+    assert _capture(tmp_path).freshness("466.l.9").stale == 0
+
+
+@pytest.mark.parametrize(("refused", "session"), [(False, "ok"), (True, "expired")])
+def test_read_with_the_session_cookie_a_league_is_as_of_the_last_read_with_it(
+    tmp_path: Path, refused: bool, session: str
+) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    state = SessionState(cache, "A1=cookie")
+    if refused:
+        state.refused()
+    else:
+        state.answered()
+    state.record()
+
+    fresh = YahooCapture(cache, games=(GAME,), active=False, session=state).freshness(KEY)
+
+    assert fresh.session == session
+    assert (fresh.as_of is None) == refused
+
+
+def test_read_from_yahoos_api_a_league_is_current_now(tmp_path: Path) -> None:
+    before = datetime.now(UTC)
+
+    fresh = _capture(tmp_path, active=False).freshness(KEY)
+
+    assert fresh.session == "live" and fresh.as_of is not None and fresh.as_of >= before

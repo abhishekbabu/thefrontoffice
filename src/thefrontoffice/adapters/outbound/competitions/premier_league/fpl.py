@@ -23,7 +23,7 @@ and a player's news in `news.py`. This is the port.
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 
-from thefrontoffice.adapters.outbound.competitions import paging
+from thefrontoffice.adapters.outbound.competitions import freshness, paging
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.premier_league import (
     actions,
@@ -53,6 +53,7 @@ from thefrontoffice.adapters.outbound.platforms.fpl.types import Chip, ChipPlay,
 from thefrontoffice.domain.errors import LeagueNotFoundError, PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import (
     CompetitionContext,
+    Freshness,
     LeagueSchedule,
     MatchupInput,
     Outlook,
@@ -139,6 +140,10 @@ class FPLProvider:
         not play by.
         """
         return LEAGUE_URL.format(league_id=league.id, kind="h" if league.is_h2h else "c")
+
+    def freshness(self, league_id: str) -> Freshness:
+        """Current: every page asks the platform, keeping a copy only as long as it holds."""
+        return freshness.live()
 
     def refresh(self, league_id: str) -> int:
         """Drop what is cached of the league, its managers and the gameweek being played."""

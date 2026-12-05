@@ -1,6 +1,6 @@
 """Fantasy basketball on Yahoo, standing in: the league platform, Sleeper's form and projections beside it."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Any
@@ -39,6 +39,7 @@ from thefrontoffice.domain.models import (
     Calibration,
     CalibrationBucket,
     Forecast,
+    Freshness,
     MarginRange,
     MatchupInput,
     OddsCheck,
@@ -590,6 +591,7 @@ def nba_provider(
     forecast: FakeForecast | None = None,
     untouchable: FakeUntouchable | None = None,
     days: FakeDayLog | None = None,
+    freshness: Callable[[str], Freshness] | None = None,
 ) -> YahooNBAProvider:
     """The NBA provider over these stand-ins, as bootstrap would wire it over the real clients.
 
@@ -607,6 +609,7 @@ def nba_provider(
         forecast=forecast or FakeForecast(),
         untouchable=untouchable or FakeUntouchable(),
         days=days if days is not None else FakeDayLog(),
+        freshness=freshness or (lambda key: Freshness(session="capture")),
     )
 
 

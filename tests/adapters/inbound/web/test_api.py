@@ -36,6 +36,7 @@ from thefrontoffice.domain.errors import PlatformError, PlatformUnavailableError
 from thefrontoffice.domain.models import (
     Action,
     CompetitionContext,
+    Freshness,
     LeagueSchedule,
     Match,
     MatchupInput,
@@ -144,7 +145,7 @@ def test_a_competition_says_what_it_can_do() -> None:
     assert flags["nfl-sleeper"] == (True, True, True, True, False)
     assert flags["premier-league-fpl"] == (False, True, False, True, False)
     assert flags["nba-yahoo"][3:] == (True, True)
-    assert all(c["refreshes"] for c in body)
+    assert all(c["refreshes"] and c["dates_reads"] for c in body)
 
 
 # ── leagues and rosters ─────────────────────────────────────────────────
@@ -185,6 +186,37 @@ def test_a_league_is_refreshed_through_its_provider() -> None:
 
 def test_refreshing_is_refused_where_it_is_not_offered(client: TestClient) -> None:
     response = client.post("/api/competitions/nba-yahoo/leagues/900/refresh")
+
+    assert (response.status_code, response.json()["code"]) == (400, "unsupported")
+
+
+class _Dated(FakeProvider):
+    """A competition that says how current a league is."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.asked: list[str] = []
+
+    def freshness(self, league_id: str) -> Freshness:
+        self.asked.append(league_id)
+        return Freshness(session="expired", synced_at=datetime(2026, 12, 1, tzinfo=UTC), stale=3)
+
+
+@pytest.mark.parametrize(("renewal", "renews"), [(FakeRenewal(), True), (None, False)])
+def test_a_leagues_freshness_says_whether_its_session_can_be_renewed_here(
+    renewal: FakeRenewal | None, renews: bool
+) -> None:
+    provider = _Dated()
+
+    body = _client(provider, renewal=renewal).get("/api/competitions/nba-yahoo/leagues/900/freshness").json()
+
+    assert (body["session"], body["stale"], body["renews"]) == ("expired", 3, renews)
+    assert body["synced_at"].startswith("2026-12-01")
+    assert provider.asked == ["900"]
+
+
+def test_freshness_is_refused_where_it_is_not_offered(client: TestClient) -> None:
+    response = client.get("/api/competitions/nba-yahoo/leagues/900/freshness")
 
     assert (response.status_code, response.json()["code"]) == (400, "unsupported")
 

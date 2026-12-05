@@ -96,4 +96,5 @@ def test_each_flag_says_whether_the_competition_implements_the_port_behind_it() 
         "finds_trades": False,
         "searches_players": False,
         "refreshes": False,
+        "dates_reads": False,
     }

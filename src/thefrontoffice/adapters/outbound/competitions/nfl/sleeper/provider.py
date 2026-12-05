@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date
 
-from thefrontoffice.adapters.outbound.competitions import deadlines, paging
+from thefrontoffice.adapters.outbound.competitions import deadlines, freshness, paging
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
@@ -92,6 +92,7 @@ from thefrontoffice.domain.errors import (
 from thefrontoffice.domain.models import (
     Action,
     CompetitionContext,
+    Freshness,
     LeagueSchedule,
     MatchupInput,
     Outcomes,
@@ -190,6 +191,10 @@ class SleeperNFLProvider:
             )
             for lg in leagues
         ]
+
+    def freshness(self, league_id: str) -> Freshness:
+        """Current: every page asks the platform, keeping a copy only as long as it holds."""
+        return freshness.live()
 
     def refresh(self, league_id: str) -> int:
         """Drop what is cached of the league and of the week being played."""
