@@ -1,7 +1,7 @@
 import { HtmlPlay } from "@effect/ui/html/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { Swing, type Contest, type ContestLine } from "@/components/league/swing";
+import { Swing, type Contest, type ContestLine } from "@/components/league/matchup/swing";
 import { page, showing } from "@/test/play";
 
 const margin = { low: -12.5, median: 4.2, high: 20 };
