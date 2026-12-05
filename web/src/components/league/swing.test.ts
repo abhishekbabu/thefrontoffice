@@ -1,0 +1,63 @@
+import { HtmlPlay } from "@effect/ui/html/testing";
+import { assert, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { Swing, type Contest, type ContestLine } from "@/components/league/swing";
+import { page, showing } from "@/test/play";
+
+const margin = { low: -12.5, median: 4.2, high: 20 };
+
+function line(name: string, win: number, standing: ContestLine["standing"], locked = false): ContestLine {
+  return { name, mine: "", theirs: "", projected_mine: "50", projected_theirs: "48", win, standing, locked };
+}
+
+function text(contest: Contest) {
+  return Effect.gen(function* () {
+    const play = yield* HtmlPlay.make(showing((h) => Swing(h, { contest })), {});
+
+    return play.root.text();
+  });
+}
+
+it.layer(page(), { buildPerTest: true })("Swing", (it) => {
+  it.effect("groups categories close, safe and lost, with the moves that flip each close one", () =>
+    Effect.gen(function* () {
+      const shown = yield* text({
+        format: "categories",
+        win: 0.62,
+        margin,
+        lines: [line("BLK", 0.5, "close"), line("PTS", 0.99, "safe", true), line("FG%", 0.05, "lost")],
+        moves: [{ key: "a", title: "Add Gobert", flips: ["BLK"], win_change: null }],
+      });
+
+      assert.include(shown, "62% to win");
+
+      assert.match(shown, /Close · 1BLK50–4850%Add Gobert/);
+
+      assert.match(shown, /Safe · 1PTS50–4899%locked/);
+
+      assert.match(shown, /Lost · 1FG%50–485%/);
+
+      assert.notInclude(shown, "Margin");
+    }),
+  );
+
+  it.effect("reads a points week as one margin and the moves that raise the chance", () =>
+    Effect.gen(function* () {
+      const shown = yield* text({
+        format: "points",
+        win: 0.55,
+        margin,
+        lines: [],
+        moves: [{ key: "s", title: "Start X over Y", flips: [], win_change: 0.028 }],
+      });
+
+      assert.include(shown, "55% to win");
+
+      assert.include(shown, "Margin+4.2−12.5 to +20.0");
+
+      assert.include(shown, "Start X over Y+2.8 pts");
+
+      assert.notInclude(shown, "Close");
+    }),
+  );
+});

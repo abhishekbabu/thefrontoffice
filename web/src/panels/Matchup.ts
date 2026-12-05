@@ -8,6 +8,7 @@ import { DayStepper, dayAsked, stepDay } from "@/components/league/day-stepper";
 import { DrawerState, Drawers, comparisonDrawer, playerDrawer } from "@/components/league/drawers";
 import { LineupCard, SideCard, rowsOf } from "@/components/league/lineup";
 import { LeagueHeader } from "@/components/league/page-header";
+import { Swing } from "@/components/league/swing";
 import { staleVerdicts } from "@/components/league/verdicts";
 import { WeekPane, WeekStepper, stepWeek, weekShown } from "@/components/league/week-stepper";
 import { Badge } from "@/components/ui/badge";
@@ -305,6 +306,7 @@ const MatchupPanelNoDeps = Html.component({
                         ),
                     },
                   }),
+                shown.contest && Swing(h, { contest: shown.contest }),
                 shown.categories.length > 0 &&
                   Categories(h, { lines: shown.categories, title: days ? "Week" : undefined }),
                 days &&
