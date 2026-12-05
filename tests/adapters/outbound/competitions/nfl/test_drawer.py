@@ -693,3 +693,18 @@ def test_no_schedule_where_it_would_not_load() -> None:
     detail = nfl_provider(_ahead(schedule_error=SleeperAPIError("down"))).player("L1", "rb1")
 
     assert "Schedule" not in [t.title for t in detail.tables]
+
+
+def test_his_drawer_carries_sleepers_record_on_him_over_his_last_six_games() -> None:
+    """Projected 10 each week, he scored 10 twice then 3 four times in his last six: 4.67 off a game, 47% under."""
+    client = slumping(proj("fa", "Aj Streamer", "TE", 7.0, team="SEA", opp="ARI"))
+
+    [record] = _drawer(SLUMPING_TE.player_id, client).track_record
+
+    assert (record.source, record.games) == ("Sleeper", 6)
+    assert record.miss == pytest.approx(28 / 6)
+    assert record.lean == pytest.approx(32 / 60 - 1)
+
+
+def test_a_player_yet_to_play_carries_no_record() -> None:
+    assert _drawer("wr9").track_record == []

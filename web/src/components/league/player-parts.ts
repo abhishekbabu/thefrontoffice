@@ -21,9 +21,27 @@ const RANK = "Pos rank";
 const OWNER = "Owner";
 
 /**
+ * A source's record on him, beside the projection it is read with: how far
+ * off it ran a game, either way, and which way it leaned.
+ */
+function recordFact(record: PlayerDetail["track_record"][number]): Stat {
+  const lean = Math.round(record.lean * 100);
+
+  return {
+    label: `${record.source} miss, last ${record.games}`,
+    value: `±${record.miss.toFixed(1)} · ${lean > 0 ? "+" : ""}${lean}%`,
+    tone: "neutral",
+    url: "",
+    better: "lower",
+    hint: "",
+  };
+}
+
+/**
  * His key facts under his name, as the matchup page sets its own: each its
- * label over its value. The figure he is judged on leads, then his rank at
- * his position, then whose roster he is on — whichever of the three he has.
+ * label over its value. The figure he is judged on leads, each projection
+ * source's record on him beside it, then his rank at his position, then whose
+ * roster he is on — whichever he has.
  *
  * The figure is never tinted by his status: the status badge above says that
  * in words, and a gold number read as a different number.
@@ -40,6 +58,7 @@ export function facts(detail: PlayerDetail): Stat[] {
 
   return [
     ...(detail.headline ? [fact(detail.headline_label || "Value", detail.headline)] : []),
+    ...detail.track_record.map(recordFact),
     ...(detail.rank ? [fact(RANK, detail.rank)] : []),
     ...(detail.owner ? [fact(OWNER, detail.owner)] : []),
   ];

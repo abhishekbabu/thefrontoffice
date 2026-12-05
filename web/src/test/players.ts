@@ -26,6 +26,7 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     deferred: [],
     expected_return: null,
     dependences: [],
+    track_record: [],
     ...extra,
   };
 }

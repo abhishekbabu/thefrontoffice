@@ -130,7 +130,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   estimated return week and the latest update; an injured NBA player shows the
   same with the return as a day, which his Status cell also gives on hover and
   the NBA model is told. An NFL player's first tab leads
-  with his last 5 weeks (points, snap share, targets, carries), and his
+  with his last 5 weeks (points, snap share, targets, carries), his header gives Sleeper's
+  miss a game and lean over his last 6 projected games (pre-game figure where kept), and his
   projected line lists only what his position is played for.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
