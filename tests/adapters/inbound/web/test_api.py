@@ -12,6 +12,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,7 @@ from support.reports import MOCK_FPL_REPORT
 from support.settings import NOWHERE, isolated_settings
 from support.simulation import FakeForecast
 from support.stores import FakeAnswers
-from support.wiring import FakeCapture, FakeCompetition, FakeLogin, FakeRenewal, entry
+from support.wiring import FakeCapture, FakeCompetition, FakeLogin, FakeRenewal, FakeSync, entry
 from support.wiring import wiring as fake_wiring
 
 from thefrontoffice import bootstrap
@@ -221,6 +222,17 @@ def test_freshness_is_refused_where_it_is_not_offered(client: TestClient) -> Non
     response = client.get("/api/competitions/nba-yahoo/leagues/900/freshness")
 
     assert (response.status_code, response.json()["code"]) == (400, "unsupported")
+
+
+def test_the_served_app_syncs_each_platform_in_the_background_and_a_tests_does_not() -> None:
+    served, tested = FakeSync(), FakeSync()
+
+    with TestClient(web.create_app(replace(fake_wiring(), syncs={"yahoo": lambda: served}), background=True)):
+        pass
+    with TestClient(web.create_app(replace(fake_wiring(), syncs={"yahoo": lambda: tested}))):
+        pass
+
+    assert (served.runs, tested.runs) == (1, 0)
 
 
 class _Squad(FakeProvider):

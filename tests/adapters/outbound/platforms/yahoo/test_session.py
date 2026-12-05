@@ -107,6 +107,16 @@ def test_a_fetched_response_says_when_it_was_kept(tmp_path: Path) -> None:
     assert kept is not None and kept >= before
 
 
+def test_a_forced_fetch_asks_yahoo_though_a_fresh_copy_is_held_and_keeps_what_it_answered(tmp_path: Path) -> None:
+    frontend = FakeFrontend(answers={"/teams": TEAMS})
+    reader, _, cache = _reader(tmp_path, frontend)
+    cache.set(paths.teams(KEY).path, "<old/>")
+
+    assert reader.fetch(paths.teams(KEY)) == TEAMS
+    held = cache.lookup(paths.teams(KEY).path, timedelta.max)
+    assert len(frontend.requests) == 1 and held is not None and held.value == TEAMS
+
+
 def test_a_season_reads_each_weeks_scoreboard_through_the_session(tmp_path: Path) -> None:
     frontend = FakeFrontend(answers={f"scoreboard;week={week}": scoreboard_xml() for week in (1, 2, 3)})
     reader, _, _ = _reader(tmp_path, frontend)

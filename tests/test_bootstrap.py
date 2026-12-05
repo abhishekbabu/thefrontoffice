@@ -5,6 +5,7 @@ every entry point named the providers itself, so a new one meant editing the
 CLI, the UI and the help text and remembering all three.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -378,6 +379,15 @@ def test_read_with_the_session_the_nba_provider_reads_what_is_kept_under_yahoos_
     leagues = registry.find("nba").open().list_leagues()
 
     assert [league.name for league in leagues] == ["Kept"]
+
+
+def test_only_yahoo_read_with_the_session_is_brought_up_to_date_by_the_server(tmp_path: Path) -> None:
+    session = _registry(tmp_path, yahoo_source="session", yahoo_session_cookie=COOKIE).syncs()["yahoo"]()
+    off = _registry(tmp_path, yahoo_source="session", yahoo_session_cookie=COOKIE, yahoo_sync_minutes=0)
+    browser = _registry(tmp_path, yahoo_source="browser").syncs()["yahoo"]()
+
+    assert session is not None and session.every == timedelta(minutes=30)
+    assert (off.syncs()["yahoo"](), browser) == (None, None)
 
 
 def test_read_with_the_session_the_sync_status_reports_the_session(tmp_path: Path) -> None:

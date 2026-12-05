@@ -34,6 +34,7 @@ from thefrontoffice.domain.ports import (
     ForecastProvider,
     MoveBudgetProvider,
     OfferProvider,
+    PlatformSync,
     SeasonProvider,
     SessionRenewal,
     SubjectProvider,
@@ -106,6 +107,10 @@ class CompetitionEntry:
     renewal: SessionRenewal | None = None
     """Its platform's session cookie, renewed from the person's browser, where it is read that way and the browser
     can be: offered under the platform's name, and tried once when the platform refuses the cookie."""
+
+    sync: Callable[[], PlatformSync | None] | None = None
+    """Its platform brought up to date by the server itself, where the platform can be read unattended: built as
+    the settings stand when asked, None where they say not to. Offered under the platform's name."""
 
     squad: Callable[[str], str] | None = None
     """The squad a league is played with, where one squad plays every league (FPL): what its untouchables are kept
@@ -246,6 +251,10 @@ class Registry:
         """Each platform that can be read from a browser sync, by the platform's name in its entries."""
         return {entry.platform: entry.capture for entry in self.entries if entry.capture is not None}
 
+    def syncs(self) -> dict[str, Callable[[], PlatformSync | None]]:
+        """Each platform the server can bring up to date by itself, by the platform's name in its entries."""
+        return {entry.platform: entry.sync for entry in self.entries if entry.sync is not None}
+
     def renewals(self) -> dict[str, SessionRenewal]:
         """Each platform whose session cookie can be renewed from the person's browser, by its name in its entries."""
         return {entry.platform: entry.renewal for entry in self.entries if entry.renewal is not None}
@@ -286,6 +295,9 @@ class Wiring:
 
     renewals: Mapping[str, SessionRenewal] = field(default_factory=dict)
     """Each platform whose session cookie can be renewed from the person's browser, by the platform's name."""
+
+    syncs: Mapping[str, Callable[[], PlatformSync | None]] = field(default_factory=dict)
+    """Each platform the server brings up to date by itself, by the platform's name; None where it is not to now."""
 
     def ai_available(self) -> bool:
         """Whether any model can be called at all.

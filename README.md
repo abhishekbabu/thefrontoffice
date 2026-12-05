@@ -522,7 +522,7 @@ Set `YAHOO_SOURCE=browser` (no client id or secret needed), then in
    network. Allow it: that's how the page reaches the app on `127.0.0.1`.
 
 A banner on the page shows progress and the result (`Synced 5 leagues`). Run it
-again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are stale (red once a session expires). The app
+again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are stale, and "Sync needed" once it is older than `YAHOO_SYNC_MINUTES` (red once a session expires). The app
 reads only the sync in this mode and never calls Yahoo, and a sync older than
 30 days is refused as stale.
 
@@ -559,6 +559,7 @@ Settings come from the environment or `.env`, and each is validated at startup.
 | `YAHOO_CLIENT_ID` / `YAHOO_CLIENT_SECRET` | none | Enables NBA, read through OAuth |
 | `YAHOO_REDIRECT_URI` | `https://localhost:8080` | Must match the Yahoo app |
 | `YAHOO_MAX_WEEKLY_ADDS` | `3` | The NBA add budget for a league whose Yahoo settings name none |
+| `YAHOO_SYNC_MINUTES` | `30` | `session`: Yahoo refreshed in the background on start and this often; `browser`: a sync this old shows "Sync needed". `0` turns both off |
 | `GOOGLE_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | none | Model keys, tried in that order |
 | `GROQ_ANALYSIS_MODEL` / `GROQ_PARSING_MODEL` | `openai/gpt-oss-120b` / `-20b` | |
 | `OPENROUTER_ANALYSIS_MODEL` / `OPENROUTER_PARSING_MODEL` | `nvidia/nemotron-3.5-super-vl:free` | Any `:free` model with structured outputs |

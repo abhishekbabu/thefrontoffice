@@ -105,6 +105,7 @@ class YahooCapture:
         games: Sequence[YahooGame],
         active: bool,
         session: SessionState | None = None,
+        sync_every: timedelta | None = None,
     ) -> None:
         """
         Args:
@@ -112,11 +113,14 @@ class YahooCapture:
             games: what each competition on Yahoo reads.
             active: whether the app reads Yahoo from here rather than its API.
             session: how reading with the session cookie is going, where the app reads Yahoo that way.
+            sync_every: how old a sync may get, read from the bookmark, before the pages ask for another; None
+                never asks.
         """
         self._cache = cache
         self._games = tuple(games)
         self._active = active
         self._session = session
+        self._sync_every = sync_every
 
     # ── answering the reader ─────────────────────────────────────────────
 
@@ -365,17 +369,34 @@ class YahooCapture:
         Anything held within its own TTL is left out — a settled week, today's
         settings — so a sync asks Yahoo only for what has moved since the last.
         """
-        return self._plan(leagues, held=lambda read: self._cache.lookup(read.path, read.ttl) is not None)
+        return self._plan(leagues, held=self._fresh)
 
     def _plan(self, leagues: Sequence[str], held: Callable[[YahooRead], bool] = lambda _: False) -> CapturePlan:
-        steps = [CaptureStep(path=paths.leagues(game.code, game.season()).path) for game in self._games]
+        steps = [CaptureStep(path=read.path, league=league) for read, league in self._planned(leagues, held)]
+        return CapturePlan(base=paths.FRONTEND, probe=paths.PROFILE, steps=steps)
+
+    def _planned(self, leagues: Sequence[str], held: Callable[[YahooRead], bool]) -> list[tuple[YahooRead, str]]:
+        """Each game's league list, then each read of `leagues` not `held`, with the league it belongs to."""
+        planned = [(paths.leagues(game.code, game.season()), "") for game in self._games]
         wanted = set(leagues)
         for game in self._games:
             for league in self._leagues(game):
                 if league.league_key in wanted:
                     reads = [read for read in self._reads(game, league) if not held(read)]
-                    steps.extend(CaptureStep(path=read.path, league=league.league_key) for read in reads)
-        return CapturePlan(base=paths.FRONTEND, probe=paths.PROFILE, steps=steps)
+                    planned.extend((read, league.league_key) for read in reads)
+        return planned
+
+    def due(self) -> list[YahooRead]:
+        """Every read a sync of every league held would ask for that is not held fresh, the league lists first:
+        what a server reading Yahoo itself fetches to bring the pages up to date without waiting on one."""
+        return [read for read, _ in self._planned(self._known_keys(), self._fresh) if not self._fresh(read)]
+
+    def _fresh(self, read: YahooRead) -> bool:
+        return self._cache.lookup(read.path, read.ttl) is not None
+
+    def synced(self) -> None:
+        """Record that a sync stored something just now, however it was fetched."""
+        self._cache.set(SYNCED, True)
 
     # ── storing ──────────────────────────────────────────────────────────
 
@@ -449,7 +470,10 @@ class YahooCapture:
         synced_at = synced.stored_at if synced is not None else None
         stale = self._stale(league_key)
         if self._active:
-            return Freshness(session="capture", as_of=synced_at, synced_at=synced_at, stale=stale)
+            due = synced_at is None or (
+                self._sync_every is not None and datetime.now(UTC) - synced_at > self._sync_every
+            )
+            return Freshness(session="capture", as_of=synced_at, synced_at=synced_at, stale=stale, sync_due=due)
         if self._session is None:
             return Freshness(session="live", as_of=datetime.now(UTC), synced_at=synced_at, stale=stale)
         status = self._session.status()

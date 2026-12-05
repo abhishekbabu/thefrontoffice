@@ -1524,6 +1524,12 @@ export interface components {
              */
             stale: number;
             /**
+             * Sync Due
+             * @description Whether the person has to sync: read from their browser, there has been none, or the last is older than syncs are set to be apart. Never where the server brings the platform up to date itself.
+             * @default false
+             */
+            sync_due: boolean;
+            /**
              * Renews
              * @description Whether the session cookie can be refreshed from the person's browser here.
              * @default false

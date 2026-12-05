@@ -18,7 +18,8 @@ import argparse
 import logging
 import socket
 import sys
-from collections.abc import Collection, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -33,6 +34,7 @@ from thefrontoffice.adapters.inbound.remedies import ErrorBody
 from thefrontoffice.adapters.inbound.web.capture import CaptureGate
 from thefrontoffice.adapters.inbound.web.routes import ROUTERS
 from thefrontoffice.adapters.inbound.web.routes.state import MAX_CHATS, Chats, Login
+from thefrontoffice.adapters.inbound.web.syncing import Syncing
 from thefrontoffice.config.logging import setup_logging
 from thefrontoffice.config.settings import PROJECT_ROOT, settings
 from thefrontoffice.config.telemetry import setup_telemetry
@@ -68,10 +70,23 @@ def _error_response(error: FrontOfficeError, renewable: Collection[str] = ()) ->
     return JSONResponse(status_code=STATUS.get(error.code, 400), content=body.model_dump())
 
 
-def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS) -> FastAPI:
+def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS, background: bool = False) -> FastAPI:
     """The application over `wiring`, serving the front end built into `dist`, holding up to `max_chats`
-    conversations, ready to serve."""
+    conversations, ready to serve; with `background`, bringing each platform that can be read unattended up to
+    date while it runs (`Syncing`) — the served app does, a test's does not."""
+    syncing = Syncing(wiring.syncs)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if background:
+            syncing.start()
+        try:
+            yield
+        finally:
+            syncing.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="The Front Office",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
@@ -122,7 +137,7 @@ def serve() -> FastAPI:
     """The application as this machine runs it, built once per process: what uvicorn starts."""
     setup_logging()
     setup_telemetry("front-office-web")
-    return create_app(bootstrap.wiring(ardia=bootstrap.ardia_installed()))
+    return create_app(bootstrap.wiring(ardia=bootstrap.ardia_installed()), background=True)
 
 
 def _serve_frontend(app: FastAPI, dist: Path) -> None:

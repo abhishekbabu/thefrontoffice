@@ -211,6 +211,16 @@ class LiveResponses:
     def forget(self, match: Callable[[str], bool]) -> int:
         return self._cache.forget(match)
 
+    def fetch(self, read: YahooRead) -> str:
+        """`read` asked of Yahoo now, whatever is held, and stored: a copy held stale is replaced rather than served.
+
+        Raises:
+            FrontOfficeError: Yahoo refused it, could not be reached, or answered unreadably.
+        """
+        value = self._fetch(read)
+        self._cache.set(read.path, value)
+        return value
+
     def stored_at(self, read: YahooRead) -> datetime | None:
         hit = self._cache.lookup(read.path, timedelta.max)
         return hit.stored_at if hit is not None else None

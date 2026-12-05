@@ -19,7 +19,7 @@ import functools
 import logging
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import date, time
+from datetime import date, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,7 +29,7 @@ from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import PROJECT_ROOT, AppSettings
 from thefrontoffice.config.settings import settings as process_settings
 from thefrontoffice.domain.errors import NotConfiguredError
-from thefrontoffice.domain.ports import OddsTuning, SessionRenewal
+from thefrontoffice.domain.ports import OddsTuning, PlatformSync, SessionRenewal
 from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring, is_set
 
 if TYPE_CHECKING:
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.platforms.yahoo.budget import Breaker, Budget, Refresher
     from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
     from thefrontoffice.adapters.outbound.platforms.yahoo.paths import ScoreboardPace
-    from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionState
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionResponses, SessionState
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
@@ -236,6 +236,7 @@ def _yahoo_capture(settings: AppSettings) -> YahooCapture:
         games=(YAHOO_GAME,),
         active=settings.yahoo_source == "browser",
         session=_yahoo_session(settings, cache),
+        sync_every=timedelta(minutes=settings.yahoo_sync_minutes) if settings.yahoo_sync_minutes else None,
     )
 
 
@@ -357,6 +358,48 @@ def _build_fpl(entry: CompetitionEntry) -> FPLProvider:
     )
 
 
+def _yahoo_session_responses(settings: AppSettings, cookie: str, renewals: Renewals | None) -> SessionResponses:
+    """Yahoo read with the session cookie: paced within the process's budget, renewed from the browser once
+    where it is refused and `renewals` can, kept in the cache the capture plans from."""
+    from thefrontoffice.adapters.outbound.platforms.yahoo import paths
+    from thefrontoffice.adapters.outbound.platforms.yahoo.budget import BudgetedContext
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import (
+        RenewingContext,
+        SessionResponses,
+        SessionState,
+        YahooSession,
+    )
+
+    cache = _disk_cache(settings.yahoo_cache_dir)
+    state = SessionState(cache, cookie)
+
+    def connect(cookie: str) -> BudgetedContext:
+        return BudgetedContext(YahooSession(cookie, state=state), _yahoo_budget_for(paths.FRONTEND, cookie))
+
+    context = (
+        connect(cookie)
+        if renewals is None
+        else RenewingContext(cookie, connect=connect, state=state, renewals=renewals)
+    )
+    return SessionResponses(
+        context, state=state, cache=cache, retry=_retry(), refresher=_yahoo_refresher(settings.yahoo_cache_dir)
+    )
+
+
+def _yahoo_sync(settings: AppSettings, renewals: Renewals | None) -> PlatformSync | None:
+    """Yahoo brought up to date by the server, where it reads Yahoo with a session cookie and syncing is on."""
+    from thefrontoffice.adapters.outbound.platforms.yahoo.sync import SessionSync
+
+    cookie = settings.yahoo_session_cookie
+    if settings.yahoo_source != "session" or not cookie or not settings.yahoo_sync_minutes:
+        return None
+    return SessionSync(
+        _yahoo_capture(settings),
+        _yahoo_session_responses(settings, cookie, renewals),
+        every=timedelta(minutes=settings.yahoo_sync_minutes),
+    )
+
+
 def _nba() -> type[YahooNBAProvider]:
     from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YahooNBAProvider
 
@@ -375,12 +418,6 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
     from thefrontoffice.adapters.outbound.platforms.yahoo.auth import YahooLeagueSource
     from thefrontoffice.adapters.outbound.platforms.yahoo.budget import BudgetedContext
     from thefrontoffice.adapters.outbound.platforms.yahoo.client import LiveResponses, YahooClient, YahooResponses
-    from thefrontoffice.adapters.outbound.platforms.yahoo.session import (
-        RenewingContext,
-        SessionResponses,
-        SessionState,
-        YahooSession,
-    )
     from thefrontoffice.application.forecasting import remembered
 
     settings = entry.settings
@@ -391,18 +428,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         capture = _yahoo_capture(settings)
         leagues, responses = capture, lambda: capture
     elif settings.yahoo_source == "session":
-        cache, cookie = _disk_cache(settings.yahoo_cache_dir), _required(settings.yahoo_session_cookie, entry)
-        state = SessionState(cache, cookie)
-
-        def connect(cookie: str) -> BudgetedContext:
-            return BudgetedContext(YahooSession(cookie, state=state), _yahoo_budget_for(paths.FRONTEND, cookie))
-
-        context = (
-            connect(cookie)
-            if renewals is None
-            else RenewingContext(cookie, connect=connect, state=state, renewals=renewals)
-        )
-        session = SessionResponses(context, state=state, cache=cache, retry=_retry(), refresher=refresher)
+        session = _yahoo_session_responses(settings, _required(settings.yahoo_session_cookie, entry), renewals)
         leagues, responses = session, lambda: session
     else:
         cache, retry = _disk_cache(settings.yahoo_cache_dir), _retry()
@@ -461,6 +487,7 @@ def registry(
                 login=lambda: yahoo_auth(settings),
                 capture=lambda: _yahoo_capture(settings),
                 check_ready=lambda: _yahoo_ready(settings, renewals),
+                sync=lambda: _yahoo_sync(settings, renewals),
                 renewal=renewal,
             ),
             CompetitionEntry(
@@ -550,5 +577,6 @@ def wiring(
         logins=competitions.logins(),
         captures=competitions.captures(),
         renewals=competitions.renewals(),
+        syncs=competitions.syncs(),
         env=env_file(settings, env),
     )

@@ -8,7 +8,7 @@ adapter.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Protocol, TypedDict, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
@@ -685,4 +685,25 @@ class BrowserCapture(Protocol):
 
     def status(self) -> CaptureStatus:
         """When the capture last stored anything, and which leagues it holds."""
+        ...
+
+
+class PlatformSync(Protocol):
+    """A platform the server brings up to date by itself: what its pages would find stale, fetched ahead of them.
+
+    Only where the server can read the platform unattended; a platform read from
+    the person's browser cannot be, and its pages say a sync is needed instead.
+    """
+
+    @property
+    def every(self) -> timedelta:
+        """How long after one sync the next is due."""
+        ...
+
+    def sync(self) -> int:
+        """Fetch again every read held past the time it stays fresh; how many were stored.
+
+        Raises:
+            SessionExpiredError: the platform refused the session, so nothing more can be fetched.
+        """
         ...
