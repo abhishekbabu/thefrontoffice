@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry
-from thefrontoffice.domain.models import Offer, OfferVerdict, TradeLog, Trades
-from thefrontoffice.domain.ports import OfferProvider, TradeLogProvider, TradeMarketProvider
+from thefrontoffice.domain.models import Counters, Offer, OfferVerdict, TradeLog, Trades
+from thefrontoffice.domain.ports import CounterProvider, OfferProvider, TradeLogProvider, TradeMarketProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -41,6 +41,22 @@ def offer(
     page can ask again.
     """
     return wiring.offers(entry, provider).evaluate(league_id, offered)
+
+
+@router.get("/trades/offer/counters", response_model=Counters)
+def counters(
+    key: str,
+    league_id: str,
+    offered: Annotated[Offer, Query()],
+    wiring: CurrentWiring,
+    provider: Annotated[CounterProvider, Capability(CounterProvider)],
+) -> Counters:
+    """The counters to an offer received worth sending back, best first, each pitched on the partner's needs.
+
+    Its own request beside the offer's: it plays the season out once per counter tried, seconds the verdict
+    should not wait on.
+    """
+    return wiring.counters(provider).counters(league_id, offered)
 
 
 @router.get("/trades/log", response_model=TradeLog)

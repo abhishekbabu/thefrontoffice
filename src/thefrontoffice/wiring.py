@@ -10,6 +10,7 @@ from functools import cache
 
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.capabilities import CAPABILITIES
+from thefrontoffice.application.counters import CounterOfferEngine
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
@@ -34,6 +35,7 @@ from thefrontoffice.domain.ports import (
     ClaimWindowProvider,
     CompetitionProvider,
     ContextProvider,
+    CounterProvider,
     ForecastProvider,
     MoveBudgetProvider,
     OfferProvider,
@@ -43,6 +45,7 @@ from thefrontoffice.domain.ports import (
     SeasonProvider,
     SessionRenewal,
     SubjectProvider,
+    TeamNeedsProvider,
     TradeLogProvider,
     TradeMarketProvider,
     TradeProvider,
@@ -354,6 +357,11 @@ class Wiring:
     def offers(self, entry: CompetitionEntry, provider: OfferProvider) -> EvaluateOfferEngine:
         """An offer received, priced like the trades worth offering, read against the league's untouchables."""
         return EvaluateOfferEngine(provider, marks=self.untouchable(entry), verdicts=self.kept_verdicts(entry))
+
+    def counters(self, provider: CounterProvider) -> CounterOfferEngine:
+        """The counters to an offer, each pitched on its partner's needs where the competition reads them."""
+        needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
+        return CounterOfferEngine(provider, needs=needs)
 
     def kept_verdicts(self, entry: CompetitionEntry) -> KeptVerdicts:
         """One competition's calls on offers, per league, as the trade log reads them back."""

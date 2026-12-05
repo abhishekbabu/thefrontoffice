@@ -1128,6 +1128,9 @@ class _SeasonProvider(_SummaryProvider):
         self.offered = offer
         return self.trade_market(league_id)
 
+    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket:
+        return self.trade_market(league_id)
+
     def trades_made(self, league_id: str) -> TradeLog:
         from datetime import UTC, datetime
 
@@ -1168,6 +1171,18 @@ def test_an_offer_received_is_priced_and_called_with_the_untouchables_it_asks_fo
     body = verdict.json()
     assert (body["call"], body["idea"]["team"], body["untouchable"]) == ("accept", "Them", ["A (QB)"])
     assert provider.offered == Offer(team_id="2", giving_ids=["a"], receiving_ids=["b"])
+
+
+def test_an_offer_is_countered_with_the_trades_worth_sending_back() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_SeasonProvider(Summary()))
+    params = {"team_id": "2", "giving_ids": ["a"], "receiving_ids": ["b"]}
+
+    body = client.get("/api/competitions/nfl-sleeper/leagues/L1/trades/offer/counters", params=params).json()
+
+    [counter] = body["counters"]
+    assert (counter["idea"]["team"], counter["pitch"]) == ("Them", [])
 
 
 def test_an_offer_with_an_empty_side_is_refused() -> None:

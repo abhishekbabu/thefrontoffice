@@ -39,7 +39,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import NFLSource, P
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, STREAMED
 from thefrontoffice.adapters.outbound.competitions.nfl.slump import slump
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Scoreboard, Week, lineup_for
-from thefrontoffice.adapters.outbound.competitions.trades import FAIR_SHARE, offers
+from thefrontoffice.adapters.outbound.competitions.trades import FAIR_SHARE, counters, offers
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import Offer, TeamWeek, TradeMarket, TradeOption
 
@@ -100,6 +100,59 @@ def offer(
     market = _open(client, state, seed, scoreboard)
     if market is None:
         return None
+    theirs = _partner(market, offered)
+    mean = _cached(market.model, state)
+    option = _priced(market, state, mean, theirs, offered.giving_ids, offered.receiving_ids)
+    return _market(market, [option])
+
+
+COUNTERS_KEPT = 12
+"""The counters handed on to be played out against the season, the best for you first: each costs a simulation."""
+
+
+def counter(
+    client: NFLSource, state: Week, seed: int, offered: Offer, scoreboard: Scoreboard | None = None
+) -> TradeMarket | None:
+    """The season, with the counters to `offered` that help your lineup as its options (`trades.counters`), none
+    giving an untouchable, each saying how it moves the other side's lineup at each position; None once trading is
+    over.
+
+    Raises:
+        TeamNotFoundError, PlayerNotFoundError: as `offer` raises them.
+    """
+    market = _open(client, state, seed, scoreboard)
+    if market is None:
+        return None
+    theirs = _partner(market, offered)
+    mean = _cached(market.model, state)
+    weeks = market.weeks
+    moves = counters(
+        offered.giving_ids,
+        offered.receiving_ids,
+        _tradeable(market.mine, state),
+        _tradeable(theirs, state),
+        state.untouchable,
+    )
+    found = []
+    for give, get in moves:
+        option = _priced(market, state, mean, theirs, give, get)
+        gain = option.points * len(weeks.regular) + (option.playoff_points or 0.0) * len(weeks.playoffs)
+        if gain > 0:
+            found.append(option)
+    found.sort(key=lambda option: -(option.playoff_points or option.points))
+    kept = [
+        replace(option, their_margins=_positions(market, state, theirs, option)) for option in found[:COUNTERS_KEPT]
+    ]
+    logger.info(f"Found {len(found)} counters that help your lineup of {len(moves)} tried")
+    return _market(market, kept)
+
+
+def _partner(market: _Market, offered: Offer) -> Team:
+    """The offer's other roster, once both sides are where it says.
+
+    Raises:
+        TeamNotFoundError, PlayerNotFoundError: as `offer` raises them.
+    """
     theirs = next(
         (
             r
@@ -114,9 +167,22 @@ def offer(
     missing += [pid for pid in offered.receiving_ids if pid not in active(theirs)]
     if missing:
         raise PlayerNotFoundError(missing)
-    mean = _cached(market.model, state)
-    option = _priced(market, state, mean, theirs, offered.giving_ids, offered.receiving_ids)
-    return _market(market, [option])
+    return theirs
+
+
+def _positions(market: _Market, state: Week, theirs: Team, option: TradeOption) -> tuple[tuple[str, float], ...]:
+    """How a trade moves the other side's best lineup at each position, a week on average over the weeks left."""
+    held = active(theirs)
+    after = [pid for pid in held if pid not in option.receiving_ids] + list(option.giving_ids)
+    moved: dict[str, float] = {}
+    weeks = market.weeks.every
+    for week in weeks:
+        for sign, ids in ((-1.0, held), (1.0, after)):
+            for slot in lineup_for(state, ids, market.model.projections[week]):
+                if slot.player is not None:
+                    position = slot.player.position
+                    moved[position] = moved.get(position, 0.0) + sign * slot.points / len(weeks)
+    return tuple(sorted(moved.items()))
 
 
 def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None) -> _Market | None:

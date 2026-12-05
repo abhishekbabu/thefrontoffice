@@ -48,7 +48,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import (
     week_chances,
     week_totals,
 )
-from thefrontoffice.adapters.outbound.competitions.trades import offers
+from thefrontoffice.adapters.outbound.competitions.trades import counters, offers
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import (
     CategoryFit,
@@ -160,6 +160,55 @@ def offer(league: League, offered: Offer) -> TradeMarket | None:
     """
     if not _open(league):
         return None
+    partner = _checked(league, offered)
+    model = _Model(league)
+    regular, playoffs = _after(league)
+    option = _Search(model, partner, regular, playoffs).priced(offered.giving_ids, offered.receiving_ids)
+    return _market(model, [option], regular, playoffs)
+
+
+COUNTERS_KEPT = 12
+"""The counters handed on to be played out against the season, the best for you first: each costs a simulation."""
+
+
+def counter(league: League, offered: Offer) -> TradeMarket | None:
+    """The rest of the season, with the counters to `offered` both sides gain on as its options (`trades.counters`),
+    none giving an untouchable, each saying how it moves the other side's categories; None once the regular season
+    is over.
+
+    Raises:
+        TeamNotFoundError, PlayerNotFoundError: as `offer` raises them.
+    """
+    if not _open(league):
+        return None
+    partner = _checked(league, offered)
+    model = _Model(league)
+    regular, playoffs = _after(league)
+    search = _Search(model, partner, regular, playoffs)
+    moves = counters(
+        offered.giving_ids,
+        offered.receiving_ids,
+        search.tradeable(league.mine),
+        search.tradeable(partner),
+        league.untouchable,
+    )
+    found = []
+    for give, get in moves:
+        option = search.priced(give, get, margins=True)
+        gain = option.points * len(regular) + (option.playoff_points or 0.0) * len(playoffs)
+        if gain > 0 and option.their_points >= THEIR_GAIN[league.measure]:
+            found.append(option)
+    found.sort(key=lambda option: -(option.playoff_points or option.points))
+    logger.info(f"Found {len(found)} counters both sides gain on of {len(moves)} tried")
+    return _market(model, found[:COUNTERS_KEPT], regular, playoffs)
+
+
+def _checked(league: League, offered: Offer) -> str:
+    """The offer's partner, once both sides are where it says.
+
+    Raises:
+        TeamNotFoundError, PlayerNotFoundError: as `offer` raises them.
+    """
     partner = offered.team_id
     if partner == league.mine or partner not in league.rosters:
         raise TeamNotFoundError(partner)
@@ -168,10 +217,7 @@ def offer(league: League, offered: Offer) -> TradeMarket | None:
     missing += [pid for pid in offered.receiving_ids if pid not in held[partner]]
     if missing:
         raise PlayerNotFoundError(missing)
-    model = _Model(league)
-    regular, playoffs = _after(league)
-    option = _Search(model, partner, regular, playoffs).priced(offered.giving_ids, offered.receiving_ids)
-    return _market(model, [option], regular, playoffs)
+    return partner
 
 
 def _open(league: League) -> bool:
@@ -362,19 +408,31 @@ class _Search:
                 found.append(self._option(rosters, give, [get], gain, theirs))
         return sorted(found, key=lambda option: -(option.playoff_points or option.points))
 
-    def priced(self, give: Sequence[str], get: Sequence[str]) -> TradeOption:
-        """One trade as it stands, whatever it does to either side: an offer is priced, not searched for."""
+    def priced(self, give: Sequence[str], get: Sequence[str], *, margins: bool = False) -> TradeOption:
+        """One trade as it stands, whatever it does to either side: an offer is priced, not searched for.
+
+        With `margins`, also how it moves the other side's chance of each category over every week left: what a
+        counter is pitched on.
+        """
         rosters = self._after(give, get)
         option = self._option(rosters, give, get, self._gain(rosters), self._theirs(rosters))
         if not self.league.categories:
             return option
-        mine, base = self.league.mine, self.model.base
+        mine, base, labels = self.league.mine, self.model.base, [c.label for c in self.league.categories]
         before, after = (self.model.taken(mine, lineups, self.regular) for lineups in (base, rosters))
         fit = tuple(
-            CategoryFit(name=category.label, before=was, standing=standing(was), change=now - was)
-            for category, was, now in zip(self.league.categories, before, after, strict=True)
+            CategoryFit(name=label, before=was, standing=standing(was), change=now - was)
+            for label, was, now in zip(labels, before, after, strict=True)
         )
-        return replace(option, fit=fit)
+        if not margins:
+            return replace(option, fit=fit)
+        was, now = (self.model.taken(self.partner, lineups, self.every) for lineups in (base, rosters))
+        moved = tuple((label, b - a) for label, a, b in zip(labels, was, now, strict=True))
+        return replace(option, fit=fit, their_margins=moved)
+
+    def tradeable(self, team: str) -> list[str]:
+        """Who could move from `team`: not those on an injured slot."""
+        return self._tradeable(team)
 
     def _after(self, give: Sequence[str], get: Sequence[str]) -> dict[str, Lineup]:
         """Every roster once the trade is made, each side within its limit."""

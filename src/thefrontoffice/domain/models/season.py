@@ -244,6 +244,9 @@ class TradeOption:
     """The same players by id, in the same order, for opening them."""
     fit: tuple[CategoryFit, ...] = ()
     """Each category a week is won on, as the trade moves your chance of taking it; none in a points league."""
+    their_margins: tuple[tuple[str, float], ...] = ()
+    """How the trade moves the other side in each margin it is won on, by name: its chance of taking a category a
+    week, or its lineup's points a week at a position. Filled where a counter is pitched on its needs."""
 
 
 TradeMeasure = Literal["points", "categories"]
@@ -370,3 +373,21 @@ class OfferVerdict(BaseModel):
     untouchable: list[str] = Field(
         default_factory=list, description="Players it asks for whom you marked untouchable, by name."
     )
+
+
+class Counter(BaseModel):
+    """A counter to an offer received: the trade priced, and why the other side might take it."""
+
+    idea: TradeIdea
+    pitch: list[str] = Field(
+        default_factory=list,
+        description="What it does for the other side, from its needs: the weak margins it lifts, the spot it frees.",
+    )
+
+
+class Counters(BaseModel):
+    """The counters worth sending back, best first, priced as the trades worth offering are."""
+
+    counters: list[Counter] = Field(default_factory=list)
+    measure: TradeMeasure = "points"
+    ranked_by: TradeRank = "playoffs_change"

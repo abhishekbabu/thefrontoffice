@@ -2,7 +2,7 @@
 
 import pytest
 
-from thefrontoffice.adapters.outbound.competitions.trades import offers, resolve_sides
+from thefrontoffice.adapters.outbound.competitions.trades import counters, offers, resolve_sides
 from thefrontoffice.domain.errors import PlayerNotFoundError
 from thefrontoffice.domain.models import TradeProposal
 
@@ -50,3 +50,29 @@ def test_two_are_offered_only_where_neither_alone_is_enough() -> None:
 
 def test_nobody_worth_nothing_is_offered() -> None:
     assert not any("nothing" in o for o in offers(list(WORTH), WORTH.__getitem__, 10.0))
+
+
+# ── countering an offer ─────────────────────────────────────────────────
+
+MINE = ["reaves", "buzelis", "kuminga"]
+THEIRS = ["mcdaniels", "braun", "murray"]
+
+
+def test_an_offer_is_countered_with_an_add_on_asked_and_two_for_twos() -> None:
+    found = counters(["reaves"], ["mcdaniels"], MINE, THEIRS, untouchable=())
+
+    assert (("reaves",), ("mcdaniels", "braun")) in found
+    assert (("reaves", "buzelis"), ("mcdaniels", "braun")) in found
+    assert (("reaves",), ("mcdaniels",)) not in found
+
+
+def test_no_counter_gives_an_untouchable() -> None:
+    found = counters(["reaves"], ["mcdaniels"], MINE, THEIRS, untouchable={"buzelis"})
+
+    assert found and not any("buzelis" in give for give, _ in found)
+
+
+def test_an_offer_asking_for_an_untouchable_is_countered_with_each_of_yours_in_his_place() -> None:
+    found = counters(["reaves"], ["mcdaniels"], MINE, THEIRS, untouchable={"reaves"})
+
+    assert found == [(("buzelis",), ("mcdaniels",)), (("kuminga",), ("mcdaniels",))]

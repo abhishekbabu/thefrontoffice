@@ -127,6 +127,25 @@ def offer(
     return nba_market.offer(found, offered) if found is not None else None
 
 
+def counter(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    offered: Offer,
+    untouchable: frozenset[str],
+    days: nba_day.DayLog | None = None,
+) -> TradeMarket | None:
+    """The rest of the season with the counters to one offer (`market.counter`), none giving an untouchable; None
+    when `market` is.
+
+    Raises:
+        TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
+        UnsupportedError, PlatformError: as `market` raises them.
+    """
+    found = _league(feeds, yahoo, league, untouchable, days)
+    return nba_market.counter(found, offered) if found is not None else None
+
+
 def _league(
     feeds: Feeds,
     yahoo: YahooSource,

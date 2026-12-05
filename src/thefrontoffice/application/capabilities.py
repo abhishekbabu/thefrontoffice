@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from thefrontoffice.domain.ports import (
+    CounterProvider,
     DayBrowsingProvider,
     ForecastProvider,
     FreshnessProvider,
@@ -46,6 +47,7 @@ CAPABILITIES: Mapping[type[object], Capability] = {
     DayBrowsingProvider: Capability("browsing a week day by day", flag="browses_days"),
     TradeMarketProvider: Capability("finding trades", flag="finds_trades"),
     OfferProvider: Capability("evaluating an offer", flag="evaluates_offers"),
+    CounterProvider: Capability("countering an offer", flag="counters_offers"),
     TradeLogProvider: Capability("logging trades made", flag="logs_trades"),
     TeamNeedsProvider: Capability("reading each team's needs", flag="reads_needs"),
     PlayerSearchProvider: Capability("finding players by name", flag="searches_players"),

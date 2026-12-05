@@ -45,7 +45,7 @@ class EvaluateOfferEngine:
             TradingClosedError: the league takes no trades now.
             TeamNotFoundError, PlayerNotFoundError: as the provider raises them.
         """
-        _check(offer)
+        check(offer)
         market = self.provider.offer_market(league_id, offer)
         if market is None or not market.options:
             raise TradingClosedError()
@@ -72,7 +72,8 @@ class EvaluateOfferEngine:
         return verdict
 
 
-def _check(offer: Offer) -> None:
+def check(offer: Offer) -> None:
+    """Refuse an offer with an empty side, or one player on both, before anything is priced."""
     reasons = []
     if not offer.giving_ids:
         reasons.append("giving_ids: name at least one of your players")

@@ -241,6 +241,19 @@ def test_an_offer_is_priced_in_each_category_from_the_leagues_own_rosters() -> N
     assert option.fit and all(0 <= line.before <= 1 for line in option.fit)
 
 
+def test_an_offer_is_countered_from_the_leagues_own_rosters_leaving_untouchables_alone() -> None:
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0})
+    offered = Offer(team_id="t.2", giving_ids=["m3"], receiving_ids=["b1"])
+    provider = nba_provider(
+        yahoo, nba=_market_nba(), league=_market_league("headpoint"), untouchable=FakeUntouchable("m1")
+    )
+
+    market = provider.counter_market("", offered)
+
+    assert market is not None
+    assert not any("m1" in o.giving_ids for o in market.options)
+
+
 def test_past_the_trade_deadline_no_offer_is_priced() -> None:
     yahoo = _market_yahoo()
     yahoo.trade_end = date(2020, 2, 25)

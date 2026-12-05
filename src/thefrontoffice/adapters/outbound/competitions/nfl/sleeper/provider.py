@@ -780,6 +780,16 @@ class SleeperNFLProvider:
         """Every roster's needs: thin positions in its best lineup this week, depth, and returns with no spot."""
         return league.team_needs(self._week(league_id), datetime.now(UTC).date())
 
+    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+        """The rest of the season with the counters to one offer that help your lineup (`market.counter`).
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: the offer names a roster or a player not where it says.
+        """
+        state = self._week(league_id)
+        seed = self._season_seed(league_id, state)
+        return market.counter(self.client, state, seed, offer, scoreboard=self.scoreboard)
+
     def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Sleeper ids.
 

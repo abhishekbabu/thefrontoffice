@@ -118,5 +118,46 @@ describe("Evaluate an offer", () => {
         assert.include(play.root.text(), "REB");
       }),
     );
+
+    it.effect("lists the counters worth sending back, each with its pitch, where the competition counters", () =>
+      Effect.gen(function* () {
+        const base = verdict();
+
+        server.use(
+          http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
+          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves")])),
+          http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
+          http.get("*/trades/offer", () => HttpResponse.json(base)),
+          http.get("*/trades/offer/counters", () =>
+            HttpResponse.json({
+              counters: [
+                {
+                  idea: { ...base.idea, giving: ["Reaves", "Buzelis"], receiving: ["McDaniels", "Braun"], total: 1.25 },
+                  pitch: ["Lifts their weak FT%"],
+                },
+              ],
+              measure: "categories",
+              ranked_by: "total",
+            }),
+          ),
+        );
+
+        const play = yield* HtmlPlay.make(OfferCard, { competition: { ...competition, counters_offers: true }, league });
+
+        yield* play.click(HtmlLocator.role("button", { name: /Rival/ }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "Reaves" }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "McDaniels" }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "Evaluate" }));
+
+        yield* play.expect(Locator.text("Lifts their weak FT%")).toExist();
+
+        assert.include(play.root.text(), "Give Reaves, Buzelis · get McDaniels, Braun");
+
+        assert.include(play.root.text(), "+1.25 cats rest of season");
+      }),
+    );
   });
 });

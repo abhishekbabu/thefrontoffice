@@ -110,6 +110,8 @@ from thefrontoffice.domain.models.players import (
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence, RoleDirection, RoleTeammate
 from thefrontoffice.domain.models.season import (
     CategoryFit,
+    Counter,
+    Counters,
     Fixture,
     FixtureRun,
     FixtureWeek,
@@ -181,6 +183,8 @@ __all__ = [
     "CaptureStep",
     "CapturedResponse",
     "CategoryFit",
+    "Counter",
+    "Counters",
     "CategoryLine",
     "CLOSE",
     "CategoryMatchup",

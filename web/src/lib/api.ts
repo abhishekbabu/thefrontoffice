@@ -159,6 +159,21 @@ export function leagueApi(key: string, league: string) {
           params: { path: at, query: { team_id, giving_ids: [...giving_ids], receiving_ids: [...receiving_ids] } },
         }),
       ),
+    /** The counters to an offer received worth sending back, each pitched on the partner's needs. */
+    counters: ({
+      team_id,
+      giving_ids,
+      receiving_ids,
+    }: {
+      team_id: string;
+      giving_ids: readonly string[];
+      receiving_ids: readonly string[];
+    }) =>
+      settle(
+        client.GET("/api/competitions/{key}/leagues/{league_id}/trades/offer/counters", {
+          params: { path: at, query: { team_id, giving_ids: [...giving_ids], receiving_ids: [...receiving_ids] } },
+        }),
+      ),
     teams: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams", { params: { path: at } })),
     /** Every team's needs, yours first. */
     needs: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/needs", { params: { path: at } })),

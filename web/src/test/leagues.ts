@@ -15,6 +15,7 @@ export function competitionOf(extra: Partial<Competition> & Pick<Competition, "k
     browses_days: false,
     finds_trades: false,
     evaluates_offers: false,
+    counters_offers: false,
     logs_trades: false,
     reads_needs: false,
     searches_players: false,
