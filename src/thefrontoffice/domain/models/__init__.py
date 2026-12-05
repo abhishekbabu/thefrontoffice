@@ -79,6 +79,7 @@ from thefrontoffice.domain.models.matchup import (
     StatLines,
 )
 from thefrontoffice.domain.models.moves import BudgetKind, MoveBudget
+from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
     FIT_COLUMN,
     MAX_COMPARED,
@@ -199,6 +200,9 @@ __all__ = [
     "KeptVerdict",
     "LogMeasure",
     "LoggedTrade",
+    "PlannedMove",
+    "PlannedMoveDraft",
+    "RosterPlan",
     "RoleDependence",
     "RoleDirection",
     "RoleTeammate",

@@ -398,6 +398,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans
+         * @description Every move planned in the league for a later day, soonest first.
+         */
+        get: operations["plans"];
+        put?: never;
+        /**
+         * Plan Move
+         * @description Plan a move for its day; every move planned after it. A drop of an untouchable is refused.
+         */
+        post: operations["plan_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{key}/leagues/{league_id}/plans/{move_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unplan Move
+         * @description Forget one planned move; every move planned after it.
+         */
+        delete: operations["unplan_move"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/week": {
         parameters: {
             query?: never;
@@ -2127,6 +2171,88 @@ export interface components {
             warnings: components["schemas"]["Stat"][];
         };
         /**
+         * PlannedMove
+         * @description A move kept for its day, by the id it is removed with.
+         */
+        PlannedMove: {
+            /**
+             * Day
+             * Format: date
+             * @description The day to make it: a day on the league's calendar, not an instant.
+             */
+            day: string;
+            /**
+             * Drop Id
+             * @description Who to let go, by the platform's id; empty where nobody goes.
+             * @default
+             */
+            drop_id: string;
+            /**
+             * Drop Name
+             * @default
+             */
+            drop_name: string;
+            /**
+             * Add Id
+             * @description Who to bring in, by the platform's id; empty where nobody comes.
+             * @default
+             */
+            add_id: string;
+            /**
+             * Add Name
+             * @default
+             */
+            add_name: string;
+            /**
+             * Returning
+             * @description Whose return the day waits on, by name: 'Dennis Schröder'. Empty for a plain date.
+             * @default
+             */
+            returning: string;
+            /** Move Id */
+            move_id: string;
+        };
+        /**
+         * PlannedMoveDraft
+         * @description A move to make on a day to come, as the page sends it: who goes, who comes, and why then.
+         */
+        PlannedMoveDraft: {
+            /**
+             * Day
+             * Format: date
+             * @description The day to make it: a day on the league's calendar, not an instant.
+             */
+            day: string;
+            /**
+             * Drop Id
+             * @description Who to let go, by the platform's id; empty where nobody goes.
+             * @default
+             */
+            drop_id?: string;
+            /**
+             * Drop Name
+             * @default
+             */
+            drop_name?: string;
+            /**
+             * Add Id
+             * @description Who to bring in, by the platform's id; empty where nobody comes.
+             * @default
+             */
+            add_id?: string;
+            /**
+             * Add Name
+             * @default
+             */
+            add_name?: string;
+            /**
+             * Returning
+             * @description Whose return the day waits on, by name: 'Dennis Schröder'. Empty for a plain date.
+             * @default
+             */
+            returning?: string;
+        };
+        /**
          * PlayerCall
          * @description The model's call on one available player, shown on his row.
          *
@@ -2652,6 +2778,14 @@ export interface components {
              */
             status: string;
             expected_return: components["schemas"]["ExpectedReturn"] | null;
+        };
+        /**
+         * RosterPlan
+         * @description Every move the manager has planned in one league, soonest first.
+         */
+        RosterPlan: {
+            /** Moves */
+            moves: components["schemas"]["PlannedMove"][];
         };
         /**
          * ScheduleRow
@@ -5134,6 +5268,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Untouchables"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    plan_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedMoveDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    unplan_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+                move_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterPlan"];
                 };
             };
             /** @description Bad Request */

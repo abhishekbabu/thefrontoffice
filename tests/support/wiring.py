@@ -12,7 +12,7 @@ from pathlib import Path
 
 from support.ai import FakeAI
 from support.settings import NOWHERE, isolated_settings
-from support.stores import FakeAnswers, FakeItemStates, FakeUntouchableStore, FakeVerdictStore
+from support.stores import FakeAnswers, FakeItemStates, FakePlanStore, FakeUntouchableStore, FakeVerdictStore
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings
@@ -219,6 +219,7 @@ def wiring(
     answers: AnswerStore | None = None,
     states: FakeItemStates | None = None,
     untouchables: FakeUntouchableStore | None = None,
+    plans: FakePlanStore | None = None,
     login: FakeLogin | None = None,
     capture: FakeCapture | None = None,
     registry: Sequence[CompetitionEntry] = (),
@@ -236,6 +237,7 @@ def wiring(
         decisions=ItemDecisions(states or FakeItemStates()),
         untouchables=untouchables or FakeUntouchableStore(),
         verdicts=FakeVerdictStore(),
+        plans=plans or FakePlanStore(),
         logins={"yahoo": lambda: account},
         captures={"yahoo": lambda: sync},
         renewals={"yahoo": renewal} if renewal else {},

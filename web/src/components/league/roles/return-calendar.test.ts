@@ -52,7 +52,15 @@ describe("the return calendar", () => {
     expect(days).toEqual([
       {
         day: "2026-12-12",
-        returns: [{ name: "Brock Bowers", open: "m", firm: true, loses: ["Mayer"], gains: ["Meyers"] }],
+        returns: [
+          {
+            name: "Brock Bowers",
+            open: "m",
+            firm: true,
+            loses: [{ id: "m", name: "Michael Mayer" }],
+            gains: [{ id: "j", name: "Jakobi Meyers" }],
+          },
+        ],
       },
     ]);
   });
@@ -68,7 +76,7 @@ describe("the return calendar", () => {
     ]);
 
     expect(days.flatMap((d) => d.returns)).toEqual([
-      { name: "Brock Bowers", open: "te1", firm: true, loses: ["Mayer"], gains: [] },
+      { name: "Brock Bowers", open: "te1", firm: true, loses: [{ id: "m", name: "Michael Mayer" }], gains: [] },
     ]);
   });
 });

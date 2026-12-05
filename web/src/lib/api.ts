@@ -174,6 +174,18 @@ export function leagueApi(key: string, league: string) {
       settle(
         client.POST("/api/competitions/{key}/leagues/{league_id}/untouchables", { params: { path: at }, body: mark }),
       ),
+    /** The moves you planned for a later day, soonest first. */
+    plans: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/plans", { params: { path: at } })),
+    /** Plan a move for its day; answered with every move planned after it. A drop of an untouchable is refused. */
+    plan: (draft: components["schemas"]["PlannedMoveDraft"]) =>
+      settle(client.POST("/api/competitions/{key}/leagues/{league_id}/plans", { params: { path: at }, body: draft })),
+    /** Forget one planned move; answered with every move planned after it. */
+    unplan: (moveId: string) =>
+      settle(
+        client.DELETE("/api/competitions/{key}/leagues/{league_id}/plans/{move_id}", {
+          params: { path: { ...at, move_id: moveId } },
+        }),
+      ),
     decide: (decision: ItemDecision) =>
       settle(
         client.POST("/api/competitions/{key}/leagues/{league_id}/items", { params: { path: at }, body: decision }),

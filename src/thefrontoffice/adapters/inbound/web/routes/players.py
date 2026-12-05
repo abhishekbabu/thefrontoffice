@@ -1,4 +1,4 @@
-"""Players: your roster, one player's drawer, a comparison, a search by name, and who is untouchable."""
+"""Players: your roster, one player's drawer, a comparison, a search by name, who is untouchable, and moves planned."""
 
 from typing import Annotated
 
@@ -9,11 +9,13 @@ from thefrontoffice.application import comparing
 from thefrontoffice.domain.errors import InvalidRequestError
 from thefrontoffice.domain.models import (
     MAX_COMPARED,
+    PlannedMoveDraft,
     PlayerCard,
     PlayerComparison,
     PlayerDetail,
     PlayerOrder,
     PlayerRef,
+    RosterPlan,
     UntouchableMark,
     Untouchables,
 )
@@ -87,3 +89,22 @@ def mark_untouchable(key: str, league_id: str, mark: UntouchableMark, wiring: Cu
     """Mark one player untouchable, or clear his mark; every untouchable in the league after it."""
     # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
     return wiring.untouchable(wiring.registry.by_key(key)).mark(league_id, mark)
+
+
+@router.get("/plans", response_model=RosterPlan)
+def plans(key: str, league_id: str, wiring: CurrentWiring, entry: Entry) -> RosterPlan:
+    """Every move planned in the league for a later day, soonest first."""
+    return wiring.plan(entry).listed(league_id)
+
+
+@router.post("/plans", response_model=RosterPlan)
+def plan_move(key: str, league_id: str, draft: PlannedMoveDraft, wiring: CurrentWiring) -> RosterPlan:
+    """Plan a move for its day; every move planned after it. A drop of an untouchable is refused."""
+    # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
+    return wiring.plan(wiring.registry.by_key(key)).plan(league_id, draft)
+
+
+@router.delete("/plans/{move_id}", response_model=RosterPlan)
+def unplan_move(key: str, league_id: str, move_id: str, wiring: CurrentWiring, entry: Entry) -> RosterPlan:
+    """Forget one planned move; every move planned after it."""
+    return wiring.plan(entry).remove(league_id, move_id)

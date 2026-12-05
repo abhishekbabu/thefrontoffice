@@ -13,7 +13,7 @@ import threading
 import time
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -991,6 +991,31 @@ def test_a_roster_that_will_not_load_or_reads_empty_drops_no_mark() -> None:
 
 def test_a_mark_naming_nobody_is_refused(client: TestClient) -> None:
     assert client.post(UNTOUCHABLES, json={"player_id": "", "untouchable": True}).status_code == 422
+
+
+# ── planned moves ───────────────────────────────────────────────────────
+
+PLANS = "/api/competitions/nfl-sleeper/leagues/L1/plans"
+
+
+def test_a_planned_move_is_kept_listed_and_removed(client: TestClient) -> None:
+    day = (datetime.now(UTC).date() + timedelta(days=7)).isoformat()
+
+    [move] = client.post(PLANS, json={"day": day, "drop_id": "4881", "returning": "Brock Bowers"}).json()["moves"]
+
+    assert (move["day"], move["drop_id"], move["returning"]) == (day, "4881", "Brock Bowers")
+    assert client.get(PLANS).json()["moves"] == [move]
+    assert client.delete(f"{PLANS}/{move['move_id']}").json() == {"moves": []}
+    assert client.delete(f"{PLANS}/{move['move_id']}").status_code == 404
+
+
+def test_a_planned_drop_of_an_untouchable_or_of_nobody_is_refused(client: TestClient) -> None:
+    day = (datetime.now(UTC).date() + timedelta(days=7)).isoformat()
+    client.post(UNTOUCHABLES, json={"player_id": "4881", "untouchable": True})
+
+    refused = client.post(PLANS, json={"day": day, "drop_id": "4881"})
+    assert (refused.status_code, "untouchable" in refused.text) == (422, True)
+    assert client.post(PLANS, json={"day": day}).status_code == 422
 
 
 def test_a_bare_competition_names_no_route() -> None:
