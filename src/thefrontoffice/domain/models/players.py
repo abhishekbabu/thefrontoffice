@@ -1,5 +1,6 @@
 """Players as the app lists and details them: pages of cards, stat tables, comparisons."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, computed_field
@@ -167,6 +168,13 @@ class PlayerCard(BaseModel):
     dependence: RoleDependence | None = Field(
         default=None,
         description="The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer.",
+    )
+    as_of: datetime | None = Field(
+        default=None,
+        description=(
+            "When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays "
+            "fresh is all there is: the page dates them. Null for a row read fresh."
+        ),
     )
 
     @computed_field(

@@ -143,6 +143,13 @@ class Spot(BaseModel):
             "row of the side; empty for most."
         ),
     )
+    as_of: datetime | None = Field(
+        default=None,
+        description=(
+            "When the platform printed his figures on this row, aware UTC, where a stored copy older than it stays "
+            "fresh is all there is: the page dates them. Null for a row read fresh."
+        ),
+    )
 
 
 class Side(BaseModel):

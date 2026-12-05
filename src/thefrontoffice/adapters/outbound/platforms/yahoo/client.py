@@ -367,7 +367,7 @@ class YahooClient:
         reads = {sort_type: paths.available(key, depth, sort_type) for sort_type, depth in depths.items()}
         raws = self._responses.many({read.path: read for pages in reads.values() for read in pages})
         return {
-            sort_type: once(p for read in pages for p in self._players(raws[read.path]))
+            sort_type: once(p for read in pages for p in self._dated(self._players(raws[read.path]), read))
             for sort_type, pages in reads.items()
         }
 
@@ -401,6 +401,11 @@ class YahooClient:
             for span, batch in reads.items()
         }
 
+    def _dated(self, players: list[YahooPlayer], read: YahooRead) -> list[YahooPlayer]:
+        """`players` as `read` holds them, each line dated where the copy is older than it stays fresh (`_aged`)."""
+        aged = self._aged(read)
+        return [replace(p, as_of=aged) for p in players] if aged is not None else players
+
     def _aged(self, read: YahooRead) -> datetime | None:
         """When `read` was stored, where that is longer ago than its TTL: a sync has not carried it since."""
         stored = self._responses.stored_at(read)
@@ -408,9 +413,10 @@ class YahooClient:
 
     def roster_averages(self, team_key: str, average: Average) -> dict[str, YahooLine]:
         """The averages over `average` of every player a team holds, by key: one read."""
-        raw = self._responses.raw(paths.roster_averages(team_key, average))
+        read = paths.roster_averages(team_key, average)
+        raw = self._responses.raw(read)
         players = readable("roster", lambda: player_list(parse(raw)["fantasy_content"]["team"]["roster"]))
-        return {p.player_key: p.line for p in players if p.coverage}
+        return {p.player_key: p.line for p in self._dated(players, read) if p.coverage}
 
     def teams(self) -> list[YahooTeam]:
         """Every team in the league."""
@@ -507,9 +513,13 @@ class YahooClient:
         Slotted as the week's last day had them: a basketball lineup is set day
         by day, and Yahoo keeps no one lineup for the week. Fetched together.
         """
-        raws = self._responses.many({key: paths.played_roster(key, week) for key in team_keys})
+        reads = {key: paths.played_roster(key, week) for key in team_keys}
+        raws = self._responses.many(reads)
         return {
-            key: readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"]))
+            key: self._dated(
+                readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"])),
+                reads[key],
+            )
             for key, raw in raws.items()
         }
 
@@ -520,9 +530,13 @@ class YahooClient:
         slotted as his manager has set him so far. Held by where `day` sits against today on the league's
         clock (`paths.day_roster`). Fetched together.
         """
-        raws = self._responses.many({key: paths.day_roster(key, day, self._now()) for key in team_keys})
+        reads = {key: paths.day_roster(key, day, self._now()) for key in team_keys}
+        raws = self._responses.many(reads)
         return {
-            key: readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"]))
+            key: self._dated(
+                readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"])),
+                reads[key],
+            )
             for key, raw in raws.items()
         }
 

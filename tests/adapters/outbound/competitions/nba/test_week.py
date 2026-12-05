@@ -300,6 +300,17 @@ def test_a_week_played_row_carries_its_line_as_columns_and_no_line_where_he_play
     assert (b.line, b.detail) == ([], "PF · LAL · no games")
 
 
+def test_a_week_played_row_held_past_its_ttl_is_dated_and_a_fresh_one_is_not() -> None:
+    scored = [StatCategory(POINTS.yahoo_stat, "PTS")]
+    printed = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
+    held = replace(make_player("A", stats={POINTS.yahoo_stat: "143"}), as_of=printed)
+    fresh = make_player("B", stats={POINTS.yahoo_stat: "99"})
+
+    a, b = week.side("Mine", "", "", [held, fresh], scored=scored).lineup
+
+    assert (a.as_of, b.as_of) == (printed, None)
+
+
 def test_a_category_lines_rates_read_as_every_page_prints_them() -> None:
     scored = [StatCategory(FIELD_GOALS.yahoo_stat, "FG%"), StatCategory(POINTS.yahoo_stat, "PTS")]
 

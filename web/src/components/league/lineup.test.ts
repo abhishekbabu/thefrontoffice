@@ -18,6 +18,7 @@ function spot(player: string, mark = "", today: Partial<Pick<Spot, "today" | "id
     detail: "MID · ARS vs LIV (2)",
     value: "6.0 xPts",
     tone: "neutral",
+    as_of: null,
     today: "",
     idle: false,
     kickoff: null,

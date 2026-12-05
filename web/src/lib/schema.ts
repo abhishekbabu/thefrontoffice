@@ -2036,6 +2036,11 @@ export interface components {
             /** @description The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer. */
             dependence: components["schemas"]["RoleDependence"] | null;
             /**
+             * As Of
+             * @description When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
+             */
+            as_of: string | null;
+            /**
              * Roles
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
              */
@@ -2814,6 +2819,11 @@ export interface components {
              * @description His figures in each category the league scores, in its order, where a row shows them as columns — a category week played, or his game today once it tips off. Labelled alike on every row of the side; empty for most.
              */
             line: components["schemas"]["Stat"][];
+            /**
+             * As Of
+             * @description When the platform printed his figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
+             */
+            as_of: string | null;
         };
         /**
          * StandingRow

@@ -1,6 +1,7 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { UntouchableLock } from "@/components/league/untouchable";
+import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Label, Meta } from "@/components/ui/label";
@@ -167,6 +168,7 @@ function SpotList<M>(
                     .children(spot.player),
                   spot.player_id && untouchable?.(spot.player_id) === true && UntouchableLock(h, spot.player_id),
                   spot.mark && Badge(h, { variant: "info", appearance: "label", class: "shrink-0" }).children(spot.mark),
+                  spot.as_of && AsOf(h, spot.as_of),
                 ),
                 // Drawn whether or not there is anything to say, so a row without it is no shorter.
                 Meta(h, { as: "div", class: "flex h-4 min-w-0 gap-1 overflow-hidden whitespace-nowrap leading-4" }).children(

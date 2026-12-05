@@ -331,6 +331,7 @@ def spot(
         today=fixture(game, player.team, day.stage) if day.known() else "",
         idle=day.known() and game is None,
         kickoff=day.tipoff.get(espn_club(player.team)) if game is not None and day.stage != "played" else None,
+        as_of=player.line.as_of,
     )
     if played(player, day):
         if weights is not None:

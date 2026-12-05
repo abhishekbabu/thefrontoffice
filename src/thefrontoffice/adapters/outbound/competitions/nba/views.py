@@ -174,6 +174,7 @@ def cards(
                 player_id=player.player_key,
                 ruled_out=ruled_out(player.status),
                 dependence=role,
+                as_of=line.as_of,
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={
                     PLAYER_COLUMN: player.name,

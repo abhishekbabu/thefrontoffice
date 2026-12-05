@@ -155,6 +155,7 @@ describe("a week a day at a time", () => {
         detail: "PG · LAL",
         value: "",
         tone: "neutral",
+        as_of: null,
         today: "vs BOS",
         idle: false,
         kickoff: null,
