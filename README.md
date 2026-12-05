@@ -41,7 +41,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   starter. An empty IR
   slot gets the best free agent on IR who is back before the playoffs (ESPN's
   estimate), projects 25+ points from then, and rates within a point a game of
-  that weakest bench player, with the spot his claim takes until he moves to IR.
+  that weakest bench player, with the spot his claim takes until he moves to IR. Before the playoffs, one
+  free RB, WR or TE is held for them: back from injury before they start, next behind a hurt first back,
+  or on a rising role, whose playoff weeks (projection, byes nought, times the run's softness) are worth
+  25%+ more than he is now and 1+ point a week more than the drop order's first bench player.
   An item that moves two players (a pickup and its drop, a swap) shows them
   side by side on the same rows: snap share, targets a game and target share
   over the last three games, points a game recent and season, projection and
