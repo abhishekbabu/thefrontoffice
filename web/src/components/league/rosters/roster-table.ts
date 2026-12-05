@@ -1,6 +1,6 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
-import { RoleChip } from "@/components/league/role-chip";
+import { RoleChip } from "@/components/league/roles/role-chip";
 import { UntouchableLock } from "@/components/league/untouchable";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type SortState } from "@/components/ui/data-table";

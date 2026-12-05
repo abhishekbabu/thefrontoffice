@@ -1,4 +1,4 @@
-import type { RoleDependence } from "@/components/league/role-chip";
+import type { RoleDependence } from "@/components/league/roles/role-chip";
 import type { PlayerComparison, PlayerDetail } from "@/lib/types";
 
 /** A player as the drawer receives him, with nothing in it but what a test sets. */

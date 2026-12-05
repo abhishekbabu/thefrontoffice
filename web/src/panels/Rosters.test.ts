@@ -9,6 +9,7 @@ import type { Competition, League, Outlook, PlayerCard, TeamRef } from "@/lib/ty
 import { RostersPanel, askedTeam } from "@/panels/Rosters";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
+import { role } from "@/test/players";
 import { server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper", plans_weeks: false });
@@ -201,6 +202,32 @@ describe("Rosters", () => {
         assert.include(text, "1 blank: Haaland");
 
         assert.include(text, "14 others");
+      }),
+    );
+
+    it.effect("dates each return beside the roster, with whom it moves", () =>
+      Effect.gen(function* () {
+        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted") });
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("Returns")).toExist();
+
+        assert.include(play.root.text(), "Brock Bowers");
+
+        assert.include(play.root.text(), "Mayer loses work");
+      }),
+    );
+
+    it.effect("shows no return calendar with nobody out", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("Lamb")).toExist();
+
+        assert.notInclude(play.root.text(), "Returns");
       }),
     );
 
