@@ -34,6 +34,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     league,
     market,
     outlook,
+    playoff_stash,
     pregame,
     prompt,
     stash,
@@ -600,10 +601,10 @@ class SleeperNFLProvider:
         """The week's to-do list, each item with what it is about: the week's moves, then any IR stash."""
         started = self.scoreboard.started(state)
         listed = actions.build(state, self.scoreboard.games(state), started, actions.wire(state, self._signable(state)))
-        stashed = stash.to_do(
-            self.client, state, self.scoreboard.schedule(state.season), self._signable(state), listed, started
-        )
-        return sorted([*listed, *stashed], key=lambda item: urgency_rank(item.action.urgency))
+        schedule = self.scoreboard.schedule(state.season)
+        stashed = stash.to_do(self.client, state, schedule, self._signable(state), listed, started)
+        held = playoff_stash.to_do(self.client, state, schedule, self._signable(state), [*listed, *stashed], started)
+        return sorted([*listed, *stashed, *held], key=lambda item: urgency_rank(item.action.urgency))
 
     def _with_short_week(self, state: Week, listed: list[actions.Item]) -> list[actions.Item]:
         """The list with next week flagged where byes and injuries leave it short, in place of its bye items."""

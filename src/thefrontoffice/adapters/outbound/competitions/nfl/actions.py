@@ -69,16 +69,29 @@ STACKED = 3
 """Starters riding on one real game at which a bad afternoon there is most of a bad week."""
 
 Move = Literal[
-    "ir", "hole", "swap", "upgrade", "slump", "rise", "stack", "teammate", "bye", "deadline", "short", "stash"
+    "ir",
+    "hole",
+    "swap",
+    "upgrade",
+    "slump",
+    "rise",
+    "stack",
+    "teammate",
+    "bye",
+    "deadline",
+    "short",
+    "stash",
+    "playoffs",
 ]
 """What an item on the list is about: a player IR no longer takes, a starter who cannot play or an empty slot, a swap the bench
 allows, a free agent who outscores a starter, a better form call over a slumping starter, a role that grew, a stacked game, a teammate ahead of
-one of yours who may sit, next week's byes, the trade deadline, a week ahead left short, a hurt free agent to hold on IR."""
+one of yours who may sit, next week's byes, the trade deadline, a week ahead left short, a hurt free agent to hold on IR,
+a free agent to hold on the bench for the playoffs."""
 
 STARTS_NOW: frozenset[Move] = frozenset({"hole", "upgrade", "slump"})
 """Pickups that go straight into this week's lineup."""
 
-ADDS: frozenset[Move] = frozenset({"hole", "upgrade", "slump", "rise"})
+ADDS: frozenset[Move] = frozenset({"hole", "upgrade", "slump", "rise", "playoffs"})
 """Pickups that add a player to the roster, and so need room on it."""
 
 
