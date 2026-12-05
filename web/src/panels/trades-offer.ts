@@ -13,7 +13,7 @@ import { Meta } from "@/components/ui/label";
 import { ListCard } from "@/components/ui/list";
 import { Verdict } from "@/components/ui/verdict";
 import { percent, percentPoints, signed } from "@/lib/format";
-import { EvaluateOffer } from "@/lib/queries/players";
+import { EvaluateOffer } from "@/lib/queries/trades";
 import { GetRoster, GetTeamRoster, ListTeams } from "@/lib/queries/teams";
 import type { Variant } from "@/lib/tone";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";

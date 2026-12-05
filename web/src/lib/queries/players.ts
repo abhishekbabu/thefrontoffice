@@ -1,39 +1,9 @@
-/** Players across a league: the trades, side-by-side comparisons, searches and one player's drawer. */
+/** Players across a league: side-by-side comparisons, searches and one player's drawer. */
 import { Query } from "@effect/ui";
 import { Schema } from "effect";
 import { ApiError, api } from "@/lib/api";
 import { wire } from "@/lib/wire";
 import { tags, fields, FRESH, fetching, type Answer, type LeagueApi } from "@/lib/queries/cache";
-
-export class GetTrades extends Query.Service<GetTrades>()("api/Trades", {
-  args: fields.league,
-  success: wire<Answer<LeagueApi["trades"]>>(),
-  error: ApiError,
-  staleTime: FRESH,
-  tags: [tags.api, tags.league],
-}) {
-  static readonly layer = this.toLayer(({ competition, league: id }) =>
-    fetching(() => api.league(competition, id).trades()),
-  );
-}
-
-/** An offer received, priced as a trade, with the call on it. */
-export class EvaluateOffer extends Query.Service<EvaluateOffer>()("api/Offer", {
-  args: {
-    ...fields.league,
-    team_id: Schema.String,
-    giving_ids: Schema.Array(Schema.String),
-    receiving_ids: Schema.Array(Schema.String),
-  },
-  success: wire<Answer<LeagueApi["offer"]>>(),
-  error: ApiError,
-  staleTime: FRESH,
-  tags: [tags.api, tags.league],
-}) {
-  static readonly layer = this.toLayer(({ competition, league: id, ...offer }) =>
-    fetching(() => api.league(competition, id).offer(offer)),
-  );
-}
 
 /** Players side by side, by id. */
 export class GetComparison extends Query.Service<GetComparison>()("api/Compare", {

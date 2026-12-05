@@ -104,7 +104,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   partner, then players picked from both rosters — the same way, unfiltered: accept
   where a found trade would be offered, decline where it costs the odds (or, once
   safe, the total), close otherwise; in categories, each category's weekly chance
-  and its move, and any untouchable it asks for.
+  and its move, and any untouchable it asks for. **Trades made** lists your
+  trades this season, newest first: each side's scoring since (NFL: fantasy points
+  in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
+  points or the league's category value a game), and the call it got if it was
+  evaluated as an offer first (calls kept a year, 40 a league).
 - **Free agents**: best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
   lineup he could replace, who on hover, both valued as the to-do list values a

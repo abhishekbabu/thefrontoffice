@@ -8,7 +8,7 @@ object the real store would have had to parse.
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
-from thefrontoffice.domain.models import ItemState, Remembered
+from thefrontoffice.domain.models import ItemState, KeptVerdict, Remembered
 from thefrontoffice.domain.ports import TModel
 
 type Json = dict[str, object]
@@ -128,3 +128,16 @@ class FakeDayLog:
 
     def keep_injuries(self, injuries: dict[str, list[Hurt]]) -> None:
         self.kept_injuries = {key: list(rows) for key, rows in injuries.items()}
+
+
+class FakeVerdictStore:
+    """Stands in for the store of calls on offers: each league's kept calls, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, list[KeptVerdict]] = {}
+
+    def verdicts(self, scope: str) -> list[KeptVerdict]:
+        return list(self._saved.get(scope, []))
+
+    def save(self, scope: str, verdicts: list[KeptVerdict]) -> None:
+        self._saved[scope] = list(verdicts)

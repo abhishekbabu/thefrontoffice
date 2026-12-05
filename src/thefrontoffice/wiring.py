@@ -16,6 +16,7 @@ from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
+from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
 from thefrontoffice.application.trading import TradeEngine
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.application.week import WeekEngine
@@ -35,9 +36,11 @@ from thefrontoffice.domain.ports import (
     SeasonProvider,
     SessionRenewal,
     SubjectProvider,
+    TradeLogProvider,
     TradeMarketProvider,
     TradeProvider,
     UntouchableStore,
+    VerdictStore,
     WireProvider,
 )
 
@@ -268,6 +271,9 @@ class Wiring:
     untouchables: UntouchableStore
     """The players each league's manager marked untouchable, which every provider is built reading."""
 
+    verdicts: VerdictStore
+    """The calls on offers evaluated, per league, which the trade log reads its trades against."""
+
     logins: Mapping[str, Callable[[], AccountLogin]]
     """Each platform that logs in through a browser, by the platform's name in its entries."""
 
@@ -315,7 +321,15 @@ class Wiring:
 
     def offers(self, entry: CompetitionEntry, provider: OfferProvider) -> EvaluateOfferEngine:
         """An offer received, priced like the trades worth offering, read against the league's untouchables."""
-        return EvaluateOfferEngine(provider, marks=self.untouchable(entry))
+        return EvaluateOfferEngine(provider, marks=self.untouchable(entry), verdicts=self.kept_verdicts(entry))
+
+    def kept_verdicts(self, entry: CompetitionEntry) -> KeptVerdicts:
+        """One competition's calls on offers, per league, as the trade log reads them back."""
+        return KeptVerdicts(self.verdicts, entry.key)
+
+    def trade_log(self, entry: CompetitionEntry, provider: TradeLogProvider) -> ReviewTradesEngine:
+        """The trades you made, each beside the call on it as an offer."""
+        return ReviewTradesEngine(provider, verdicts=self.kept_verdicts(entry))
 
     def week(self, entry: CompetitionEntry, provider: CompetitionProvider) -> WeekEngine:
         """A competition's week, season and wire, with whichever generic engines it can feed."""

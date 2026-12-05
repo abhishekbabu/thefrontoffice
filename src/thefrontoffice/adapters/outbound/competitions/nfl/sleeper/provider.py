@@ -110,6 +110,7 @@ from thefrontoffice.domain.models import (
     Slate,
     Summary,
     TeamRef,
+    TradeLog,
     TradeMarket,
     TradeProposal,
     WeekRange,
@@ -723,3 +724,7 @@ class SleeperNFLProvider:
         state = self._week(league_id)
         seed = self._season_seed(league_id, state)
         return market.offer(self.client, state, seed, offer, scoreboard=self.scoreboard)
+
+    def trades_made(self, league_id: str) -> TradeLog:
+        """Every trade your roster made this season, each side's fantasy points in the weeks since."""
+        return history.trades(self.client, self._week(league_id))

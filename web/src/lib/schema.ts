@@ -711,6 +711,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/trades/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trade Log
+         * @description The trades you made this season, each with its call as an offer and both sides' scoring since.
+         */
+        get: operations["trade_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/judgment": {
         parameters: {
             query?: never;
@@ -1212,6 +1232,8 @@ export interface components {
             finds_trades: boolean;
             /** Evaluates Offers */
             evaluates_offers: boolean;
+            /** Logs Trades */
+            logs_trades: boolean;
             /** Searches Players */
             searches_players: boolean;
             /** Refreshes */
@@ -1635,6 +1657,45 @@ export interface components {
             due: boolean;
         };
         /**
+         * KeptVerdict
+         * @description The call on an offer when it was evaluated, kept so the trade it became can be read against it.
+         */
+        KeptVerdict: {
+            /** Team Id */
+            team_id: string;
+            /** Giving Ids */
+            giving_ids: string[];
+            /** Receiving Ids */
+            receiving_ids: string[];
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "accept" | "close" | "decline";
+            /**
+             * Playoffs Change
+             * @description What it did to your playoff chance, as priced then.
+             */
+            playoffs_change: number;
+            /**
+             * Total
+             * @description Your expected gain over the rest of the season, as priced then.
+             */
+            total: number;
+            /**
+             * Measure
+             * @default points
+             * @enum {string}
+             */
+            measure: "points" | "categories";
+            /**
+             * At
+             * Format: date-time
+             * @description When it was evaluated, in UTC.
+             */
+            at: string;
+        };
+        /**
          * LeagueRef
          * @description A league the user is in, in whatever platform the competition uses.
          */
@@ -1688,6 +1749,29 @@ export interface components {
              * @description How many free agents one judging asks about: a screen's worth of the best.
              */
             judged: number;
+        };
+        /**
+         * LoggedTrade
+         * @description One trade you made: when, with whom, each side since, and the call on it where it was evaluated first.
+         */
+        LoggedTrade: {
+            /**
+             * When
+             * Format: date-time
+             * @description When it went through, in UTC.
+             */
+            when: string;
+            /** Team Id */
+            team_id: string;
+            /**
+             * Team
+             * @description The other side, as the league names it.
+             */
+            team: string;
+            gave: components["schemas"]["TradedSide"];
+            got: components["schemas"]["TradedSide"];
+            /** @description The call when it was evaluated as an offer; None where it never was. */
+            verdict: components["schemas"]["KeptVerdict"] | null;
         };
         /**
          * LoginState
@@ -3112,6 +3196,40 @@ export interface components {
              * @description The players in it whose own games move their price off their projection, and why, each said on the first trade he is in.
              */
             form: components["schemas"]["Stat"][];
+        };
+        /**
+         * TradeLog
+         * @description Every trade you made this season, newest first.
+         */
+        TradeLog: {
+            /** Trades */
+            trades: components["schemas"]["LoggedTrade"][];
+            /**
+             * Measure
+             * @default points
+             * @enum {string}
+             */
+            measure: "points" | "value";
+        };
+        /**
+         * TradedSide
+         * @description One side of a trade made, and what its players have scored since it went through.
+         */
+        TradedSide: {
+            /** Players */
+            players: string[];
+            /** Player Ids */
+            player_ids: string[];
+            /**
+             * Scored
+             * @description What its players have scored since, in the log's measure.
+             */
+            scored: number;
+            /**
+             * Games
+             * @description The games — or, where a week is one game, the weeks — that counts.
+             */
+            games: number;
         };
         /**
          * Trades
@@ -6021,6 +6139,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferVerdict"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    trade_log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeLog"];
                 };
             };
             /** @description Bad Request */

@@ -5,9 +5,10 @@ already through, so each test can say which way the call must go.
 """
 
 import pytest
-from support.stores import FakeUntouchable
+from support.stores import FakeUntouchable, FakeVerdictStore
 
 from thefrontoffice.application.offers import EvaluateOfferEngine
+from thefrontoffice.application.trade_log import KeptVerdicts
 from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError
 from thefrontoffice.domain.models import (
     CategoryFit,
@@ -85,8 +86,9 @@ class _Offers:
 OFFER = Offer(team_id="b", giving_ids=["x"], receiving_ids=["y"])
 
 
-def _evaluate(provider: _Offers, *marked: str, offer: Offer = OFFER) -> OfferVerdict:
-    return EvaluateOfferEngine(provider, marks=FakeUntouchable(*marked)).evaluate("L1", offer)
+def _evaluate(provider: _Offers, *marked: str, offer: Offer = OFFER, kept: KeptVerdicts | None = None) -> OfferVerdict:
+    verdicts = kept or KeptVerdicts(FakeVerdictStore(), "nba-yahoo")
+    return EvaluateOfferEngine(provider, marks=FakeUntouchable(*marked), verdicts=verdicts).evaluate("L1", offer)
 
 
 def test_an_offer_that_raises_your_playoff_chance_is_accepted() -> None:
@@ -150,3 +152,12 @@ def test_an_offer_without_two_sides_is_refused_before_it_is_priced(offer: Offer)
     with pytest.raises(InvalidRequestError):
         _evaluate(provider, offer=offer)
     assert provider.asked == []
+
+
+def test_the_call_is_kept_for_the_trade_it_may_become() -> None:
+    kept = KeptVerdicts(FakeVerdictStore(), "nba-yahoo")
+
+    _evaluate(_Offers(_option(115)), kept=kept)
+
+    [verdict] = kept.of("L1")
+    assert (verdict.call, verdict.giving_ids, verdict.receiving_ids) == ("accept", ["x"], ["y"])

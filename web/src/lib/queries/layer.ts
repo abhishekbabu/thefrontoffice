@@ -2,7 +2,8 @@ import { Layer } from "effect";
 import { GetCaptureStatus, GetCapabilities, GetLoginState, GetSettings, ListCompetitions, ListLeagues } from "@/lib/queries/app";
 import { GetTurns, OpenChat } from "@/lib/queries/chat";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
-import { EvaluateOffer, GetComparison, GetPlayer, GetPlayerTab, GetTrades, SearchPlayers } from "@/lib/queries/players";
+import { GetComparison, GetPlayer, GetPlayerTab, SearchPlayers } from "@/lib/queries/players";
+import { EvaluateOffer, GetTradeLog, GetTrades } from "@/lib/queries/trades";
 import { GetOutlook, GetRoster, GetSeason, GetTeamRoster, GetUntouchables, ListTeams } from "@/lib/queries/teams";
 import { GetDayOf, GetGamesOf, GetJudgment, GetWeek, GetWeekOf } from "@/lib/queries/week";
 
@@ -29,6 +30,7 @@ export const QueriesLayer = Layer.mergeAll(
   GetOutlook.layer,
   GetTrades.layer,
   EvaluateOffer.layer,
+  GetTradeLog.layer,
   GetComparison.layer,
   SearchPlayers.layer,
   GetPlayer.layer,

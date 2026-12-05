@@ -6,7 +6,7 @@ from dataclasses import replace
 from support.nfl import FakeSleeper, league_client, nfl_provider
 
 from thefrontoffice.adapters.outbound.competitions.nfl.history import FREE_AGENT
-from thefrontoffice.adapters.outbound.platforms.sleeper.types import DraftPick, Transaction
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import DraftPick, SleeperMatchup, Transaction
 from thefrontoffice.domain.models import ActivityRow, PlayerDetail
 
 
@@ -103,3 +103,41 @@ def test_a_player_is_found_by_part_of_his_name_with_position_club_and_owner() ->
 
 def test_an_empty_search_finds_nobody() -> None:
     assert nfl_provider(league_client()).search_players("L1", "  ") == []
+
+
+# ── your trades ─────────────────────────────────────────────────────────
+
+
+def _traded() -> FakeSleeper:
+    """Week 4: in week 2 you gave RB1 for their QB9; week 3 is played, week 4 under way."""
+    trade = Transaction(kind="trade", roster_ids=[1, 2], adds={"qb9": 1, "rb1": 2}, drops={}, when=1_763_000_000_000)
+    pickup = Transaction(kind="free_agent", roster_ids=[1], adds={"wr9": 1}, drops={}, when=1_763_000_000_001)
+    client = league_client(transactions={2: [trade, pickup]})
+    client.week = 4
+    client.weekly_matchups = {
+        2: [SleeperMatchup(roster_id=1, matchup_id=1, players_points={"rb1": 30.0})],
+        3: [
+            SleeperMatchup(roster_id=1, matchup_id=1, players_points={"qb9": 21.0}),
+            SleeperMatchup(roster_id=2, matchup_id=1, players_points={"rb1": 9.0}),
+        ],
+        4: [SleeperMatchup(roster_id=1, matchup_id=1, players_points={"qb9": 4.5})],
+    }
+    return client
+
+
+def test_a_trade_you_made_is_logged_with_both_sides_points_in_the_weeks_since() -> None:
+    [trade] = nfl_provider(_traded()).trades_made("L1").trades
+
+    assert (trade.team_id, trade.gave.player_ids, trade.got.player_ids) == ("2", ["rb1"], ["qb9"])
+    assert (trade.got.scored, trade.got.games) == (25.5, 2)
+    # Week 2's 30 points were his before the trade went through.
+    assert (trade.gave.scored, trade.gave.games) == (9.0, 1)
+    assert trade.when.tzinfo is not None and trade.verdict is None
+
+
+def test_a_trade_between_two_other_teams_is_not_yours_to_log() -> None:
+    client = league_client(
+        transactions={2: [Transaction(kind="trade", roster_ids=[2, 3], adds={"rb2": 3}, drops={}, when=1)]}
+    )
+
+    assert nfl_provider(client).trades_made("L1").trades == []

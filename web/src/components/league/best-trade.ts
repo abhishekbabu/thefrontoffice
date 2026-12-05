@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Busy } from "@/components/ui/state";
 import { traded, type Comparing } from "@/lib/comparing";
 import { percentPoints, signed } from "@/lib/format";
-import { GetTrades } from "@/lib/queries/players";
+import { GetTrades } from "@/lib/queries/trades";
 import { href } from "@/lib/route";
 import type { TradeIdea, Trades } from "@/lib/types";
 import { wire } from "@/lib/wire";

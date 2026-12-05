@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry
-from thefrontoffice.domain.models import Offer, OfferVerdict, Trades
-from thefrontoffice.domain.ports import OfferProvider, TradeMarketProvider
+from thefrontoffice.domain.models import Offer, OfferVerdict, TradeLog, Trades
+from thefrontoffice.domain.ports import OfferProvider, TradeLogProvider, TradeMarketProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -41,3 +41,15 @@ def offer(
     page can ask again.
     """
     return wiring.offers(entry, provider).evaluate(league_id, offered)
+
+
+@router.get("/trades/log", response_model=TradeLog)
+def trade_log(
+    key: str,
+    league_id: str,
+    wiring: CurrentWiring,
+    entry: Entry,
+    provider: Annotated[TradeLogProvider, Capability(TradeLogProvider)],
+) -> TradeLog:
+    """The trades you made this season, each with its call as an offer and both sides' scoring since."""
+    return wiring.trade_log(entry, provider).log(league_id)
