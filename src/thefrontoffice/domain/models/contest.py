@@ -84,3 +84,8 @@ class Contest(BaseModel):
         default_factory=list,
         description="The moves on the to-do list that turn a margin, most first; empty where none does.",
     )
+    games_mine: int | None = Field(
+        default=None,
+        description="Games your lineup has still to play this period (`Spot.games_left`); None where unknown.",
+    )
+    games_theirs: int | None = Field(default=None, description="Theirs, the same way.")

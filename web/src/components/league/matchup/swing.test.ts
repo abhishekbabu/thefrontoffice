@@ -1,7 +1,7 @@
 import { HtmlPlay } from "@effect/ui/html/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { Swing, type Contest, type ContestLine } from "@/components/league/swing";
+import { Swing, type Contest, type ContestLine } from "@/components/league/matchup/swing";
 import { page, showing } from "@/test/play";
 
 const margin = { low: -12.5, median: 4.2, high: 20 };
@@ -27,6 +27,8 @@ it.layer(page(), { buildPerTest: true })("Swing", (it) => {
         margin,
         lines: [line("BLK", 0.5, "close"), line("PTS", 0.99, "safe", true), line("FG%", 0.05, "lost")],
         moves: [{ key: "a", title: "Add Gobert", flips: ["BLK"], win_change: null }],
+        games_mine: null,
+        games_theirs: null,
       });
 
       assert.include(shown, "62% to win");
@@ -49,7 +51,11 @@ it.layer(page(), { buildPerTest: true })("Swing", (it) => {
         margin,
         lines: [],
         moves: [{ key: "s", title: "Start X over Y", flips: [], win_change: 0.028 }],
+        games_mine: 9,
+        games_theirs: 11,
       });
+
+      assert.include(shown, "Games left9–11");
 
       assert.include(shown, "55% to win");
 

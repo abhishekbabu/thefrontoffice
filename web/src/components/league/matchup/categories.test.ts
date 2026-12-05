@@ -2,7 +2,7 @@ import { HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { Categories } from "@/components/league/categories";
+import { Categories } from "@/components/league/matchup/categories";
 import type { CategoryLine } from "@/lib/types";
 import { page, showing } from "@/test/play";
 

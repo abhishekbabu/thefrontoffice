@@ -10,7 +10,8 @@ import pytest
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, sched, slumping
 
 from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, RECENT_GAMES, Matchup, Recent
-from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, PLAYOFFS_COLUMN, ease
+from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, PLAYOFFS_COLUMN, ease, spot
+from thefrontoffice.adapters.outbound.competitions.nfl.week import Live
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     NFLGameLine,
@@ -259,3 +260,12 @@ def test_the_playoffs_column_sits_beside_the_opponent() -> None:
 
 def test_a_league_naming_no_playoff_weeks_has_no_playoffs_column() -> None:
     assert all(PLAYOFFS_COLUMN not in c.columns for c in _cards(_wire(FREE_WR, game_lines=_against_wrs())))
+
+
+def test_a_row_has_one_game_left_until_his_kicks_off_and_none_on_a_bye() -> None:
+    live = Live(started={"BUF"}, points={"a": 7.0})
+
+    assert spot(proj("b", "B", "WR", 9.0, team="KC"), True, live=live).games_left == 1
+    assert spot(proj("a", "A", "WR", 9.0, team="BUF"), True, live=live).games_left == 0
+    assert spot(proj("c", "C", "WR", 0.0, opp=""), True).games_left == 0
+    assert spot(proj("d", "D", "WR", 9.0), False).games_left is None

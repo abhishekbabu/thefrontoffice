@@ -161,6 +161,7 @@ describe("a week a day at a time", () => {
         scoring: null,
         scored: "",
         projection: "",
+        games_left: null,
         line: [],
       },
     ],

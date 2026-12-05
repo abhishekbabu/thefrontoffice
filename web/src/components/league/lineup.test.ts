@@ -24,6 +24,7 @@ function spot(player: string, mark = "", today: Partial<Pick<Spot, "today" | "id
     scoring: null,
     scored: "",
     projection: "",
+    games_left: null,
     line: [],
     ...today,
   };

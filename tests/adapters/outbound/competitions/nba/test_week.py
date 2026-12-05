@@ -269,7 +269,7 @@ def test_a_row_reads_his_games_left_and_a_games_value_with_his_status_beside_his
 
     [row] = week.side("Mine", "", "", [player], {"hg": reading}, by_points=True).lineup
 
-    assert (row.value, row.detail, row.tone) == ("0G · 35.20 fpts/g", "PG · GSW · O", "warning")
+    assert (row.value, row.detail, row.tone, row.games_left) == ("0G · 35.20 fpts/g", "PG · GSW · O", "warning", 0)
 
 
 def test_a_row_with_no_reading_shows_his_status() -> None:
@@ -277,7 +277,7 @@ def test_a_row_with_no_reading_shows_his_status() -> None:
 
     [row] = week.side("Mine", "", "", [player]).bench
 
-    assert (row.value, row.detail) == ("GTD", "PF · LAL")
+    assert (row.value, row.detail, row.games_left) == ("GTD", "PF · LAL", None)
 
 
 def test_a_week_played_reads_in_the_leagues_categories_and_in_its_order() -> None:

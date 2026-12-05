@@ -128,6 +128,13 @@ class Spot(BaseModel):
             "scores — the guess beside the answer, and before kickoff the only number there is."
         ),
     )
+    games_left: int | None = Field(
+        default=None,
+        description=(
+            "Games he has still to play this period: his club's left in a week played daily, one or none "
+            "(a bye, a game under way) in a week played once, two in a double gameweek. None where unknown."
+        ),
+    )
     line: list[Stat] = Field(
         default_factory=list,
         description=(
