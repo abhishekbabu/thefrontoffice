@@ -163,7 +163,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   beside "46% (last 2)").
 - **Rosters**: any team's squad, yours by default, each player with his Playoffs run as on the wire
   (NBA: his club's games over the playoff weeks left, each weighed ±10% by the opponent's defense of his
-  position, against the median club's; also in his drawer), and the weeks ahead where
+  position, against the median club's; also in his drawer), a Trade call (Sell high, Hold, Buy low;
+  NBA, NFL) — his last few games (NBA 5, NFL 3) 20%+ over his season and last season (NBA 10+ games,
+  NFL 4+), or a role he has only until a teammate's dated return, sells; 20%+ under a season he held
+  last year (within 10%) buys; a category league reads its value a game by a one-category margin —
+  and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
   on season rates a game, NFL positions in its best lineup's projection — and players due back from

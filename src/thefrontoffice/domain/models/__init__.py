@@ -134,6 +134,7 @@ from thefrontoffice.domain.models.season import (
     WeekAhead,
 )
 from thefrontoffice.domain.models.trade_log import KeptVerdict, LoggedTrade, LogMeasure, TradedSide, TradeLog
+from thefrontoffice.domain.models.trade_value import MarketCall, MarketRead
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 from thefrontoffice.domain.models.week import (
     MOVE_WORDS,
@@ -201,6 +202,8 @@ __all__ = [
     "KeptVerdict",
     "LogMeasure",
     "LoggedTrade",
+    "MarketCall",
+    "MarketRead",
     "PlannedMove",
     "PlannedMoveDraft",
     "RosterPlan",

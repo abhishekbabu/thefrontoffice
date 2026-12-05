@@ -579,6 +579,23 @@ def test_another_managers_roster_comes_back_in_your_own_columns() -> None:
     assert set(theirs[0].columns) == set(mine[0].columns)
 
 
+def test_a_hot_run_over_his_season_and_his_last_is_a_price_to_sell_on_his_row() -> None:
+    """Thirty a game over his last five, twenty a game this season and last: a streak, not his level."""
+    yahoo = FakeYahoo(roster=[make_player("Mine One", key="m1")], weights=WEIGHTS)
+    run = [NBAGameLog(player_id="p", date=f"2026-11-{d:02d}", opponent="BOS", stats={"pts": 30.0}) for d in range(5)]
+    nba = FakeNBA(logs={"Mine One": run})
+    for season, games in (("2026", 20), ("2025", 70)):
+        totals = {"pts": 20.0 * games}
+        nba.seasons[("Mine One", season)] = NBASeason(
+            player_id="p", season=season, games=games, minutes=0.0, totals=totals
+        )
+
+    [row] = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).roster("")
+
+    assert row.market is not None
+    assert (row.market.call, row.market.recent, row.market.season, row.market.prior) == ("sell_high", 30.0, 20.0, 20.0)
+
+
 def test_an_unknown_team_is_refused() -> None:
     with pytest.raises(TeamNotFoundError):
         nba_provider(FakeYahoo()).roster_of("", "t.99")

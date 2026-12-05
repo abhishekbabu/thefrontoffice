@@ -1921,6 +1921,46 @@ export interface components {
             high: number;
         };
         /**
+         * MarketRead
+         * @description The call on a player's price, with the figures it rests on, a game in his league's scoring.
+         *
+         *     Never projections alone: his recent games against his season and the
+         *     season before, and whether his role is one a teammate's return ends.
+         */
+        MarketRead: {
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "sell_high" | "hold" | "buy_low";
+            /**
+             * Recent
+             * @description What he gave a game over his last few games.
+             */
+            recent: number;
+            /**
+             * Season
+             * @description What he gave a game this season.
+             */
+            season: number;
+            /**
+             * Prior
+             * @description What he gave a game last season; null where unread.
+             */
+            prior: number | null;
+            /**
+             * Inflated
+             * @description Whether his role is one he has only while a teammate is out, with a return dated.
+             * @default false
+             */
+            inflated: boolean;
+            /**
+             * Measure
+             * @description What the figures count, a game: 'pts', 'value'.
+             */
+            measure: string;
+        };
+        /**
          * Match
          * @description One real-world game behind a fantasy week.
          *
@@ -2354,6 +2394,8 @@ export interface components {
             };
             /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
             expected_return: components["schemas"]["ExpectedReturn"] | null;
+            /** @description Whether his price is one to sell high, hold or buy low, and the figures it rests on; null where too few games are read. */
+            market: components["schemas"]["MarketRead"] | null;
             /** @description The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer. */
             dependence: components["schemas"]["RoleDependence"] | null;
             /**

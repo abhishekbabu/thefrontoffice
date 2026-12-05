@@ -6,10 +6,11 @@ and the provider is the place a week is gathered, not drawn.
 """
 
 import logging
+import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from thefrontoffice.adapters.outbound.competitions import playoffs
+from thefrontoffice.adapters.outbound.competitions import market_reads, playoffs
 from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES, Matchup, matchup_factor
 from thefrontoffice.adapters.outbound.competitions.nfl import evidence, injuries
 from thefrontoffice.adapters.outbound.competitions.nfl.fixtures import Fixture, Fixtures
@@ -148,6 +149,30 @@ def playoff_runs(
 def with_playoffs(rows: Sequence[PlayerCard], state: Week, schedule: Mapping[int, Sequence[Game]]) -> list[PlayerCard]:
     """Each row with how soft his club's playoff weeks are (`playoffs.with_runs`); unchanged where none is left."""
     return playoffs.with_runs(rows, playoff_runs(state, schedule, (row.player_id for row in rows)))
+
+
+MARKET_RECENT = 3
+"""The games a player's recent run is read over for his price: three, a hot or cold stretch rather than one game."""
+
+MARKET_SEASON = 4
+"""The fewest games a season — this one or the last — is read from for his price: fewer is a run, not a season."""
+
+
+def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
+    """Each row with the call on his price (`market_reads`): his last few games' points against his season's and
+    last season's, a game, and whether his role is one a teammate's return ends; unchanged with too few games."""
+    figures = {}
+    for row in rows:
+        games = state.evidence.games.get(row.player_id, ())
+        if len(games) < MARKET_SEASON:
+            continue
+        before = last_season.games.get(row.player_id, ())
+        figures[row.player_id] = market_reads.Figures(
+            recent=statistics.fmean(games[-MARKET_RECENT:]),
+            season=statistics.fmean(games),
+            prior=statistics.fmean(before) if len(before) >= MARKET_SEASON else None,
+        )
+    return market_reads.with_reads(rows, figures, "pts")
 
 
 def _playoff_cell(weeks: Sequence[Fixture]) -> str:
