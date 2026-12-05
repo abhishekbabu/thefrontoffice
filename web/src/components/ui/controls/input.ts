@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 const FIELD =
-  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-[13px] placeholder:text-muted-foreground focus-visible:border-ring disabled:opacity-50";
+  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-[13px] max-md:h-11 max-md:text-base placeholder:text-muted-foreground focus-visible:border-ring disabled:opacity-50";
 
 /**
  * A single-line text field: the chat box, the wire's search, a setting.

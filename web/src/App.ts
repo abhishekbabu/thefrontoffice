@@ -26,7 +26,7 @@ import { Mode, PaintMode, systemMode } from "@/lib/theme";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DEFAULT_VIEW, VIEWS, VIEW_LABELS, type View, offers } from "@/lib/views";
-import { RailBlocked, railItem } from "@/rail";
+import { RailBlocked, RevealInBar, barItem, railItem } from "@/rail";
 import { Assistant, Landing, NothingConnected, PANELS, SettingsPanel, WIDTH } from "@/pages";
 
 export const AppMessage = UiSchema.TaggedEnum({
@@ -201,6 +201,7 @@ const AppNoDeps = AppDef.make({
     const league = active ? leagueOf(route, h.queries.leagues) : undefined;
     const view = viewOf(route, active);
     const ai = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.ai;
+    const views = active ? VIEWS.filter((v) => offers(active, v)) : [];
 
     // How many platforms carry each sport, so the rail names the platform only
     // where it distinguishes something.
@@ -276,7 +277,8 @@ const AppNoDeps = AppDef.make({
       //
       // On a phone the rail is a bar over the page instead, its links behind a
       // menu button: beside the page it left a 390px screen 180px for content.
-      "grid h-full grid-rows-[auto_minmax(0,1fr)] overflow-hidden md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1",
+      // The views, which are what a thumb moves between, are a bar below it.
+      "grid h-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1",
     );
 
     return TipGroup(h, [
@@ -297,7 +299,7 @@ const AppNoDeps = AppDef.make({
                           href: AppRoute.print(AppRoute.Landing()),
                           "aria-label": "Back to all leagues",
                           class:
-                            "flex items-center gap-2.5 rounded-md px-1 py-1 text-left transition-colors hover:bg-muted motion-reduce:transition-none",
+                            "relative flex items-center gap-2.5 rounded-md px-1 py-1 text-left transition-colors hover:bg-muted motion-reduce:transition-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1.5",
                         })
                         .children(
                           h.span
@@ -391,16 +393,18 @@ const AppNoDeps = AppDef.make({
                           ),
                         // Only once there is a league to address: a tab that cannot be linked
                         // to yet would render as a control that does nothing.
+                        // On a phone the views are the bottom bar instead.
                         active &&
                           league &&
                           Group(
                             h,
                             "View",
-                            VIEWS.filter((v) => offers(active, v)).map((v) =>
+                            views.map((v) =>
                               RailLink(h, { to: href(active.key, league.league_id, v), active: v === view })
                                 .key(v)
                                 .children(VIEW_LABELS[v]),
                             ),
+                            "max-md:hidden",
                           ),
                         h.div.class("mt-auto flex items-center gap-1").children(
                           RailLink(h, { to: AppRoute.print(AppRoute.Settings()), active: page.page === "settings", class: "flex-1" }).children(
@@ -437,6 +441,28 @@ const AppNoDeps = AppDef.make({
                     key: "assistant",
                     props: { route: page, competition: active ?? null, league: league ?? null },
                   }),
+                // A phone's views, under the thumb. Scrolls sideways within itself
+                // when a competition offers more than fit, never the page.
+                active &&
+                  league &&
+                  h.nav
+                    .onMount(RevealInBar({}))
+                    .attrs({
+                      "aria-label": "Views",
+                      class: "flex overflow-x-auto overscroll-x-contain border-t border-border bg-card md:hidden",
+                    })
+                    .children(
+                      views.map((v) =>
+                        h.a
+                          .key(v)
+                          .attrs({
+                            href: href(active.key, league.league_id, v),
+                            class: barItem(v === view),
+                            "aria-current": v === view ? "page" : undefined,
+                          })
+                          .children(VIEW_LABELS[v]),
+                      ),
+                    ),
               ),
           }),
       }),
@@ -447,8 +473,8 @@ const AppNoDeps = AppDef.make({
 export const App = AppNoDeps;
 
 
-function Group<C extends Views.Children<AppMessage>>(h: Html.H<AppMessage>, label: string, children: C) {
-  return h.div.class("flex flex-col gap-0.5").children(Label(h, { as: "p", class: "px-2 pb-1.5" }).children(label), children);
+function Group<C extends Views.Children<AppMessage>>(h: Html.H<AppMessage>, label: string, children: C, extra?: string) {
+  return h.div.class(cn("flex flex-col gap-0.5", extra)).children(Label(h, { as: "p", class: "px-2 pb-1.5" }).children(label), children);
 }
 
 /**

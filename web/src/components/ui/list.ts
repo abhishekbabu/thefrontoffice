@@ -62,7 +62,7 @@ export function ListRow<M>(
     cn(
       "flex animate-list-item items-baseline gap-3 border-t border-border py-2.5 pr-4 text-[13px] first:border-t-0",
       current ? "border-l-2 border-l-foreground bg-muted pl-[calc(1rem-2px)]" : "pl-4",
-      onClick !== undefined && ["cursor-pointer hover:bg-muted", pressableRow],
+      onClick !== undefined && ["cursor-pointer hover:bg-muted max-md:min-h-11", pressableRow],
       extra,
     ),
   );
