@@ -1,6 +1,7 @@
 import { Layer } from "effect";
 import { GetCaptureStatus, GetCapabilities, GetLoginState, GetSettings, ListCompetitions, ListLeagues } from "@/lib/queries/app";
 import { GetTurns, OpenChat } from "@/lib/queries/chat";
+import { GetFreshness } from "@/lib/queries/freshness";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
 import { GetComparison, GetPlayer, GetPlayerTab, SearchPlayers } from "@/lib/queries/players";
 import { EvaluateOffer, GetTradeLog, GetTrades } from "@/lib/queries/trades";
@@ -15,6 +16,7 @@ export const QueriesLayer = Layer.mergeAll(
   GetSettings.layer,
   GetLoginState.layer,
   GetCaptureStatus.layer,
+  GetFreshness.layer,
   GetTurns.layer,
   OpenChat.layer,
   GetWeek.layer,

@@ -97,7 +97,12 @@ class RefreshLeague extends Command.Service<RefreshLeague>()("league/RefreshLeag
 
 const RefreshNoDeps = Html.component({
   name: "Refresh",
-  props: Schema.Struct({ competition: Schema.String, league: Schema.String }),
+  props: Schema.Struct({
+    competition: Schema.String,
+    league: Schema.String,
+    /** What the control is called: "Refresh" in a page's header, "Sync now" in the freshness banner. */
+    label: Schema.optional(Schema.String),
+  }),
   model: Schema.Struct({ failed: Schema.NullOr(Schema.String) }),
   message: RefreshMessage,
 }).make({
@@ -110,11 +115,12 @@ const RefreshNoDeps = Html.component({
   },
   view: (h, model) => {
     const pending = h.isRunning(RefreshLeague);
+    const label = h.props.label ?? "Refresh";
 
     return IconButton(h, {
       key: "refresh",
       props: {
-        label: model.failed === null ? "Refresh" : `Refresh failed: ${model.failed}`,
+        label: model.failed === null ? label : `${label} failed: ${model.failed}`,
         icon: "rotate-cw",
         iconClass: pending ? "motion-safe:animate-spin" : undefined,
         disabled: pending,
@@ -124,7 +130,8 @@ const RefreshNoDeps = Html.component({
   },
 });
 
-const Refresh = RefreshNoDeps.pipe(Component.provide(RefreshLeague.layer));
+/** Reads one league from its platform again: the header's control, and the freshness banner's "Sync now". */
+export const Refresh = RefreshNoDeps.pipe(Component.provide(RefreshLeague.layer));
 
 /**
  * The header for a page about a league, which is most of them.
