@@ -9,6 +9,7 @@ from thefrontoffice.domain.models.activity import ActivityRow
 from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
 from thefrontoffice.domain.models.season import PlayoffRun
+from thefrontoffice.domain.models.trade_value import MarketRead
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 
 PAGE_SIZE = 50
@@ -169,6 +170,11 @@ class PlayerCard(BaseModel):
     expected_return: ExpectedReturn | None = Field(
         default=None,
         description="When he is due back, as the injury source estimates it; null for a player it does not list as hurt.",
+    )
+    market: MarketRead | None = Field(
+        default=None,
+        description="Whether his price is one to sell high, hold or buy low, and the figures it rests on; null where "
+        "too few games are read.",
     )
     dependence: RoleDependence | None = Field(
         default=None,

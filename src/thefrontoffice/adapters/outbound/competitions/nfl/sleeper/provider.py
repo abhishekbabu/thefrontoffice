@@ -284,7 +284,7 @@ class SleeperNFLProvider:
         cards = views.cards(
             state, views.lineup_order(state, state.roster), state.starter_ids, reserve=views.held(state.roster)
         )
-        return views.with_playoffs(cards, state, self.scoreboard.schedule(state.season))
+        return self._with_market(views.with_playoffs(cards, state, self.scoreboard.schedule(state.season)), state)
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the league, yours first. Records only, so no week is gathered for it."""
@@ -310,7 +310,11 @@ class SleeperNFLProvider:
         cards = views.cards(
             state, views.lineup_order(state, roster), set(roster.starter_ids), reserve=views.held(roster)
         )
-        return views.with_playoffs(cards, state, self.scoreboard.schedule(state.season))
+        return self._with_market(views.with_playoffs(cards, state, self.scoreboard.schedule(state.season)), state)
+
+    def _with_market(self, cards: list[PlayerCard], state: Week) -> list[PlayerCard]:
+        """Each card with the call on his price (`views.with_market`), against last season's games where they load."""
+        return views.with_market(cards, state, self.forecasts.last_season(state.season, state.league))
 
     @staticmethod
     def _team(state: Week, team_id: str) -> Team:

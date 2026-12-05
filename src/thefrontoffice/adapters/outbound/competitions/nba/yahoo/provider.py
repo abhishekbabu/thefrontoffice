@@ -885,6 +885,8 @@ class YahooNBAProvider:
             players, recent, reads.returns(players, reports), weights is not None, splits, scored, readings, wire=wire
         )
         rows = playoffs.with_runs(rows, playoff_runs(self.feeds, yahoo, league, players, weights))
+        if not wire:
+            rows = weighing.with_market(self.feeds, yahoo, rows, players, weights)
         return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
 
     def _splits(

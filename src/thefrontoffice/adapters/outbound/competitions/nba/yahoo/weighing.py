@@ -8,24 +8,27 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
+from thefrontoffice.adapters.outbound.competitions import market_reads
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
 from thefrontoffice.adapters.outbound.competitions.nba import actions
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
-from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, Rest, availability
+from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, Rest, availability, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
 from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     INJURED_SLOTS,
     PACIFIC,
     Line,
+    line,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import taking
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBASeason
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource, once
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Pairing,
@@ -36,6 +39,7 @@ from thefrontoffice.domain.errors import (
 )
 from thefrontoffice.domain.models import (
     Action,
+    PlayerCard,
 )
 
 logger = logging.getLogger(__name__)
@@ -436,3 +440,59 @@ def week_valuer(
     except FrontOfficeError as e:
         logger.warning(f"Showing the drawer without a value a game: {e}")
         return None
+
+
+MARKET_RECENT = 5
+"""The games a player's recent run is read over for his price: his last five, a week and a half of his club's."""
+
+MARKET_SEASON = 10
+"""The fewest games a season — this one or the last — is read from for his price: fewer is a run, not a season."""
+
+MARKET_MARGIN = 1.0
+"""How far, in a category league's value a game, a run must sit over or under his season to be a price to sell or
+buy: one category's spread, all of it in one category or spread across several."""
+
+
+def with_market(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    rows: Sequence[PlayerCard],
+    players: Sequence[Player],
+    weights: Mapping[str, float] | None,
+) -> list[PlayerCard]:
+    """Each row with the call on his price (`market_reads`): his last few games, this season and last, a game in
+    the league's scoring — fantasy points, or a category league's value scaled across `players`' seasons.
+
+    Enrichment: rows unchanged where the seasons will not load.
+    """
+    try:
+        seasons = {p.player_key: list(feeds.seasons(p).values()) for p in players}
+    except FrontOfficeError as e:
+        logger.warning(f"Showing the roster without a price on anyone: {e}")
+        return list(rows)
+
+    def per_game(found: NBASeason | None) -> Line | None:
+        return line(found.totals, games=found.games) if found is not None and found.games >= MARKET_SEASON else None
+
+    now = {key: per_game(found[0]) if found else None for key, found in seasons.items()}
+    before = {key: per_game(found[1]) if len(found) > 1 else None for key, found in seasons.items()}
+    if weights:
+        value, measure, margin = nba_worth.points_value(weights), "pts", None
+    else:
+        scored = yahoo.settings().categories
+        value, measure, margin = (
+            nba_worth.category_value(scored, [found for found in now.values() if found]),
+            "value",
+            MARKET_MARGIN,
+        )
+    figures = {}
+    for player in players:
+        games = feeds.recent(player)[:MARKET_RECENT]
+        season = now[player.player_key]
+        if season is None or len(games) < MARKET_RECENT:
+            continue
+        prior = before[player.player_key]
+        figures[player.player_key] = market_reads.Figures(
+            recent=value(nine_cat(games)), season=value(season), prior=value(prior) if prior else None
+        )
+    return market_reads.with_reads(rows, figures, measure, margin)

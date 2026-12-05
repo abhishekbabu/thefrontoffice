@@ -14,6 +14,7 @@ const card = (id: string, without: string, notes: Record<string, string> = {}): 
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  market: null,
   as_of: null,
   notes,
   tones: {},

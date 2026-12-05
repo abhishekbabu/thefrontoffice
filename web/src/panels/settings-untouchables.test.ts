@@ -23,6 +23,7 @@ const card = (player_id: string, name: string): PlayerCard => ({
   tones: {},
   expected_return: null,
   dependence: null,
+  market: null,
   as_of: null,
   roles: { Player: "player" },
 });

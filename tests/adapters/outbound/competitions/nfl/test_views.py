@@ -282,3 +282,13 @@ def test_a_row_has_one_game_left_until_his_kicks_off_and_none_on_a_bye() -> None
     assert spot(proj("a", "A", "WR", 9.0, team="BUF"), True, live=live).games_left == 0
     assert spot(proj("c", "C", "WR", 0.0, opp=""), True).games_left == 0
     assert spot(proj("d", "D", "WR", 9.0), False).games_left is None
+
+
+def test_a_starter_slumping_under_his_season_is_a_price_to_buy_on_his_row() -> None:
+    """Ten a game for four weeks, then three for the last four: his last three run well under his season."""
+    other = proj("wr", "Wide One", "WR", 9.0, team="BUF")
+
+    [te] = [c for c in nfl_provider(slumping(other, owned=True)).roster("L1") if c.player_id == SLUMPING_TE.player_id]
+
+    assert te.market is not None and te.market.call == "buy_low"
+    assert te.market.recent < te.market.season
