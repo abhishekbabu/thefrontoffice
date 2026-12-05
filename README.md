@@ -204,7 +204,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
-  and every recent move in full.
+  and every recent move in full. Activity also lists the to-do moves you made (a
+  later read shows the player in and the other out), with the reason given then
+  and, in the NFL and FPL, each player's points since.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

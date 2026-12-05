@@ -23,12 +23,13 @@ from support.ai import FakeAI, FakeChat
 from support.reports import MOCK_FPL_REPORT
 from support.settings import NOWHERE, isolated_settings
 from support.simulation import FakeForecast
-from support.stores import FakeAnswers
+from support.stores import FakeAnswers, FakeMoveStore
 from support.wiring import FakeCapture, FakeCompetition, FakeLogin, FakeRenewal, FakeSync, entry
 from support.wiring import wiring as fake_wiring
 
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web import api as web
+from thefrontoffice.application.decisions import DecisionLog, log_scope
 from thefrontoffice.application.formats import CallAnswer, WireAnswer
 from thefrontoffice.application.scouting import scout_scope
 from thefrontoffice.config.env_file import EnvFile
@@ -39,8 +40,10 @@ from thefrontoffice.domain.models import (
     CompetitionContext,
     Freshness,
     LeagueSchedule,
+    LoggedMove,
     Match,
     MatchupInput,
+    MovedPlayer,
     Offer,
     Outlook,
     PlayerCall,
@@ -906,6 +909,47 @@ def test_the_week_carries_the_last_verdict_on_each_item() -> None:
     )
 
     assert (shown["verdict"]["decision"], shown["stale"]) == ("WAIT", True)
+
+
+# ── the moves you made ──────────────────────────────────────────────────
+
+MADE = LoggedMove(
+    key="swap:a:b",
+    kind="lineup",
+    title="Start A over B",
+    reason="+2.5",
+    into=[MovedPlayer(player_id="a", name="A")],
+    suggested_at=datetime(2026, 12, 6, tzinfo=UTC),
+    made_at=datetime(2026, 12, 7, tzinfo=UTC),
+    week=13,
+)
+
+
+class _Scoring(FakeProvider):
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        return {"a": Stat(label="Since", value="20.0 pts in 2 games")}
+
+
+def _logged() -> DecisionLog:
+    store = FakeMoveStore()
+    store.save(log_scope("nfl-sleeper", "900"), [MADE])
+    return DecisionLog(store)
+
+
+def test_the_moves_you_made_carry_how_they_went_where_the_competition_can_say() -> None:
+    [move] = _client(_Scoring(), log=_logged()).get("/api/competitions/nfl-sleeper/leagues/900/moves").json()
+
+    assert (move["key"], [s["value"] for s in move["outcome"]]) == ("swap:a:b", ["20.0 pts in 2 games"])
+
+
+def test_the_moves_you_made_are_listed_as_kept_where_it_cannot() -> None:
+    [move] = _client(log=_logged()).get("/api/competitions/nfl-sleeper/leagues/900/moves").json()
+
+    assert move["outcome"] == []
+
+
+def test_no_log_kept_is_no_moves(client: TestClient) -> None:
+    assert client.get("/api/competitions/nfl-sleeper/leagues/900/moves").json() == []
 
 
 # ── the inbox across leagues ────────────────────────────────────────────
