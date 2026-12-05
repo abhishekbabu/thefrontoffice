@@ -18,7 +18,9 @@ export default defineConfig({
   testMatch: "*.browser.test.ts",
   timeout: 15_000,
   reporter: "list",
-  use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PORT}` },
+  // Service workers blocked but where a test allows them: a worker fetches outside
+  // `page.route`, which would let a request past the fixtures.
+  use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PORT}`, serviceWorkers: "block" },
   webServer: {
     command: `pnpm exec vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     cwd: "..",

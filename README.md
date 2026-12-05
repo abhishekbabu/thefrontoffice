@@ -588,6 +588,7 @@ just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly
 just api            # API on PORT, reloading
 just web            # Vite with hot reload on :5173, proxying /api to PORT
 just shots          # screenshot every view into web/.shots (--dark for dark mode)
+just web-icons      # re-render the home-screen icons after changing web/public/favicon.svg
 just api-types      # regenerate the client's types after changing the API
 just test-integration   # tests that call the live platforms (need credentials)
 ```

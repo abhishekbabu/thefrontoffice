@@ -25,7 +25,13 @@ export function applyPalette(palette: PaletteId): void {
  * Falls back to the instant swap where the API is missing, and takes it
  * deliberately when the viewer has asked for less motion.
  */
-export function repaint(apply: () => void): void {
+export function repaint(change: () => void): void {
+  const apply = () => {
+    change();
+
+    paintThemeColor();
+  };
+
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (still || !("startViewTransition" in document)) {
@@ -37,6 +43,39 @@ export function repaint(apply: () => void): void {
   }
 
   document.startViewTransition(apply);
+}
+
+/**
+ * Color the browser's own chrome — the status bar of an installed app, the
+ * tab strip — with the top bar's ground in the palette and mode painted now.
+ *
+ * The page's head carries one tag per system mode (`themes/install.ts`), which
+ * a chosen mode or palette can contradict; they give way to one tag that
+ * says what is on screen. Read through a probe because the token is a
+ * `light-dark()` pair, which only resolves on an element.
+ */
+export function paintThemeColor(): void {
+  const probe = document.createElement("span");
+
+  probe.style.color = "var(--color-card)";
+
+  document.body.append(probe);
+
+  const color = getComputedStyle(probe).color;
+
+  probe.remove();
+
+  const tags = [...document.head.querySelectorAll('meta[name="theme-color"]')];
+
+  for (const extra of tags.slice(1)) extra.remove();
+
+  const tag = tags[0] ?? document.head.appendChild(document.createElement("meta"));
+
+  tag.setAttribute("name", "theme-color");
+
+  tag.removeAttribute("media");
+
+  tag.setAttribute("content", color);
 }
 
 /**

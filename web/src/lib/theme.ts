@@ -11,7 +11,7 @@ import { Command } from "@effect/ui";
 import { HtmlSubscription } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { DEFAULT_PALETTE, MODE_STORAGE_KEY, PALETTE_STORAGE_KEY, isPaletteId, type PaletteId } from "@/themes/registry";
-import { applyPalette, repaint } from "@/themes/paint";
+import { applyPalette, paintThemeColor, repaint } from "@/themes/paint";
 
 export const Mode = Schema.Literals(["light", "dark"]);
 
@@ -59,7 +59,11 @@ export const PaintMode = Command.make("PaintMode", { args: { mode: Mode, chosen:
   Effect.sync(() => {
     const apply = () => document.documentElement.classList.toggle("dark", mode === "dark");
 
-    if (!chosen) return void apply();
+    if (!chosen) {
+      apply();
+
+      return paintThemeColor();
+    }
 
     repaint(apply);
 
