@@ -14,11 +14,13 @@ import { ListCard } from "@/components/ui/list";
 import { Verdict } from "@/components/ui/verdict";
 import { percent, percentPoints, signed } from "@/lib/format";
 import { EvaluateOffer, GetCounters } from "@/lib/queries/trades";
+import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetRoster, GetTeamRoster, ListTeams } from "@/lib/queries/teams";
 import type { Variant } from "@/lib/tone";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { Competition, League, PlayerCard } from "@/lib/types";
 import { wire } from "@/lib/wire";
+import { Deal, named } from "@/panels/trades/deal";
 
 type OfferVerdict = Answer<LeagueApi["offer"]>;
 
@@ -76,6 +78,13 @@ export const OfferCard = Html.component({
           ? undefined
           : { competition: props.competition.key, league: props.league.league_id, ...model.asked },
     },
+    needs: {
+      query: GetTeamNeeds,
+      args: ({ props, model }) =>
+        model.asked === null || !props.competition.reads_needs
+          ? undefined
+          : { competition: props.competition.key, league: props.league.league_id },
+    },
     counters: {
       query: GetCounters,
       args: ({ props, model }) =>
@@ -130,6 +139,16 @@ export const OfferCard = Html.component({
           AsyncResult.isWaiting(result) && model.asked !== null && Meta(h).children("pricing the season…"),
           AsyncResult.isFailure(result) && Meta(h, { class: "text-warn" }).children(String(Cause.squash(result.cause))),
           verdict && Called(h, verdict),
+          verdict &&
+            model.asked !== null &&
+            Deal(h, {
+              verdict,
+              players: [
+                ...mine.filter((p) => model.asked?.giving_ids.includes(p.player_id)),
+                ...theirs.filter((p) => model.asked?.receiving_ids.includes(p.player_id)),
+              ],
+              needs: AsyncResult.isSuccess(h.queries.needs) ? h.queries.needs.value : [],
+            }),
           verdict && AsyncResult.isWaiting(h.queries.counters) && Meta(h).children("finding counters…"),
           verdict && AsyncResult.isSuccess(h.queries.counters) && CounterList(h, h.queries.counters.value),
         ),
@@ -137,13 +156,6 @@ export const OfferCard = Html.component({
     });
   },
 });
-
-/** The name a roster row goes by: the column the server marks as the player's. */
-function named(card: PlayerCard): string {
-  const column = Object.entries(card.roles).find(([, role]) => role === "player")?.[0];
-
-  return (column && card.columns[column]) || card.player_id;
-}
 
 /** One side of the offer: every player on that roster, a chip each, the picked ones pressed. */
 function Side<M>(

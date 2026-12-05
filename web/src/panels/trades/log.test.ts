@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { League } from "@/lib/types";
-import { TradeLogCard, net } from "@/panels/trades-log";
+import { TradeLogCard, net } from "@/panels/trades/log";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
