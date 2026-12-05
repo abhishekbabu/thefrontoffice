@@ -1112,6 +1112,8 @@ export interface components {
             refreshes: boolean;
             /** Syncs */
             syncs: boolean;
+            /** One Squad */
+            one_squad: boolean;
             /** Configured */
             configured: boolean;
             /** Requires */

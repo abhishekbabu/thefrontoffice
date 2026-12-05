@@ -30,7 +30,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   from his own games since a return from injury; ±10% for snaps
   steady at 50%+ or swinging by 20+ points, a climb to his most snaps not counting
   as a swing), never one the best lineup starts, one another item moves or drops,
-  one you lock as untouchable in his drawer (nor is he traded or sold, in any
+  one you lock as untouchable in his drawer or Settings (nor is he traded or sold, in any
   competition), or a starter you set unless he trails the bench's pick by 3+ points
   a game on a role no better. A handcuff
   (the back next on the depth chart behind a running back you start) goes only
