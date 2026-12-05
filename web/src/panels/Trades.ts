@@ -19,8 +19,8 @@ import { AppRoute } from "@/lib/route";
 import type { Competition, League, TradeIdea, Trades } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
-import { TradeLogCard } from "@/panels/trades-log";
-import { OfferCard } from "@/panels/trades-offer";
+import { TradeLogCard } from "@/panels/trades/log";
+import { OfferCard } from "@/panels/trades/offer";
 
 /**
  * Half a point — of playoff chance, or of starters' points a week — below
