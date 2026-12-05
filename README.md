@@ -58,7 +58,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   row is one fixed height on both teams: a line a row may lack (today's game, its
   kickoff, a score, a line of category figures) keeps its room blank, and long
   text truncates, so slot N on your side sits beside slot N on theirs.
-- **Inbox** (`/api/inbox`): every league's to-do items due this week in one list,
+- **Inbox**: the landing page leads with every league's to-do items due this week,
   soonest lock first (a player's kickoff or tip-off, or the FPL gameweek deadline),
   then by win chance gained. A league that fails shows its own error.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the

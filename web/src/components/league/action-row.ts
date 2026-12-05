@@ -13,13 +13,20 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
 import { pressableRow } from "@/lib/motion/press";
 import { toneText, type Variant } from "@/lib/tone";
-import type { Action, MovePlayer, Pickup, Stat } from "@/lib/types";
+import type { Action, MovePlayer, Pickup, Stat, Urgency } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** What an add is for, in the corner beside its deadline. */
 const PICKUP: Record<Pickup, string> = {
   streamer: "Streamer",
   keeper: "Keeper",
+};
+
+/** Each urgency's badge: said in words as well as color, so the order survives without the hue. */
+export const URGENCY: Record<Urgency, { label: string; variant: Variant }> = {
+  now: { label: "Now", variant: "warn" },
+  soon: { label: "Soon", variant: "info" },
+  later: { label: "Later", variant: "muted" },
 };
 
 /** The name a row morphs under: unique on the page, and a CSS identifier whatever the item's key holds. */
