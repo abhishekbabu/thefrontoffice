@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
+from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
 from thefrontoffice.domain.models.season import PlayoffRun
 from thefrontoffice.domain.models.values import Better, Stat, Tone
@@ -88,6 +89,10 @@ class PlayerPage(BaseModel):
     hints: dict[str, str] = Field(
         default_factory=dict,
         description="What a column measures, by its heading, where the heading alone would mislead: said on hover.",
+    )
+    budget: list[MoveBudget] = Field(
+        default_factory=list,
+        description="What the league rations adding one of them by, as it stands: empty where it rations nothing.",
     )
 
 

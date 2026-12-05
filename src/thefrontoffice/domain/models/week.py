@@ -8,6 +8,7 @@ from typing import Literal, get_args
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from thefrontoffice.domain.models.contest import Contest
+from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.players import StatGroup
 from thefrontoffice.domain.models.values import Stat, Tone
 
@@ -501,6 +502,11 @@ class Summary(BaseModel):
     """What to do about the week, most urgent first. None where a competition
     computes none yet, which is not the same answer as an empty list: nothing
     to do."""
+
+    budget: list[MoveBudget] = Field(
+        default_factory=list,
+        description="What the league rations the to-do list's adds and transfers by: empty where it rations none.",
+    )
 
     fixtures: list[Stat] = Field(default_factory=list)
     """What a player's own row cannot say about his club's week: a blank, a double.

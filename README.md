@@ -131,6 +131,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   club's top target earner), with his points a game in the games that teammate
   missed or left under 30% of snaps against the games he played, on hover and
   in the drawer; once that teammate isn't ruled out, the figure beside him leads.
+  The header, and each add or transfer on the to-do list, shows the moves left:
+  "2 of 3 adds left" (Yahoo), "$37 FAAB" and "Waiver #4" (Sleeper, FAAB only in a
+  league bidding for claims), "1 FT, next −4" (FPL).
 - **Player pages**: tabs for this week, the NFL weeks left (each opponent's points allowed to his position, playoff weeks marked), the game log, past seasons, league
   history (draft pick, then each add, drop and trade, opening in full as in
   Activity) and linked news. An injured NFL player shows ESPN's injury, its

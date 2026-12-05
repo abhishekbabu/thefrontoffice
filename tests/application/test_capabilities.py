@@ -15,11 +15,12 @@ from support.wiring import FakeCompetition
 
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.domain import ports
-from thefrontoffice.domain.ports import CompetitionProvider, PlayoffScheduleProvider, SeasonProvider
+from thefrontoffice.domain.ports import CompetitionProvider, MoveBudgetProvider, PlayoffScheduleProvider, SeasonProvider
 
 ENRICHMENTS: dict[type[object], str] = {
     PlayoffScheduleProvider: "fills the Playoffs column and `PlayerDetail.playoff_run`, shown only where present",
     SeasonProvider: "fills `SeasonView.odds`, which the season page shows only where present; nothing is offered",
+    MoveBudgetProvider: "fills `Summary.budget` and `PlayerPage.budget`, shown only where present",
 }
 """Optional ports nothing offers or refuses: a provider lacking one leaves a field empty, and the page shows less."""
 

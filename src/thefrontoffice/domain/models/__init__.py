@@ -77,6 +77,7 @@ from thefrontoffice.domain.models.matchup import (
     ScoredCategory,
     StatLines,
 )
+from thefrontoffice.domain.models.moves import BudgetKind, MoveBudget
 from thefrontoffice.domain.models.players import (
     FIT_COLUMN,
     MAX_COMPARED,
@@ -166,6 +167,7 @@ __all__ = [
     "ActivityMove",
     "ActivityRow",
     "Better",
+    "BudgetKind",
     "Calibration",
     "CalibrationBucket",
     "Capture",
@@ -216,6 +218,7 @@ __all__ = [
     "Match",
     "MatchupInput",
     "Move",
+    "MoveBudget",
     "MoveAction",
     "MovePlayer",
     "MoveSide",

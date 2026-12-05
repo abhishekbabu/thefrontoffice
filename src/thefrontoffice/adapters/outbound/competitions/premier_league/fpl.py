@@ -23,7 +23,7 @@ and a player's news in `news.py`. This is the port.
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 
-from thefrontoffice.adapters.outbound.competitions import freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, freshness, paging
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.premier_league import (
     actions,
@@ -38,6 +38,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
 from thefrontoffice.adapters.outbound.competitions.premier_league import week as fpl_week
 from thefrontoffice.adapters.outbound.competitions.premier_league.actions import Plan
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
+    TRANSFER_HIT,
     Lineup,
     Roster,
     best_lineup,
@@ -56,6 +57,7 @@ from thefrontoffice.domain.models import (
     Freshness,
     LeagueSchedule,
     MatchupInput,
+    MoveBudget,
     Outlook,
     PlayedMatchup,
     PlayerCard,
@@ -260,6 +262,11 @@ class FPLProvider:
             free=plan.allowance,
             actions=actions.build(plan, best),
         )
+
+    def move_budget(self, league_id: str) -> list[MoveBudget]:
+        """The free transfers banked for the next deadline, and the points each one past them costs."""
+        upcoming = self.client.upcoming_gameweek()
+        return [budget.transfers(fpl_week.allowance(self.client, self.entry_id, upcoming.id), TRANSFER_HIT)]
 
     def _plan(self, league_id: str) -> tuple[Plan, Lineup]:
         """What the gameweek still open is decided on, and the best eleven for it, never selling an untouchable.

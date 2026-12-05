@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
-from thefrontoffice.adapters.outbound.competitions import deadlines, injuries, paging, places, playoffs
+from thefrontoffice.adapters.outbound.competitions import budget, deadlines, injuries, paging, places, playoffs
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -65,6 +65,7 @@ from thefrontoffice.domain.models import (
     Freshness,
     LeagueSchedule,
     MatchupInput,
+    MoveBudget,
     Offer,
     Outlook,
     PlayedMatchup,
@@ -211,6 +212,16 @@ class YahooNBAProvider:
             logger.warning(f"Counting the race in games without {team_key}'s adds left: {e}")
             return 0
         return max(0, limit - team.adds_used) if team is not None else 0
+
+    def move_budget(self, league_id: str) -> list[MoveBudget]:
+        """The week's adds left against the league's limit, by Yahoo's count of those made this week
+        (`YahooTeam.adds_used`), then the waiver budget where the league bids and your place in the waiver order."""
+        yahoo = self._yahoo(league_id)
+        team = yahoo.get_user_team()
+        return [
+            budget.adds(team.adds_used, self._add_limit(yahoo)),
+            *budget.waivers(_dollars(team.faab_balance), team.waiver_priority),
+        ]
 
     def summary(self, league_id: str) -> Summary:
         """The week being played: the add budget, the score, both rosters with each player's week, and the to-do list.
@@ -907,3 +918,12 @@ class YahooNBAProvider:
         return drawer.deferred_tab(
             player, groups=drawer.news(found.stats(player_id, limit=drawer.NEWS_IN_DRAWER), team)
         )
+
+
+def _dollars(printed: str) -> int | None:
+    """A waiver budget as Yahoo prints it, '37', in whole dollars; None in a league without one."""
+    try:
+        return int(float(printed)) if printed else None
+    except ValueError:
+        logger.warning(f"Reading no waiver budget from {printed!r}")
+        return None

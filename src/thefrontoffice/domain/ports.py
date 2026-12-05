@@ -24,6 +24,7 @@ from thefrontoffice.domain.models import (
     KeptVerdict,
     LeagueSchedule,
     MatchupInput,
+    MoveBudget,
     OddsCheck,
     OddsFit,
     OddsModel,
@@ -467,6 +468,22 @@ class DayBrowsingProvider(Protocol):
 
         Raises:
             NotFoundError: the season has no such week, or the week no such day.
+        """
+        ...
+
+
+@runtime_checkable
+class MoveBudgetProvider(Protocol):
+    """A competition whose league rations moves — adds a week, a waiver budget, free transfers — and says what is left.
+
+    Separate from WeekProvider for the reason OutlookProvider is: the capability arrives per competition.
+    """
+
+    def move_budget(self, league_id: str) -> list[MoveBudget]:
+        """Each ration on the manager's moves this period, as it stands; none where the league rations none.
+
+        Raises:
+            FrontOfficeError: the league or the user's team within it is missing.
         """
         ...
 

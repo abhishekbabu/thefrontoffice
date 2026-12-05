@@ -82,6 +82,9 @@ SEASON_SCHEDULE_TTL = timedelta(hours=12)
 # A finished game's line never changes; only the newest week is still moving.
 GAME_ROWS_TTL = timedelta(hours=3)
 TRANSACTIONS_TTL = timedelta(minutes=15)
+
+FAAB_WAIVERS = 2
+"""Sleeper's `waiver_type` for claims bid for from a budget: 0 is rolling waivers, 1 reverse standings."""
 DRAFT_TTL = timedelta(days=1)  # a finished draft never changes
 
 
@@ -284,9 +287,15 @@ class SleeperClient:
             ir_allows=SleeperClient.ir_allows(data.get("settings") or {}),
             ir_slots=int((data.get("settings") or {}).get("reserve_slots") or 0),
             draft_id=str(data.get("draft_id") or ""),
-            waiver_budget=int((data.get("settings") or {}).get("waiver_budget") or 0),
+            waiver_budget=SleeperClient.faab(data.get("settings") or {}),
             scoring_rules={str(k): float(v) for k, v in settings_blob.items() if isinstance(v, int | float)},
         )
+
+    @staticmethod
+    def faab(settings: dict[str, Any]) -> int:
+        """Each team's waiver budget, in a league whose claims are bid for (`waiver_type` 2); none in one whose
+        waivers roll or follow the standings, where Sleeper still sends its default budget of 100."""
+        return int(settings.get("waiver_budget") or 0) if settings.get("waiver_type") == FAAB_WAIVERS else 0
 
     @staticmethod
     def ir_allows(settings: dict[str, Any]) -> frozenset[str]:

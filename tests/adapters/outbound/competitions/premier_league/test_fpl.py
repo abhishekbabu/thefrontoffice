@@ -122,6 +122,12 @@ def test_a_wildcard_week_neither_spends_nor_earns_a_transfer() -> None:
     assert _headline(provider(chips_played=[ChipPlay(name="wildcard", event=4)]))["Free transfers"] == "3"
 
 
+def test_the_moves_left_are_the_free_transfers_and_the_hit_past_them() -> None:
+    budget = provider().move_budget("314")
+
+    assert [(b.kind, b.amount, b.hit) for b in budget] == [("transfers", 4, 4)]
+
+
 def test_without_the_chips_played_the_allowance_falls_to_the_floor_of_one() -> None:
     """A Wildcard week would otherwise read as a week of no transfers, in the manager's favor."""
     assert _headline(provider(chips_error=FPLAPIError("down")))["Free transfers"] == "1"

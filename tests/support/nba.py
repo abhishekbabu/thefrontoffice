@@ -211,13 +211,20 @@ class FakeYahoo:
         """How many times the league's kept reads were dropped."""
         self.priority = 0
         """Your place in the waiver order; 0 for none known."""
+        self.faab = ""
+        """Your waiver budget left, as Yahoo prints it; empty in a league without one."""
         self.waiting: list[YahooTransaction] = []
         """Your team's claims and offers still waiting."""
         self.waiting_error: Exception | None = None
 
     def get_user_team(self) -> YahooTeam:
         return YahooTeam(
-            team_key="t.1", name="My Team", is_mine=True, adds_used=self.adds_used, waiver_priority=self.priority
+            team_key="t.1",
+            name="My Team",
+            is_mine=True,
+            adds_used=self.adds_used,
+            waiver_priority=self.priority,
+            faab_balance=self.faab,
         )
 
     def roster(self, team_key: str) -> list[YahooPlayer]:

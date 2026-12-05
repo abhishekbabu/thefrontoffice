@@ -16,6 +16,7 @@ const summary = (extra: Partial<Summary>): Summary => ({
   mine: null,
   opponent: null,
   actions: null,
+  budget: [],
   fixtures: [],
   boosts: null,
   window: "Week 6 · 23-29 Nov",

@@ -24,6 +24,7 @@ from thefrontoffice.domain.models import (
     LeagueSchedule,
     LineupMove,
     MatchupInput,
+    MoveBudget,
     PlayerCard,
     PlayerPage,
     PlayerQuery,
@@ -41,14 +42,27 @@ SWAP = Action(
     kind="lineup", urgency="soon", title="Start X over W", reason="", key="swap:x:w", player_id="x", replaces="w"
 )
 DEADLINE = Action(kind="trade", urgency="soon", title="Trade by week 11", reason="", key="deadline:11")
+ADDS = MoveBudget(kind="adds", amount=2, limit=3)
 
 
 class _Provider(FakeForecast):
     """A competition whose week, season and wire are fixed, and whose simulations can be made to fail."""
 
-    def __init__(self, *, forecast_error: Exception | None = None, season_error: Exception | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        forecast_error: Exception | None = None,
+        season_error: Exception | None = None,
+        budget_error: Exception | None = None,
+    ) -> None:
         super().__init__(forecast_error)
         self.season_error = season_error
+        self.budget_error = budget_error
+
+    def move_budget(self, league_id: str) -> list[MoveBudget]:
+        if self.budget_error:
+            raise self.budget_error
+        return [ADDS]
 
     def summary(self, league_id: str) -> Summary:
         return Summary(actions=[DEADLINE, SWAP])
@@ -76,6 +90,7 @@ def _engine(
     simulated: bool = True,
     store: FakeItemStates | None = None,
     answers: FakeAnswers | None = None,
+    budgeted: bool = True,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -84,6 +99,7 @@ def _engine(
         answers=answers or FakeAnswers(),
         forecast=ForecastEngine(provider) if simulated else None,
         season=SeasonEngine(provider) if simulated else None,
+        budget=provider if budgeted else None,
     )
 
 
@@ -250,3 +266,21 @@ def test_a_category_week_with_a_close_and_a_lost_category_lists_what_to_chase_an
 
 def test_a_points_week_never_lists_one() -> None:
     assert all(not a.key.startswith("contest:") for a in _engine(_Provider()).week("L1").summary.actions or [])
+
+
+def test_the_week_and_the_wire_carry_the_moves_left() -> None:
+    engine = _engine(_Provider())
+
+    assert engine.week("L1").summary.budget == [ADDS]
+    assert engine.wire("L1", PlayerQuery()).page.budget == [ADDS]
+
+
+def test_a_budget_that_fails_still_leaves_the_week_and_the_wire() -> None:
+    engine = _engine(_Provider(budget_error=FrontOfficeError("teams down")))
+
+    assert engine.week("L1").summary.budget == []
+    assert engine.wire("L1", PlayerQuery()).page.players
+
+
+def test_a_competition_that_rations_no_moves_shows_no_budget() -> None:
+    assert _engine(_Provider(), budgeted=False).week("L1").summary.budget == []

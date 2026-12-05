@@ -4,6 +4,7 @@ import { Clock, Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { BestTrade } from "@/components/league/best-trade";
+import type { MoveBudget } from "@/components/league/moves/budget";
 import { Row, rowName } from "@/components/league/action-row";
 import { Agreed, VerdictLine, WhyButton, askWhy } from "@/components/league/verdicts";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -111,11 +112,16 @@ class DecideItem extends Command.Service<DecideItem>()("actions/DecideItem", {
   );
 }
 
+/** The kinds of item a league rations: an add from the wire, a transfer from the market. */
+const SPENDS = new Set<Action["kind"]>(["waiver", "transfer"]);
+
 export const ActionListProps = Schema.Struct({
   /** The league the list is about, by key and id: what a decision is kept against. */
   competition: wire<Competition>(),
   league: Schema.String,
   actions: Schema.Array(wire<Action>()),
+  /** What the league rations adds and transfers by, shown on each item that spends it. */
+  budget: Schema.optional(Schema.Array(wire<MoveBudget>())),
   /** The moves the model added that the list did not hold. */
   suggested: Schema.optional(Schema.Array(wire<Move>())),
   /** Whether an item can be dismissed, snoozed or restored; false where decisions cannot be kept. */
@@ -187,7 +193,7 @@ const ActionListNoDeps = Html.component({
     });
   },
   view: (h, model) => {
-    const { actions, suggested = [], decides = false, asks = false, competition } = h.props;
+    const { actions, suggested = [], budget = [], decides = false, asks = false, competition } = h.props;
     const busy = h.isRunning(DecideItem);
     const shown = actions.filter((action) => !action.mark.hidden);
     const hidden = actions.filter((action) => action.mark.hidden);
@@ -232,6 +238,7 @@ const ActionListNoDeps = Html.component({
               reason: action.reason,
               when: action.when,
               pickup: action.pickup,
+              budget: SPENDS.has(action.kind) ? budget : [],
               chance: action.chance,
               evidence: action.evidence,
               players: action.players,

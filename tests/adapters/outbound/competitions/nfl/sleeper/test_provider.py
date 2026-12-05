@@ -93,6 +93,26 @@ def test_owning_no_roster_raises() -> None:
         nfl_provider(client).build_context("L1")
 
 
+# ── the moves left ──────────────────────────────────────────────────────
+
+
+def test_the_moves_left_are_the_waiver_budget_left_and_your_place_in_the_order() -> None:
+    client = FakeSleeper()
+    client.league = replace(client.league, waiver_budget=100)
+    client.rosters = [replace(client.rosters[0], waiver_budget_used=63, waiver_position=4)]
+
+    budget = nfl_provider(client).move_budget("L1")
+
+    assert [(b.kind, b.amount) for b in budget] == [("faab", 37), ("priority", 4)]
+
+
+def test_a_league_without_a_waiver_budget_rations_by_the_order_alone() -> None:
+    client = FakeSleeper()
+    client.rosters = [replace(client.rosters[0], waiver_position=2)]
+
+    assert [(b.kind, b.amount) for b in nfl_provider(client).move_budget("L1")] == [("priority", 2)]
+
+
 # ── the rest of the league ──────────────────────────────────────────────
 
 
