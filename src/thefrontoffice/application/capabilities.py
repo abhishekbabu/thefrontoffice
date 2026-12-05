@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from thefrontoffice.domain.ports import (
     DayBrowsingProvider,
     ForecastProvider,
+    FreshnessProvider,
     LeagueRefreshProvider,
     OutlookProvider,
     PlayerSearchProvider,
@@ -44,6 +45,7 @@ CAPABILITIES: Mapping[type[object], Capability] = {
     PlayerSearchProvider: Capability("finding players by name", flag="searches_players"),
     PlayerTabProvider: Capability("a player's deferred tabs"),
     LeagueRefreshProvider: Capability("refreshing a league", flag="refreshes"),
+    FreshnessProvider: Capability("saying how current a league is", flag="dates_reads"),
     TradeProvider: Capability("trade evaluation"),
     ForecastProvider: Capability("simulating a matchup"),
     RangeTuningProvider: Capability("tuning player ranges"),

@@ -422,6 +422,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         forecast=remembered,
         untouchable=_untouchable(entry),
         days=_day_log(settings),
+        freshness=lambda league_key: _yahoo_capture(settings).freshness(league_key),
     )
 
 

@@ -6,9 +6,10 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from thefrontoffice.adapters.inbound.web import data
-from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Provider
+from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.application.wire import MAX_JUDGED
-from thefrontoffice.domain.ports import LeagueRef, LeagueRefreshProvider
+from thefrontoffice.domain.models import Freshness
+from thefrontoffice.domain.ports import FreshnessProvider, LeagueRef, LeagueRefreshProvider
 
 router = APIRouter()
 
@@ -73,3 +74,16 @@ def refresh(
     hour — which is too long right after the manager has made a move.
     """
     return Refreshed(dropped=provider.refresh(league_id))
+
+
+@router.get(f"{LEAGUE}/freshness", response_model=Freshness)
+def freshness(
+    key: str,
+    league_id: str,
+    provider: Annotated[FreshnessProvider, Capability(FreshnessProvider)],
+    entry: Entry,
+    wiring: CurrentWiring,
+) -> Freshness:
+    """How current one league's pages are, for the banner above every page: read from what is kept, contacting
+    nothing, and whether its platform's session can be renewed from the browser here."""
+    return provider.freshness(league_id).model_copy(update={"renews": entry.platform in wiring.renewals})

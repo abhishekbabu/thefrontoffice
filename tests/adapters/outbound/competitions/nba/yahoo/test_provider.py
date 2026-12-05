@@ -66,7 +66,16 @@ from thefrontoffice.domain.errors import (
     TeamNotFoundError,
     UnsupportedError,
 )
-from thefrontoffice.domain.models import Action, PlayerQuery, ScoutReport, Spot, Stat, TradeProposal, WeekAhead
+from thefrontoffice.domain.models import (
+    Action,
+    Freshness,
+    PlayerQuery,
+    ScoutReport,
+    Spot,
+    Stat,
+    TradeProposal,
+    WeekAhead,
+)
 from thefrontoffice.domain.ports import ForecastProvider, OutlookProvider, WireProvider
 
 
@@ -260,6 +269,7 @@ def _two_league_provider(auth: FakeYahooAuth | None = None) -> YahooNBAProvider:
         forecast=FakeForecast(),
         untouchable=FakeUntouchable(),
         days=FakeDayLog(),
+        freshness=lambda key: Freshness(session="capture"),
     )
 
 
@@ -304,12 +314,27 @@ def test_a_refresh_drops_the_league_it_names_and_no_other() -> None:
         fallback_weekly_adds=3,
         untouchable=FakeUntouchable(),
         days=FakeDayLog(),
+        freshness=lambda key: Freshness(session="capture"),
     )
 
     dropped = provider.refresh("2")
 
     assert (one.forgotten, two.forgotten) == (0, 1)
     assert dropped == 3
+
+
+@pytest.mark.parametrize(("asked", "read"), [("2", "2"), ("", "1")])
+def test_freshness_is_read_for_the_league_named_or_the_first(asked: str, read: str) -> None:
+    keys: list[str] = []
+
+    def freshness(key: str) -> Freshness:
+        keys.append(key)
+        return Freshness(session="ok")
+
+    provider = nba_provider(league=yahoo_league("1", "One"), freshness=freshness)
+
+    assert provider.freshness(asked).session == "ok"
+    assert keys == [read]
 
 
 def test_no_league_id_reads_the_current_league() -> None:

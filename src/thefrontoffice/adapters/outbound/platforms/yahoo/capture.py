@@ -47,6 +47,7 @@ from thefrontoffice.domain.models import (
     CaptureReceipt,
     CaptureStatus,
     CaptureStep,
+    Freshness,
 )
 
 logger = logging.getLogger(__name__)
@@ -438,6 +439,36 @@ class YahooCapture:
             synced_at=synced.stored_at if synced else None,
             leagues=[league.name for game in self._games for league in self._leagues(game)],
             session=self._session.status() if self._session is not None else None,
+        )
+
+    def freshness(self, league_key: str) -> Freshness:
+        """How current `league_key`'s pages are: as of the last sync where a capture is read, of the last read
+        with the session cookie where Yahoo is read that way, and now where every page asks Yahoo itself. Reads
+        only what is kept."""
+        synced = self._cache.lookup(SYNCED, timedelta.max)
+        synced_at = synced.stored_at if synced is not None else None
+        stale = self._stale(league_key)
+        if self._active:
+            return Freshness(session="capture", as_of=synced_at, synced_at=synced_at, stale=stale)
+        if self._session is None:
+            return Freshness(session="live", as_of=datetime.now(UTC), synced_at=synced_at, stale=stale)
+        status = self._session.status()
+        return Freshness(
+            session="expired" if status.expired else "ok", as_of=status.fetched_at, synced_at=synced_at, stale=stale
+        )
+
+    def _stale(self, league_key: str) -> int:
+        """How many of the league's reads, and of what its pages asked for (`_ask`), are held past their TTL: each
+        page showing one shows what Yahoo said that long ago. One not held at all is missing, not stale."""
+        found = self._game_league(league_key)
+        if found is None:
+            return 0
+        reads = {read.path: read for read in self._reads(*found)}
+        return sum(
+            1
+            for read in reads.values()
+            if self._cache.lookup(read.path, read.ttl) is None
+            and self._cache.lookup(read.path, timedelta.max) is not None
         )
 
 

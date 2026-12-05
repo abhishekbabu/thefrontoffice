@@ -61,6 +61,10 @@ def test_a_refresh_drops_the_league_it_names() -> None:
     assert fake.forgotten == [int(LEAGUE_ID)]
 
 
+def test_a_league_read_live_from_fpl_is_current() -> None:
+    assert FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable()).freshness(LEAGUE_ID).session == "live"
+
+
 def test_a_league_that_is_no_number_is_none_of_yours_to_refresh() -> None:
     with pytest.raises(LeagueNotFoundError):
         FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable()).refresh("work")

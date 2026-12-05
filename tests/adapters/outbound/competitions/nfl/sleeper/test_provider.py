@@ -57,6 +57,10 @@ def test_the_weeks_a_backtest_can_rebuild_are_the_finished_ones_after_the_first(
     assert nfl_provider(client).played_weeks("L1") == [2, 3, 4, 5]
 
 
+def test_a_league_read_live_from_sleeper_is_current() -> None:
+    assert nfl_provider(FakeSleeper()).freshness("L1").session == "live"
+
+
 def test_a_refresh_drops_the_league_it_names_and_the_week_kept_for_the_request() -> None:
     client = FakeSleeper()
     provider = nfl_provider(client)

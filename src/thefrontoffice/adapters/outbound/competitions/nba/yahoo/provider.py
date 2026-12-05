@@ -61,6 +61,7 @@ from thefrontoffice.domain.models import (
     CompetitionContext,
     DayRange,
     Forecast,
+    Freshness,
     LeagueSchedule,
     MatchupInput,
     Outlook,
@@ -108,6 +109,7 @@ class YahooNBAProvider:
         forecast: Callable[[MatchupInput], Forecast],
         untouchable: UntouchableSource,
         days: nba_day.DayLog,
+        freshness: Callable[[str], Freshness],
     ):
         """Every collaborator from bootstrap, which is the one place a real client is built.
 
@@ -119,7 +121,8 @@ class YahooNBAProvider:
         same simulation the week's chance comes from — so a category league's
         pickups weigh the categories still in play. `untouchable` is who the manager
         will not let go, which no drop or trade idea names. `days` is the app's own
-        record of each day: statuses and minutes that neither platform keeps for long.
+        record of each day: statuses and minutes that neither platform keeps for long. `freshness` says how
+        current a league's reads are, by its key, from what is kept of Yahoo.
         """
         self._auth = auth
         self._yahoo_for = yahoo_for
@@ -131,6 +134,7 @@ class YahooNBAProvider:
         self.forecast = forecast
         self.untouchable = untouchable
         self.days = days
+        self._freshness = freshness
         self.feeds = Feeds(form=form, games=games, sleeper=sleeper, espn=espn)
         self._found: list[YahooLeague] | None = None
 
@@ -180,6 +184,11 @@ class YahooNBAProvider:
     def refresh(self, league_id: str) -> int:
         """Drop what is kept of the league that a move or a new week changes, the league list with it."""
         return self._yahoo(league_id).forget()
+
+    def freshness(self, league_id: str) -> Freshness:
+        """How current the league's pages are; the first league's where none is named, the only case that looks
+        the leagues up."""
+        return self._freshness(league_id or self._league(league_id).league_key)
 
     def _add_limit(self, yahoo: YahooSource) -> int:
         """The league's weekly add limit, as its settings name it, or the configured one where they name none."""

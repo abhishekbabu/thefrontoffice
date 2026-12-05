@@ -19,6 +19,7 @@ from thefrontoffice.domain.models import (
     CaptureReceipt,
     CaptureStatus,
     CompetitionContext,
+    Freshness,
     ItemState,
     LeagueSchedule,
     MatchupInput,
@@ -478,6 +479,18 @@ class LeagueRefreshProvider(Protocol):
 
         Raises:
             CacheUnwritableError: they could not be dropped.
+        """
+        ...
+
+
+@runtime_checkable
+class FreshnessProvider(Protocol):
+    """A competition that can say how current one league's reads are: the banner every page carries."""
+
+    def freshness(self, league_id: str) -> Freshness:
+        """When the platform last said what `league_id`'s pages show, how it is read, and how much is stale.
+
+        Cheap and contacting nothing: read from what is kept, on every page.
         """
         ...
 
