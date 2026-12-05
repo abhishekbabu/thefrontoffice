@@ -47,3 +47,21 @@ export class EvaluateOffer extends Query.Service<EvaluateOffer>()("api/Offer", {
     fetching(() => api.league(competition, id).offer(offer)),
   );
 }
+
+/** The counters to an offer received worth sending back, best first. */
+export class GetCounters extends Query.Service<GetCounters>()("api/Counters", {
+  args: {
+    ...fields.league,
+    team_id: Schema.String,
+    giving_ids: Schema.Array(Schema.String),
+    receiving_ids: Schema.Array(Schema.String),
+  },
+  success: wire<Answer<LeagueApi["counters"]>>(),
+  error: ApiError,
+  staleTime: FRESH,
+  tags: [tags.api, tags.league],
+}) {
+  static readonly layer = this.toLayer(({ competition, league: id, ...offer }) =>
+    fetching(() => api.league(competition, id).counters(offer)),
+  );
+}

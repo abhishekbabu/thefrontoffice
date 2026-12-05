@@ -639,6 +639,25 @@ class TradeLogProvider(Protocol):
 
 
 @runtime_checkable
+class CounterProvider(Protocol):
+    """A competition whose offers received can be countered: the same trade with an add-on asked, or a two-for-two.
+
+    Apart from OfferProvider because a counter is searched for — every add-on and swap on the offer's two
+    rosters — where an offer is only priced.
+    """
+
+    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+        """The season, with the counters to `offer` both sides gain on as its options, none giving an untouchable;
+        None past the deadline or with no season to play.
+
+        Raises:
+            TeamNotFoundError: no team in the league has the offer's team id.
+            PlayerNotFoundError: a player it names is not on the side it names him on.
+        """
+        ...
+
+
+@runtime_checkable
 class TeamNeedsProvider(Protocol):
     """A competition whose teams can be read for what each is short of: the pitch a trade is made on."""
 

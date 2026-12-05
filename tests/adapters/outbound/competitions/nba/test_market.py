@@ -11,7 +11,7 @@ from datetime import date, timedelta
 import pytest
 from support.nba import make_player
 
-from thefrontoffice.adapters.outbound.competitions.nba.market import THEIR_GAIN, League, Week, build, offer
+from thefrontoffice.adapters.outbound.competitions.nba.market import THEIR_GAIN, League, Week, build, counter, offer
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS
 from thefrontoffice.adapters.outbound.competitions.nba.strength import POINTS, Profile, Scored, Totals, Uncertainty
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooPlayer
@@ -362,3 +362,38 @@ def test_a_category_offer_says_how_it_moves_each_category_against_the_weeks_oppo
 
 def test_a_points_offer_has_no_category_fit() -> None:
     assert _offered(_league(), ["m3"], ["b2"]).fit == ()
+
+
+# ── countering an offer ─────────────────────────────────────────────────
+
+
+def _countered(league: League, give: list[str], get: list[str]) -> TradeMarket:
+    market = counter(league, Offer(team_id="b", giving_ids=give, receiving_ids=get))
+    assert market is not None
+    return market
+
+
+def test_an_offer_is_countered_with_trades_both_sides_gain_on() -> None:
+    """M1 for B3 helps neither of you; asking B2 on top, or adding M3 for B2, is a counter both gain on."""
+    market = _countered(_league(), ["m1"], ["b3"])
+
+    assert market.options
+    assert all(o.their_points >= THEIR_GAIN["points"] for o in market.options)
+    assert all("m1" in o.giving_ids and "b3" in o.receiving_ids for o in market.options)
+
+
+def test_no_counter_gives_an_untouchable() -> None:
+    market = _countered(replace(_league(), untouchable=frozenset({"m3"})), ["m1"], ["b3"])
+
+    assert not any("m3" in o.giving_ids for o in market.options)
+
+
+def test_a_category_counter_says_how_it_moves_the_other_sides_categories() -> None:
+    market = _countered(_category_league(), ["m3"], ["b2"])
+
+    assert market.options
+    assert all([name for name, _ in o.their_margins] == [BLOCKS.label] for o in market.options)
+
+
+def test_once_the_regular_season_is_over_no_counter_is_searched() -> None:
+    assert counter(_league(current=8), Offer(team_id="b", giving_ids=["m1"], receiving_ids=["b1"])) is None

@@ -13,7 +13,7 @@ import { Meta } from "@/components/ui/label";
 import { ListCard } from "@/components/ui/list";
 import { Verdict } from "@/components/ui/verdict";
 import { percent, percentPoints, signed } from "@/lib/format";
-import { EvaluateOffer } from "@/lib/queries/trades";
+import { EvaluateOffer, GetCounters } from "@/lib/queries/trades";
 import { GetRoster, GetTeamRoster, ListTeams } from "@/lib/queries/teams";
 import type { Variant } from "@/lib/tone";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
@@ -76,6 +76,13 @@ export const OfferCard = Html.component({
           ? undefined
           : { competition: props.competition.key, league: props.league.league_id, ...model.asked },
     },
+    counters: {
+      query: GetCounters,
+      args: ({ props, model }) =>
+        model.asked === null || !props.competition.counters_offers
+          ? undefined
+          : { competition: props.competition.key, league: props.league.league_id, ...model.asked },
+    },
   },
 }).make({
   init: () => ({ team: null, give: [], get: [], asked: null }),
@@ -123,6 +130,8 @@ export const OfferCard = Html.component({
           AsyncResult.isWaiting(result) && model.asked !== null && Meta(h).children("pricing the season…"),
           AsyncResult.isFailure(result) && Meta(h, { class: "text-warn" }).children(String(Cause.squash(result.cause))),
           verdict && Called(h, verdict),
+          verdict && AsyncResult.isWaiting(h.queries.counters) && Meta(h).children("finding counters…"),
+          verdict && AsyncResult.isSuccess(h.queries.counters) && CounterList(h, h.queries.counters.value),
         ),
       ],
     });
@@ -209,4 +218,35 @@ function Fit<M>(h: Html.H<M>, fit: CategoryFit) {
       ` ${percent(fit.before)} `,
       h.span.class(moved >= 1 ? "text-ok" : moved <= -1 ? "text-warn" : "text-muted-foreground").children(percentPoints(fit.change)),
     );
+}
+
+type Counters = Answer<LeagueApi["counters"]>;
+
+/** The counters worth sending back, a line each: who moves, what it does for you, and the pitch to them. */
+function CounterList<M>(h: Html.H<M>, found: Counters) {
+  if (found.counters.length === 0) return Meta(h).children("No counter worth sending.");
+
+  return h.div.class("flex flex-col gap-1.5").children(
+    Meta(h).children("Counters"),
+    found.counters.map(({ idea, pitch }) =>
+      h.div
+        .key(`${idea.giving_ids.join()}-${idea.receiving_ids.join()}`)
+        .class("flex flex-col rounded-md bg-muted px-2.5 py-1.5 text-[12.5px]")
+        .children(
+          h.span.children(`Give ${idea.giving.join(", ")} · get ${idea.receiving.join(", ")}`),
+          Meta(h, { class: "tabular-nums" }).children(gained(idea, found)),
+          pitch.length > 0 && Meta(h).children(pitch.join(" · ")),
+        ),
+    ),
+  );
+}
+
+/** What a counter does for you, on the figure the list is ranked by first. */
+export function gained(idea: Counters["counters"][number]["idea"], found: Counters): string {
+  const unit = found.measure === "categories" ? "cats" : "pts";
+  const digits = found.measure === "categories" ? 2 : 1;
+  const odds = `odds ${percentPoints(idea.playoffs_change)}`;
+  const total = `${signed(idea.total, digits)} ${unit} rest of season`;
+
+  return found.ranked_by === "total" ? `${total} · ${odds}` : `${odds} · ${total}`;
 }

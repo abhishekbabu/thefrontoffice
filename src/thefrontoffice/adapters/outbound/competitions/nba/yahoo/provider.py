@@ -763,6 +763,17 @@ class YahooNBAProvider:
         league = self._league(league_id)
         return trading.team_needs(self.feeds, self._yahoo_for(league), league)
 
+    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+        """The rest of the season with the counters to one offer both sides gain on (`market.counter`).
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
+            UnsupportedError, PlatformError: as `trade_market` raises them.
+        """
+        league = self._league(league_id)
+        marked = self.untouchable.of(league.league_key)
+        return trading.counter(self.feeds, self._yahoo_for(league), league, offer, marked, days=self.days)
+
     def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Yahoo keys.
 

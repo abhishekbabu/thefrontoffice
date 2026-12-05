@@ -7,10 +7,10 @@ each side should fix one message, not discover the second on the re-run.
 
 How a player is priced differs per competition too, but what is offered for him
 does not (`offers`): one player worth near enough what is asked, or two where
-neither is.
+neither is. Nor does what an offer received is countered with (`counters`).
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from itertools import combinations
 
 from thefrontoffice.domain.errors import PlayerNotFoundError
@@ -62,3 +62,30 @@ def offers(mine: Sequence[str], worth: Callable[[str], float], asked: float) -> 
     short = [pid for pid in mine if 0 < worth(pid) < enough]
     pairs: list[tuple[str, ...]] = [p for p in combinations(short, 2) if worth(p[0]) + worth(p[1]) >= enough]
     return alone + pairs
+
+
+Moves = tuple[tuple[str, ...], tuple[str, ...]]
+"""Who a trade moves, by id: yours given, then theirs received."""
+
+
+def counters(
+    give: Sequence[str], get: Sequence[str], mine: Sequence[str], theirs: Sequence[str], untouchable: Collection[str]
+) -> list[Moves]:
+    """The counters to an offer of `give` for `get` worth pricing, none giving an untouchable.
+
+    Three kinds, each a step from the offer rather than a new trade: an
+    add-on of theirs asked on top; one more of yours for one more of theirs,
+    the two-for-two a one-for-one grows into; and, where the offer asks for
+    an untouchable, each of yours in his place. `mine` and `theirs` are who
+    could move on each side.
+    """
+    kept = tuple(pid for pid in give if pid not in untouchable)
+    marked = [pid for pid in give if pid in untouchable]
+    spare = [pid for pid in mine if pid not in give and pid not in untouchable]
+    extra = [pid for pid in theirs if pid not in get]
+    found: list[Moves] = []
+    if not marked:
+        found += [(kept, (*get, pid)) for pid in extra]
+        found += [((*kept, mine_pid), (*get, their_pid)) for mine_pid in spare for their_pid in extra]
+    found += [((*kept, pid), tuple(get)) for pid in spare if marked]
+    return list(dict.fromkeys(found))

@@ -107,7 +107,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   partner, then players picked from both rosters — the same way, unfiltered: accept
   where a found trade would be offered, decline where it costs the odds (or, once
   safe, the total), close otherwise; in categories, each category's weekly chance
-  and its move, and any untouchable it asks for. **Trades made** lists your
+  and its move, and any untouchable it asks for. Under the call, up to 5 counters: an add-on
+  of theirs asked, one more of yours for one more of theirs, or yours in place of an untouchable
+  (never giving one), priced and ranked as found trades, both sides gaining; each pitched on
+  the partner's needs — weak margins it lifts (2+ points of a category's weekly chance, 0.5+
+  points a week at a position) and a spot freed for a player due back. **Trades made** lists your
   trades this season, newest first: each side's scoring since (NFL: fantasy points
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was

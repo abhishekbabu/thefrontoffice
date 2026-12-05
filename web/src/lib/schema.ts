@@ -799,6 +799,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/trades/offer/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Counters
+         * @description The counters to an offer received worth sending back, best first, each pitched on the partner's needs.
+         *
+         *     Its own request beside the offer's: it plays the season out once per counter tried, seconds the verdict
+         *     should not wait on.
+         */
+        get: operations["counters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades/log": {
         parameters: {
             query?: never;
@@ -1361,6 +1384,8 @@ export interface components {
             finds_trades: boolean;
             /** Evaluates Offers */
             evaluates_offers: boolean;
+            /** Counters Offers */
+            counters_offers: boolean;
             /** Logs Trades */
             logs_trades: boolean;
             /** Reads Needs */
@@ -1489,6 +1514,38 @@ export interface components {
              * @description What it does to the chance of winning the week.
              */
             win_change: number | null;
+        };
+        /**
+         * Counter
+         * @description A counter to an offer received: the trade priced, and why the other side might take it.
+         */
+        Counter: {
+            idea: components["schemas"]["TradeIdea"];
+            /**
+             * Pitch
+             * @description What it does for the other side, from its needs: the weak margins it lifts, the spot it frees.
+             */
+            pitch: string[];
+        };
+        /**
+         * Counters
+         * @description The counters worth sending back, best first, priced as the trades worth offering are.
+         */
+        Counters: {
+            /** Counters */
+            counters: components["schemas"]["Counter"][];
+            /**
+             * Measure
+             * @default points
+             * @enum {string}
+             */
+            measure: "points" | "categories";
+            /**
+             * Ranked By
+             * @default playoffs_change
+             * @enum {string}
+             */
+            ranked_by: "playoffs_change" | "total";
         };
         /**
          * DayRange
@@ -7042,6 +7099,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferVerdict"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    counters: {
+        parameters: {
+            query: {
+                /** @description The team offering it. */
+                team_id: string;
+                /** @description Your players it asks for. */
+                giving_ids: string[];
+                /** @description Their players it gives you. */
+                receiving_ids: string[];
+            };
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Counters"];
                 };
             };
             /** @description Bad Request */

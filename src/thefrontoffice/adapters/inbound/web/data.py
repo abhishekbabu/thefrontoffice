@@ -52,6 +52,9 @@ class Competition(BaseModel):
     evaluates_offers: bool
     """Whether an offer received can be priced as a trade."""
 
+    counters_offers: bool
+    """Whether counters to an offer received can be found: an add-on asked, or a two-for-two."""
+
     logs_trades: bool
     """Whether the trades you made can be read back, with how each side has scored since."""
     reads_needs: bool

@@ -373,3 +373,41 @@ def test_past_the_deadline_no_offer_is_priced() -> None:
     offered = Offer(team_id="2", giving_ids=["qb2"], receiving_ids=["wr1"])
 
     assert nfl_provider(_client(week=12)).offer_market("L1", offered) is None
+
+
+# ── countering an offer ─────────────────────────────────────────────────
+
+
+def _countered(client: FakeSleeper, untouchable: FakeUntouchable | None = None) -> TradeMarket:
+    """Countering their third receiver for your spare quarterback."""
+    offered = Offer(team_id="2", giving_ids=["qb2"], receiving_ids=["wr3"])
+    market = nfl_provider(client, untouchable=untouchable).counter_market("L1", offered)
+    assert market is not None
+    return market
+
+
+def test_an_offer_is_countered_with_an_add_on_or_a_two_for_two_that_helps_your_lineup() -> None:
+    options = _countered(_client()).options
+
+    assert options and all(o.points > 0 or (o.playoff_points or 0) > 0 for o in options)
+    assert all("qb2" in o.giving_ids and "wr3" in o.receiving_ids for o in options)
+    assert any(len(o.receiving_ids) == 2 for o in options)
+
+
+def test_a_counter_says_how_it_moves_the_other_sides_lineup_at_each_position() -> None:
+    option, *_ = _countered(_client()).options
+
+    moved = dict(option.their_margins)
+    assert moved["QB"] > 0
+
+
+def test_no_counter_gives_an_untouchable() -> None:
+    options = _countered(_client(), FakeUntouchable("rb1")).options
+
+    assert not any("rb1" in o.giving_ids for o in options)
+
+
+def test_past_the_deadline_no_counter_is_searched() -> None:
+    offered = Offer(team_id="2", giving_ids=["qb2"], receiving_ids=["wr1"])
+
+    assert nfl_provider(_client(week=12)).counter_market("L1", offered) is None
