@@ -13,13 +13,16 @@ from datetime import date
 from thefrontoffice.adapters.outbound.competitions.dates import MONTHS
 from thefrontoffice.adapters.outbound.competitions.injuries import approximately, injury_stats
 from thefrontoffice.adapters.outbound.platforms.fpl.types import Gameweek, Player
-from thefrontoffice.domain.models import StatGroup
+from thefrontoffice.domain.models import ExpectedReturn, StatGroup
 
 _RETURN = re.compile(r"\b(?:expected back|until)\s+(\d{1,2})\s+([A-Za-z]{3})", re.IGNORECASE)
 """'Expected back 28 Nov', 'Suspended until 29 Nov': the day, and the month as FPL abbreviates it."""
 
 _SEPARATOR = " - "
 """Between what is wrong and what the club says of it: 'Thigh injury - Unknown return date'."""
+
+SOURCE = "FPL"
+"""Whose word a return is, as an `ExpectedReturn` names it: the game's own."""
 
 TITLES = {"i": "Injury", "d": "Injury", "s": "Suspension"}
 """The group's heading by status; anything else — on loan, left the club — is about whether he is there at all."""
@@ -58,6 +61,25 @@ def _return_day(text: str, player: Player) -> date | None:
         return day if day >= said else date(said.year + 1, month, day.day)
     except ValueError:
         return None
+
+
+def expected_return(player: Player) -> ExpectedReturn | None:
+    """When FPL expects him back, for a player it has flagged; None for one fit.
+
+    Firm only where the line names a day: FPL's other words for it — 'Unknown
+    return date' — say there is none to stand by.
+    """
+    if not player.availability:
+        return None
+    news = read(player)
+    return ExpectedReturn(
+        day=news.returns,
+        firm=news.returns is not None,
+        source=SOURCE,
+        status=player.availability,
+        word=player.news.strip(),
+        as_of=player.news_added.date() if player.news_added else None,
+    )
 
 
 @dataclass(frozen=True)

@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
-from thefrontoffice.adapters.outbound.competitions import paging, places
+from thefrontoffice.adapters.outbound.competitions import injuries, paging, places
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -772,10 +772,11 @@ class YahooNBAProvider:
         splits = self.feeds.splits(players, weights, reports) if wire else None
         scored = [] if weights else yahoo.settings().categories
         readings = weighing.valued(self.feeds, yahoo, league, players, weights) if wire or not weights else {}
+        hurt = reads.injuries(players, reports)
         rows = views.cards(
             players, recent, reads.returns(players, reports), weights is not None, splits, scored, readings, wire=wire
         )
-        return views.by_worth(rows, readings) if wire else rows
+        return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
 
     def player(self, league_id: str, player_id: str) -> PlayerDetail:
         """Any player in the league — yours, a rival's or a free agent — with his week, his averages and his games.
@@ -799,14 +800,15 @@ class YahooNBAProvider:
         profile = self.form.profile(player.name)
         week = drawn.week_of(self.feeds, yahoo, league, player, reports, weights, profile)
         games = self.form.games(player.name)
-        return drawer.detail(
+        hurt = reads.injuries([player], reports)
+        shown = drawer.detail(
             drawer.Drawer(
                 player=player,
                 season=spans.get(Average.SEASON, {}).get(player_id),
                 recent=spans.get(RECENT_AVERAGE, {}).get(player_id),
                 scored=yahoo.settings().categories,
                 weights=weights,
-                reported=reads.injuries([player], reports).stats(player_id),
+                reported=hurt.stats(player_id),
                 splits=self.feeds.splits([player], weights, reports)(player),
                 week=week[0] if week else None,
                 games=games,
@@ -816,6 +818,7 @@ class YahooNBAProvider:
                 priority=yahoo.get_user_team().waiver_priority if player.waiver_date else 0,
             )
         )
+        return shown.model_copy(update={"expected_return": hurt.expected(player_id)})
 
     def player_tab(self, league_id: str, player_id: str, tab: str) -> PlayerDetail:
         """One of his drawer's tabs read only when opened (`drawer.DEFERRED`), each a request of its own.

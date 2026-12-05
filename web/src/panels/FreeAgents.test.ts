@@ -41,6 +41,7 @@ const card = (id: string): PlayerCard => ({
   columns: { Player: id },
   values: {},
   ruled_out: false,
+  expected_return: null,
   notes: {},
   tones: {},
   roles: { Player: "player" },

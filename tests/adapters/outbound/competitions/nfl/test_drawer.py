@@ -516,6 +516,8 @@ def test_the_drawer_shows_espns_injury_with_its_return_week() -> None:
     assert stats["Status"].value == "Out"
     assert stats["Back"].value == "~15 Sep · wk 2"
     assert any(s.url == "https://espn.example/rb1" for s in group.stats)
+    assert detail.expected_return is not None
+    assert (detail.expected_return.day, detail.expected_return.url) == (date(2026, 9, 15), "https://espn.example/rb1")
 
 
 def test_a_team_defense_offers_no_portrait_to_fail_on() -> None:

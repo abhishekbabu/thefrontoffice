@@ -29,6 +29,7 @@ const ALLEN_CARD: PlayerCard = {
   columns: { Player: ALLEN.name },
   values: {},
   ruled_out: false,
+  expected_return: null,
   notes: {},
   tones: {},
   roles: { Player: "player" },

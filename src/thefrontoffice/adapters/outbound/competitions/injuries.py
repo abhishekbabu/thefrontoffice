@@ -20,10 +20,13 @@ from datetime import date
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
-from thefrontoffice.domain.models import Stat
+from thefrontoffice.domain.models import ExpectedReturn, PlayerCard, PlayerDetail, Stat
 
 BODY_PART = "Body part"
 """What is hurt, under one label whichever platform said it, so players compare row for row."""
+
+SOURCE = "ESPN"
+"""Whose injury report this is, as an `ExpectedReturn` names it."""
 
 CLEARED = "Active"
 """ESPN's status for a player back off the report, who has no injury left to show."""
@@ -84,6 +87,29 @@ def unsure(report: InjuryReport) -> bool:
     return report.returns is None or any(f" {word} " in text for word in UNSURE)
 
 
+def expected_return(report: InjuryReport) -> ExpectedReturn:
+    """ESPN's estimate of his return as the API carries it: firm only where the report's own word stands by it."""
+    return ExpectedReturn(
+        day=report.returns,
+        firm=not unsure(report),
+        source=SOURCE,
+        status=report.status,
+        word=report.comment,
+        as_of=report.updated.date(),
+        url=report.url,
+    )
+
+
+def with_returns[C: (PlayerCard, PlayerDetail)](
+    shown: Sequence[C], expected: Callable[[str], ExpectedReturn | None]
+) -> list[C]:
+    """Each row or drawer with when he is due back (`expected`, by the platform's id), where the source has one."""
+    return [
+        item.model_copy(update={"expected_return": found}) if (found := expected(item.player_id)) else item
+        for item in shown
+    ]
+
+
 def approximately(back: date) -> str:
     """'~22 Nov': an estimate, and it says so."""
     return f"~{day_month(back)}"
@@ -99,6 +125,11 @@ class PlayerInjuries:
         """His row while he is still hurt; None for a player cleared or never on it."""
         report = self.by_player.get(player_id)
         return report if report and report.status != CLEARED else None
+
+    def expected(self, player_id: str) -> ExpectedReturn | None:
+        """When he is due back, as ESPN estimates it; None for a player not hurt."""
+        report = self.of(player_id)
+        return expected_return(report) if report else None
 
     def returns(self, player_id: str) -> date | None:
         report = self.of(player_id)

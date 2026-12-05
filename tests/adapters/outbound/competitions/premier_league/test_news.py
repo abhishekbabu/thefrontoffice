@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from support.fpl import player
 
-from thefrontoffice.adapters.outbound.competitions.premier_league.news import BackBy, group, read
+from thefrontoffice.adapters.outbound.competitions.premier_league.news import BackBy, expected_return, group, read
 from thefrontoffice.adapters.outbound.platforms.fpl.types import Gameweek
 
 NOV_16 = datetime(2026, 11, 16, 19, tzinfo=UTC)
@@ -72,3 +72,12 @@ def test_a_suspension_and_a_departure_are_headed_for_what_they_are() -> None:
 
 def test_a_fit_player_has_no_group() -> None:
     assert group(player(3, "DEF", 6.0), GAMEWEEKS) is None
+
+
+def test_a_flag_with_no_day_is_an_expected_return_nobody_stands_by() -> None:
+    hurt = player(3, "DEF", 6.0, status="i", news="Thigh injury - Unknown return date", news_added=NOV_16)
+
+    expected = expected_return(hurt)
+    assert expected is not None
+    assert (expected.day, expected.firm, expected.word) == (None, False, "Thigh injury - Unknown return date")
+    assert expected_return(player(3, "DEF", 6.0)) is None

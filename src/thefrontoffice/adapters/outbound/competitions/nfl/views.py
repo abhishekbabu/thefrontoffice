@@ -270,6 +270,7 @@ def cards(
             PlayerCard(
                 player_id=player_id,
                 ruled_out=ruled_out(injury),
+                expected_return=state.injuries.expected(player_id),
                 # Who a fit is measured against, on hover: the cell has room for the gap alone.
                 notes={
                     **({FIT_COLUMN: fitted.against} if fitted else {}),

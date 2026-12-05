@@ -1114,6 +1114,11 @@ def test_the_ir_list_puts_the_soonest_back_first_and_unknown_returns_last() -> N
 
     assert [c.player_id for c in page.players] == [soon, late, unknown]
     assert [c.columns["Back"] for c in page.players] == ["wk 2", "3 Jan", "—"]
+    assert [c.expected_return.day if c.expected_return else None for c in page.players] == [
+        date(2026, 9, 15),
+        date(2027, 1, 3),
+        None,
+    ]
     by_back = nfl_provider(client, FakeESPN(injuries=reports)).free_agents(
         "L1", PlayerQuery(view="IR", sort="Back", descending=True)
     )
