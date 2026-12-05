@@ -814,6 +814,11 @@ export interface components {
              */
             win_change: number | null;
             /**
+             * Swings
+             * @description The categories this week's contest is won on that the move pushes your way, by the league's name for each: 'BLK', 'FT%'. Empty in a points week, and for a move made for the season.
+             */
+            swings: string[];
+            /**
              * Evidence
              * @description What the move rests on beyond the projection, one line per player it involves — the matchup and the role behind the number. Empty where nothing has been played yet.
              */
@@ -1119,6 +1124,105 @@ export interface components {
             blocked: components["schemas"]["ErrorBody"] | null;
         };
         /**
+         * Contest
+         * @description The week as margins: one per category, or one of points, with the chance of winning and the moves that turn it.
+         */
+        Contest: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "categories" | "points";
+            /**
+             * Win
+             * @description Your chance of winning the week, a tie counting half.
+             */
+            win: number;
+            /** @description How the week's margin falls: categories won less lost, or points for less points against. */
+            margin: components["schemas"]["MarginRange"];
+            /**
+             * Lines
+             * @description One per category, in the league's order; empty in a points week.
+             */
+            lines: components["schemas"]["ContestLine"][];
+            /**
+             * Moves
+             * @description The moves on the to-do list that turn a margin, most first; empty where none does.
+             */
+            moves: components["schemas"]["ContestMove"][];
+        };
+        /**
+         * ContestLine
+         * @description One margin a categories week is won on: a category, both sides' figures now and by the period's end.
+         */
+        ContestLine: {
+            /**
+             * Name
+             * @description As the league abbreviates it: 'PTS', 'FG%'.
+             */
+            name: string;
+            /**
+             * Mine
+             * @description Your figure so far, as the league prints it; empty before any is recorded.
+             */
+            mine: string;
+            /**
+             * Theirs
+             * @description Theirs, the same way.
+             */
+            theirs: string;
+            /**
+             * Projected Mine
+             * @description Your median figure by the period's end, printed like `mine`; empty where unforecast.
+             * @default
+             */
+            projected_mine: string;
+            /**
+             * Projected Theirs
+             * @description Theirs, the same way.
+             * @default
+             */
+            projected_theirs: string;
+            /**
+             * Win
+             * @description Your chance of winning it by the period's end.
+             */
+            win: number;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "safe" | "close" | "lost";
+            /**
+             * Locked
+             * @description Settled whatever the games left do: no move can turn it.
+             */
+            locked: boolean;
+        };
+        /**
+         * ContestMove
+         * @description One move on the to-do list, and the margins it turns your way.
+         */
+        ContestMove: {
+            /**
+             * Key
+             * @description The to-do item's key.
+             */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Flips
+             * @description The close categories it pushes your way, by the league's name; empty in a points week, where the one margin it moves is `win_change`.
+             */
+            flips: string[];
+            /**
+             * Win Change
+             * @description What it does to the chance of winning the week.
+             */
+            win_change: number | null;
+        };
+        /**
          * DayRange
          * @description Which day of a week a page shows, where a lineup is set day by day, and the week's days to page through.
          */
@@ -1391,6 +1495,24 @@ export interface components {
              * @default
              */
             detail: string;
+        };
+        /**
+         * MarginRange
+         * @description How the margin falls across the simulated weeks: positive is a win.
+         */
+        MarginRange: {
+            /**
+             * Low
+             * @description Tenth percentile: four weeks in five end above it.
+             */
+            low: number;
+            /** Median */
+            median: number;
+            /**
+             * High
+             * @description Ninetieth percentile: four weeks in five end below it.
+             */
+            high: number;
         };
         /**
          * Match
@@ -2501,6 +2623,8 @@ export interface components {
              * @description A category league's head-to-head, one line per category, in the league's order. Empty in a points league, and in a week with no opponent.
              */
             categories: components["schemas"]["CategoryLine"][];
+            /** @description The week as margins — one per category, or one of points — with the moves that turn them. None where the week is not forecast. */
+            contest: components["schemas"]["Contest"] | null;
             /** @description Where this week sits in the season, for paging to another. None in a competition that shows only the week being played. */
             weeks: components["schemas"]["WeekRange"] | null;
             /** @description Which day of the week this shows, where it shows one day of a lineup set day by day: its rows are that day's slots and lines, and its categories that day's totals. None for a whole week. */

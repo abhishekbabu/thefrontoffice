@@ -1,0 +1,86 @@
+"""The week's contest as margins (`Contest`), read off the week and the forecast already made of it.
+
+Keyed on how the week is scored, never on the sport: a matchup simulated
+category by category is a categories contest, any other a points one. Nothing
+is simulated again — each category's chance and median figure are the
+forecast's, the moves are the to-do list's — so the margins a page shows and
+the chances the list was ranked on are one reading.
+"""
+
+from thefrontoffice.domain.models import (
+    Action,
+    CategoryLine,
+    Contest,
+    ContestLine,
+    ContestMove,
+    Forecast,
+    MatchupInput,
+    Summary,
+    locked,
+    standing,
+)
+
+
+def contest(summary: Summary, forecast: Forecast, matchup: MatchupInput) -> Contest:
+    """The week `forecast` played out, as margins, with the moves on `summary`'s list that turn one."""
+    actions = [a for a in summary.actions or [] if a.mark.hidden is None]
+    if matchup.categories is None:
+        return Contest(format="points", win=forecast.win, margin=forecast.margin, moves=_points_moves(actions))
+    printed = {line.name: line for line in summary.categories}
+    lines = [
+        _line(category.name, printed.get(category.name), forecast, category.places)
+        for category in matchup.categories.categories
+        if category.name in forecast.categories
+    ]
+    turnable = {line.name for line in lines if line.standing == "close" and not line.locked}
+    return Contest(
+        format="categories",
+        win=forecast.win,
+        margin=forecast.margin,
+        lines=lines,
+        moves=_category_moves(actions, turnable),
+    )
+
+
+def _line(name: str, printed: CategoryLine | None, forecast: Forecast, places: int | None) -> ContestLine:
+    win = forecast.categories[name]
+    ends = forecast.projected.get(name)
+    return ContestLine(
+        name=name,
+        mine=printed.mine if printed else "",
+        theirs=printed.theirs if printed else "",
+        projected_mine=figure(ends[0], places) if ends else "",
+        projected_theirs=figure(ends[1], places) if ends else "",
+        win=win,
+        standing=standing(win),
+        locked=locked(win),
+    )
+
+
+def figure(value: float, places: int | None) -> str:
+    """A category's figure as a league prints it: a whole number, or a percentage to `places` without its
+    leading nought ('.478')."""
+    if places is None:
+        return f"{value:.0f}"
+    text = f"{value:.{places}f}"
+    return text[1:] if text.startswith("0.") else text
+
+
+def _category_moves(actions: list[Action], turnable: set[str]) -> list[ContestMove]:
+    """Each move that pushes a close, unsettled category your way, the one turning most first."""
+    moves = [
+        ContestMove(key=a.key or a.title, title=a.title, flips=flips, win_change=a.win_change)
+        for a in actions
+        if (flips := [name for name in a.swings if name in turnable])
+    ]
+    return sorted(moves, key=lambda m: -len(m.flips))
+
+
+def _points_moves(actions: list[Action]) -> list[ContestMove]:
+    """Each move that raises the chance of winning, by how much, most first."""
+    moves = [
+        ContestMove(key=a.key or a.title, title=a.title, win_change=a.win_change)
+        for a in actions
+        if a.win_change is not None and a.win_change > 0
+    ]
+    return sorted(moves, key=lambda m: -(m.win_change or 0.0))

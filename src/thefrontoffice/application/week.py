@@ -13,6 +13,7 @@ import logging
 from dataclasses import dataclass, field
 
 from thefrontoffice.application.answers import Answers
+from thefrontoffice.application.contest import contest
 from thefrontoffice.application.forecasting import ForecastEngine, ranked
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.scouting import last_judgment, with_verdicts
@@ -102,6 +103,9 @@ class WeekEngine:
         if summary.actions is not None:
             actions = with_verdicts(summary.actions, last_judgment(self.answers, self.key, league_id))
             summary = summary.model_copy(update={"actions": self.decisions.apply(self.key, league_id, actions)})
+        if forecast is not None:
+            # After the decisions, so a move the manager hid is not offered as one that turns a margin.
+            summary = summary.model_copy(update={"contest": contest(summary, *forecast)})
         return WeekView(summary=summary, forecast=forecast[0] if forecast else None, odds=self._odds(league_id))
 
     def season(self, league_id: str) -> SeasonView:

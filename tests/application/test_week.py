@@ -156,6 +156,19 @@ def test_each_category_carries_the_chance_of_winning_it_where_the_forecast_playe
     assert view.forecast is not None and view.forecast.win == 1.0
 
 
+def test_a_forecast_week_is_read_as_its_margins_in_the_format_it_is_scored() -> None:
+    categories, points = _engine(_Categories()).week("L1").summary, _engine(_Provider()).week("L1").summary
+
+    assert categories.contest is not None and categories.contest.format == "categories"
+    assert [(line.name, line.mine, line.standing) for line in categories.contest.lines] == [("PTS", "120", "safe")]
+    assert points.contest is not None and points.contest.format == "points"
+    assert [m.key for m in points.contest.moves] == [SWAP.key]
+
+
+def test_an_unforecast_week_has_no_contest() -> None:
+    assert _engine(_Provider(), simulated=False).week("L1").summary.contest is None
+
+
 def test_a_forecast_that_fails_still_leaves_the_week() -> None:
     view = _engine(_Provider(forecast_error=FrontOfficeError("down"))).week("L1")
 

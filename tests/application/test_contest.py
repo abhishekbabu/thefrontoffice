@@ -1,0 +1,95 @@
+"""Tests for the week as margins: `application/contest.py`."""
+
+from thefrontoffice.application.contest import contest, figure
+from thefrontoffice.domain.models import (
+    Action,
+    CategoryLine,
+    CategoryMatchup,
+    Forecast,
+    ItemMark,
+    MarginRange,
+    MatchupInput,
+    ScoredCategory,
+    Summary,
+)
+
+SCORED = (ScoredCategory("PTS", "pts"), ScoredCategory("FG%", "fgm", "fga", places=3), ScoredCategory("BLK", "blk"))
+CATEGORIES = MatchupInput(
+    mine=(), theirs=(), categories=CategoryMatchup(("pts", "fgm", "fga", "blk"), SCORED, (), (), (), ())
+)
+POINTS = MatchupInput(mine=(), theirs=())
+MARGIN = MarginRange(low=-2, median=1, high=3)
+
+
+def _stream(key: str, *swings: str, hidden: bool = False) -> Action:
+    return Action(
+        kind="waiver",
+        urgency="soon",
+        title=f"Add {key}",
+        reason="",
+        key=key,
+        swings=list(swings),
+        mark=ItemMark(hidden="dismissed" if hidden else None),
+    )
+
+
+def _forecast(chances: dict[str, float] | None = None) -> Forecast:
+    return Forecast(
+        win=0.6,
+        margin=MARGIN,
+        simulations=100,
+        categories=chances or {},
+        projected={"PTS": (512.4, 498.0), "FG%": (0.4781, 0.462)},
+    )
+
+
+def test_a_categories_week_is_one_margin_per_category_in_the_leagues_order() -> None:
+    summary = Summary(categories=[CategoryLine(name="PTS", mine="300", theirs="310")])
+
+    found = contest(summary, _forecast({"BLK": 0.99, "FG%": 0.1, "PTS": 0.5}), CATEGORIES)
+
+    assert found.format == "categories" and found.win == 0.6
+    assert [(line.name, line.standing, line.locked) for line in found.lines] == [
+        ("PTS", "close", False),
+        ("FG%", "lost", False),
+        ("BLK", "safe", True),
+    ]
+    pts, fg, blk = found.lines
+    assert (pts.mine, pts.theirs, pts.projected_mine, pts.projected_theirs) == ("300", "310", "512", "498")
+    assert (fg.projected_mine, fg.projected_theirs) == (".478", ".462")
+    assert (blk.mine, blk.projected_mine) == ("", "")
+
+
+def test_a_category_the_forecast_did_not_play_is_left_out() -> None:
+    assert [line.name for line in contest(Summary(), _forecast({"PTS": 0.5}), CATEGORIES).lines] == ["PTS"]
+
+
+def test_a_move_turns_only_the_close_categories_it_swings_most_turning_first() -> None:
+    summary = Summary(
+        actions=[_stream("one", "PTS", "BLK"), _stream("two", "PTS", "FG%"), _stream("none", "BLK"), _stream("x")]
+    )
+
+    found = contest(summary, _forecast({"PTS": 0.5, "FG%": 0.4, "BLK": 0.99}), CATEGORIES)
+
+    assert [(m.key, m.flips) for m in found.moves] == [("two", ["PTS", "FG%"]), ("one", ["PTS"])]
+
+
+def test_a_move_the_manager_hid_turns_nothing() -> None:
+    summary = Summary(actions=[_stream("gone", "PTS", hidden=True)])
+
+    assert contest(summary, _forecast({"PTS": 0.5}), CATEGORIES).moves == []
+
+
+def test_a_points_week_is_one_margin_and_the_moves_that_raise_the_chance() -> None:
+    up = Action(kind="lineup", urgency="soon", title="Start X", reason="", key="x", win_change=0.02)
+    more = Action(kind="lineup", urgency="soon", title="Start Y", reason="", win_change=0.05)
+    down = Action(kind="lineup", urgency="soon", title="Start Z", reason="", key="z", win_change=-0.01)
+
+    found = contest(Summary(actions=[up, more, down]), _forecast(), POINTS)
+
+    assert (found.format, found.win, found.margin, found.lines) == ("points", 0.6, MARGIN, [])
+    assert [(m.key, m.win_change, m.flips) for m in found.moves] == [("Start Y", 0.05, []), ("x", 0.02, [])]
+
+
+def test_a_figure_is_printed_as_the_league_prints_it() -> None:
+    assert (figure(41.6, None), figure(0.4781, 3), figure(1.0, 3)) == ("42", ".478", "1.000")

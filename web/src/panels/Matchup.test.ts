@@ -22,6 +22,7 @@ const summary = (extra: Partial<Summary>): Summary => ({
   categories: [],
   weeks: { week: 6, current: 6, first: 1, last: 21 },
   days: null,
+  contest: null,
   ...extra,
 });
 
