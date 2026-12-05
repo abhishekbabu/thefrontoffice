@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
-from thefrontoffice.adapters.outbound.competitions import budget, deadlines, injuries, paging, places, playoffs
+from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, injuries, paging, places, playoffs
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -29,8 +29,10 @@ from thefrontoffice.adapters.outbound.competitions.nba.form import FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
+    playable_from,
     position_filters,
 )
+from thefrontoffice.adapters.outbound.competitions.nba.strength import club_nights
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import Teammate
 from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSource
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
@@ -59,6 +61,7 @@ from thefrontoffice.domain.errors import (
     UnsupportedError,
 )
 from thefrontoffice.domain.models import (
+    ClaimWindow,
     CompetitionContext,
     DayRange,
     Forecast,
@@ -222,6 +225,21 @@ class YahooNBAProvider:
             budget.adds(team.adds_used, self._add_limit(yahoo)),
             *budget.waivers(_dollars(team.faab_balance), team.waiver_priority),
         ]
+
+    def claim_windows(self, league_id: str, player_ids: Sequence[str]) -> list[ClaimWindow]:
+        """Each of `player_ids` on waivers in the wire the week is weighed on: the day Yahoo clears him
+        (`rules.playable_from`), and his club's games from today until then."""
+        wanted = set(player_ids)
+        waiting = [p for p in reads.wire(self._yahoo(league_id)) if p.player_key in wanted]
+        today = self.feeds.day()
+        found = []
+        for player in waiting:
+            clears = playable_from(player)
+            if clears is None:
+                continue
+            games = self.games.games_between(today, clears) if clears > today else []
+            found.append(claims.window(player.player_key, clears, club_nights(player.team, games), today))
+        return found
 
     def summary(self, league_id: str) -> Summary:
         """The week being played: the add budget, the score, both rosters with each player's week, and the to-do list.

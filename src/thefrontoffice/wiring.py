@@ -29,6 +29,7 @@ from thefrontoffice.domain.ports import (
     AnalysisModel,
     AnswerStore,
     BrowserCapture,
+    ClaimWindowProvider,
     CompetitionProvider,
     ContextProvider,
     ForecastProvider,
@@ -354,6 +355,7 @@ class Wiring:
             forecast=ForecastEngine(provider) if isinstance(provider, ForecastProvider) else None,
             season=SeasonEngine(provider) if isinstance(provider, SeasonProvider) else None,
             budget=provider if isinstance(provider, MoveBudgetProvider) else None,
+            claims=provider if isinstance(provider, ClaimWindowProvider) else None,
         )
 
     def inbox(self) -> InboxEngine:

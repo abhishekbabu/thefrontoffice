@@ -239,6 +239,7 @@ const ActionListNoDeps = Html.component({
               when: action.when,
               pickup: action.pickup,
               budget: SPENDS.has(action.kind) ? budget : [],
+              claim: action.claim,
               chance: action.chance,
               evidence: action.evidence,
               players: action.players,

@@ -7,6 +7,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
+from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.contest import Contest
 from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.players import StatGroup
@@ -346,6 +347,10 @@ class Action(BaseModel):
             "For an add, what he is added for: 'streamer' (this week's games) or 'keeper' "
             "(the rest of the season). None for anything else, and where the league does not say."
         ),
+    )
+    claim: ClaimWindow | None = Field(
+        default=None,
+        description="For an add of a player on waivers, when the claim clears and the games of his it misses.",
     )
     win_change: float | None = Field(
         default=None,

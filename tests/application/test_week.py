@@ -5,7 +5,7 @@ the week must come back as when one of its parts is missing or fails.
 """
 
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from support.simulation import FakeForecast, outcome
 from support.stores import FakeAnswers, FakeItemStates
@@ -20,6 +20,7 @@ from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
     CategoryMatchup,
+    ClaimWindow,
     ItemState,
     LeagueSchedule,
     LineupMove,
@@ -43,6 +44,9 @@ SWAP = Action(
 )
 DEADLINE = Action(kind="trade", urgency="soon", title="Trade by week 11", reason="", key="deadline:11")
 ADDS = MoveBudget(kind="adds", amount=2, limit=3)
+CLAIM = ClaimWindow(player_id="c", clears=date(2026, 11, 25), missed=1)
+CLAIMED = Action(kind="waiver", urgency="soon", title="Add C", reason="", key="add:c", player_id="c")
+ADDED = Action(kind="waiver", urgency="soon", title="Add F", reason="", key="add:f", player_id="f")
 
 
 class _Provider(FakeForecast):
@@ -54,18 +58,29 @@ class _Provider(FakeForecast):
         forecast_error: Exception | None = None,
         season_error: Exception | None = None,
         budget_error: Exception | None = None,
+        claims_error: Exception | None = None,
+        actions: list[Action] | None = None,
     ) -> None:
         super().__init__(forecast_error)
         self.season_error = season_error
         self.budget_error = budget_error
+        self.claims_error = claims_error
+        self.actions = actions
+        self.claimed: list[str] = []
 
     def move_budget(self, league_id: str) -> list[MoveBudget]:
         if self.budget_error:
             raise self.budget_error
         return [ADDS]
 
+    def claim_windows(self, league_id: str, player_ids: Sequence[str]) -> list[ClaimWindow]:
+        self.claimed = list(player_ids)
+        if self.claims_error:
+            raise self.claims_error
+        return [CLAIM] if CLAIM.player_id in player_ids else []
+
     def summary(self, league_id: str) -> Summary:
-        return Summary(actions=[DEADLINE, SWAP])
+        return Summary(actions=self.actions if self.actions is not None else [DEADLINE, SWAP])
 
     def schedule(self, league_id: str) -> LeagueSchedule:
         return LeagueSchedule()
@@ -100,6 +115,7 @@ def _engine(
         forecast=ForecastEngine(provider) if simulated else None,
         season=SeasonEngine(provider) if simulated else None,
         budget=provider if budgeted else None,
+        claims=provider,
     )
 
 
@@ -284,3 +300,28 @@ def test_a_budget_that_fails_still_leaves_the_week_and_the_wire() -> None:
 
 def test_a_competition_that_rations_no_moves_shows_no_budget() -> None:
     assert _engine(_Provider(), budgeted=False).week("L1").summary.budget == []
+
+
+def test_an_add_of_a_player_on_waivers_carries_when_his_claim_clears() -> None:
+    provider = _Provider(actions=[CLAIMED, ADDED, DEADLINE])
+
+    actions = _engine(provider, simulated=False).week("L1").summary.actions or []
+
+    assert {a.key: a.claim for a in actions} == {"add:c": CLAIM, "add:f": None, "deadline:11": None}
+    assert provider.claimed == ["c", "f"]
+
+
+def test_windows_that_fail_still_leave_the_to_do_list() -> None:
+    provider = _Provider(actions=[CLAIMED], claims_error=FrontOfficeError("wire down"))
+
+    actions = _engine(provider, simulated=False).week("L1").summary.actions or []
+
+    assert [a.claim for a in actions] == [None]
+
+
+def test_a_list_without_adds_asks_for_no_windows() -> None:
+    provider = _Provider()
+
+    _engine(provider, simulated=False).week("L1")
+
+    assert provider.claimed == []

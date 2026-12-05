@@ -32,6 +32,7 @@ function action(key: string, verdict: TaskVerdict | null = null, stale = false):
     replaces: "",
     drop: "",
     pickup: null,
+    claim: null,
     win_change: null,
     swings: [],
     evidence: [],

@@ -6,7 +6,7 @@ modules beside this one.
 """
 
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from support.espn import FakeESPN
@@ -25,6 +25,7 @@ from support.stores import FakeProjectionLog
 from support.summary import mine
 
 from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import SleeperNFLProvider
+from thefrontoffice.adapters.outbound.competitions.nfl.sleeper.provider import EASTERN
 from thefrontoffice.adapters.outbound.competitions.nfl.views import GONE
 from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
@@ -35,6 +36,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     SleeperLeague,
     SleeperMatchup,
     SleeperRoster,
+    Transaction,
     TrendingPlayer,
 )
 from thefrontoffice.domain.errors import (
@@ -111,6 +113,58 @@ def test_a_league_without_a_waiver_budget_rations_by_the_order_alone() -> None:
     client.rosters = [replace(client.rosters[0], waiver_position=2)]
 
     assert [(b.kind, b.amount) for b in nfl_provider(client).move_budget("L1")] == [("priority", 2)]
+
+
+# ── when a claim clears ─────────────────────────────────────────────────
+
+
+def _ms(when: datetime) -> int:
+    return int(when.timestamp() * 1000)
+
+
+def _claims_client(*, daily: bool = False) -> FakeSleeper:
+    """A league whose waivers last ran two days ago, wr9 (NYJ) dropped since and rb2 dropped before it."""
+    now = datetime.now(UTC)
+    client = league_client()
+    client.league = replace(client.league, daily_waivers=daily)
+    client.transactions = {
+        client.week: [
+            Transaction(
+                kind="waiver", roster_ids=[1], adds={"rb9": 1}, drops={"rb2": 1}, when=_ms(now - timedelta(days=2))
+            ),
+            Transaction(
+                kind="free_agent", roster_ids=[2], adds={}, drops={"wr9": 2}, when=_ms(now - timedelta(days=1))
+            ),
+        ]
+    }
+    today = now.astimezone(EASTERN).date()
+    client.season_schedule = [
+        ScheduledGame(week=client.week, date=(today + timedelta(days=d)).isoformat(), home="NYJ", away="MIA")
+        for d in (1, 6)
+    ]
+    return client
+
+
+def test_a_player_dropped_since_the_last_waiver_run_clears_at_the_next_and_misses_his_games_before_it() -> None:
+    [window] = nfl_provider(_claims_client()).claim_windows("L1", ["wr9", "rb2", "qb1"])
+
+    expected = (datetime.now(UTC) + timedelta(days=5)).astimezone(EASTERN).date()
+    assert (window.player_id, window.clears, window.missed) == ("wr9", expected, 1)
+
+
+def test_daily_waivers_clear_the_next_day() -> None:
+    [window] = nfl_provider(_claims_client(daily=True)).claim_windows("L1", ["wr9"])
+
+    assert window.clears == (datetime.now(UTC) + timedelta(days=1)).astimezone(EASTERN).date()
+
+
+def test_a_league_whose_waivers_have_not_run_lately_dates_no_claim() -> None:
+    client = league_client()
+    client.transactions = {
+        client.week: [Transaction(kind="free_agent", roster_ids=[2], adds={}, drops={"wr9": 2}, when=1)]
+    }
+
+    assert nfl_provider(client).claim_windows("L1", ["wr9"]) == []
 
 
 # ── the rest of the league ──────────────────────────────────────────────
