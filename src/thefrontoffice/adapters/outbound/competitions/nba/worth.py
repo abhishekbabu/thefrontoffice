@@ -40,6 +40,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     ruled_out,
 )
 from thefrontoffice.adapters.outbound.competitions.worth import HOT_LABEL, SLUMP_LABEL
+from thefrontoffice.domain.models import standing
 
 
 class MinutesRule(NamedTuple):
@@ -213,6 +214,12 @@ def winnable(chance: float) -> float:
     return max(TARGET_FLOOR, 4.0 * chance * (1.0 - chance))
 
 
+def conceded(chance: float) -> float:
+    """`winnable`, except a category the week concedes (`standing` lost) counts only `TARGET_FLOOR`: a stream
+    goes to what is still close."""
+    return TARGET_FLOOR if standing(chance) == "lost" else winnable(chance)
+
+
 @dataclass(frozen=True)
 class Targeting:
     """This week's categories, each weighed by how winnable it is against the actual opponent (`winnable`).
@@ -229,11 +236,12 @@ class Targeting:
 
     @classmethod
     def of(cls, found: Mapping[str, Scale], chances: Mapping[str, float]) -> Targeting:
-        """From the forecast's chance of winning each category, by the league's name for it."""
+        """From the forecast's chance of winning each category, by the league's name for it: one the week
+        concedes (`standing` lost) at `TARGET_FLOOR`, as the to-do list's chase-or-concede item says."""
         return cls(
             scales=found,
             weights={
-                label: winnable(chances[scale.scored.name])
+                label: conceded(chances[scale.scored.name])
                 for label, scale in found.items()
                 if scale.scored.name in chances
             },
