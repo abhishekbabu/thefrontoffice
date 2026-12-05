@@ -69,6 +69,14 @@ def test_only_a_competition_with_a_browser_sync_says_it_syncs() -> None:
     assert (data.competition(plain).syncs, data.competition(synced).syncs) == (False, True)
 
 
+def test_only_a_competition_playing_one_squad_in_every_league_says_so() -> None:
+    """Its untouchables are the squad's, the same in each league, so they are listed once."""
+    plain = entry(FakeCompetition())
+    shared = replace(plain, squad=lambda _: "squad")
+
+    assert (data.competition(plain).one_squad, data.competition(shared).one_squad) == (False, True)
+
+
 class _Wire(FakeCompetition):
     def build_wire_context(self, league_id: str, player_ids: list[str]) -> CompetitionContext:
         raise AssertionError("not asked")

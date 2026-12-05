@@ -21,6 +21,7 @@ import { fetching, tags } from "@/lib/queries/cache";
 import { PaintPalette, currentTheme } from "@/lib/theme";
 import type { CaptureStatus, Setting, SettingsGroup } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Untouchables } from "@/panels/settings-untouchables";
 import { YahooHowTo, YahooState, readBy } from "@/panels/settings-yahoo";
 import { PALETTES } from "@/themes/registry";
 
@@ -193,6 +194,7 @@ const SettingsPanelNoDeps = Html.component({
         h.div.class("flex flex-col gap-8 p-5").children(
           Section(h, SECTIONS.platforms, section("platforms")),
           Section(h, SECTIONS.ai, section("ai")),
+          Section(h, "Untouchables", [Untouchables(h, { key: "untouchables", props: {} })]),
           Section(h, "Appearance", [Appearance(h, model.palette)]),
           Section(h, SECTIONS.advanced, section("advanced")),
         ),

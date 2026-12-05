@@ -59,6 +59,9 @@ class Competition(BaseModel):
     """Whether its platform can be read from a browser sync (`/api/platforms/{platform}/capture`), which
     then knows only the players the sync carried."""
 
+    one_squad: bool
+    """Whether every league is played with the same squad (FPL), so a player marked untouchable in one is in each."""
+
     configured: bool
     """Whether the credentials this competition needs are set."""
 
@@ -86,6 +89,7 @@ def competition(entry: CompetitionEntry) -> Competition:
         week_word=entry.week_word,
         **{capability.flag: entry.can(port) for port, capability in CAPABILITIES.items() if capability.flag},
         syncs=entry.capture is not None,
+        one_squad=entry.squad is not None,
         configured=entry.is_configured(),
         requires=entry.requires,
         blocked=ErrorBody.of(blocker, renewable=(entry.platform,) if entry.renewal else ()) if blocker else None,

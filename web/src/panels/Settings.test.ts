@@ -36,6 +36,7 @@ const settingsWith = (status: CaptureStatus, groups: SettingsGroup[] = [YAHOO]) 
     server.use(
       http.get("*/api/settings", () => HttpResponse.json(groups)),
       http.get("*/api/platforms/yahoo/capture", () => HttpResponse.json(status)),
+      http.get("*/api/competitions", () => HttpResponse.json([])),
     );
 
     const play = yield* HtmlPlay.make(SettingsPanel, {});
@@ -217,6 +218,7 @@ const fixedValues = Effect.gen(function* () {
   server.use(
     http.get("*/api/settings", () => HttpResponse.json(GROUPS)),
     http.get("*/api/platforms/yahoo/capture", () => HttpResponse.json(capture)),
+    http.get("*/api/competitions", () => HttpResponse.json([])),
     http.put("*/api/settings", async ({ request }) => {
       // SAFETY: the settings page PUTs `{ values }`, which the assertions on `saved` read back.
       saved.push(((await request.json()) as { values: Record<string, string> }).values);
@@ -358,6 +360,7 @@ describe("Layout", () => {
         assert.deepStrictEqual(texts(play, HtmlLocator.role("heading", { level: 2 })), [
           "Platforms",
           "AI",
+          "Untouchables",
           "Appearance",
           "Advanced",
         ]);
