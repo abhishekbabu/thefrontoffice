@@ -121,6 +121,7 @@ def detail(client: FPLSource, player: Player) -> PlayerDetail:
         headline=f"{player.expected_points:.1f}",
         headline_label=f"xPts for {upcoming.name}",
         note=player.news,
+        expected_return=news.expected_return(player),
         image_url=PORTRAIT_URL.format(code=player.code) if player.code else "",
         tone=_tone(player),
         tabs=[WEEK_TAB, GAME_LOG_TAB, FIXTURES_TAB, SEASONS_TAB],

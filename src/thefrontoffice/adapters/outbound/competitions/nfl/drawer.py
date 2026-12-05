@@ -287,6 +287,7 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
         headline=f"{projection.points:.2f}" if projection else "",
         headline_label=_headline_label(projection, scheduled, state.week),
         note=meta.injury_notes or injury,
+        expected_return=state.injuries.expected(player_id),
         tables=tables,
         rank=_rank(meta.position, seasons),
         tone="warning" if injury else "neutral",

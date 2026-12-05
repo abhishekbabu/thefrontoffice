@@ -11,12 +11,15 @@ from thefrontoffice.adapters.outbound.competitions.injuries import (
     approximately,
     by_club,
     designation,
+    expected_return,
     in_words,
     injury_stats,
     matched,
     unsure,
+    with_returns,
 )
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
+from thefrontoffice.domain.models import PlayerCard
 
 CLUBS = by_club([("GS", "Stephen Curry", "curry"), ("SA", "Keldon Johnson", "kj"), ("SA", "Keldon Johnson", "kj2")])
 
@@ -153,3 +156,33 @@ def test_a_return_is_unsure_without_a_date_or_where_the_latest_word_leaves_it_op
     report = replace(_report("Duncan Robinson", "DET"), comment=comment, returns=returns)
 
     assert unsure(report) is open_
+
+
+def test_an_expected_return_is_firm_only_where_the_reports_own_word_stands_by_it() -> None:
+    dated = replace(_report("Stephen Curry", "GS"), returns=date(2026, 12, 12), comment="Out at least two weeks.")
+    open_ended = replace(dated, comment="He is considered day-to-day.")
+
+    firm = expected_return(dated)
+    assert (firm.day, firm.firm, firm.source, firm.status, firm.as_of) == (
+        date(2026, 12, 12),
+        True,
+        "ESPN",
+        "Out",
+        date(2026, 11, 17),
+    )
+    assert expected_return(open_ended).firm is False
+    assert expected_return(replace(dated, returns=None)).firm is False
+
+
+def test_a_cleared_player_has_no_expected_return_and_his_row_is_left_alone() -> None:
+    hurt = PlayerInjuries(
+        by_player={
+            "curry": replace(_report("Stephen Curry", "GS"), returns=date(2026, 12, 12)),
+            "kj": _report("Keldon Johnson", "SA", status="Active"),
+        }
+    )
+    rows = [PlayerCard(player_id=pid, columns={}) for pid in ("curry", "kj", "nobody")]
+
+    shown = with_returns(rows, hurt.expected)
+
+    assert [r.expected_return.day if r.expected_return else None for r in shown] == [date(2026, 12, 12), None, None]

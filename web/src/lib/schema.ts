@@ -1159,6 +1159,56 @@ export interface components {
             remedy: components["schemas"]["Remedy"] | null;
         };
         /**
+         * ExpectedReturn
+         * @description A hurt player's estimated return, with who estimated it, how firmly, and when.
+         *
+         *     An estimate rather than a fact: the day is the source's, a report's own word
+         *     can leave it open ('day-to-day', 'no timetable'), and an old estimate is
+         *     worth less than a fresh one. All of that travels with the day, so nobody
+         *     reads '~12 Dec' as settled.
+         */
+        ExpectedReturn: {
+            /**
+             * Day
+             * @description The day the source expects him back; null where it gives none.
+             */
+            day: string | null;
+            /**
+             * Firm
+             * @description Whether the source stands by the day: false with no day, or where its latest word leaves it open.
+             * @default false
+             */
+            firm: boolean;
+            /**
+             * Source
+             * @description Who estimated it, by name: 'ESPN', 'FPL'.
+             */
+            source: string;
+            /**
+             * Status
+             * @description The source's own status for him: 'Out', 'Injured Reserve'.
+             * @default
+             */
+            status: string;
+            /**
+             * Word
+             * @description The source's latest word on him, as written.
+             * @default
+             */
+            word: string;
+            /**
+             * As Of
+             * @description The day the source last said it; null where it is undated.
+             */
+            as_of: string | null;
+            /**
+             * Url
+             * @description Where the word comes from, to open; empty where none.
+             * @default
+             */
+            url: string;
+        };
+        /**
          * FixtureRun
          * @description One player's matches over the weeks ahead, with why the row is worth a look.
          */
@@ -1614,6 +1664,8 @@ export interface components {
             tones: {
                 [key: string]: "neutral" | "good" | "warning";
             };
+            /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
+            expected_return: components["schemas"]["ExpectedReturn"] | null;
             /**
              * Roles
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
@@ -1700,6 +1752,8 @@ export interface components {
              * @default
              */
             image_url: string;
+            /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
+            expected_return: components["schemas"]["ExpectedReturn"] | null;
             /**
              * Tone
              * @default neutral

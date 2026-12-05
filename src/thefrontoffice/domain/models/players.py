@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
+from thefrontoffice.domain.models.roles import ExpectedReturn
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 
 PAGE_SIZE = 50
@@ -158,6 +159,10 @@ class PlayerCard(BaseModel):
             "soft defense. The cell's text says the same, for anyone who cannot see the color."
         ),
     )
+    expected_return: ExpectedReturn | None = Field(
+        default=None,
+        description="When he is due back, as the injury source estimates it; null for a player it does not list as hurt.",
+    )
 
     @computed_field(
         description="The columns a table renders as more than text, by what they hold — so no client matches names."
@@ -301,6 +306,10 @@ class PlayerDetail(BaseModel):
             "Portrait on the platform's own CDN, or empty where that competition has none. "
             "A URL rather than bytes: it is the client that has a cache for it."
         ),
+    )
+    expected_return: ExpectedReturn | None = Field(
+        default=None,
+        description="When he is due back, as the injury source estimates it; null for a player it does not list as hurt.",
     )
     tone: Tone = "neutral"
     rank: str = Field(

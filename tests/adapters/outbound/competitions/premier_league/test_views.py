@@ -1,5 +1,7 @@
 """Tests for how an FPL player reads as a row: his squad and market columns."""
 
+from datetime import UTC, date, datetime
+
 from support.fpl import (
     DOUBTFUL_P3,
     LEAGUE_ID,
@@ -35,3 +37,26 @@ def test_roster_rows_say_who_is_ruled_out() -> None:
     players = {**SQUAD_PLAYERS, 3: player(3, "DEF", 6.0, status="i", chance_of_playing=0), **MARKET}
     cards = {c.columns["Player"]: c for c in provider(players=players).roster(LEAGUE_ID)}
     assert cards["P3"].ruled_out
+
+
+def test_a_flagged_players_row_carries_fpls_expected_return_and_a_fit_one_none() -> None:
+    hurt = player(
+        3,
+        "DEF",
+        6.0,
+        status="i",
+        chance_of_playing=0,
+        news="Knee injury - Expected back 28 Nov",
+        news_added=datetime(2026, 11, 16, 19, tzinfo=UTC),
+    )
+    cards = {c.columns["Player"]: c for c in provider(players={**SQUAD_PLAYERS, 3: hurt, **MARKET}).roster(LEAGUE_ID)}
+
+    expected = cards["P3"].expected_return
+    assert expected is not None
+    assert (expected.day, expected.firm, expected.source, expected.as_of) == (
+        date(2026, 11, 28),
+        True,
+        "FPL",
+        date(2026, 11, 16),
+    )
+    assert cards["P8"].expected_return is None

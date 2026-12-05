@@ -10,6 +10,7 @@ so depth costs nothing.
 
 from collections.abc import Callable
 
+from thefrontoffice.adapters.outbound.competitions.premier_league.news import expected_return
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     Roster,
     Value,
@@ -35,6 +36,7 @@ def squad_cards(squad: Roster, value: Value) -> list[PlayerCard]:
         PlayerCard(
             player_id=str(player.id),
             ruled_out=not plays(player),
+            expected_return=expected_return(player),
             columns={
                 **_market_columns(player, value),
                 SLOT_COLUMN: ("C" if pick.is_captain else "XI") if pick.is_starting else "BN",
@@ -49,6 +51,7 @@ def market_card(player: Player, value: Value) -> PlayerCard:
     return PlayerCard(
         player_id=str(player.id),
         ruled_out=not plays(player),
+        expected_return=expected_return(player),
         columns=_market_columns(player, value),
         values=_market_values(player, value),
     )

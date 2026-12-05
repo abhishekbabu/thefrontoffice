@@ -11,6 +11,7 @@ const card = (id: string, without: string, notes: Record<string, string> = {}): 
   columns: { Player: id, Without: without },
   values: {},
   ruled_out: false,
+  expected_return: null,
   notes,
   tones: {},
   roles: { Player: "player" },

@@ -1067,6 +1067,26 @@ def test_the_drawer_shows_espns_injury_its_return_and_the_latest_word() -> None:
     assert "Stephen Curry (calf) won't play Friday." in stats.values()
 
 
+def test_a_hurt_players_row_and_drawer_carry_espns_expected_return() -> None:
+    provider = nba_provider(FakeYahoo(roster=[CURRY]), espn=ESPN_REPORT)
+
+    expected = provider.roster()[0].expected_return
+    assert expected is not None
+    assert (expected.day, expected.source, expected.firm, expected.as_of) == (
+        date(2026, 11, 22),
+        "ESPN",
+        True,
+        date(2026, 11, 17),
+    )
+    assert provider.player("", "curry").expected_return == expected
+
+
+def test_a_player_off_espns_report_carries_no_expected_return() -> None:
+    namesake = make_player("Stephen Curry", team="SAS", key="other", status="O")
+
+    assert nba_provider(FakeYahoo(roster=[namesake]), espn=ESPN_REPORT).roster()[0].expected_return is None
+
+
 def test_off_espns_report_the_drawer_shows_yahoos_status_and_note() -> None:
     detail = nba_provider(FakeYahoo(roster=[CURRY])).player("", "curry")
 

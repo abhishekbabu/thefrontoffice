@@ -89,6 +89,7 @@ from thefrontoffice.domain.models.players import (
     UntouchableMark,
     Untouchables,
 )
+from thefrontoffice.domain.models.roles import ExpectedReturn
 from thefrontoffice.domain.models.season import (
     Fixture,
     FixtureRun,
@@ -160,6 +161,7 @@ __all__ = [
     "Fixture",
     "FixtureRun",
     "FixtureWeek",
+    "ExpectedReturn",
     "Forecast",
     "Held",
     "ItemDecision",
