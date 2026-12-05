@@ -23,7 +23,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, freshness, paging, pickups
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
@@ -591,7 +591,7 @@ class SleeperNFLProvider:
     def summary(self, league_id: str) -> Summary:
         """The week as it stands: both lineups and the to-do list, which carries the swaps. No model."""
         state = self._week(league_id)
-        return self._summary(state, [item.action for item in self._with_short_week(state, self._tasks(state))])
+        return self._summary(state, [_termed(state, item) for item in self._with_short_week(state, self._tasks(state))])
 
     def week_of(self, league_id: str, week: int) -> Summary:
         """Any week of the season as it was played or as it projects: both lineups, and no to-do list."""
@@ -793,3 +793,27 @@ class SleeperNFLProvider:
 def _game_days(club: str, games: Sequence[ScheduledGame]) -> list[date]:
     """The days `club` plays among `games`; none for a player with no club."""
     return [day for g in games if club and club in (g.home, g.away) and (day := parse_day(g.date)) is not None]
+
+
+STASHED = pickups.Term("keeper", "Keeper: a stash for the weeks after he returns.")
+"""An IR stash is held for later by definition: never this week's games."""
+
+
+def _termed(state: Week, item: actions.Item) -> Action:
+    """A pickup marked streamer or keeper (`pickups.term`): his teammate split's reading of whose role he is doing,
+    and his projected points a game over the weeks left against the player he would cost."""
+    action = item.action
+    if item.move == "stash":
+        return pickups.labelled(action, STASHED)
+    if not item.is_pickup:
+        return action
+    meta = state.players.get(action.player_id)
+    split = next(iter(state.teammates.splits(meta)), None) if meta else None
+    found = pickups.term(
+        dependence=split.dependence(state.injuries.expected) if split else None,
+        ahead=state.ahead.get(action.player_id),
+        against=state.ahead.get(action.drop) if action.drop else None,
+        measure="pts",
+        today=datetime.now(EASTERN).date(),
+    )
+    return pickups.labelled(action, found)
