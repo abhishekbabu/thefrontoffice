@@ -10,6 +10,7 @@ const card = (id: string, name: string, extra: Partial<PlayerCard> = {}): Player
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  as_of: null,
   notes: {},
   tones: {},
   roles: { Player: "player" },

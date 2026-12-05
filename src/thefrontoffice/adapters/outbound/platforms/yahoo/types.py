@@ -174,9 +174,12 @@ class YahooPlayer:
     """How far `rostered` moved over the last week, in points: managers adding him, or dropping him. None where
     it was not asked for."""
 
+    as_of: datetime | None = None
+    """When Yahoo printed his line, where that is longer ago than a read of it stays fresh; None for a fresh one."""
+
     @property
     def line(self) -> YahooLine:
-        return YahooLine(stats=self.stats, points=self.points)
+        return YahooLine(stats=self.stats, points=self.points, as_of=self.as_of)
 
 
 @dataclass(frozen=True)

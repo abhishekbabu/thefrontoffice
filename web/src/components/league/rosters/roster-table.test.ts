@@ -14,6 +14,7 @@ const card = (id: string, without: string, notes: Record<string, string> = {}): 
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  as_of: null,
   notes,
   tones: {},
   roles: { Player: "player" },
@@ -48,6 +49,21 @@ describe("RosterTable", () => {
         const play = yield* table([card("Mayer", "—")], hints);
 
         yield* play.expect(HtmlLocator.role("button", { name: /^Points a game with a teammate out\. Sort by Without/ })).toExist();
+      }),
+    );
+
+    it.effect("dates a row read from a copy past its freshness, and only that row", () =>
+      Effect.gen(function* () {
+        const held: PlayerCard = { ...card("Held", "—"), as_of: "2026-11-22T18:00:00Z" };
+
+        const play = yield* table([held, card("Fresh", "—")]);
+
+        const dated = play.root.all(Locator.tag("td")).filter((td) => Locator.textOf(td).includes("as of"));
+
+        assert.deepStrictEqual(
+          dated.map((td) => Locator.textOf(td).startsWith("Held")),
+          [true],
+        );
       }),
     );
 

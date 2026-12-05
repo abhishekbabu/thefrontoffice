@@ -169,6 +169,17 @@ def test_the_drawer_on_a_free_agent_counts_every_game_his_club_has_left() -> Non
     assert {s.label: s.value for s in detail.groups[0].stats}["G left"] == "4"
 
 
+def test_a_row_whose_line_was_held_past_its_ttl_is_dated_and_a_fresh_one_is_not() -> None:
+    printed = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
+    recent = {"held": replace(SEASON_LINE, as_of=printed), "fresh": SEASON_LINE}
+
+    rows = {
+        r.player_id: r for r in cards([make_player("H", key="held"), make_player("F", key="fresh")], recent, {}, True)
+    }
+
+    assert (rows["held"].as_of, rows["fresh"].as_of) == (printed, None)
+
+
 def test_a_row_on_waivers_says_when_he_clears_them_and_a_free_agents_says_nothing() -> None:
     waiting = make_player("Waits", waiver_date=CLEARS)
     hurt = make_player("Hurt", status="O", waiver_date=CLEARS)

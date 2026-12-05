@@ -277,6 +277,7 @@ def _spot(
             scoring="final" if points else None,
             scored=points,
             line=figures,
+            as_of=player.line.as_of,
         )
     shown = views.cell(reading, by_points) if reading else ""
     return Spot(

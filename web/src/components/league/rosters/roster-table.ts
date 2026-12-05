@@ -2,6 +2,7 @@ import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { RoleChip } from "@/components/league/roles/role-chip";
 import { UntouchableLock } from "@/components/league/untouchable";
+import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type SortState } from "@/components/ui/data-table";
 import { Meta } from "@/components/ui/label";
@@ -93,18 +94,20 @@ export function RosterTable<M, D extends View.Children<M> = []>(
         return Hint(h, { key, props: { label: note, name: `${value}: ${note}` }, slots: { content: badge } });
       }
 
-      // His name, a lock where he is untouchable, and whose absence his role hangs on.
+      // His name, a lock where he is untouchable, whose absence his role hangs on, and the day a stale line was printed.
       if (role === "player") {
         const locked = untouchable?.(row.player_id) ?? false;
 
-        if (!locked && !row.dependence) return h.span.class("font-medium").children(value);
+        if (!locked && !row.dependence && !row.as_of) return h.span.class("font-medium").children(value);
 
+        // A row read from a copy older than it stays fresh says the day its figures were printed.
         return h.span
           .class("inline-flex items-center gap-1.5")
           .children(
             h.span.class("font-medium").children(value),
             locked && UntouchableLock(h, row.player_id),
             row.dependence && RoleChip(h, { id: row.player_id, role: row.dependence }),
+            row.as_of && AsOf(h, row.as_of),
           );
       }
 

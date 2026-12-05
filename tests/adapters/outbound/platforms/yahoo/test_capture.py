@@ -734,3 +734,37 @@ def test_read_from_yahoos_api_a_league_is_current_now(tmp_path: Path) -> None:
     fresh = _capture(tmp_path, active=False).freshness(KEY)
 
     assert fresh.session == "live" and fresh.as_of is not None and fresh.as_of >= before
+
+
+# ── dating a line held past its TTL ─────────────────────────────────────
+
+
+def test_a_rosters_averages_held_past_their_ttl_carry_the_day_they_were_printed(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    read = paths.roster_averages("t1", paths.RECENT_AVERAGE)
+    client = YahooClient(LEAGUE, responses=capture)
+    averaged = roster_xml(averaged_xml("466.p.9", "average_last_month", {"12": "20"}))
+    cache.set(read.path, averaged)
+    fresh = client.roster_averages("t1", paths.RECENT_AVERAGE)
+    then = datetime.now(UTC) - read.ttl - timedelta(hours=1)
+    cache.set(read.path, averaged, now=then)
+
+    held = client.roster_averages("t1", paths.RECENT_AVERAGE)
+
+    assert (fresh["466.p.9"].as_of, held["466.p.9"].as_of) == (None, then)
+
+
+def test_a_days_lines_held_past_their_ttl_carry_the_day_they_were_printed(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
+    read = paths.day_roster("t1", today)
+    then = datetime.now(UTC) - read.ttl - timedelta(hours=1)
+    cache.set(read.path, roster_xml(rostered_xml("My Center", "C", stats={"12": "31"})), now=then)
+
+    [center] = YahooClient(LEAGUE, responses=capture).day_rosters(["t1"], today)["t1"]
+
+    assert (center.as_of, center.line.as_of) == (then, then)
