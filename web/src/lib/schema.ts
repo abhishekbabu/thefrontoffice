@@ -94,6 +94,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox
+         * @description Each ready league's to-do items due this week and not hidden, in one order.
+         *
+         *     A league that fails is listed as its own failure beside the rest, rather than failing the whole inbox:
+         *     one platform being down says nothing about what the others need.
+         */
+        get: operations["inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -785,6 +808,8 @@ export interface components {
              * @default
              */
             when: string;
+            /** @description When the move locks, where the platform says to the minute: the earlier kickoff of the players it moves, a gameweek's deadline. None where it does not, and for a week still to come. */
+            deadline: components["schemas"]["Deadline"] | null;
             /**
              * Player Id
              * @description The player the move turns on, to open their detail.
@@ -1251,6 +1276,27 @@ export interface components {
             today: string | null;
         };
         /**
+         * Deadline
+         * @description When a to-do item stops being possible, and what locks then.
+         *
+         *     An instant rather than a label (`Action.when`), so items from different
+         *     leagues can be put in one order and a page can count down to it. Set only
+         *     where the platform publishes the moment: a guessed lock is worse than none.
+         */
+        Deadline: {
+            /**
+             * At
+             * Format: date-time
+             * @description When it locks, aware UTC; a page shows it in the viewer's own zone.
+             */
+            at: string;
+            /**
+             * Locks
+             * @description What locks then, as the league words it: 'kickoff', 'tip-off', 'GW14 deadline'.
+             */
+            locks: string;
+        };
+        /**
          * ErrorBody
          * @description A failure as every inbound adapter reports it: what went wrong, which condition, and what can be done.
          */
@@ -1349,6 +1395,55 @@ export interface components {
             week: number;
             /** Games */
             games: components["schemas"]["Opposition"][];
+        };
+        /**
+         * Inbox
+         * @description Every league's items due this week, soonest lock first, and what could not be read.
+         */
+        Inbox: {
+            /** Items */
+            items: components["schemas"]["InboxItem"][];
+            /** Failures */
+            failures: components["schemas"]["InboxFailure"][];
+        };
+        /**
+         * InboxFailure
+         * @description A league, or a whole competition, the inbox could not read, reported as any failure is.
+         */
+        InboxFailure: {
+            /** Key */
+            key: string;
+            /**
+             * League Id
+             * @description Empty where the competition's leagues could not be listed.
+             * @default
+             */
+            league_id: string;
+            /**
+             * League
+             * @default
+             */
+            league: string;
+            error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * InboxItem
+         * @description One league's to-do item, with the league it belongs to, so a page can open it there.
+         */
+        InboxItem: {
+            /**
+             * Key
+             * @description The competition's registry key: 'nfl-sleeper'.
+             */
+            key: string;
+            /** League Id */
+            league_id: string;
+            /**
+             * League
+             * @description The league's name, as its own platform calls it.
+             */
+            league: string;
+            action: components["schemas"]["Action"];
         };
         /**
          * ItemDecision
@@ -3259,6 +3354,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Refreshed"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
                 };
             };
             /** @description Bad Request */

@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
-from thefrontoffice.adapters.outbound.competitions import injuries, paging, places
+from thefrontoffice.adapters.outbound.competitions import deadlines, injuries, paging, places
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -245,7 +245,8 @@ class YahooNBAProvider:
         # Without a matchup this week there is no week to weigh anybody on: only the IL moves stand.
         items = decided[0].actions if decided else nba_week.off_il(roster)
         volume = nba_week.volume(*decided[0].volume, decided[0].streams) if decided and decided[0].volume else []
-        return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": items or None})
+        dated = deadlines.at_kickoff(items or None, board.mine, "tip-off")
+        return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": dated})
 
     def week_of(self, league_id: str, week: int) -> Summary:
         """Any week of the season: its score as it finished or stands, and no to-do list.

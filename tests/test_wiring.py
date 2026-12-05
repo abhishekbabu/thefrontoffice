@@ -1,11 +1,11 @@
 """Tests for the registry's types: what an entry can do, read off its provider without building it."""
 
 import pytest
-from support.wiring import FakeCompetition, entry
+from support.wiring import FakeCompetition, entry, wiring
 
 from thefrontoffice.application.capabilities import CAPABILITIES
-from thefrontoffice.domain.errors import UnsupportedError
-from thefrontoffice.domain.models import CompetitionContext, TradeProposal
+from thefrontoffice.domain.errors import PlatformUnavailableError, UnsupportedError
+from thefrontoffice.domain.models import Action, CompetitionContext, Summary, TradeProposal
 from thefrontoffice.domain.ports import OutlookProvider, TradeProvider, WireProvider
 
 
@@ -43,3 +43,29 @@ def test_a_refusal_is_worded_once_in_the_capability_table() -> None:
     refused = entry(FakeCompetition(), label="Plain").refusal(WireProvider)
 
     assert "Plain" in str(refused) and CAPABILITIES[WireProvider].refusal in str(refused)
+
+
+class _Busy(FakeCompetition):
+    def summary(self, league_id: str) -> Summary:
+        return Summary(actions=[Action(kind="lineup", urgency="now", title="Start A", reason="", key="a")])
+
+
+def test_the_inbox_reads_each_ready_competition_once_and_leaves_a_blocked_one_alone() -> None:
+    """A blocked one is already explained on the landing page; asking it could only fail."""
+    built: list[int] = []
+    blocked: list[int] = []
+
+    def refuse() -> None:
+        raise PlatformUnavailableError("Yahoo")
+
+    view = (
+        wiring(
+            entry(_Busy(), built=built),
+            entry(_Busy(), competition="nba", platform="yahoo", check_ready=refuse, built=blocked),
+        )
+        .inbox()
+        .inbox()
+    )
+
+    assert [(item.key, item.action.key) for item in view.items] == [("nfl-sleeper", "a")]
+    assert (len(built), blocked) == (1, [])

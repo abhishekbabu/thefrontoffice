@@ -256,6 +256,27 @@ class MovePlayer(BaseModel):
         )
 
 
+class Deadline(BaseModel):
+    """When a to-do item stops being possible, and what locks then.
+
+    An instant rather than a label (`Action.when`), so items from different
+    leagues can be put in one order and a page can count down to it. Set only
+    where the platform publishes the moment: a guessed lock is worse than none.
+    """
+
+    at: datetime = Field(description="When it locks, aware UTC; a page shows it in the viewer's own zone.")
+    locks: str = Field(
+        description="What locks then, as the league words it: 'kickoff', 'tip-off', 'GW14 deadline'.",
+    )
+
+    @model_validator(mode="after")
+    def _aware(self) -> Deadline:
+        """A naive instant names no moment: it would sort against an aware one by whatever zone wrote it."""
+        if self.at.tzinfo is None:
+            raise ValueError("a deadline needs an aware instant")
+        return self
+
+
 class Action(BaseModel):
     """One decision the week asks of the manager, and why it is one.
 
@@ -280,6 +301,13 @@ class Action(BaseModel):
         description=(
             "The deadline, as a label: 'before kickoff, Thu 22 Oct', 'week 8'. Empty when the "
             "platform publishes none — a guessed deadline is worse than no deadline."
+        ),
+    )
+    deadline: Deadline | None = Field(
+        default=None,
+        description=(
+            "When the move locks, where the platform says to the minute: the earlier kickoff of the players it "
+            "moves, a gameweek's deadline. None where it does not, and for a week still to come."
         ),
     )
     player_id: str = Field(default="", description="The player the move turns on, to open their detail.")

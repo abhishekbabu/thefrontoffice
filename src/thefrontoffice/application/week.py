@@ -20,6 +20,7 @@ from thefrontoffice.application.scouting import last_judgment, with_verdicts
 from thefrontoffice.application.season import SeasonEngine
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
+    Action,
     CategoryLine,
     Forecast,
     LeagueSchedule,
@@ -94,19 +95,31 @@ class WeekEngine:
         summary = self.provider.summary(league_id)
         forecast = self._forecast(league_id)
         if forecast is not None:
-            summary = summary.model_copy(
-                update={
-                    "actions": ranked(summary.actions, *forecast),
-                    "categories": _with_chances(summary.categories, forecast[0]),
-                }
-            )
-        if summary.actions is not None:
-            actions = with_verdicts(summary.actions, last_judgment(self.answers, self.key, league_id))
-            summary = summary.model_copy(update={"actions": self.decisions.apply(self.key, league_id, actions)})
+            summary = summary.model_copy(update={"categories": _with_chances(summary.categories, forecast[0])})
+        summary = summary.model_copy(update={"actions": self._marked(league_id, summary.actions, forecast)})
         if forecast is not None:
             # After the decisions, so a move the manager hid is not offered as one that turns a margin.
             summary = summary.model_copy(update={"contest": contest(summary, *forecast)})
         return WeekView(summary=summary, forecast=forecast[0] if forecast else None, odds=self._odds(league_id))
+
+    def to_do(self, league_id: str) -> list[Action]:
+        """The week's to-do list alone, exactly as `week` ranks and marks it; none where the competition has none.
+
+        What an inbox across leagues reads: the playoff odds are the week page's, and cost a season's simulation.
+        """
+        summary = self.provider.summary(league_id)
+        return self._marked(league_id, summary.actions, self._forecast(league_id)) or []
+
+    def _marked(
+        self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None
+    ) -> list[Action] | None:
+        """The to-do list ranked by the forecast, each item with the last verdict on it and the manager's decisions."""
+        if forecast is not None:
+            actions = ranked(actions, *forecast)
+        if actions is None:
+            return None
+        judged = with_verdicts(actions, last_judgment(self.answers, self.key, league_id))
+        return self.decisions.apply(self.key, league_id, judged)
 
     def season(self, league_id: str) -> SeasonView:
         """The season, the table and the real games, with each team's playoff chance."""

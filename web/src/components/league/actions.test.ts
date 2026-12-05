@@ -27,6 +27,7 @@ function action(key: string, verdict: TaskVerdict | null = null, stale = false):
     title: `Pick up ${key}`,
     reason: "Projects 7.56, best DEF available.",
     when: "",
+    deadline: null,
     player_id: "",
     replaces: "",
     drop: "",

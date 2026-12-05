@@ -714,6 +714,19 @@ def test_your_lineup_is_the_one_set_for_this_week_not_the_rosters_stale_copy() -
     assert _starting(nfl_provider(_stale())) == ["Star QB", "Third RB"]
 
 
+def test_a_lineup_move_locks_at_its_players_kickoff() -> None:
+    kickoff = datetime(2026, 10, 11, 17, tzinfo=UTC)
+    espn = FakeESPN(scoreboard=[ScoreboardGame("BUF", "MIA", "pre", kickoff=kickoff)])
+
+    client = _stale()
+    client.season_schedule = [ScheduledGame(week=3, date="2026-10-11", home="BUF", away="MIA")]
+
+    [swap] = nfl_provider(client, espn).summary("L1").actions or []
+
+    assert swap.deadline is not None
+    assert (swap.key, swap.deadline.at, swap.deadline.locks) == ("swap:rb1:rb3", kickoff, "kickoff")
+
+
 def test_a_team_with_no_matchup_this_week_starts_the_lineup_its_roster_carries() -> None:
     cards = {card.player_id: card.columns for card in nfl_provider(_stale()).roster_of("L1", "2")}
 

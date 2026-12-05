@@ -6,10 +6,12 @@ entry point reads them, and a test builds them from fakes.
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from functools import cache
 
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.application.forecasting import ForecastEngine
+from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
@@ -318,4 +320,19 @@ class Wiring:
             answers=self.answers,
             forecast=ForecastEngine(provider) if isinstance(provider, ForecastProvider) else None,
             season=SeasonEngine(provider) if isinstance(provider, SeasonProvider) else None,
+        )
+
+    def inbox(self) -> InboxEngine:
+        """Every competition ready to open, its leagues read for what needs the manager now.
+
+        One that is not is left out rather than reported: the landing page already says what it lacks.
+        """
+        return InboxEngine([self._inbox_source(entry) for entry in self.registry.entries if entry.blocker() is None])
+
+    def _inbox_source(self, entry: CompetitionEntry) -> InboxSource:
+        provider = cache(entry.open)
+        return InboxSource(
+            key=entry.key,
+            leagues=lambda: provider().list_leagues(),
+            to_do=lambda league_id: self.week(entry, provider()).to_do(league_id),
         )

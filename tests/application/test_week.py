@@ -102,6 +102,25 @@ def test_the_managers_decisions_are_applied_after_the_ranking() -> None:
     assert {a.key: a.mark.hidden for a in actions}[SWAP.key] == "dismissed"
 
 
+def test_the_to_do_list_alone_is_ranked_and_marked_as_the_week_is() -> None:
+    store = FakeItemStates()
+    store.save(item_scope("nfl-sleeper", "L1"), {SWAP.key: ItemState(key=SWAP.key, dismissed_as=SWAP.fingerprint)})
+
+    actions = _engine(_Provider(), store=store).to_do("L1")
+
+    assert [(a.key, a.mark.hidden) for a in actions] == [(SWAP.key, "dismissed"), (DEADLINE.key, None)]
+    assert actions[0].win_change is not None
+
+
+class _Idle(_Provider):
+    def summary(self, league_id: str) -> Summary:
+        return Summary()
+
+
+def test_a_competition_with_no_to_do_list_has_nothing_to_do() -> None:
+    assert _engine(_Idle(), simulated=False).to_do("L1") == []
+
+
 def _judged(*tasks: Action) -> FakeAnswers:
     answers = FakeAnswers()
     report = ScoutReport(situation="", focus=[], moves=[], strategy="", tasks=list(tasks))

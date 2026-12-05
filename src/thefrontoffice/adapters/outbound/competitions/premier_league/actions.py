@@ -21,6 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from thefrontoffice.adapters.outbound.competitions.dates import at_time
+from thefrontoffice.adapters.outbound.competitions.deadlines import at_round
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     TRANSFER_HIT,
     Lineup,
@@ -35,7 +36,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
 from thefrontoffice.adapters.outbound.competitions.premier_league.views import fixture_text
 from thefrontoffice.adapters.outbound.competitions.premier_league.worth import HORIZON, Valuation
 from thefrontoffice.adapters.outbound.platforms.fpl.types import Chip, ChipPlay, Fixture, Gameweek, Player, as_millions
-from thefrontoffice.domain.models import Action, Held, MovePlayer, MoveSide, Stat
+from thefrontoffice.domain.models import Action, Deadline, Held, MovePlayer, MoveSide, Stat
 
 LINEUP_MARGIN = 0.5
 """Points of worth a bench player must add over the starter he replaces, unless that starter is
@@ -89,7 +90,8 @@ class Plan:
 
 
 def build(plan: Plan, best: Lineup) -> list[Action]:
-    """Every decision the gameweek asks for: lineup first, then the armband, the bench, transfers and chips."""
+    """Every decision the gameweek asks for: lineup first, then the armband, the bench, transfers and chips,
+    each dated by the deadline it must beat."""
     when = deadline(plan.upcoming)
     items = starts(plan, best, when)
     items += armband(plan, best, when)
@@ -97,8 +99,11 @@ def build(plan: Plan, best: Lineup) -> list[Action]:
     items += bench(plan, moved, when)
     fixed = {item.replaces for item in items if item.kind == "lineup" and item.replaces}
     items += transfers(plan, best, fixed, when)
-    items += chips(plan)
-    return items
+    lock = Deadline(at=plan.upcoming.deadline, locks=f"GW{plan.upcoming.id} deadline")
+    # A chip locks with this gameweek only where this is its last; one with weeks left has no deadline yet.
+    return at_round(items, lock) + [
+        at_round([chip], lock)[0] if chip.urgency == "now" else chip for chip in chips(plan)
+    ]
 
 
 def deadline(upcoming: Gameweek) -> str:
