@@ -34,7 +34,7 @@ test("a drawer opens in the top layer, takes focus, keeps it, leaves the page in
 
   // The page behind can be neither read nor reached while it is open: the rail,
   // and the row that opened it. (The drawer's own ancestors cannot be inert.)
-  expect(await inert(page.locator("nav"))).toBe(true);
+  expect(await inert(page.locator("nav").first())).toBe(true);
 
   expect(await inert(row)).toBe(true);
 

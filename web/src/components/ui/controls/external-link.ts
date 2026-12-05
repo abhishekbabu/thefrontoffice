@@ -53,7 +53,7 @@ export const ExternalLink = Html.component({
                   rel: "noopener noreferrer",
                   "aria-label": h.props.label,
                   class: cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-reduce:transition-none",
+                    "relative inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground max-md:after:absolute max-md:after:-inset-3 transition-colors hover:bg-muted hover:text-foreground motion-reduce:transition-none",
                     h.props.class,
                   ),
                 }),

@@ -179,6 +179,40 @@ html, body, #root { height: 100%; }
 /* The shell index.html paints before the app's script has run, gone once the app renders. */
 #root:not(:empty) + #boot { display: none; }
 
+/* A table row that opens something (`lib/clickable.ts`) is a finger's height on a phone. */
+@variant max-md {
+  tr[tabindex="0"] { height: --spacing(11); }
+}
+
+/* A data table on a phone (`components/ui/data-table.ts`): each row a block of
+   its figures under their labels, the name across the top, rather than fifteen
+   columns to scroll sideways past. The header stays, a row of sort controls
+   that scrolls within itself. `!important` outranks the widths measured onto
+   the table for wider screens. */
+@variant max-md {
+  table[data-stack] { display: block; min-width: 0 !important; table-layout: auto !important; }
+  table[data-stack] > thead { display: block; overflow-x: auto; }
+  table[data-stack] > thead > tr { display: flex; }
+  table[data-stack] > thead th { flex: none; width: auto !important; }
+  table[data-stack] > tbody { display: block; }
+  table[data-stack] > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+    height: auto;
+    column-gap: --spacing(3);
+    padding: --spacing(1) --spacing(4);
+    border-bottom: 1px solid var(--color-border);
+  }
+  table[data-stack] > tbody > tr > td { display: block; border: 0; padding: --spacing(0.5) 0; text-align: left; }
+  table[data-stack] > tbody > tr > td:first-child,
+  table[data-stack] > tbody > tr > td[colspan] { grid-column: 1 / -1; }
+  table[data-stack] td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    @apply font-mono text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase;
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-background);

@@ -46,7 +46,7 @@ export function Tabs<M, T extends string>(
           role: "tab",
           "aria-selected": t.id === current ? "true" : "false",
           class: cn(
-            "relative isolate shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium",
+            "relative isolate shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium max-md:min-h-11",
             pressable,
             t.id === current ? "text-foreground" : "text-muted-foreground hover:bg-muted",
           ),

@@ -157,8 +157,9 @@ export function LeagueHeader<M, C extends View.Children<M> = []>(
     href: league.url,
     hrefLabel: `Open ${league.name} on the platform`,
     children: [
+      // Wrapping on a phone, where a week's stepper and a day's do not fit side by side.
       h.div
-        .class("flex items-center gap-2")
+        .class("flex flex-wrap items-center gap-2")
         .children(
           children,
           competition.refreshes &&

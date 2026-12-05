@@ -29,7 +29,7 @@ export function ToggleChip<M>(
       type: "button",
       "aria-pressed": pressed ? "true" : "false",
       class: cn(
-        "relative isolate flex h-9 items-center gap-2 rounded-md border px-3 text-[13px]",
+        "relative isolate flex h-9 items-center gap-2 rounded-md border px-3 text-[13px] max-md:h-11 max-md:min-w-11 max-md:justify-center",
         pressable,
         pressed ? "border-transparent text-primary-foreground" : "border-border hover:bg-muted",
         pressed && group === undefined && "bg-primary",

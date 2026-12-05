@@ -135,7 +135,8 @@ export const Assistant = Html.component({
             side: "left",
             variant: "primary",
             icon: "sparkles",
-            class: "fixed right-5 bottom-5 z-[60] size-11 rounded-full shadow-lg",
+            // Above the bottom bar on a phone.
+            class: "fixed right-5 bottom-5 z-[60] size-11 rounded-full shadow-lg max-md:bottom-16",
           },
           onEmit: { Clicked: () => AssistantMessage.ClickedOpen() },
         }),

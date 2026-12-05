@@ -24,7 +24,7 @@ test("the shell paints from the page before the app's script has run, and gives 
 
   release();
 
-  await expect(page.locator("#root nav")).toBeVisible();
+  await expect(page.locator("#root nav").first()).toBeVisible();
 
   await expect(boot).toBeHidden();
 });

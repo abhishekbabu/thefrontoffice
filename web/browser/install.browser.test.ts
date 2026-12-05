@@ -62,5 +62,5 @@ test("installs with a manifest and icons, keeps the shell but no API answer, and
 
   await page.reload();
 
-  await expect(page.locator("#root nav")).toBeVisible();
+  await expect(page.locator("#root nav").first()).toBeVisible();
 });

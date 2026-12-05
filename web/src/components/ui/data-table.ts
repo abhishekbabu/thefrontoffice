@@ -112,7 +112,7 @@ const SortHeader = Html.component({
               // column so the label stays flush with the digits under it
               // and the arrow's reserved space falls on the far side.
               class: cn(
-                "flex w-full items-center gap-1 py-2 transition-colors hover:text-foreground motion-reduce:transition-none",
+                "flex w-full items-center gap-1 py-2 transition-colors hover:text-foreground motion-reduce:transition-none max-md:min-h-11",
                 dense ? "px-2" : "px-4",
                 numeric && "flex-row-reverse justify-start",
                 active && "text-foreground",
@@ -233,7 +233,9 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
     return column;
   };
 
+  // `data-stack`: on a phone each row stacks its figures under their labels (index.css).
   return Table(h)
+    .attr("data-stack", "")
     .key(columns.join("|"))
     .onMount(FreezeWidths({}))
     .children(
@@ -271,6 +273,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
                     cn("truncate", dense && "px-2", isNumeric(column) && "text-right", note !== null && "border-b-0 pb-1.5"),
                   )
                     .key(column)
+                    .attr("data-label", column === columns[0] ? undefined : column)
                     .children(render?.(column, value, row) ?? value);
                 }),
               ),

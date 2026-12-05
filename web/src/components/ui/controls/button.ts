@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { pressable } from "@/lib/motion/press";
 
 export const buttonVariants = cva(
-  `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ${pressable} disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0`,
+  `relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ${pressable} disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       variant: {
@@ -13,7 +13,13 @@ export const buttonVariants = cva(
         ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
         outline: "border border-border bg-transparent hover:bg-muted",
       },
-      size: { sm: "h-7 px-2.5 text-[13px]", md: "h-9 px-4", icon: "size-8" },
+      // On a phone each reaches 44px where a finger lands without growing where
+      // it is drawn: an invisible margin around it (`after:`) takes the tap.
+      size: {
+        sm: "h-7 px-2.5 text-[13px] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2",
+        md: "h-9 px-4 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-1",
+        icon: "size-8 max-md:after:absolute max-md:after:-inset-1.5",
+      },
     },
     defaultVariants: { variant: "secondary", size: "md" },
   },

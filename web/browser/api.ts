@@ -4,7 +4,7 @@
  * all for a request leaving the machine (the web fonts), so a run is hermetic.
  */
 import type { Page } from "@playwright/test";
-import type { LeagueSchedule, PlayerDetail } from "@/lib/types";
+import type { LeagueSchedule, PlayerDetail, Summary } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { playerDetail } from "@/test/players";
 
@@ -36,6 +36,53 @@ const SEASON: LeagueSchedule = {
 
 const STAR_QB: PlayerDetail = playerDetail({ player_id: "qb1", name: "Star QB", position: "QB", team: "BUF" });
 
+/** A starter in a lineup, under a name long enough to find a row that will not wrap. */
+const spot = (slot: string, player: string) => ({
+  player_id: player,
+  slot,
+  player,
+  mark: "",
+  detail: "BUF · vs MIA",
+  value: "18.4",
+  tone: "neutral" as const,
+  today: "",
+  idle: false,
+  kickoff: null,
+  scoring: null,
+  scored: "",
+  projection: "18.4",
+  games_left: null,
+  line: [],
+  as_of: null,
+});
+
+const side = (name: string) => ({
+  name,
+  record: "8-4",
+  detail: "",
+  points: "112.6",
+  lineup: [spot("QB", "Christian McCaffrey-Longname Junior"), spot("FLEX", "Amon-Ra St. Brown")],
+  bench: [spot("BN", "Jaxon Smith-Njigba")],
+  open_spots: 0,
+  reserve: [],
+});
+
+/** The week being played: the matchup page, with both lineups. */
+const WEEK: Summary = {
+  headline: [{ label: "Win chance", value: "62%", tone: "good", url: "", better: "higher", hint: "" }],
+  mine: side("The Extraordinarily Long Team Name FC"),
+  opponent: side("Rival"),
+  actions: null,
+  fixtures: [],
+  boosts: null,
+  window: "Week 13 · Nov 27-Dec 1",
+  categories: [],
+  contest: null,
+  weeks: null,
+  days: null,
+  budget: [],
+};
+
 /** Every answer, by the API path it answers. */
 const ANSWERS = new Map(
   Object.entries({
@@ -43,6 +90,7 @@ const ANSWERS = new Map(
   "/api/capabilities": { ai: false, limits: { judged: 10 } },
   "/api/competitions/nfl-sleeper/leagues": [LEAGUE],
   "/api/competitions/nfl-sleeper/leagues/L1/season": SEASON,
+  "/api/competitions/nfl-sleeper/leagues/L1/week": WEEK,
   "/api/competitions/nfl-sleeper/leagues/L1/players/qb1": STAR_QB,
   "/api/competitions/nfl-sleeper/leagues/L1/roster": [],
   "/api/competitions/nfl-sleeper/leagues/L1/untouchables": { player_ids: [] },
