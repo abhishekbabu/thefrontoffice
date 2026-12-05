@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { League, PlayerCard, TeamRef } from "@/lib/types";
-import { OfferCard, reason } from "@/panels/trades-offer";
+import { OfferCard, reason } from "@/panels/trades/offer";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
@@ -89,7 +89,14 @@ describe("Evaluate an offer", () => {
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
           http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves")])),
-          http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
+          http.get("*/teams/:team/roster", () =>
+            HttpResponse.json([
+              {
+                ...card("m", "McDaniels"),
+                expected_return: { day: "2026-12-12", firm: true, source: "ESPN", status: "Out", word: "", as_of: null, url: "" },
+              },
+            ]),
+          ),
           http.get("*/trades/offer", ({ request }) => {
             asked = new URL(request.url).search;
 
@@ -116,6 +123,9 @@ describe("Evaluate an offer", () => {
         assert.include(play.root.text(), "Untouchable: Reaves");
 
         assert.include(play.root.text(), "REB");
+
+        // Both sides of the deal, each with when a hurt one is due back.
+        assert.include(play.root.text(), "back ~12 Dec");
       }),
     );
 
