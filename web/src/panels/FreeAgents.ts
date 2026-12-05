@@ -2,6 +2,7 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Budget } from "@/components/league/moves/budget";
 import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
 import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
@@ -225,6 +226,7 @@ const FreeAgentsPanelNoDeps = Html.component({
                 })
               : h.span("Available"),
             h.span.class("flex items-center gap-2").children(
+              Budget(h, { budget: data.budget, class: "normal-case tracking-normal" }),
               judging && Busy(h).children("judging…"),
               judges &&
                 shown > 0 &&

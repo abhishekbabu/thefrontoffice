@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date
 
-from thefrontoffice.adapters.outbound.competitions import deadlines, freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, deadlines, freshness, paging
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
@@ -95,6 +95,7 @@ from thefrontoffice.domain.models import (
     Freshness,
     LeagueSchedule,
     MatchupInput,
+    MoveBudget,
     Offer,
     Outcomes,
     Outlook,
@@ -218,6 +219,14 @@ class SleeperNFLProvider:
             if roster.owner_id == user_id:
                 return roster
         raise LeagueNotFoundError(f"you do not own a roster in league {league_id}")
+
+    def move_budget(self, league_id: str) -> list[MoveBudget]:
+        """What is left of the season's waiver budget where the league bids for claims, and your place in the
+        waiver order: read off the rosters, so no week is gathered for it."""
+        league = self._this_season(league_id)
+        mine = self._mine(self.client.get_rosters(league_id), league_id)
+        faab = league.waiver_budget - mine.waiver_budget_used if league.waiver_budget else None
+        return budget.waivers(faab, mine.waiver_position)
 
     @staticmethod
     def _signable(state: Week) -> Callable[[str], bool]:

@@ -1167,6 +1167,26 @@ def test_a_league_naming_no_add_limit_falls_back_to_the_configured_one() -> None
     assert context.headline == [Stat(label="Adds left", value="2 of 3", tone="good")]
 
 
+def test_the_moves_left_are_the_weeks_adds_then_the_waiver_budget_and_order() -> None:
+    yahoo = FakeYahoo(adds_used=1, max_weekly_adds=3)
+    yahoo.faab, yahoo.priority = "37", 4
+
+    budget = nba_provider(yahoo).move_budget("")
+
+    assert [(b.kind, b.amount, b.limit) for b in budget] == [("adds", 2, 3), ("faab", 37, None), ("priority", 4, None)]
+
+
+def test_a_league_without_a_waiver_budget_or_order_rations_only_its_adds() -> None:
+    assert [b.kind for b in nba_provider(FakeYahoo(adds_used=5, max_weekly_adds=3)).move_budget("")] == ["adds"]
+
+
+def test_a_waiver_budget_yahoo_prints_unreadably_is_left_out() -> None:
+    yahoo = FakeYahoo()
+    yahoo.faab = "n/a"
+
+    assert [b.kind for b in nba_provider(yahoo).move_budget("")] == ["adds"]
+
+
 # ── a points league ─────────────────────────────────────────────────────
 
 WEIGHTS = {"12": 1.0, "15": 1.2, "16": 1.5, "17": 3.0, "18": 3.0, "19": -1.0}

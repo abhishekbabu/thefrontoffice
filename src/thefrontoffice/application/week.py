@@ -25,13 +25,14 @@ from thefrontoffice.domain.models import (
     Forecast,
     LeagueSchedule,
     MatchupInput,
+    MoveBudget,
     PickupChance,
     PlayerPage,
     PlayerQuery,
     PlayoffOdds,
     Summary,
 )
-from thefrontoffice.domain.ports import AnswerStore, WeekProvider
+from thefrontoffice.domain.ports import AnswerStore, MoveBudgetProvider, WeekProvider
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,8 @@ class WeekEngine:
     """One competition's week, season and wire, with the generic engines' answers attached.
 
     `forecast` and `season` are None for a competition that cannot be
-    simulated; the week is then the provider's alone.
+    simulated; the week is then the provider's alone. `budget` is None for
+    one that rations no moves, or cannot say what is left of them.
     """
 
     def __init__(
@@ -82,6 +84,7 @@ class WeekEngine:
         answers: AnswerStore,
         forecast: ForecastEngine | None,
         season: SeasonEngine | None,
+        budget: MoveBudgetProvider | None,
     ):
         self.provider = provider
         self.key = key
@@ -89,10 +92,11 @@ class WeekEngine:
         self.answers = Answers(answers)
         self.forecast = forecast
         self.season_engine = season
+        self.budget = budget
 
     def week(self, league_id: str) -> WeekView:
         """The week as it stands, with the chance of winning it and what it is worth to the playoffs."""
-        summary = self.provider.summary(league_id)
+        summary = self.provider.summary(league_id).model_copy(update={"budget": self._budget(league_id)})
         forecast = self._forecast(league_id)
         if forecast is not None:
             summary = summary.model_copy(update={"categories": _with_chances(summary.categories, forecast[0])})
@@ -134,8 +138,9 @@ class WeekEngine:
         return SeasonView(schedule=schedule, odds=odds, win=forecast[0].win if forecast else None)
 
     def wire(self, league_id: str, query: PlayerQuery) -> WirePage:
-        """One page of free agents, each priced at what he would do to this week's chance."""
-        page = self.provider.free_agents(league_id, query)
+        """One page of free agents, with what is left of the moves to add one by, each priced at what he would do
+        to this week's chance."""
+        page = self.provider.free_agents(league_id, query).model_copy(update={"budget": self._budget(league_id)})
         if self.forecast is None:
             return WirePage(page=page)
         try:
@@ -144,6 +149,15 @@ class WeekEngine:
             logger.warning(f"Showing free agents without their chance of winning: {e}")
             return WirePage(page=page)
         return WirePage(page=page, chances=chances, priced=True)
+
+    def _budget(self, league_id: str) -> list[MoveBudget]:
+        if self.budget is None:
+            return []
+        try:
+            return self.budget.move_budget(league_id)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the week without the moves left: {e}")
+            return []
 
     def _forecast(self, league_id: str) -> tuple[Forecast, MatchupInput] | None:
         if self.forecast is None:

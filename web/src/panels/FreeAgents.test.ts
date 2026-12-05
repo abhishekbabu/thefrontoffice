@@ -57,6 +57,7 @@ const wire = (players: PlayerCard[], total = players.length): PlayerPage => ({
   limit: 50,
   positions: ["WR", "TE"],
   views: [],
+  budget: [],
   hints: {},
 });
 

@@ -276,6 +276,7 @@ const MatchupPanelNoDeps = Html.component({
                       competition,
                       league: league.league_id,
                       actions: shown.actions,
+                      budget: shown.budget,
                       suggested: judgment?.answer.moves,
                       decides: true,
                       asks: ai,

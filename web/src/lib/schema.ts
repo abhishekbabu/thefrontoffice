@@ -1818,6 +1818,48 @@ export interface components {
             readonly title: string;
         };
         /**
+         * MoveBudget
+         * @description One thing a league rations moves by, as it stands for the manager this period.
+         *
+         *     A league can ration by more than one at once — a weekly add limit beside a
+         *     waiver budget, a waiver order beside either — so a competition answers with
+         *     each it has, never a blend of them.
+         */
+        MoveBudget: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "adds" | "faab" | "priority" | "transfers";
+            /**
+             * Amount
+             * @description Adds left this period; FAAB dollars left; free transfers banked; for priority, the manager's place in the waiver order, 1 claiming first.
+             */
+            amount: number;
+            /**
+             * Limit
+             * @description Adds a period allows, where the kind has a cap; None where the league names none.
+             */
+            limit: number | null;
+            /**
+             * Hit
+             * @description Points each move past `amount` costs, as FPL charges 4; 0 where a move past it is refused instead.
+             * @default 0
+             */
+            hit: number;
+            /**
+             * Label
+             * @description '2 of 3 adds left', '$37 FAAB', 'Waiver #4', '1 FT, next −4': the budget as a page and a terminal say it.
+             */
+            readonly label: string;
+            /**
+             * Tone
+             * @description 'warning' once a rationed move is spent — no adds, no budget, the next transfer a hit; else neutral.
+             * @enum {string}
+             */
+            readonly tone: "neutral" | "good" | "warning";
+        };
+        /**
          * MovePlayer
          * @description One player a to-do item moves, with the figures it is weighed on.
          *
@@ -2228,6 +2270,11 @@ export interface components {
             hints: {
                 [key: string]: string;
             };
+            /**
+             * Budget
+             * @description What the league rations adding one of them by, as it stands: empty where it rations nothing.
+             */
+            budget: components["schemas"]["MoveBudget"][];
         };
         /**
          * PlayerRef
@@ -3050,6 +3097,11 @@ export interface components {
             opponent: components["schemas"]["Side"] | null;
             /** Actions */
             actions: components["schemas"]["Action"][] | null;
+            /**
+             * Budget
+             * @description What the league rations the to-do list's adds and transfers by: empty where it rations none.
+             */
+            budget: components["schemas"]["MoveBudget"][];
             /** Fixtures */
             fixtures: components["schemas"]["Stat"][];
             /** @description One-time advantages the manager can spend, and what has become of each — carrying its own title, because the league names them: FPL calls them chips. None in a competition that has no such thing. */

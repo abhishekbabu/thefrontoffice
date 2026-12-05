@@ -133,6 +133,16 @@ def test_a_league_says_whether_it_also_plays_its_median(tmp_path: Path) -> None:
     assert not plain.get_leagues("42", "2026")[0].median_game
 
 
+def test_a_league_has_a_waiver_budget_only_where_its_claims_are_bid_for(tmp_path: Path) -> None:
+    bid = [{**LEAGUE_PAYLOAD[0], "settings": {"waiver_type": 2, "waiver_budget": 200}}]
+    client, _ = _client({"leagues/nfl": bid}, tmp_path)
+    assert client.get_leagues("42", "2026")[0].waiver_budget == 200
+
+    rolling = [{**LEAGUE_PAYLOAD[0], "settings": {"waiver_type": 0, "waiver_budget": 100}}]
+    plain, _ = _client({"leagues/nfl": rolling}, tmp_path / "rolling")
+    assert plain.get_leagues("42", "2026")[0].waiver_budget == 0
+
+
 def test_a_leagues_ir_slot_takes_ir_and_whatever_its_settings_switch_on(tmp_path: Path) -> None:
     payload = [{**LEAGUE_PAYLOAD[0], "settings": {"reserve_allow_out": 1, "reserve_allow_doubtful": 0}}]
     client, _ = _client({"leagues/nfl": payload}, tmp_path)

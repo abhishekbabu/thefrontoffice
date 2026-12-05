@@ -4,6 +4,7 @@
  */
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
+import { Budget, type MoveBudget } from "@/components/league/moves/budget";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
 import { Hint } from "@/components/ui/overlays/hint";
@@ -39,6 +40,7 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
     reason,
     when,
     pickup = null,
+    budget = [],
     chance = null,
     evidence = [],
     players = [],
@@ -53,6 +55,8 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
     when: string;
     /** For an add, whether he streams this week or is kept for the season. */
     pickup?: Pickup | null | undefined;
+    /** For a move the league rations, what is left to make it with: '2 of 3 adds left'. */
+    budget?: readonly MoveBudget[] | undefined;
     /** What the move does to the chance of winning, where it was simulated. */
     chance?: Stat | null | undefined;
     evidence?: Action["evidence"] | undefined;
@@ -87,7 +91,7 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
           // corner column squeezes the title to a word a line.
           h.div.class("grid w-full min-w-0 flex-1 grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3").children(
             h.div.class("text-[13.5px] font-medium").children(title),
-            (when || chance || pickup) &&
+            (when || chance || pickup || budget.length > 0) &&
               Meta(h, {
                 class:
                   "flex flex-wrap gap-x-2 pt-0.5 sm:row-span-2 sm:max-w-[11rem] sm:flex-col sm:flex-nowrap sm:items-end sm:gap-0.5 sm:text-right",
@@ -95,6 +99,7 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
                 // The sign is in the words; the color only lets a cost be found at a glance.
                 chance && h.span.attr("class", cn("font-semibold", toneText(chance.tone))).children(chance.value),
                 pickup && h.span.class("font-medium text-foreground").children(PICKUP[pickup]),
+                Budget(h, { budget, class: "sm:justify-end" }),
                 when,
               ),
             h.div.class("min-w-0 sm:col-start-1").children(
