@@ -53,6 +53,7 @@ from thefrontoffice.domain.models.contest import (
     locked,
     standing,
 )
+from thefrontoffice.domain.models.decisions import LoggedMove, MovedPlayer
 from thefrontoffice.domain.models.freshness import Access, Freshness
 from thefrontoffice.domain.models.inbox import InboxItem, inbox_order, pressing
 from thefrontoffice.domain.models.league import (
@@ -229,6 +230,7 @@ __all__ = [
     "LOCKED",
     "LeagueSchedule",
     "LineupMove",
+    "LoggedMove",
     "MAX_COMPARED",
     "MAX_PAGE",
     "MOVE_WORDS",
@@ -240,6 +242,7 @@ __all__ = [
     "MoveAction",
     "MovePlayer",
     "MoveSide",
+    "MovedPlayer",
     "NOT_APPLICABLE",
     "ODDS_MODELS",
     "OddsCheck",

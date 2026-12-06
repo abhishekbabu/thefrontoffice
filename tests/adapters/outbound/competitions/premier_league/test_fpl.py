@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.platforms.fpl.types import (
     Club,
     Fixture,
     H2HMatch,
+    LiveStat,
     Pick,
     Player,
     Squad,
@@ -63,6 +64,20 @@ def test_a_refresh_drops_the_league_it_names() -> None:
 
 def test_a_league_read_live_from_fpl_is_current() -> None:
     assert FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable()).freshness(LEAGUE_ID).session == "live"
+
+
+def test_what_a_player_scored_since_a_gameweek_counts_each_one_he_played_the_live_one_included() -> None:
+    fake = FakeFPL(
+        upcoming=5,
+        finished=3,
+        results={2: {10: LiveStat(points=9, minutes=90)}, 3: {10: LiveStat(points=2, minutes=0)}},
+        live={10: LiveStat(points=6, minutes=70)},
+    )
+
+    found = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).scored_since(LEAGUE_ID, ["10", "x"], 3)
+
+    assert {pid: stat.value for pid, stat in found.items()} == {"10": "6.0 pts in 1 gameweek"}
+    assert fake.results_requests == [[3]]
 
 
 def test_a_league_that_is_no_number_is_none_of_yours_to_refresh() -> None:

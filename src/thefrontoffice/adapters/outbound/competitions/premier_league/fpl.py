@@ -23,7 +23,7 @@ and a player's news in `news.py`. This is the port.
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 
-from thefrontoffice.adapters.outbound.competitions import budget, freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, freshness, paging, scored
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.premier_league import (
     actions,
@@ -69,6 +69,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     RosterMove,
     Slate,
+    Stat,
     Summary,
     TeamRef,
 )
@@ -149,6 +150,23 @@ class FPLProvider:
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""
         return freshness.live()
+
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """Each player's FPL points in every gameweek from `week` on that he played in, the one under way included."""
+        gameweeks = self.client.get_gameweeks()
+        done = [gw.id for gw in gameweeks if gw.finished and gw.id >= week]
+        results = self.client.get_results(done) if done else {}
+        under_way = next((gw for gw in gameweeks if gw.is_current and not gw.finished and gw.id >= week), None)
+        if under_way is not None:
+            results = {**results, under_way.id: self.client.get_live(under_way.id)}
+        played = {
+            pid: [
+                (gw, stat.points) for gw, stats in results.items() if (stat := stats.get(int(pid))) and stat.has_played
+            ]
+            for pid in player_ids
+            if pid.isdigit()
+        }
+        return scored.since(played, week, "gameweek")
 
     def refresh(self, league_id: str) -> int:
         """Drop what is cached of the league, its managers and the gameweek being played."""

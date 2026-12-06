@@ -9,7 +9,7 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
 from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
-from thefrontoffice.domain.models import ItemState, KeptVerdict, PlannedMove, Remembered
+from thefrontoffice.domain.models import ItemState, KeptVerdict, LoggedMove, PlannedMove, Remembered
 from thefrontoffice.domain.ports import TModel
 
 type Json = dict[str, object]
@@ -26,6 +26,19 @@ class FakeItemStates:
 
     def save(self, scope: str, states: dict[str, ItemState]) -> None:
         self._saved[scope] = {key: state.model_dump(mode="json") for key, state in states.items()}
+
+
+class FakeMoveStore:
+    """Stands in for the move store: each league's logged moves, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, list[Json]] = {}
+
+    def moves(self, scope: str) -> list[LoggedMove]:
+        return [LoggedMove.model_validate(move) for move in self._saved.get(scope, [])]
+
+    def save(self, scope: str, moves: list[LoggedMove]) -> None:
+        self._saved[scope] = [move.model_dump(mode="json") for move in moves]
 
 
 class FakeAnswers:

@@ -753,6 +753,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moves
+         * @description The moves the app suggested that you made, newest first: why each was suggested then, and how it has gone.
+         *
+         *     How it has gone is there only where the competition can say what its players scored since.
+         */
+        get: operations["moves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades": {
         parameters: {
             query?: never;
@@ -1446,7 +1468,7 @@ export interface components {
             moves: components["schemas"]["ContestMove"][];
             /**
              * Games Mine
-             * @description Games your lineup has still to play this period (`Spot.games_left`); None where unknown.
+             * @description Games your lineup has still to play this period: the starts its slots can seat where lineups are set day by day (`Side.starts_left`), else its rows' `Spot.games_left`; None where unknown.
              */
             games_mine: number | null;
             /**
@@ -1956,6 +1978,69 @@ export interface components {
             judged: number;
         };
         /**
+         * LoggedMove
+         * @description A to-do item the manager acted on, kept as it read when suggested, with what has happened since.
+         *
+         *     Pending until the league shows it made — the player in, the other out — then dated and kept for the season.
+         */
+        LoggedMove: {
+            /**
+             * Key
+             * @description The to-do item's key: which decision it was.
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lineup" | "waiver" | "trade" | "transfer" | "chip";
+            /** Title */
+            title: string;
+            /**
+             * Reason
+             * @description Why, as the item said it the last time it was listed.
+             */
+            reason: string;
+            /** @description The model's call on it then, where it made one. */
+            verdict: components["schemas"]["TaskVerdict"] | null;
+            /**
+             * Win Change
+             * @description What it did to the week's chance then, where priced.
+             */
+            win_change: number | null;
+            /**
+             * Into
+             * @description Who it starts or adds.
+             */
+            into: components["schemas"]["MovedPlayer"][];
+            /**
+             * Out
+             * @description Who it benches, drops or sells.
+             */
+            out: components["schemas"]["MovedPlayer"][];
+            /**
+             * Suggested At
+             * Format: date-time
+             * @description When it was first listed, aware UTC.
+             */
+            suggested_at: string;
+            /**
+             * Made At
+             * @description When the league was first seen with it made; None while pending.
+             */
+            made_at: string | null;
+            /**
+             * Week
+             * @description The round it was made in, where the league numbers them.
+             */
+            week: number | null;
+            /**
+             * Outcome
+             * @description What each player it moved has scored since, in the league's own scoring, in then out: '38.4 pts in 3 games'. Empty where the competition cannot say, and until anything is played.
+             */
+            outcome: components["schemas"]["Stat"][];
+        };
+        /**
          * LoggedTrade
          * @description One trade you made: when, with whom, each side since, and the call on it where it was evaluated first.
          */
@@ -2253,6 +2338,20 @@ export interface components {
             figures: components["schemas"]["Stat"][];
         };
         /**
+         * MovedPlayer
+         * @description One player a move brought in or took out.
+         */
+        MovedPlayer: {
+            /** Player Id */
+            player_id: string;
+            /**
+             * Name
+             * @description As the league named him when the move was seen; empty where unknown.
+             * @default
+             */
+            name: string;
+        };
+        /**
          * OfferVerdict
          * @description An offer priced as a trade worth offering is: what it does to your playoff race and your weeks, and the call.
          */
@@ -2388,6 +2487,12 @@ export interface components {
             returning: string;
             /** Move Id */
             move_id: string;
+            /**
+             * Void
+             * @description Why it can no longer be made as planned, read against the rosters each time it is listed: 'Austin Reaves is no longer on your roster'. Empty while it can; never kept.
+             * @default
+             */
+            void: string;
         };
         /**
          * PlannedMoveDraft
@@ -3213,6 +3318,11 @@ export interface components {
              * @description Players held in a slot that costs no roster spot and cannot start, such as injured reserve or taxi, in rows shaped like the bench's. Empty where the league has none.
              */
             reserve: components["schemas"]["Spot"][];
+            /**
+             * Starts Left
+             * @description The games this side's lineups can still start this period, where a lineup is set day by day: each day, only as many of its players with a game as the league's slots can seat. None where the rows' `games_left` are the count.
+             */
+            starts_left: number | null;
         };
         /**
          * Slate
@@ -7083,6 +7193,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Outlook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    moves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoggedMove"][];
                 };
             };
             /** @description Bad Request */
