@@ -1,7 +1,7 @@
 """Tests for what a basketball week asks of the manager: `nba/actions.py`."""
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 from support.nba import make_player
 
@@ -18,6 +18,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.actions import (
     droppable,
     fit,
     held,
+    keeps,
     reserving,
     starts,
     streams,
@@ -1322,3 +1323,25 @@ def test_each_of_your_players_in_trade_talk_is_a_note_of_its_own() -> None:
 
     assert [(a.player_id, a.kind) for a in notes] == [("Second", "trade")]
     assert "Fri 21 Nov" in notes[0].reason
+
+
+# ── the keeper test the to-do list and the wire share ──────────────────
+
+
+def test_a_keeper_beats_the_drop_by_the_margin() -> None:
+    star = _read(_player("Star"), 30.0, 3)
+
+    assert keeps(star, 20.0, DAY)
+    assert not keeps(star, 26.0, DAY)  # short of 26 and a fifth
+
+
+def test_a_keeper_plays_a_keepers_minutes_whatever_his_value() -> None:
+    assert not keeps(replace(_read(_player("Bench"), 30.0, 3), minutes=HOT_MINUTES - 1), 20.0, DAY)
+
+
+def test_a_keeper_out_now_is_back_soon_by_a_known_day() -> None:
+    out = replace(_read(_player("Out", status="O"), 30.0, 3), back=DAY + timedelta(days=2))
+
+    assert keeps(out, 20.0, DAY)
+    assert not keeps(replace(out, back=DAY + timedelta(days=30)), 20.0, DAY)
+    assert not keeps(out, 20.0, None)

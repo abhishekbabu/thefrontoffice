@@ -943,9 +943,9 @@ class YahooNBAProvider:
         readings: Mapping[str, Reading],
         weights: Mapping[str, float] | None,
     ) -> list[PlayerCard]:
-        """Each wire row marked streamer or keeper (`pickups.on_wire`): his value a game for the season against the
-        bar a keeper clears on the to-do list — the weakest player you could drop (`actions.droppable`), by
-        `MARGIN`. Enrichment: unmarked where your roster cannot be read."""
+        """Each wire row marked streamer or keeper (`pickups.on_wire`) by the to-do list's own keeper test
+        (`actions.keeps`): his value a game for the season against the weakest player you could drop
+        (`actions.droppable`), his form and his role. Enrichment: unmarked where your roster cannot be read."""
         try:
             roster = yahoo.roster(yahoo.get_user_team().team_key)
             mine = weighing.valued(self.feeds, yahoo, league, roster, weights)
@@ -953,10 +953,16 @@ class YahooNBAProvider:
             logger.warning(f"Showing the wire without streamer or keeper calls: {e}")
             return rows
         drops = nba_actions.droppable(roster, mine, set(self.untouchable.of(league.league_key)))
-        floor = min((kept_value(r) or 0.0 for r in drops), default=None)
-        bar = None if floor is None else floor + abs(floor) * nba_actions.MARGIN
-        ahead = {pid: value for pid, r in readings.items() if (value := kept_value(r)) is not None}
-        return pickups.on_wire(rows, ahead, bar, self.feeds.day())
+        floor = min((kept_value(r) or 0.0 for r in drops), default=0.0)
+        today = self.feeds.day()
+
+        def holds(pid: str) -> bool | None:
+            reading = readings.get(pid)
+            if reading is None or kept_value(reading) is None:
+                return None
+            return nba_actions.keeps(reading, floor, today)
+
+        return pickups.on_wire(rows, holds, today)
 
     def _splits(
         self,
