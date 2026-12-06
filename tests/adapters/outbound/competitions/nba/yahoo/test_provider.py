@@ -1493,6 +1493,19 @@ def test_a_bench_player_playing_today_starts_over_a_starter_who_rests_and_a_free
     assert stream.drop == "spare"
 
 
+def test_a_start_today_locks_at_the_tip_off_of_the_player_it_starts_and_a_stream_is_left_undated() -> None:
+    """The starter rests, so only the bench player's game has a tip-off; Yahoo publishes no time a claim lands."""
+    tip_off = datetime(2026, 2, 12, 0, 30, tzinfo=UTC)
+    espn = FakeESPN(scoreboard=[ScoreboardGame(home="BOS", away="NYK", state="pre", kickoff=tip_off)])
+    yahoo = _averaged(FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS))
+    nba = FakeNBA(stats=WEEK_FORM, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+
+    actions = nba_provider(yahoo, nba=nba, espn=espn, league=POINTS_LEAGUE).summary("").actions or []
+
+    dated = {a.key: (a.deadline.at, a.deadline.locks) if a.deadline else None for a in actions}
+    assert dated == {START: (tip_off, "tip-off"), "stream:streamer:spare": None}
+
+
 def test_an_untouchable_player_is_never_the_drop_for_a_stream() -> None:
     untouchable = FakeUntouchable("spare")
 
