@@ -433,6 +433,26 @@ class Swap:
     a keeper (`Weigh.spent`)."""
 
 
+def keepable(reading: Reading, today: date | None) -> bool:
+    """Whether he could be kept at all, whatever his value: playing now, or out with a return within `RETURN_SOON` of
+    `today`; a role that has held (`settled`) and is not falling (`worth.falling`); not in a slump (`Reading.cold`),
+    shooting cold (`Reading.shooting`), missing games without a firm return (`Reading.missed`) or on a run his
+    minutes or health do not back (`Reading.unproven`); and `worth.HOT_MINUTES` a game. Unknown `today` reads a
+    player out as not back."""
+    back = not ruled_out(reading.player.status) or (
+        today is not None and reading.back is not None and reading.back <= today + RETURN_SOON
+    )
+    proven = not (reading.cold or reading.shooting or reading.missed or reading.unproven)
+    return back and proven and settled(reading) and _plays(reading) and not falling(reading.role)
+
+
+def keeps(pickup: Reading, floor: float, today: date | None) -> bool:
+    """Whether he is a keeper on his own merits against a player worth `floor` a game for the season: he could be
+    kept (`keepable`), and beats it by `MARGIN` (`beats`). The one test the to-do list's keeper and a wire row's
+    label both apply."""
+    return keepable(pickup, today) and beats(_kept(pickup), floor)
+
+
 def settled(reading: Reading) -> bool:
     """Whether his role has held: his minutes not grown lately (`worth.rising`), nor his last five above the
     window's by `ROLE.moved`. A role just handed to him is as often a teammate's absence as a promotion, so it
@@ -502,13 +522,6 @@ class Weigh:
             self.costs[key] = self.game(drop) * _doubted(len(nights), nights, drop)
         return self.costs[key]
 
-    def back_soon(self, pickup: Reading) -> bool:
-        """Whether he plays now, or is out with ESPN expecting him back within `RETURN_SOON`: a keeper may be."""
-        if not ruled_out(pickup.player.status):
-            return True
-        week = self.plan.week
-        return week is not None and pickup.back is not None and pickup.back <= week.today + RETURN_SOON
-
     def streamer(self, pickup: Reading, drops: Sequence[Reading | None]) -> Swap | None:
         """Him into an open spot, else against the weakest drop a game, then this week, whom he is worth an add
         over (`worth_an_add`). Never one ruled out: what he would add this week is games he misses."""
@@ -535,16 +548,14 @@ class Weigh:
         missing (`Reading.fragile`) is weighed on the games he has played (`worth.kept_value`). One out now is added on the week's first day without
         games before his return, where it has one, so the drop plays until then.
         """
-        if pickup.player.player_key in self.plan.returning or not settled(pickup) or not self.back_soon(pickup):
+        week = self.plan.week
+        if pickup.player.player_key in self.plan.returning:
             return None
-        if pickup.cold or pickup.shooting or pickup.missed or pickup.unproven or not _plays(pickup):
-            return None
-        if falling(pickup.role):
+        if not keeps(pickup, floor if drop is None else _kept(drop), week.today if week is not None else None):
             return None
         season = self.season(pickup) - self.season(drop)
-        if not beats(_kept(pickup), floor if drop is None else _kept(drop)) or season <= 0:
+        if season <= 0:
             return None
-        week = self.plan.week
         out = ruled_out(pickup.player.status) and pickup.back is not None
         quiet = week.quiet(pickup.back) if week is not None and out and pickup.back is not None else []
         add_on = quiet[0] if quiet else None

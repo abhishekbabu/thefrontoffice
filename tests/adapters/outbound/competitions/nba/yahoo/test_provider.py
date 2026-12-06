@@ -38,6 +38,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
 from thefrontoffice.adapters.outbound.competitions.nba.prompt import NO_MATCHUP
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATEGORIES, PACIFIC
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
+from thefrontoffice.adapters.outbound.competitions.nba.worth import HOT_MINUTES
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YahooNBAProvider
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.reads import MISSED, WIRE_DEPTH
 from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN
@@ -1428,7 +1429,7 @@ def test_a_points_leagues_trade_is_priced_in_fantasy_points() -> None:
 # ── the week's decisions ────────────────────────────────────────────────
 
 
-def _line(pts: float, reb: float = 5.0, ast: float = 3.0, blk: float = 0.5) -> PlayerStats:
+def _line(pts: float, reb: float = 5.0, ast: float = 3.0, blk: float = 0.5, minutes: float = 28.0) -> PlayerStats:
     """Ten identical games of this line, with steady-enough minutes to leave his worth un-nudged."""
     games = [
         NBAGameLog(
@@ -1439,7 +1440,7 @@ def _line(pts: float, reb: float = 5.0, ast: float = 3.0, blk: float = 0.5) -> P
         )
         for i in range(10)
     ]
-    return PlayerStats(recent=RecentForm(games=10, line=nine_cat(games)), minutes=(28.0,) * 10)
+    return PlayerStats(recent=RecentForm(games=10, line=nine_cat(games)), minutes=(minutes,) * 10)
 
 
 STARTER = make_player("Starter", "PF", "LAL", key="starter", selected_position="PF")
@@ -2372,6 +2373,17 @@ def test_each_free_agent_reads_streamer_or_keeper_by_the_bar_a_to_do_keeper_clea
 
     assert page.watchable
     assert [(c.player_id, c.pickup) for c in page.players] == [("streamer", pickup)]
+
+
+def test_a_free_agent_the_to_do_list_would_not_keep_reads_streamer_on_his_row_whatever_his_value() -> None:
+    """Thirty-six fpts a game, but on bench minutes: the to-do list's keeper test (`actions.keeps`) turns him down."""
+    benched = _line(24, minutes=HOT_MINUTES - 4)
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": benched}, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)
+
+    page = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).free_agents("", PlayerQuery())
+
+    assert [(c.player_id, c.pickup) for c in page.players] == [("streamer", "streamer")]
 
 
 def test_a_roster_that_will_not_load_leaves_the_wire_unmarked() -> None:

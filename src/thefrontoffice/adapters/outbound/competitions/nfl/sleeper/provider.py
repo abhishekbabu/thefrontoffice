@@ -386,7 +386,8 @@ class SleeperNFLProvider:
             actions.drop_candidate(state, state.bench, set()) if open_spots(state.league, state.roster) <= 0 else None
         )
         today = datetime.now(EASTERN).date()
-        ranked = pickups.on_wire(ranked, state.ahead, state.ahead.get(drop.player_id) if drop else None, today)
+        against = state.ahead.get(drop.player_id) if drop else None
+        ranked = pickups.on_wire(ranked, pickups.holds_value(state.ahead, against), today)
         if not view:
             ranked = views.by_fit(state, ranked)
         schedule = self.scoreboard.schedule(state.season)
