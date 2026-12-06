@@ -62,7 +62,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.worth import (
     worth,
 )
 from thefrontoffice.adapters.outbound.competitions.teammates import surname
-from thefrontoffice.domain.models import Action, MoveSide, Stat, Urgency, urgency_rank
+from thefrontoffice.domain.models import Action, Gain, MoveSide, Stat, Urgency, urgency_rank
 
 STACKED = 3
 """Starters riding on one real game at which a bad afternoon there is most of a bad week."""
@@ -380,9 +380,13 @@ def _swap(
         player_id=change.start.player_id,
         replaces=change.bench.player_id if change.bench else "",
         evidence=evidence,
+        gain=Gain(value=change.gain, unit=POINTS),
         key=key,
     )
 
+
+POINTS = "pts"
+"""What a move's `Gain` is counted in: this week's worth, projected points with the matchup read in."""
 
 UPGRADE_BY = 3.0
 """Points of this week's worth (`weekly`: form beside projection, snaps, matchup) a free agent must hold over the
@@ -450,6 +454,7 @@ def _upgrades(state: Week, free_agents: Sequence[Projection], started: set[str],
                     replaces=starter.player_id,
                     drop=starter.player_id if streamed else "",
                     evidence=_evidence(state, [player, starter]),
+                    gain=Gain(value=gain, unit=POINTS),
                     key=f"upgrade:{player.player_id}",
                 ),
             )

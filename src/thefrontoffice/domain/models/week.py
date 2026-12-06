@@ -308,6 +308,20 @@ class Deadline(BaseModel):
         return self
 
 
+class Gain(BaseModel):
+    """What a move adds, as a figure rather than a sentence: what a to-do row shows beside it, and what a points
+    week's list sums."""
+
+    value: float = Field(description="What the move adds, net of anything it costs, counted in `unit`.")
+    unit: str = Field(description="What it is counted in, as the league says it: 'pts', 'fpts', 'value'.")
+    over: str = Field(
+        default="",
+        description=(
+            "What it is counted over, where that is not the week being played: 'GW15-18', 'a game'. Empty for the week."
+        ),
+    )
+
+
 class Action(BaseModel):
     """One decision the week asks of the manager, and why it is one.
 
@@ -411,6 +425,10 @@ class Action(BaseModel):
         description="Whether the item has changed since `verdict` was given: a verdict on last night's news.",
     )
     mark: ItemMark = Field(default_factory=ItemMark, description="What the manager's own decisions make of the item.")
+    gain: Gain | None = Field(
+        default=None,
+        description="What the move adds, in the league's own measure, where it is counted. None where it is not.",
+    )
     chance: Stat | None = Field(
         default=None,
         description=(

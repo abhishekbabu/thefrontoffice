@@ -7,6 +7,7 @@ arithmetic can be read straight off the fake squad (`support.fpl`).
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
+import pytest
 from support.fpl import BENCH_IDS, MARKET, SQUAD_PLAYERS, STARTING_IDS, player
 
 from thefrontoffice.adapters.outbound.competitions.premier_league import actions
@@ -104,6 +105,7 @@ def test_a_bench_player_worth_more_starts_over_the_weakest_starter() -> None:
     [start] = _starts(_items())
 
     assert (start.player_id, start.replaces, start.urgency) == ("15", "7", "soon")
+    assert start.gain is not None and (start.gain.unit, start.gain.over) == ("pts", "") and start.gain.value > 0
 
 
 def test_every_move_of_the_gameweek_locks_at_its_deadline() -> None:
@@ -196,7 +198,11 @@ def test_nothing_the_bank_cannot_pay_for_is_offered() -> None:
 
 def test_a_transfer_beyond_the_free_ones_must_clear_its_hit_by_the_margin() -> None:
     """P100 is worth 6.5 more than P7: clear of a four-point hit by more than two."""
-    assert len(_of(_items(SETTLED, allowance=0), "transfer")) == 1
+    [hit] = _of(_items(SETTLED, allowance=0), "transfer")
+    [free] = _of(_items(SETTLED), "transfer")
+    assert hit.gain is not None and free.gain is not None
+    assert hit.gain.value == pytest.approx(free.gain.value - 4)  # counted net of the hit
+    assert hit.gain.over.startswith("GW")
     assert (
         _of(_items(SETTLED, allowance=0, market={100: player(100, "DEF", 5.0, cost=55, team="LIV")}), "transfer") == []
     )

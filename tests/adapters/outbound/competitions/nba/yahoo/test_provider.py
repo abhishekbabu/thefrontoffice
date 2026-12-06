@@ -358,12 +358,12 @@ def test_every_view_reads_the_league_it_names_whatever_was_asked_before() -> Non
     provider.teams("1")
 
     assert [c.columns["Player"] for c in provider.roster("2")] == ["League Two Player"]
-    assert provider.summary("2").headline[0].value == "0 of 3"
+    assert provider.summary("2").headline[-1].value == "0 of 3"
     assert provider.player("2", "p2").name == "League Two Player"
 
     provider.teams("2")
     assert [c.columns["Player"] for c in provider.roster("1")] == ["League One Player"]
-    assert provider.summary("1").headline[0].value == "3 of 3"
+    assert provider.summary("1").headline[-1].value == "3 of 3"
 
 
 def test_selecting_an_unknown_league_raises() -> None:

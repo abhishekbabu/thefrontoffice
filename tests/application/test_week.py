@@ -315,14 +315,11 @@ class _Split(_Categories):
         return MatchupInput(mine=(), theirs=(), categories=week)
 
 
-def test_a_category_week_with_a_close_and_a_lost_category_lists_what_to_chase_and_concede() -> None:
-    actions = _engine(_Split()).week("L1").summary.actions or []
+def test_a_category_week_leaves_its_close_and_lost_categories_to_the_contest_not_the_list() -> None:
+    week = _engine(_Split()).week("L1").summary
 
-    assert [a.key for a in actions] == ["contest:chase:PTS:concede:BLK"]
-
-
-def test_a_points_week_never_lists_one() -> None:
-    assert all(not a.key.startswith("contest:") for a in _engine(_Provider()).week("L1").summary.actions or [])
+    assert week.actions == []
+    assert week.contest is not None and {line.standing for line in week.contest.lines} == {"close", "lost"}
 
 
 def test_the_week_and_the_wire_carry_the_moves_left() -> None:

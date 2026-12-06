@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from thefrontoffice.application.contest import chase_or_concede, contest, figure
+from thefrontoffice.application.contest import contest, figure
 from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
@@ -126,15 +126,3 @@ def test_a_sides_starts_its_slots_can_seat_count_over_its_rows_games() -> None:
     )
 
     assert (found.games_mine, found.games_theirs) == (5, 7)
-
-
-def test_a_categories_week_chases_the_close_ones_and_concedes_the_lost() -> None:
-    item = chase_or_concede(_forecast({"PTS": 0.5, "FG%": 0.05, "BLK": 0.99}), CATEGORIES)
-
-    assert item is not None and item.key == "contest:chase:PTS:concede:FG%"
-
-
-def test_nothing_to_chase_or_nothing_to_concede_is_no_item_and_a_points_week_none() -> None:
-    assert chase_or_concede(_forecast({"PTS": 0.5, "BLK": 0.99}), CATEGORIES) is None
-    assert chase_or_concede(_forecast({"FG%": 0.05, "BLK": 0.99}), CATEGORIES) is None
-    assert chase_or_concede(_forecast({"PTS": 0.5, "FG%": 0.05}), POINTS) is None

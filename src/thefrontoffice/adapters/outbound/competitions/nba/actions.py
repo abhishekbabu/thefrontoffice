@@ -59,7 +59,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     game_value,
     kept_value,
 )
-from thefrontoffice.domain.models import Action, Held, Pickup
+from thefrontoffice.domain.models import Action, Gain, Held, Pickup
 
 MARGIN = 0.2
 """How much more a player must be worth than the one he would replace — a game, or this week: a fifth.
@@ -294,6 +294,7 @@ def starts(
                 reason=f"{why}; {candidate.player.name} plays {_matchup(today, candidate.player)}.",
                 player_id=candidate.player.player_key,
                 replaces=starter.player.player_key,
+                gain=Gain(value=gain, unit=_unit(by_points)),
                 players=views.compared(
                     [("in", "bench", candidate), ("out", "starter", starter)],
                     by_points,
@@ -946,6 +947,7 @@ def _chained(bridge: Swap, keeper: Swap, by_points: bool, plan: Plan) -> Action:
         player_id=stream.player_key,
         drop=drop.player_key if drop else "",
         pickup="streamer",
+        gain=Gain(value=bridge.gain, unit=_unit(by_points)),
         swings=list(bridge.targets),
         day=plan.week.today if plan.week is not None else None,
         players=views.compared(
@@ -1011,6 +1013,7 @@ def _item(swap: Swap, by_points: bool, plan: Plan, instead: Swap | None = None) 
         player_id=pickup.player.player_key,
         drop=drop.player.player_key if drop is not None else "",
         pickup=swap.term,
+        gain=_gain(swap, unit),
         day=swap.add_on or (plan.week.today if plan.week is not None else None),
         players=views.compared(
             [
@@ -1022,6 +1025,15 @@ def _item(swap: Swap, by_points: bool, plan: Plan, instead: Swap | None = None) 
         ),
         key=f"{STREAM}{pickup.player.player_key}:{drop.player.player_key if drop is not None else OPEN}",
     )
+
+
+def _gain(swap: Swap, unit: str) -> Gain:
+    """What an add is worth: a streamer's over the week, a keeper's a game over the player he replaces."""
+    if swap.term == "keeper":
+        return Gain(
+            value=_kept(swap.pickup) - (_kept(swap.drop) if swap.drop is not None else 0.0), unit=unit, over="a game"
+        )
+    return Gain(value=swap.gain, unit=unit)
 
 
 CLOSE = 0.05
