@@ -7,7 +7,7 @@
  * page's drawers' (`components/league/drawers.ts`): this draws one player and
  * says what was asked of it.
  */
-import { UiSchema } from "@effect/ui";
+import { Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -15,7 +15,6 @@ import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { MoveRow } from "@/components/league/move";
 import { WatchToggle } from "@/components/league/moves/watch";
-import { PlannedMoves } from "@/components/league/roles/plans";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
 import { RoleChip } from "@/components/league/roles/role-chip";
 import { UntouchableToggle } from "@/components/league/untouchable";
@@ -35,6 +34,9 @@ import { Shown } from "@/lib/screen";
 import type { ActivityRow, PlayerDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
+
+/** His planned moves, read only once his drawer is open: they stay out of the first paint. */
+const PlannedMoves = Component.lazy("PlannedMoves", () => import("@/components/league/roles/plans").then((m) => m.PlannedMoves));
 
 /**
  * Which of his tabs to offer, which is shown, and which of them is read on its own.
@@ -305,6 +307,7 @@ export const PlayerDrawer = Html.component({
                     league,
                     player: { id: detail.player_id, name: detail.name, open: detail.available || detail.owner === "" },
                   },
+                  fallback: () => h.div.class("contents"),
                 }),
               moves.length > 0 &&
                 // The league's own rows: one opens the move as Activity does.
