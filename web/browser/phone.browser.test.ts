@@ -62,7 +62,7 @@ const PAGES = {
   "/nfl-sleeper/L1/fixtures": "Star QB",
   "/nfl-sleeper/L1/rosters": "Wide Eight",
   "/nfl-sleeper/L1/trades": "Bad RB",
-  "/nfl-sleeper/L1/free-agents": "Wide Eight",
+  "/nfl-sleeper/L1/free-agents": "Clears Wed 9 Dec",
   "/nfl-sleeper/L1/activity": "Rival ↔ Me",
   "/nfl-sleeper/L1/league": "1,312.6",
   "/nfl-sleeper/L1/compare": "Coby White",

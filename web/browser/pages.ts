@@ -24,6 +24,8 @@ const card = (player_id: string, name: string): PlayerCard => ({
   expected_return: null,
   dependence: null,
   dependences: [],
+  pickup: null,
+  claim: null,
   market: null,
   as_of: null,
   notes: {},
@@ -44,6 +46,16 @@ export const TODO: Action = actionOf({
 
 const PLAYERS: PlayerCard[] = [card("wr9", "Wide Nine"), card("wr8", "Wide Eight")];
 
+/** The wire's rows, marked as a to-do add is: streamer or keeper, and when a claim on one clears. */
+const WIRE: PlayerCard[] = [
+  {
+    ...card("wr9", "Wide Nine"),
+    pickup: "keeper",
+    claim: { player_id: "wr9", clears: "2026-12-09", missed: 1, plays_before: true, label: "Clears Wed 9 Dec · misses 1 game", tone: "warning" },
+  },
+  { ...card("wr8", "Wide Eight"), pickup: "streamer" },
+];
+
 /** A free agent: nobody holds him, so his drawer offers the watchlist's star. */
 export const FREE_AGENT: PlayerDetail = playerDetail({ player_id: "wr9", name: "Wide Nine", position: "WR", team: "BUF", available: true });
 
@@ -53,7 +65,7 @@ const TEAMS: Answer<`${typeof AT}/teams`> = [
 ];
 
 const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
-  players: PLAYERS,
+  players: WIRE,
   total: 2,
   offset: 0,
   limit: 50,
@@ -61,6 +73,7 @@ const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
   views: [],
   hints: {},
   budget: [],
+  watchable: true,
 };
 
 const TRADES: Answer<`${typeof AT}/trades`> = {
