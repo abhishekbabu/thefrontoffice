@@ -71,8 +71,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". A Swing card reads the week as margins: each category
-  close, safe or lost with the moves that flip it (an NBA start by what taking it back
-  costs each category in the week's simulation), or a points margin and win chance,
+  close, safe or lost with the moves that flip it (in NBA, priced in the week's simulation:
+  a start by what taking it back costs each category, a stream by what making it adds),
+  or a points margin and win chance,
   and each side's games left (in NBA, the starts its slots can seat each day).
   On a day stepped to it shows that day's figures and only the moves made for it.
 - **Every week of the season**: page back to see what was played and forward to

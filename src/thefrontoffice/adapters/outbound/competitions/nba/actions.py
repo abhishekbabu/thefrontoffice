@@ -963,6 +963,9 @@ def _chained(bridge: Swap, keeper: Swap, by_points: bool, plan: Plan) -> Action:
 OPEN = "open"
 """What a pickup's key names in place of a drop where it goes into an open roster spot."""
 
+STREAM = "stream:"
+"""What a pickup's key leads with: 'stream:<pickup>:<drop>'."""
+
 
 def _item(swap: Swap, by_points: bool, plan: Plan, instead: Swap | None = None) -> Action:
     """A pickup as the to-do list words it; `instead` is the planned add it is the alternative to, where it is one."""
@@ -1008,8 +1011,6 @@ def _item(swap: Swap, by_points: bool, plan: Plan, instead: Swap | None = None) 
         player_id=pickup.player.player_key,
         drop=drop.player.player_key if drop is not None else "",
         pickup=swap.term,
-        # A keeper's targets are the roster's weakest for the season, not this week's margins.
-        swings=list(swap.targets) if swap.term == "streamer" else [],
         day=swap.add_on or (plan.week.today if plan.week is not None else None),
         players=views.compared(
             [
@@ -1019,7 +1020,7 @@ def _item(swap: Swap, by_points: bool, plan: Plan, instead: Swap | None = None) 
             ],
             by_points,
         ),
-        key=f"stream:{pickup.player.player_key}:{drop.player.player_key if drop is not None else OPEN}",
+        key=f"{STREAM}{pickup.player.player_key}:{drop.player.player_key if drop is not None else OPEN}",
     )
 
 

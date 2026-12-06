@@ -1633,6 +1633,31 @@ def test_a_category_leagues_stream_names_the_close_categories_it_targets() -> No
     assert "PTS" in stream.reason and "REB" not in stream.reason
 
 
+def test_a_category_leagues_stream_lists_the_close_categories_making_it_adds_in_the_weeks_simulation() -> None:
+    """Priced as starts are: Streamer's starts in, Spare's out. Points rises from even to 60%; rebounds by a point,
+    the forecast's noise, from all but won. The start beside it is priced as its undo: taking it back drops points to 40%."""
+    chances = dict.fromkeys((c.label for c in CATEGORIES), 0.99) | {"PTS": 0.5}
+    forecast = FakeForecast(chances, moved=chances | {"PTS": 0.4})
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER])
+    # Ten minutes a night: a stream, never a keeper.
+    stats = {**WEEK_FORM, "Streamer": PlayerStats({**_line(12), "minutes": (10.0,) * 10})}
+    nba = FakeNBA(stats=stats, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    provider = nba_provider(yahoo, nba=nba, league=yahoo_league(), forecast=forecast)
+    first = provider.summary("").actions or []
+    [key] = [a.key for a in first if a.pickup == "streamer"]
+    forecast.by_move = {key: chances | {"PTS": 0.6, "REB": 1.0}}
+
+    actions = provider.summary("").actions or []
+
+    [stream] = [a for a in actions if a.pickup == "streamer"]
+    [start] = [a for a in actions if a.kind == "lineup"]
+    assert (stream.player_id, stream.swings) == ("streamer", ["PTS"])
+    assert start.swings == ["PTS"]
+    [priced] = [m.categories.moves for m in forecast.played if m.categories and m.categories.moves][-1:]
+    lines = next(m.lines for m in priced if m.key == key)
+    assert [(line.player_id, line.games > 0) for line in lines] == [("streamer", True), ("spare", False)]
+
+
 def test_a_week_that_cannot_be_simulated_weighs_its_pickups_on_every_category_alike() -> None:
     failing = FakeForecast(error=UnsupportedError("One", "a forecast"))
 
