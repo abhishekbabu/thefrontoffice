@@ -17,7 +17,6 @@ from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, Rest, availability, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
-from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     INJURED_SLOTS,
     PACIFIC,
@@ -165,7 +164,7 @@ def read_week(
     """
     pool = {p.player_key for p in players}
     unique = list({p.player_key: p for p in [*players, *(also or [])]}.values())
-    projections = index_for(feeds.sleeper, start, end)
+    projections = feeds.projections(start, end)
     clubs = feeds.games.get_remaining_games_bulk([p.team for p in unique], start, end)
     reports = feeds.reports()
     hurt = reads.injuries(unique, reports)
@@ -429,7 +428,7 @@ def week_valuer(
             *yahoo.roster(found.opponent.team_key),
             *reads.wire(yahoo, reads.STREAM_DEPTH),
         ]
-        projections = index_for(feeds.sleeper, found.start, found.end)
+        projections = feeds.projections(found.start, found.end)
         lines: list[Line] = []
         for p in once(pool):
             stats = feeds.form.get_player_stats(p.name)

@@ -19,7 +19,7 @@ Three things keep a borrowed line out:
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -152,8 +152,14 @@ def _within(label: str, start: date, end: date) -> bool:
     return day is not None and start <= day <= end
 
 
-def index_for(sleeper: SleeperProjectionSource, start: date | None, end: date | None) -> ProjectionIndex | None:
-    """Projected category totals for a matchup period, or None.
+def index_for(
+    sleeper: SleeperProjectionSource,
+    start: date | None,
+    end: date | None,
+    seen: Callable[[Sequence[GameProjection]], None] | None = None,
+) -> ProjectionIndex | None:
+    """Projected category totals for a matchup period, or None. Every row read is handed to `seen`, which keeps
+    what was projected before each game (`pregame.record`).
 
     Returns None rather than raising when projections are unavailable —
     Sleeper publishes none before opening night, and a scout report built
@@ -167,6 +173,8 @@ def index_for(sleeper: SleeperProjectionSource, start: date | None, end: date | 
         if not rows and state.week:
             # A matchup can straddle two Sleeper weeks near a boundary.
             rows = sleeper.get_nba_projections(state.season, state.week + 1)
+        if seen is not None:
+            seen(rows)
         index = ProjectionIndex(rows, start, end)
     except FrontOfficeError as e:
         logger.warning(f"No NBA projections available, using recent form only: {e}")
