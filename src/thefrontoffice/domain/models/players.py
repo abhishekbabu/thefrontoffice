@@ -331,6 +331,13 @@ class PlayerDetail(BaseModel):
             "platform's bare code, which alone in a header reads as a figure ('O' as zero)."
         ),
     )
+    note_date: str = Field(
+        default="",
+        description=(
+            "The day `note` was published or last updated, as '22 Nov', so an old note reads as old; empty where "
+            "its source gives no time."
+        ),
+    )
     url: str = Field(
         default="",
         description="This player on the platform's own site, where one exists.",

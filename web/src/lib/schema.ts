@@ -2713,6 +2713,12 @@ export interface components {
              */
             note: string;
             /**
+             * Note Date
+             * @description The day `note` was published or last updated, as '22 Nov', so an old note reads as old; empty where its source gives no time.
+             * @default
+             */
+            note_date: string;
+            /**
              * Url
              * @description This player on the platform's own site, where one exists.
              * @default
