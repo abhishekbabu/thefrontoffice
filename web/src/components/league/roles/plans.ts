@@ -143,7 +143,7 @@ export function draftOf(move: Planned): PlanDraft {
 /**
  * Every move you planned, soonest first, each with the way to change or forget it, and the way to plan
  * another: a day, who comes in by name, who goes from your roster. A move the rosters have overtaken stays,
- * struck through and saying why it is void, until you forget it. `player`, where given, narrows the list to
+ * struck through and saying why it is void, and one carried out says when it was done, until you forget it. `player`, where given, narrows the list to
  * the moves he is in and starts a new plan from him: a drawer's.
  */
 const PlannedMovesNoDeps = Html.component({
@@ -238,15 +238,18 @@ const PlannedMovesNoDeps = Html.component({
                 .class("min-w-0 flex-1 truncate")
                 .children(
                   h.span.class(move.void ? "font-medium text-muted-foreground line-through" : "font-medium").children(title(move)),
-                  move.void
-                    ? h.span.class("text-muted-foreground").children(` — void: ${move.void}`)
-                    : move.returning && h.span.class("text-muted-foreground").children(` — when ${move.returning} is back`),
+                  move.done
+                    ? h.span.class("text-muted-foreground").children(` — done ${dayMonth(move.done)}`)
+                    : move.void
+                      ? h.span.class("text-muted-foreground").children(` — void: ${move.void}`)
+                      : move.returning && h.span.class("text-muted-foreground").children(` — when ${move.returning} is back`),
                 ),
-              IconButton(h, {
-                key: `edit-${move.move_id}`,
-                props: { label: `Change: ${title(move)}`, icon: "settings", disabled: model.editing === move.move_id },
-                onEmit: { Clicked: () => PlannedMovesMessage.ClickedEdit({ move: move.move_id }) },
-              }),
+              !move.done &&
+                IconButton(h, {
+                  key: `edit-${move.move_id}`,
+                  props: { label: `Change: ${title(move)}`, icon: "settings", disabled: model.editing === move.move_id },
+                  onEmit: { Clicked: () => PlannedMovesMessage.ClickedEdit({ move: move.move_id }) },
+                }),
               IconButton(h, {
                 key: `remove-${move.move_id}`,
                 props: { label: `Forget: ${title(move)}`, icon: "x", disabled: h.isRunning(UnplanMove) },

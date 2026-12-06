@@ -196,7 +196,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   plan any move (a day, an add found by name, a drop from your roster) and change or forget one. A planned move (kept per
   league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
   (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
-  overtaken stays listed as void, with why, and off the to-do list. NBA counts each of
+  overtaken stays listed as void, with why, and off the to-do list; one carried out reads "done 12 Dec" (the day
+  the move log saw it, or its own day where the rosters show it made). NBA counts each of
   the next 4 weeks in games its daily lineups can start (active players playing
   each day that the lineup's slots seat) against the median week, naming
   regulars with 2 games or fewer, injured players with ESPN's return day,

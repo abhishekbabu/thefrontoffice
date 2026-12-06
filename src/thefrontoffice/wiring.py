@@ -332,9 +332,15 @@ class Wiring:
 
     def plan(self, entry: CompetitionEntry, provider: CompetitionProvider) -> RosterPlans:
         """One competition's planned moves, per league, refusing a drop of any of its untouchables, each filed as
-        the provider's own move and read against its rosters for being void."""
+        the provider's own move, read against its rosters for being void and against the decision log for done."""
+        log = self.log
         return RosterPlans(
-            self.plans, entry.key, self.untouchable(entry), move=provider.roster_move(), rosters=provider
+            self.plans,
+            entry.key,
+            self.untouchable(entry),
+            move=provider.roster_move(),
+            rosters=provider,
+            made=(lambda league_id: log.made(entry.key, league_id)) if log is not None else None,
         )
 
     def watchlist(self, entry: CompetitionEntry, provider: SubjectProvider | None = None) -> WatchedPlayers:

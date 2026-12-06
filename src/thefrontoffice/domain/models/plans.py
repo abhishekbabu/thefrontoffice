@@ -35,7 +35,14 @@ class PlannedMove(PlannedMoveDraft):
         default="",
         description=(
             "Why it can no longer be made as planned, read against the rosters each time it is listed: "
-            "'Austin Reaves is no longer on your roster'. Empty while it can; never kept."
+            "'Austin Reaves is no longer on your roster'. Empty while it can, and once done; never kept."
+        ),
+    )
+    done: date | None = Field(
+        default=None,
+        description=(
+            "The day it was seen made — from the decision log, or by the rosters on or after its day; null while "
+            "it is not. Never kept."
         ),
     )
 

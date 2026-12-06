@@ -347,6 +347,7 @@ describe("the player drawer", () => {
           add_name: "",
           returning: "",
           void: "",
+          done: null,
         };
 
         answering({ ...ALLEN, owner: "Me" }, {}, [ALLEN_CARD]);

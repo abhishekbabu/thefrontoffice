@@ -1,6 +1,7 @@
 """Tests for moves planned for a later day: `application/plans.py`."""
 
-from datetime import date
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
 
 import pytest
 from support.stores import FakePlanStore, FakeUntouchable
@@ -8,9 +9,11 @@ from support.wiring import FakeCompetition
 
 from thefrontoffice.application.plans import RosterPlans, plan_scope
 from thefrontoffice.domain.errors import InvalidRequestError, NotFoundError, PlayerNotFoundError, TeamNotFoundError
-from thefrontoffice.domain.models import PlannedMove, PlannedMoveDraft, PlayerCard, PlayerDetail
+from thefrontoffice.domain.models import LoggedMove, PlannedMove, PlannedMoveDraft, PlayerCard, PlayerDetail
 
 TODAY = date(2026, 12, 4)
+TOMORROW = date(2026, 12, 5)
+SEEN = datetime(2026, 12, 1, tzinfo=UTC)
 
 DROP_REAVES = PlannedMoveDraft(
     day=date(2026, 12, 12), drop_id="reaves", drop_name="Austin Reaves", returning="Dennis Schröder"
@@ -139,17 +142,19 @@ def _held(pid: str, owner: str, *, available: bool = False) -> PlayerDetail:
     return PlayerDetail(player_id=pid, name=pid.title(), position="C", team="PHI", owner=owner, available=available)
 
 
-def _voiding(rosters: _Rosters, *moves: PlannedMove) -> RosterPlans:
+def _voiding(rosters: _Rosters, *moves: PlannedMove, made: Sequence[LoggedMove] = ()) -> RosterPlans:
     store = FakePlanStore()
     store.save(plan_scope("nba-yahoo", "L1"), list(moves))
-    return RosterPlans(store, "nba-yahoo", FakeUntouchable(), rosters=rosters, today=lambda: TODAY)
+    return RosterPlans(
+        store, "nba-yahoo", FakeUntouchable(), rosters=rosters, made=lambda league_id: made, today=lambda: TODAY
+    )
 
 
 def test_a_move_overtaken_by_the_rosters_is_void_with_why_and_kept() -> None:
-    gone = PlannedMove(move_id="a", day=TODAY, drop_id="reaves", drop_name="Austin Reaves")
-    taken = PlannedMove(move_id="b", day=TODAY, add_id="reed", add_name="Paul Reed")
-    mine = PlannedMove(move_id="c", day=TODAY, add_id="duren", add_name="Jalen Duren")
-    open_add = PlannedMove(move_id="d", day=TODAY, add_id="yabusele", drop_id="gobert")
+    gone = PlannedMove(move_id="a", day=TOMORROW, drop_id="reaves", drop_name="Austin Reaves")
+    taken = PlannedMove(move_id="b", day=TOMORROW, add_id="reed", add_name="Paul Reed")
+    mine = PlannedMove(move_id="c", day=TOMORROW, add_id="duren", add_name="Jalen Duren")
+    open_add = PlannedMove(move_id="d", day=TOMORROW, add_id="yabusele", drop_id="gobert")
     rosters = _Rosters(
         "gobert", "duren", reed=_held("reed", "Hoop Dreams"), yabusele=_held("yabusele", "Free agent", available=True)
     )
@@ -195,3 +200,34 @@ def test_a_roster_that_will_not_load_voids_nothing() -> None:
 
     assert plans.listed("L1").moves[0].void == ""
     assert [a.key for a in plans.due("L1")] == ["plan:a"]
+
+
+def _logged(key: str, at: datetime | None) -> LoggedMove:
+    return LoggedMove(key=key, kind="waiver", title="Drop Austin Reaves", reason="", suggested_at=SEEN, made_at=at)
+
+
+def test_a_move_made_is_done_on_the_day_the_log_saw_it_not_void() -> None:
+    made = [_logged("plan:a", datetime(2026, 12, 3, 18, tzinfo=UTC)), _logged("plan:b", None), _logged("swap:x", SEEN)]
+    plans = _voiding(
+        _Rosters("gobert"),
+        PlannedMove(move_id="a", day=TOMORROW, drop_id="reaves", drop_name="Austin Reaves"),
+        PlannedMove(move_id="b", day=TOMORROW, drop_id="lebron"),
+        made=made,
+    )
+
+    assert [(m.move_id, m.done, m.void) for m in plans.listed("L1").moves] == [
+        ("a", date(2026, 12, 3), ""),
+        ("b", None, "lebron is no longer on your roster."),
+    ]
+
+
+def test_on_or_after_its_day_a_move_the_rosters_show_made_is_done_and_off_the_to_do_list() -> None:
+    """Made before the list ever named it, the log never saw it: the drop gone and the add held say so."""
+    plans = _voiding(
+        _Rosters("reed", "gobert"),
+        PlannedMove(move_id="a", day=TODAY, drop_id="reaves", add_id="reed"),
+        PlannedMove(move_id="b", day=TODAY, drop_id="gobert", add_id="duren"),
+    )
+
+    assert [(m.move_id, m.done) for m in plans.listed("L1").moves] == [("a", TODAY), ("b", None)]
+    assert [a.key for a in plans.due("L1")] == ["plan:b"]
