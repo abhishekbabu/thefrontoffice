@@ -15,7 +15,7 @@ import { server } from "@/test/server";
 const NFL = competitionOf({ key: "nfl-sleeper", label: "NFL", configured: true, blocked: null });
 const LEAGUE: League = { league_id: "900", name: "Work League", detail: "3 of 12", url: "https://sleeper.example/900" };
 
-const NOTHING: Inbox = { items: [], failures: [] };
+const NOTHING: Inbox = { items: [], leagues: [], failures: [] };
 
 const landingWith = (inbox: Inbox) =>
   Effect.gen(function* () {
@@ -61,7 +61,7 @@ describe("the inbox", () => {
   it.layer(page(), { buildPerTest: true })("across leagues", (it) => {
     it.effect("opens the league an item is from", () =>
       Effect.gen(function* () {
-        const play = yield* landingWith({ items: [ITEM], failures: [] });
+        const play = yield* landingWith({ items: [ITEM], leagues: [], failures: [] });
 
         yield* play.click(HtmlLocator.role("button", { name: /Start A over B/ }));
 
@@ -73,7 +73,7 @@ describe("the inbox", () => {
       Effect.gen(function* () {
         const at = new Date(Date.now() + 90 * 60_000 - 30_000).toISOString();
         const locking = { ...ITEM, action: { ...ITEM.action, when: "Sun", deadline: { at, locks: "kickoff" } } };
-        const play = yield* landingWith({ items: [locking], failures: [] });
+        const play = yield* landingWith({ items: [locking], leagues: [], failures: [] });
 
         yield* play.expect(HtmlLocator.role("button", { name: /Start A over B/ })).toHaveText(/1h 30m/);
       }),
@@ -83,6 +83,7 @@ describe("the inbox", () => {
       Effect.gen(function* () {
         const play = yield* landingWith({
           items: [ITEM],
+          leagues: [],
           failures: [
             { key: "nfl-sleeper", league_id: "901", league: "Home League", error: { detail: "Sleeper is down.", code: "platform_unavailable", remedy: null } },
           ],

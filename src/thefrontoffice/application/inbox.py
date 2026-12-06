@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import Action, InboxItem, inbox_order, pressing
+from thefrontoffice.domain.models import InboxItem, LeagueStatus, WeekGlance, inbox_order, pressing
 from thefrontoffice.domain.ports import LeagueRef
 
 logger = logging.getLogger(__name__)
@@ -30,8 +30,8 @@ class InboxSource:
     key: str
     """The competition's registry key."""
     leagues: Callable[[], Sequence[LeagueRef]]
-    to_do: Callable[[str], Sequence[Action]]
-    """One league's to-do list, by league id, as its week page marks it."""
+    to_do: Callable[[str], WeekGlance]
+    """One league's to-do list, by league id, as its week page marks it, and where the manager stands in it."""
 
 
 @dataclass(frozen=True)
@@ -47,9 +47,11 @@ class LeagueFailure:
 
 @dataclass(frozen=True)
 class InboxView:
-    """Every league's pressing items in one order, and what could not be read."""
+    """Every league's pressing items in one order, where the manager stands in each, and what could not be read."""
 
     items: list[InboxItem] = field(default_factory=list)
+    leagues: list[LeagueStatus] = field(default_factory=list)
+    """Each league read, in the order listed."""
     failures: list[LeagueFailure] = field(default_factory=list)
 
 
@@ -74,9 +76,12 @@ class InboxEngine:
             failures = [found for found in listed if isinstance(found, LeagueFailure)]
             leagues = [league for found in listed if not isinstance(found, LeagueFailure) for league in found]
             read = list(pool.map(_items, leagues))
-        items = [item for found in read if not isinstance(found, LeagueFailure) for item in found]
+        glanced = [found for found in read if not isinstance(found, LeagueFailure)]
+        items = [item for found, _ in glanced for item in found]
         failures += [found for found in read if isinstance(found, LeagueFailure)]
-        return InboxView(items=sorted(items, key=inbox_order), failures=failures)
+        return InboxView(
+            items=sorted(items, key=inbox_order), leagues=[status for _, status in glanced], failures=failures
+        )
 
 
 def _leagues(source: InboxSource) -> list[_League] | LeagueFailure:
@@ -87,15 +92,19 @@ def _leagues(source: InboxSource) -> list[_League] | LeagueFailure:
         return LeagueFailure(key=source.key, error=e)
 
 
-def _items(found: _League) -> list[InboxItem] | LeagueFailure:
+def _items(found: _League) -> tuple[list[InboxItem], LeagueStatus] | LeagueFailure:
     source, league = found.source, found.league
     try:
-        actions = source.to_do(league.league_id)
+        glance = source.to_do(league.league_id)
     except FrontOfficeError as e:
         logger.warning(f"Leaving {league.name} ({source.key}) out of the inbox: {e}")
         return LeagueFailure(key=source.key, error=e, league_id=league.league_id, league=league.name)
-    return [
+    items = [
         InboxItem(key=source.key, league_id=league.league_id, league=league.name, action=action)
-        for action in actions
+        for action in glance.actions
         if pressing(action)
     ]
+    status = LeagueStatus(
+        key=source.key, league_id=league.league_id, league=league.name, record=glance.record, win=glance.win
+    )
+    return items, status

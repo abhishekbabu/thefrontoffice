@@ -1808,11 +1808,13 @@ export interface components {
         };
         /**
          * Inbox
-         * @description Every league's items due this week, soonest lock first, and what could not be read.
+         * @description Every league's items due this week, soonest lock first, where you stand in each, and what could not be read.
          */
         Inbox: {
             /** Items */
             items: components["schemas"]["InboxItem"][];
+            /** Leagues */
+            leagues: components["schemas"]["LeagueStatus"][];
             /** Failures */
             failures: components["schemas"]["InboxFailure"][];
         };
@@ -2014,6 +2016,35 @@ export interface components {
             matches: components["schemas"]["Match"][];
             /** Activity */
             activity: components["schemas"]["ActivityRow"][];
+        };
+        /**
+         * LeagueStatus
+         * @description Where the manager stands in one league, in a line: what the league switcher says beside its name.
+         */
+        LeagueStatus: {
+            /**
+             * Key
+             * @description The competition's registry key: 'nfl-sleeper'.
+             */
+            key: string;
+            /** League Id */
+            league_id: string;
+            /**
+             * League
+             * @description The league's name, as its own platform calls it.
+             */
+            league: string;
+            /**
+             * Record
+             * @description Your season record, in the league's own terms; empty where it keeps none.
+             * @default
+             */
+            record: string;
+            /**
+             * Win
+             * @description Your chance of winning this week; None where it is not forecast.
+             */
+            win: number | null;
         };
         /**
          * Limits

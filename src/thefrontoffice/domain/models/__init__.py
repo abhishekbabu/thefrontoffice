@@ -57,7 +57,7 @@ from thefrontoffice.domain.models.contest import (
 )
 from thefrontoffice.domain.models.decisions import LoggedMove, MovedPlayer
 from thefrontoffice.domain.models.freshness import Access, Freshness
-from thefrontoffice.domain.models.inbox import InboxItem, inbox_order, pressing
+from thefrontoffice.domain.models.inbox import InboxItem, LeagueStatus, WeekGlance, inbox_order, pressing
 from thefrontoffice.domain.models.league import (
     LeagueSchedule,
     Match,
@@ -227,6 +227,8 @@ __all__ = [
     "Freshness",
     "Held",
     "InboxItem",
+    "LeagueStatus",
+    "WeekGlance",
     "ItemDecision",
     "ItemMark",
     "ItemState",
