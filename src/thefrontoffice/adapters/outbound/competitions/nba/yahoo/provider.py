@@ -304,7 +304,9 @@ class YahooNBAProvider:
         board = self._board(yahoo, league, my_team, week, roster, read) if week else Summary()
         # Without a matchup this week there is no week to weigh anybody on: only the IL moves stand.
         items = self._checked(yahoo, league, decided[0].actions) if decided else nba_week.off_il(roster)
-        volume = nba_week.volume(*decided[0].volume, decided[0].streams) if decided and decided[0].volume else []
+        counted = decided[0].volume if decided else None
+        volume = nba_week.volume(*counted, decided[0].streams) if decided and counted else []
+        board = nba_week.with_starts(board, counted)
         dated = deadlines.at_kickoff(items or None, board.mine, "tip-off")
         return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": dated})
 

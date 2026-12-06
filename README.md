@@ -68,7 +68,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". A Swing card reads the week as margins: each category
-  close, safe or lost with the moves that flip it, or a points margin and win chance.
+  close, safe or lost with the moves that flip it, or a points margin and win chance,
+  and each side's games left (in NBA, the starts its slots can seat each day).
 - **Every week of the season**: page back to see what was played and forward to
   see the projected lineups. FPL gameweeks and NBA weeks work the same way; an NBA
   week also steps day by day (each side's slots, lines and score, projections ahead, bench players to start).

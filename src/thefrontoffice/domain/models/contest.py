@@ -86,6 +86,9 @@ class Contest(BaseModel):
     )
     games_mine: int | None = Field(
         default=None,
-        description="Games your lineup has still to play this period (`Spot.games_left`); None where unknown.",
+        description=(
+            "Games your lineup has still to play this period: the starts its slots can seat where lineups are "
+            "set day by day (`Side.starts_left`), else its rows' `Spot.games_left`; None where unknown."
+        ),
     )
     games_theirs: int | None = Field(default=None, description="Theirs, the same way.")
