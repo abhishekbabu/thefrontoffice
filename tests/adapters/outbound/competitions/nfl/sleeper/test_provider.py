@@ -503,6 +503,15 @@ def _line(pid: str, week: int, points: float) -> NFLGameLine:
     return game_line(pid, week, "RB", "BUF", "MIA", off_snp=40, tm_off_snp=60, pts_ppr=points)
 
 
+def test_what_a_player_scored_since_a_round_counts_only_his_games_played_from_it() -> None:
+    client = _paired()
+    client.game_lines = [_line("rb1", 1, 9.0), _line("rb1", 2, 11.0)]
+
+    found = nfl_provider(client).scored_since("L1", ["rb1", "nobody"], 2)
+
+    assert {pid: stat.value for pid, stat in found.items()} == {"rb1": "11.0 pts in 1 game"}
+
+
 def test_a_played_week_for_tuning_is_known_only_from_the_games_before_it() -> None:
     """A range scored against a week it was shaped by would grade itself."""
     client = _paired()

@@ -58,6 +58,14 @@ def test_a_flagged_player_is_toned_and_carries_the_news() -> None:
     assert "Hamstring" in detail.note
 
 
+def test_a_flagged_players_news_carries_the_day_fpl_set_it() -> None:
+    said = datetime(2025, 9, 2, 18, 30, tzinfo=UTC)
+    hurt = player(3, "DEF", 6.0, status="i", news="Hamstring - expected back 12 Sep", news_added=said)
+    detail = provider(players={**SQUAD_PLAYERS, 3: hurt, **MARKET}).player(LEAGUE_ID, "3")
+
+    assert detail.note_date == "2 Sep"
+
+
 def test_an_unknown_player_is_refused_by_name() -> None:
     with pytest.raises(PlayerNotFoundError, match="nope"):
         provider().player(LEAGUE_ID, "nope")

@@ -31,6 +31,13 @@ class PlannedMove(PlannedMoveDraft):
     """A move kept for its day, by the id it is removed with."""
 
     move_id: str
+    void: str = Field(
+        default="",
+        description=(
+            "Why it can no longer be made as planned, read against the rosters each time it is listed: "
+            "'Austin Reaves is no longer on your roster'. Empty while it can; never kept."
+        ),
+    )
 
     def title(self) -> str:
         """'Drop Austin Reaves', 'Add Paul Reed, drop Austin Reaves': the move, as an instruction."""

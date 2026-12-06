@@ -158,21 +158,29 @@ MARKET_SEASON = 4
 """The fewest games a season — this one or the last — is read from for his price: fewer is a run, not a season."""
 
 
-def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
-    """Each row with the call on his price (`market_reads`): his last few games' points against his season's and
-    last season's, a game, and whether his role is one a teammate's return ends; unchanged with too few games."""
+def market_figures(
+    player_ids: Iterable[str], state: Week, last_season: evidence.Evidence
+) -> dict[str, market_reads.Figures]:
+    """What each player gave a game for his price (`market_reads`): his last few games' points, his season's and
+    last season's; none for a player with too few games this season."""
     figures = {}
-    for row in rows:
-        games = state.evidence.games.get(row.player_id, ())
+    for pid in player_ids:
+        games = state.evidence.games.get(pid, ())
         if len(games) < MARKET_SEASON:
             continue
-        before = last_season.games.get(row.player_id, ())
-        figures[row.player_id] = market_reads.Figures(
+        before = last_season.games.get(pid, ())
+        figures[pid] = market_reads.Figures(
             recent=statistics.fmean(games[-MARKET_RECENT:]),
             season=statistics.fmean(games),
             prior=statistics.fmean(before) if len(before) >= MARKET_SEASON else None,
         )
-    return market_reads.with_reads(rows, figures, "pts")
+    return figures
+
+
+def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
+    """Each row with the call on his price (`market_reads`) from his figures (`market_figures`), and whether his
+    role is one a teammate's return ends; unchanged with too few games."""
+    return market_reads.with_reads(rows, market_figures((row.player_id for row in rows), state, last_season), "pts")
 
 
 def _playoff_cell(weeks: Sequence[Fixture]) -> str:
@@ -230,9 +238,8 @@ def cards(
         role = state.evidence.roles.get(player_id) if wire else None
         snaps, targets = (role.snap_share, role.target_share) if role else (None, None)
         rest = ahead.get(player_id, 0.0) if ahead is not None else None
-        # The teammate whose absence he would gain most from, first; the rest are in the drawer.
-        split = next(iter(state.teammates.splits(meta)), None)
-        role = split.dependence(state.injuries.expected) if split else None
+        # Every teammate whose absence matters, the one he would gain most from first: his chip.
+        roles = [split.dependence(state.injuries.expected) for split in state.teammates.splits(meta)]
         identity = {PLAYER_COLUMN: meta.name, POSITION_COLUMN: meta.position, "Team": meta.team}
         proj = f"{projection.points:.2f}" if projection else "0.00"
         ros = {ROS_COLUMN: f"{rest:.1f}"} if rest is not None else {}
@@ -275,7 +282,8 @@ def cards(
                 player_id=player_id,
                 ruled_out=ruled_out(injury),
                 expected_return=state.injuries.expected(player_id),
-                dependence=role,
+                dependence=next(iter(roles), None),
+                dependences=roles,
                 # Who a fit is measured against, on hover: the cell has room for the gap alone.
                 notes={
                     **({FIT_COLUMN: fitted.against} if fitted else {}),

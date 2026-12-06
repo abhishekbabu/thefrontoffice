@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { title } from "@/components/league/roles/plans";
 
-const move = { move_id: "a", day: "2026-12-12", drop_id: "", drop_name: "", add_id: "", add_name: "", returning: "" };
+const move = { move_id: "a", day: "2026-12-12", drop_id: "", drop_name: "", add_id: "", add_name: "", returning: "", void: "" };
 
 describe("a planned move", () => {
   it("reads as an instruction, the add first", () => {

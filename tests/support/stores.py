@@ -8,7 +8,8 @@ object the real store would have had to parse.
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
-from thefrontoffice.domain.models import ItemState, KeptVerdict, PlannedMove, Remembered
+from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
+from thefrontoffice.domain.models import ItemState, KeptVerdict, LoggedMove, PlannedMove, Remembered
 from thefrontoffice.domain.ports import TModel
 
 type Json = dict[str, object]
@@ -25,6 +26,19 @@ class FakeItemStates:
 
     def save(self, scope: str, states: dict[str, ItemState]) -> None:
         self._saved[scope] = {key: state.model_dump(mode="json") for key, state in states.items()}
+
+
+class FakeMoveStore:
+    """Stands in for the move store: each league's logged moves, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, list[Json]] = {}
+
+    def moves(self, scope: str) -> list[LoggedMove]:
+        return [LoggedMove.model_validate(move) for move in self._saved.get(scope, [])]
+
+    def save(self, scope: str, moves: list[LoggedMove]) -> None:
+        self._saved[scope] = [move.model_dump(mode="json") for move in moves]
 
 
 class FakeAnswers:
@@ -105,6 +119,21 @@ class FakeProjectionLog:
 
     def keep(self, season: str, week: int, projections: dict[str, float]) -> None:
         self.weeks[(season, week)] = dict(projections)
+
+
+class FakeGameProjectionLog:
+    """Stands in for each game's pre-game projected line (`nba/pregame.GameProjectionLog`): by day, in memory."""
+
+    def __init__(self, days: dict[date, dict[str, Kept]] | None = None) -> None:
+        self.days: dict[date, dict[str, Kept]] = dict(days or {})
+        self.writes = 0
+
+    def day(self, day: date) -> dict[str, Kept]:
+        return dict(self.days.get(day, {}))
+
+    def keep(self, day: date, kept: dict[str, Kept]) -> None:
+        self.writes += 1
+        self.days[day] = dict(kept)
 
 
 class FakeDayLog:

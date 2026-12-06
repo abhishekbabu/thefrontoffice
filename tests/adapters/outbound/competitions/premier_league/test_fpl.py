@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.platforms.fpl.types import (
     Club,
     Fixture,
     H2HMatch,
+    LiveStat,
     Pick,
     Player,
     Squad,
@@ -63,6 +64,20 @@ def test_a_refresh_drops_the_league_it_names() -> None:
 
 def test_a_league_read_live_from_fpl_is_current() -> None:
     assert FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable()).freshness(LEAGUE_ID).session == "live"
+
+
+def test_what_a_player_scored_since_a_gameweek_counts_each_one_he_played_the_live_one_included() -> None:
+    fake = FakeFPL(
+        upcoming=5,
+        finished=3,
+        results={2: {10: LiveStat(points=9, minutes=90)}, 3: {10: LiveStat(points=2, minutes=0)}},
+        live={10: LiveStat(points=6, minutes=70)},
+    )
+
+    found = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).scored_since(LEAGUE_ID, ["10", "x"], 3)
+
+    assert {pid: stat.value for pid, stat in found.items()} == {"10": "6.0 pts in 1 gameweek"}
+    assert fake.results_requests == [[3]]
 
 
 def test_a_league_that_is_no_number_is_none_of_yours_to_refresh() -> None:
@@ -122,10 +137,36 @@ def test_a_wildcard_week_neither_spends_nor_earns_a_transfer() -> None:
     assert _headline(provider(chips_played=[ChipPlay(name="wildcard", event=4)]))["Free transfers"] == "3"
 
 
-def test_the_moves_left_are_the_free_transfers_and_the_hit_past_them() -> None:
+def test_the_moves_left_are_the_free_transfers_and_the_hit_past_them_then_the_chips_to_play() -> None:
     budget = provider().move_budget("314")
 
-    assert [(b.kind, b.amount, b.hit) for b in budget] == [("transfers", 4, 4)]
+    assert [(b.kind, b.amount, b.hit) for b in budget] == [("transfers", 4, 4), ("chips", 4, 0)]
+    assert budget[1].chips == ["Wildcard", "Free Hit", "Bench Boost", "Triple Captain"]
+
+
+@pytest.mark.parametrize(("name", "label"), [("wildcard", "Wildcard"), ("freehit", "Free Hit")])
+def test_a_wildcard_or_free_hit_on_the_week_ahead_makes_its_transfers_unlimited_and_free(name: str, label: str) -> None:
+    budget = provider(chips_played=[ChipPlay(name=name, event=5)]).move_budget("314")
+
+    assert (budget[0].chip, budget[0].hit) == (label, 0)
+    assert label not in budget[1].chips
+
+
+def test_a_chip_played_on_an_earlier_week_leaves_the_week_aheads_transfers_rationed() -> None:
+    budget = provider(chips_played=[ChipPlay(name="wildcard", event=3)]).move_budget("314")
+
+    assert (budget[0].chip, budget[0].hit) == (None, 4)
+    assert "Wildcard" not in budget[1].chips
+
+
+def test_a_chip_that_frees_no_transfer_leaves_them_rationed() -> None:
+    assert provider(chips_played=[ChipPlay(name="bboost", event=5)]).move_budget("314")[0].chip is None
+
+
+def test_without_the_chips_the_moves_left_are_the_floor_of_one_transfer_alone() -> None:
+    budget = provider(chips_error=FPLAPIError("down")).move_budget("314")
+
+    assert [(b.kind, b.amount, b.chip) for b in budget] == [("transfers", 1, None)]
 
 
 def test_without_the_chips_played_the_allowance_falls_to_the_floor_of_one() -> None:

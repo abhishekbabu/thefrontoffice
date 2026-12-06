@@ -423,6 +423,7 @@ def test_a_roster_row_carries_whose_absence_it_hangs_on() -> None:
     [mate] = row.dependence.teammates
     assert (mate.name, row.dependence.direction) == ("Scottie Barnes", "boosted")
     assert mate.expected_return is not None and mate.expected_return.day == date(2026, 11, 22)
+    assert row.dependences == [row.dependence]
 
 
 def test_a_roster_stands_without_dependences_when_the_box_scores_will_not_load() -> None:
@@ -430,7 +431,7 @@ def test_a_roster_stands_without_dependences_when_the_box_scores_will_not_load()
     nba.scores_error = SleeperAPIError("down")
     provider = nba_provider(FakeYahoo(roster=[POELTL]), nba=nba, espn=FakeESPN())
 
-    assert provider.roster()[0].dependence is None
+    assert (provider.roster()[0].dependence, provider.roster()[0].dependences) == (None, [])
 
 
 def test_the_drawer_lists_his_line_without_each_teammate_out() -> None:
@@ -529,6 +530,17 @@ def test_players_compared_carry_the_same_rows_with_a_dash_where_one_has_none() -
     assert [label for label, _ in rows[0]] == [label for label, _ in rows[1]]
     assert dict(rows[0])["Week"] == "124.5"
     assert dict(rows[1])["Week"] == "—"
+
+
+def test_a_player_compared_from_a_stale_copy_is_dated_and_a_fresh_one_is_not() -> None:
+    printed = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
+    from_average = replace(READING, average=replace(SEASON_LINE, as_of=printed))
+    from_row = replace(READING, player=replace(make_player("C D"), as_of=printed))
+
+    stamps = [p.as_of for p in compared([("in", "bench", from_average), ("out", "starter", from_row)], True)]
+
+    assert stamps == [printed, printed]
+    assert [p.as_of for p in compared([("in", "bench", READING)], True)] == [None]
 
 
 def test_games_left_read_as_a_floor_while_the_weeks_schedule_is_not_final() -> None:

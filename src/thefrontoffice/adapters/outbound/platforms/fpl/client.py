@@ -65,6 +65,9 @@ LIVE_TTL = timedelta(minutes=2)
 # A player's own page: the seasons before cannot change, but this season's log gains a
 # row with every match he plays, and a log a match behind is the one thing it must not be.
 PLAYER_SUMMARY_TTL = timedelta(hours=1)
+# The same page read only for gameweeks over (a teammate split), kept under the last of them: those rows never
+# change, and the next gameweek to finish keys a new copy.
+SETTLED_SUMMARY_TTL = timedelta(days=7)
 # The season's fixture list moves only when a match is moved: what the weeks ahead are read from.
 SEASON_FIXTURES_TTL = timedelta(hours=1)
 # A gameweek over is over, bar a bonus point confirmed a day late.
@@ -238,8 +241,14 @@ class FPLSource(Protocol):
         """What every player has done in the gameweek being played."""
         ...
 
-    def get_player_summaries(self, element_ids: Sequence[int]) -> Batch[int, PlayerSummary]:
-        """Each player's season match by match and the seasons before; why each that would not load did not."""
+    def get_player_summaries(
+        self, element_ids: Sequence[int], *, through: int | None = None
+    ) -> Batch[int, PlayerSummary]:
+        """Each player's season match by match and the seasons before; why each that would not load did not.
+
+        `through`, the last gameweek over, keeps each under that gameweek for `SETTLED_SUMMARY_TTL`: for a reader
+        of finished gameweeks only, whose rows never change.
+        """
         ...
 
     def get_results(self, gameweeks: list[int]) -> dict[int, dict[int, LiveStat]]:
@@ -552,19 +561,24 @@ class FPLClient:
             active_chip=str(data.get("active_chip") or ""),
         )
 
-    def get_player_summaries(self, element_ids: Sequence[int]) -> Batch[int, PlayerSummary]:
+    def get_player_summaries(
+        self, element_ids: Sequence[int], *, through: int | None = None
+    ) -> Batch[int, PlayerSummary]:
         """Each player's season match by match and the seasons before; why each that would not load did not.
 
         A request per player rather than part of the catalog, made only for the
-        players a page names — the one opened, or the two squads a forecast plays —
-        and in parallel. A promoted club's signing has no past seasons at all.
+        players a page names — the one opened, the two squads a forecast plays, a
+        squad and its clubs' regulars for a teammate split — and in parallel. A
+        promoted club's signing has no past seasons at all.
+
+        `through` keeps each under the last gameweek over, for a week: a reader of
+        finished gameweeks alone asks again only once another finishes.
         """
         short_names = self._short_names()
-        keys = {pid: f"player_summary_{pid}" for pid in dict.fromkeys(element_ids)}
+        suffix, ttl = ("", PLAYER_SUMMARY_TTL) if through is None else (f"_gw{through}", SETTLED_SUMMARY_TTL)
+        keys = {pid: f"player_summary_{pid}{suffix}" for pid in dict.fromkeys(element_ids)}
         batch = self._api.cached_many(
-            {key: f"{BASE_URL}/element-summary/{pid}/" for pid, key in keys.items()},
-            PLAYER_SUMMARY_TTL,
-            keep=_summary_kept,
+            {key: f"{BASE_URL}/element-summary/{pid}/" for pid, key in keys.items()}, ttl, keep=_summary_kept
         )
         rekeyed = batch.rekeyed(keys)
         summaries: Batch[int, PlayerSummary] = Batch(failures=dict(rekeyed.failures))

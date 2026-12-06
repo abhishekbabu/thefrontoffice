@@ -496,3 +496,7 @@ class ChipPlay:
 
     name: str
     event: int
+
+    @property
+    def label(self) -> str:
+        return CHIP_NAMES.get(self.name, self.name.title())

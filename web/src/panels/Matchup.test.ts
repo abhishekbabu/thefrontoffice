@@ -170,6 +170,7 @@ describe("a week a day at a time", () => {
     bench: [],
     reserve: [],
     open_spots: 0,
+    starts_left: null,
   });
 
   it.layer(page("/nba-yahoo/478.l.1"), { buildPerTest: true })("the lineups", (it) => {

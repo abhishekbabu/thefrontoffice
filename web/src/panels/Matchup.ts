@@ -307,7 +307,15 @@ const MatchupPanelNoDeps = Html.component({
                         ),
                     },
                   }),
-                shown.contest && Swing(h, { contest: shown.contest }),
+                shown.contest &&
+                  Swing(h, {
+                    contest: shown.contest,
+                    // A day stepped to shows that day's margins; otherwise the whole week's.
+                    day:
+                      days && day && dayAsked(h.props.route)
+                        ? { day: days.day, title: dayLabel(days.day), lines: day.categories }
+                        : undefined,
+                  }),
                 shown.categories.length > 0 &&
                   Categories(h, { lines: shown.categories, title: days ? "Week" : undefined }),
                 days &&

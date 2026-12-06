@@ -10,6 +10,7 @@ import {
 import { GetTurns, OpenChat } from "@/lib/queries/chat";
 import { GetFreshness } from "@/lib/queries/freshness";
 import { GetInbox } from "@/lib/queries/inbox";
+import { GetMoves } from "@/lib/queries/moves";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
 import { GetComparison, GetPlayer, GetPlayerTab, SearchPlayers } from "@/lib/queries/players";
 import { EvaluateOffer, GetCounters, GetTradeLog, GetTrades } from "@/lib/queries/trades";
@@ -41,6 +42,7 @@ export const QueriesLayer = Layer.mergeAll(
   GetPlans.layer,
   GetWatchlist.layer,
   GetSeason.layer,
+  GetMoves.layer,
   ListTeams.layer,
   GetTeamNeeds.layer,
   GetTeamRoster.layer,

@@ -272,6 +272,23 @@ def test_a_row_reads_his_games_left_and_a_games_value_with_his_status_beside_his
     assert (row.value, row.detail, row.tone, row.games_left) == ("0G · 35.20 fpts/g", "PG · GSW · O", "warning", 0)
 
 
+def test_a_rows_games_left_read_from_a_stale_copy_is_dated_as_of_the_oldest_and_a_fresh_one_is_not() -> None:
+    """His games left and his status come from his row, his figure from Yahoo's average: either held past its TTL
+    dates the row."""
+    roster_day, average_day = datetime(2026, 11, 20, tzinfo=UTC), datetime(2026, 11, 22, tzinfo=UTC)
+    stale = replace(make_player("Stale", key="s", selected_position="PG"), as_of=roster_day)
+    fresh = make_player("Fresh", key="f", selected_position="PG")
+
+    def reading(player: Any, average: YahooLine) -> Reading:
+        return Reading(player=player, line={POINTS.label: 20.0}, per_game=39.4, games=2, average=average)
+
+    readings = {"s": reading(stale, YahooLine(points="35.20", as_of=average_day)), "f": reading(fresh, YahooLine())}
+    a, b = week.side("Mine", "", "", [stale, fresh], readings, by_points=True).lineup
+
+    assert (a.games_left, a.as_of) == (2, roster_day)
+    assert (b.games_left, b.as_of) == (2, None)
+
+
 def test_a_row_with_no_reading_shows_his_status() -> None:
     player = make_player("Unknown", status="GTD", selected_position="BN")
 

@@ -23,6 +23,7 @@ from datetime import date, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.config.env_file import EnvFile
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
-    from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
+    from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog, DiskProjectionLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
     from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
 
@@ -226,8 +227,9 @@ def _nba_pace(games_on: Callable[[date], bool]) -> ScoreboardPace:
     return ScoreboardPace(PACIFIC, opens, closes, games_on=games_on)
 
 
-def _yahoo_capture(settings: AppSettings) -> YahooCapture:
-    """Yahoo as the sync bookmark captured it, into the cache the live reader keeps its responses in."""
+def _yahoo_capture(settings: AppSettings, *, renews: bool = False) -> YahooCapture:
+    """Yahoo as the sync bookmark captured it, into the cache the live reader keeps its responses in; `renews`
+    where its session cookie can be taken from the person's browser."""
     from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YAHOO_GAME
     from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
 
@@ -238,6 +240,8 @@ def _yahoo_capture(settings: AppSettings) -> YahooCapture:
         active=settings.yahoo_source == "browser",
         session=_yahoo_session(settings, cache),
         sync_every=timedelta(minutes=settings.yahoo_sync_minutes) if settings.yahoo_sync_minutes else None,
+        source=settings.yahoo_source,
+        renews=renews,
     )
 
 
@@ -273,6 +277,13 @@ def _item_decisions(settings: AppSettings) -> ItemDecisions:
     return ItemDecisions(DiskItemStateStore(_disk_cache(settings.item_state_dir)))
 
 
+def _decision_log(settings: AppSettings) -> DecisionLog:
+    """The moves the app suggested that the manager made, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.moves import DiskMoveStore
+
+    return DecisionLog(DiskMoveStore(_disk_cache(settings.item_state_dir)))
+
+
 def _player_lists(settings: AppSettings) -> DiskPlayerListStore:
     """The players each league's manager keeps a list of — untouchable, watched — kept beside the to-do decisions."""
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
@@ -306,6 +317,13 @@ def _projection_log(settings: AppSettings) -> DiskProjectionLog:
     from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
 
     return DiskProjectionLog(_disk_cache(settings.item_state_dir))
+
+
+def _game_projection_log(settings: AppSettings) -> DiskGameProjectionLog:
+    # The app's own record of each basketball game's projected line before tip-off, beside the weeks'.
+    from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog
+
+    return DiskGameProjectionLog(_disk_cache(settings.item_state_dir))
 
 
 def _day_log(settings: AppSettings) -> DiskDayLog:
@@ -464,6 +482,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         forecast=remembered,
         untouchable=_untouchable(entry),
         days=_day_log(settings),
+        projected=_game_projection_log(settings),
         freshness=lambda league_key: _yahoo_capture(settings).freshness(league_key),
     )
 
@@ -493,7 +512,7 @@ def registry(
                 settings=settings,
                 needs=lambda: _yahoo_needs(settings),
                 login=lambda: yahoo_auth(settings),
-                capture=lambda: _yahoo_capture(settings),
+                capture=lambda: _yahoo_capture(settings, renews=renewal is not None),
                 check_ready=lambda: _yahoo_ready(settings, renewals),
                 sync=lambda: _yahoo_sync(settings, renewals),
                 renewal=renewal,
@@ -589,4 +608,5 @@ def wiring(
         renewals=competitions.renewals(),
         syncs=competitions.syncs(),
         env=env_file(settings, env),
+        log=_decision_log(settings),
     )

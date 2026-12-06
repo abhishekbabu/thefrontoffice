@@ -22,6 +22,7 @@ from thefrontoffice.domain.models import (
     Action,
     Calibration,
     CategoryMatchup,
+    CategoryMove,
     Forecast,
     LineupMove,
     MarginRange,
@@ -213,13 +214,40 @@ def categories(matchup: CategoryMatchup, seed: int = 0, simulations: int = CATEG
         ends = _median(category, ours), _median(category, other)
         if ends[0] is not None and ends[1] is not None:
             projected[category.name] = (ends[0], ends[1])
+    swung = {move.key: _swung(matchup, move, mine, theirs, index) for move in matchup.moves}
     return Forecast(
         win=_win_rate(margins),
         margin=_range(margins),
         simulations=simulations,
         categories=chances,
         projected=projected,
+        swung=swung,
     )
+
+
+def _swung(
+    matchup: CategoryMatchup,
+    move: CategoryMove,
+    mine: Sequence[Sequence[float]],
+    theirs: Sequence[Sequence[float]],
+    index: Mapping[str, int],
+) -> dict[str, float]:
+    """Each category's chance with `move` made: the same simulated weeks, your totals shifted by what its games
+    average — a game of a player's is his samples' mean, stat by stat — so only the move differs."""
+    shift = [0.0] * len(matchup.stats)
+    for line in move.lines:
+        if not line.samples:
+            continue
+        for s in range(len(shift)):
+            shift[s] += line.games * sum(game[s] for game in line.samples) / len(line.samples)
+    moved = [[total + shift[s] for total in totals] for s, totals in enumerate(mine)]
+    chances = {}
+    for category in matchup.categories:
+        ours, other = _figures(category, index, moved), _figures(category, index, theirs)
+        chances[category.name] = (
+            sum(result(a, b) for a, b in zip(ours, other, strict=True)) / len(ours) if ours else 0.5
+        )
+    return chances
 
 
 def _median(category: ScoredCategory, figures: Sequence[float]) -> float | None:

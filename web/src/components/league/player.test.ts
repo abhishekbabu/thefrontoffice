@@ -31,6 +31,7 @@ const ALLEN_CARD: PlayerCard = {
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  dependences: [],
   market: null,
   as_of: null,
   notes: {},
@@ -108,6 +109,16 @@ describe("the player drawer", () => {
       }),
     );
 
+    it.effect("says when his note was last updated, where the server dates it", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, note: "Limited in practice", note_date: "22 Nov", tone: "warning" });
+
+        const play = yield* opened();
+
+        assert.include(Locator.textOf(play.root.all(drawer)[0] ?? {}), "Limited in practice · 22 Nov");
+      }),
+    );
+
     it.effect("names each teammate his role hangs on under his name, its figures on focus", () =>
       Effect.gen(function* () {
         answering({ ...ALLEN, dependences: [role("boosted"), role("leans")] });
@@ -129,6 +140,29 @@ describe("the player drawer", () => {
         const play = yield* opened();
 
         assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", "Sleeper miss, last 6": "±4.7 · -47%" });
+      }),
+    );
+
+    it.effect("calls his price in the header, with the figures behind the call under it", () =>
+      Effect.gen(function* () {
+        const market = {
+          call: "sell_high",
+          recent: 24.1,
+          season: 18,
+          prior: 17.2,
+          inflated: false,
+          measure: "pts",
+          label: "Sell high",
+          reasons: "24.1 pts lately · 18.0 season · 17.2 last season",
+        } as const;
+
+        answering({ ...ALLEN, market });
+
+        const play = yield* opened();
+
+        assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", Trade: "Sell high" });
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("Sell high: 24.1 pts lately · 18.0 season · 17.2 last season"))).toExist();
       }),
     );
 
