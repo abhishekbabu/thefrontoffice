@@ -283,6 +283,7 @@ describe("Rosters", () => {
           add_name: "Theo Fortt",
           returning: "",
           void: "",
+          done: null,
         };
 
         server.use(
@@ -351,6 +352,7 @@ describe("Rosters", () => {
           add_name: "",
           returning: "",
           void: "Michael Mayer is no longer on your roster.",
+          done: null,
         };
 
         server.use(http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [move], move: "waiver" })));
@@ -360,6 +362,32 @@ describe("Rosters", () => {
         yield* play.expect(Locator.text("void: Michael Mayer is no longer on your roster.")).toExist();
 
         yield* play.expect(HtmlLocator.role("button", { name: "Forget: Drop Michael Mayer" })).toExist();
+      }),
+    );
+
+    it.effect("says a move you carried out is done, and when, rather than void", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        const move = {
+          move_id: "p1",
+          day: "2026-12-12",
+          drop_id: "m",
+          drop_name: "Michael Mayer",
+          add_id: "",
+          add_name: "",
+          returning: "",
+          void: "",
+          done: "2026-12-12",
+        };
+
+        server.use(http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [move], move: "waiver" })));
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("done 12 Dec")).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Change: Drop Michael Mayer" })).toBeAbsent();
       }),
     );
 

@@ -17,6 +17,11 @@ it himself. Void is read against the rosters on every listing and never kept,
 so a roster read that fails or lags voids nothing for good. A void move is
 never put on the to-do list.
 
+A move carried out is done, not void: the decision log (`decisions.py`) saw
+its to-do item made, or failing that the rosters show it on or after its day —
+the drop gone and the add held. A done move says when, and is never put on the
+to-do list again.
+
 A planned move is filed as the competition's own: an add or claim where the
 league has a pool nobody holds, a transfer where it trades against a market.
 
@@ -27,12 +32,12 @@ sits on, it is on the list by its day.
 
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.application.answers import scope
 from thefrontoffice.domain.errors import FrontOfficeError, InvalidRequestError, NotFoundError
-from thefrontoffice.domain.models import Action, PlannedMove, PlannedMoveDraft, RosterMove, RosterPlan
+from thefrontoffice.domain.models import Action, LoggedMove, PlannedMove, PlannedMoveDraft, RosterMove, RosterPlan
 from thefrontoffice.domain.ports import RosterPlanStore, SubjectProvider, UntouchableSource
 
 logger = logging.getLogger(__name__)
@@ -63,6 +68,7 @@ class RosterPlans:
         untouchable: UntouchableSource,
         move: RosterMove = "waiver",
         rosters: SubjectProvider | None = None,
+        made: Callable[[str], Sequence[LoggedMove]] | None = None,
         today: Callable[[], date] = utc_today,
     ):
         """
@@ -70,32 +76,59 @@ class RosterPlans:
             move: how the competition brings a player in (`CompetitionProvider.roster_move`), which a planned
                 move is filed as on the to-do list.
             rosters: whose roster and drawers a move is read against for being void; None reads none.
+            made: the moves the decision log saw made in a league, a planned one's to-do item among them.
         """
         self._store = store
         self._move = move
         self._rosters = rosters
+        self._made = made
         self._key = key
         self._untouchable = untouchable
         self._today = today
 
     def listed(self, league_id: str) -> RosterPlan:
-        """Every move planned in `league_id`, soonest first, each marked void where the rosters have overtaken it."""
+        """Every move planned in `league_id`, soonest first, each marked done where it was made and void where the
+        rosters have overtaken it."""
         moves = sorted(self._store.moves(plan_scope(self._key, league_id)), key=lambda m: m.day)
         return RosterPlan(moves=self._voided(league_id, moves), move=self._move)
 
     def _voided(self, league_id: str, moves: list[PlannedMove]) -> list[PlannedMove]:
-        """`moves`, each whose drop is no longer yours or whose add is held already marked void with why.
+        """`moves`, each made marked done with its day, and each whose drop is no longer yours or whose add is held
+        already marked void with why.
 
         A roster that will not load voids nothing; a drawer that will not load leaves its add as planned.
         """
-        if self._rosters is None or not moves:
+        if not moves:
+            return moves
+        logged = self._logged(league_id)
+        moves = [move.model_copy(update={"done": logged.get(move.move_id)}) for move in moves]
+        if self._rosters is None:
             return moves
         try:
             yours = {card.player_id for card in self._rosters.roster(league_id)}
         except FrontOfficeError as e:
             logger.warning(f"{self._key}: reading no plan as void, the roster will not load: {e}")
             return moves
-        return [move.model_copy(update={"void": self._why_void(league_id, move, yours)}) for move in moves]
+        today = self._today()
+        return [
+            move
+            if move.done
+            else move.model_copy(update={"done": move.day})
+            if move.day <= today and carried(move, yours)
+            else move.model_copy(update={"void": self._why_void(league_id, move, yours)})
+            for move in moves
+        ]
+
+    def _logged(self, league_id: str) -> dict[str, date]:
+        """The day each planned move's to-do item was seen made, by the move's id."""
+        if self._made is None:
+            return {}
+        prefix = f"{PLAN_KEY}:"
+        return {
+            move.key.removeprefix(prefix): move.made_at.date()
+            for move in self._made(league_id)
+            if move.key.startswith(prefix) and move.made_at is not None
+        }
 
     def _why_void(self, league_id: str, move: PlannedMove, yours: set[str]) -> str:
         if move.drop_id and move.drop_id not in yours:
@@ -178,7 +211,12 @@ class RosterPlans:
                 logger.info(f"{self._key}: holding back a plan that drops untouchable {move.drop_id}")
                 continue
             found.append(move)
-        return [action(move, self._move) for move in self._voided(league_id, found) if not move.void]
+        return [action(move, self._move) for move in self._voided(league_id, found) if not move.void and not move.done]
+
+
+def carried(move: PlannedMove, yours: set[str]) -> bool:
+    """Whether the rosters show `move` made: his drop gone, where it has one, and his add held, where it has one."""
+    return (not move.drop_id or move.drop_id not in yours) and (not move.add_id or move.add_id in yours)
 
 
 def action(move: PlannedMove, kind: RosterMove = "waiver") -> Action:
