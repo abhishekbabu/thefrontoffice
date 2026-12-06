@@ -3,12 +3,14 @@ import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { LeagueHeader } from "@/components/league/page-header";
+import { NeedsCell, type TeamNeeds } from "@/components/league/rosters/needs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Meta } from "@/components/ui/label";
 import { Empty, QueryState } from "@/components/ui/state";
 import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
+import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetSeason } from "@/lib/queries/teams";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, LeagueSchedule } from "@/lib/types";
@@ -20,7 +22,8 @@ const LeaguePanelMessage = UiSchema.TaggedEnum({ ClickedTeam: { team: Schema.Str
 /**
  * The league table: who, then how they stand — record, points for and
  * against, playoff chance — then what they have left to spend: FAAB and
- * waiver order. A row opens that team's roster.
+ * waiver order — and, where the league reads them, what each team needs.
+ * A row opens that team's roster.
  */
 export const LeaguePanel = Html.component({
   name: "LeaguePanel",
@@ -31,6 +34,11 @@ export const LeaguePanel = Html.component({
     schedule: {
       query: GetSeason,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
+    },
+    needs: {
+      query: GetTeamNeeds,
+      args: ({ props }) =>
+        props.competition.reads_needs ? { competition: props.competition.key, league: props.league.league_id } : undefined,
     },
   },
 }).make({
@@ -50,6 +58,8 @@ export const LeaguePanel = Html.component({
   view: (h) => {
     const { competition, league } = h.props;
     const standings = Option.getOrUndefined(AsyncResult.value(h.queries.schedule))?.standings;
+    // Enrichment: the table stands without them while they load, or where they fail.
+    const needs = AsyncResult.isSuccess(h.queries.needs) ? h.queries.needs.value : [];
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
@@ -57,19 +67,26 @@ export const LeaguePanel = Html.component({
       standings !== undefined && standings.length === 0 && Empty(h, { title: "No table" }),
       standings !== undefined &&
         standings.length > 0 &&
-        h.div.class("p-5").children(Standings(h, { rows: standings, onOpen: (team) => LeaguePanelMessage.ClickedTeam({ team }) })),
+        h.div.class("p-5").children(Standings(h, { rows: standings, needs, onOpen: (team) => LeaguePanelMessage.ClickedTeam({ team }) })),
     );
   },
 });
 
 function Standings<M>(
   h: Html.H<M>,
-  { rows, onOpen }: { rows: LeagueSchedule["standings"]; onOpen: (teamId: string) => M },
+  {
+    rows,
+    needs,
+    onOpen,
+  }: { rows: LeagueSchedule["standings"]; needs: readonly TeamNeeds[]; onOpen: (teamId: string) => M },
 ) {
   // Only the columns this league fills: FPL has no waiver budget, and a league
   // that is not simulated has no playoff chance.
   const has = (key: "record" | "points_against" | "waiver_budget" | "waiver_order" | "playoffs") =>
     rows.some((row) => row[key]);
+
+  const needOf = (teamId: string) => needs.find((n) => n.team_id === teamId);
+  const hasNeeds = rows.some((row) => row.team_id && needOf(row.team_id));
 
   return Card(h).children(
     CardHeader(h).children(h.span("Table"), h.span(`${rows.length} teams`)),
@@ -84,6 +101,7 @@ function Standings<M>(
           has("playoffs") && Th(h, "text-right").children("Playoffs"),
           has("waiver_budget") && Th(h, "text-right").children("FAAB"),
           has("waiver_order") && Th(h, "text-right").children("Waiver"),
+          hasNeeds && Th(h).children("Needs"),
         ),
       ),
       h.tbody.children(
@@ -106,6 +124,7 @@ function Standings<M>(
               has("playoffs") && Td(h, "text-right font-mono text-muted-foreground").children(row.playoffs),
               has("waiver_budget") && Td(h, "text-right font-mono").children(row.waiver_budget),
               has("waiver_order") && Td(h, "text-right font-mono").children(row.waiver_order),
+              hasNeeds && Td(h, "text-muted-foreground").children(row.team_id ? NeedsCell(h, needOf(row.team_id)) : null),
             ),
         ),
       ),
