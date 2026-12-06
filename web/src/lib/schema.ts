@@ -2354,6 +2354,12 @@ export interface components {
             returning: string;
             /** Move Id */
             move_id: string;
+            /**
+             * Void
+             * @description Why it can no longer be made as planned, read against the rosters each time it is listed: 'Austin Reaves is no longer on your roster'. Empty while it can; never kept.
+             * @default
+             */
+            void: string;
         };
         /**
          * PlannedMoveDraft
