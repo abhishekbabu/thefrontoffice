@@ -160,7 +160,7 @@ check-web: web-install lint-web
 bump-effect-ui *args:
     uv run python scripts/bump_effect_ui.py {{ args }}
 
-# The built UI in a real Chromium, its API answered from fixtures (web/browser/)
+# The built UI in a real Chromium, and its phone checks in WebKit as an iPhone, its API answered from fixtures (web/browser/)
 test-web-browser: web-build
     cd web && pnpm exec playwright test -c browser/playwright.config.ts
 
