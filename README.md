@@ -68,7 +68,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". A Swing card reads the week as margins: each category
-  close, safe or lost with the moves that flip it, or a points margin and win chance.
+  close, safe or lost with the moves that flip it, or a points margin and win chance,
+  and each side's games left (in NBA, the starts its slots can seat each day).
 - **Every week of the season**: page back to see what was played and forward to
   see the projected lineups. FPL gameweeks and NBA weeks work the same way; an NBA
   week also steps day by day (each side's slots, lines and score, projections ahead, bench players to start).
@@ -185,7 +186,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
   league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
-  (an add or claim; a transfer in FPL). NBA counts each of
+  (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
+  overtaken stays listed as void, with why, and off the to-do list. NBA counts each of
   the next 4 weeks in games its daily lineups can start (active players playing
   each day that the lineup's slots seat) against the median week, naming
   regulars with 2 games or fewer, injured players with ESPN's return day,

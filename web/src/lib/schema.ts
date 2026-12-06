@@ -1457,7 +1457,7 @@ export interface components {
             moves: components["schemas"]["ContestMove"][];
             /**
              * Games Mine
-             * @description Games your lineup has still to play this period (`Spot.games_left`); None where unknown.
+             * @description Games your lineup has still to play this period: the starts its slots can seat where lineups are set day by day (`Side.starts_left`), else its rows' `Spot.games_left`; None where unknown.
              */
             games_mine: number | null;
             /**
@@ -2476,6 +2476,12 @@ export interface components {
             returning: string;
             /** Move Id */
             move_id: string;
+            /**
+             * Void
+             * @description Why it can no longer be made as planned, read against the rosters each time it is listed: 'Austin Reaves is no longer on your roster'. Empty while it can; never kept.
+             * @default
+             */
+            void: string;
         };
         /**
          * PlannedMoveDraft
@@ -3301,6 +3307,11 @@ export interface components {
              * @description Players held in a slot that costs no roster spot and cannot start, such as injured reserve or taxi, in rows shaped like the bench's. Empty where the league has none.
              */
             reserve: components["schemas"]["Spot"][];
+            /**
+             * Starts Left
+             * @description The games this side's lineups can still start this period, where a lineup is set day by day: each day, only as many of its players with a game as the league's slots can seat. None where the rows' `games_left` are the count.
+             */
+            starts_left: number | null;
         };
         /**
          * Slate

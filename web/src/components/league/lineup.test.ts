@@ -40,6 +40,7 @@ const sideOf = (extra: Partial<Side>): Side => ({
   bench: [],
   reserve: [],
   open_spots: 0,
+  starts_left: null,
   ...extra,
 });
 

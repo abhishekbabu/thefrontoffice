@@ -65,6 +65,7 @@ const side = (name: string) => ({
   bench: [spot("BN", "Jaxon Smith-Njigba")],
   open_spots: 0,
   reserve: [],
+  starts_left: null,
 });
 
 /** The week being played: the matchup page, with both lineups. */

@@ -263,6 +263,31 @@ describe("Rosters", () => {
       }),
     );
 
+    it.effect("keeps a move the rosters overtook, struck and saying why it is void", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        const move = {
+          move_id: "p1",
+          day: "2026-12-12",
+          drop_id: "m",
+          drop_name: "Michael Mayer",
+          add_id: "",
+          add_name: "",
+          returning: "",
+          void: "Michael Mayer is no longer on your roster.",
+        };
+
+        server.use(http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [move], move: "waiver" })));
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("void: Michael Mayer is no longer on your roster.")).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Forget: Drop Michael Mayer" })).toExist();
+      }),
+    );
+
     it.effect("shows no return calendar with nobody out", () =>
       Effect.gen(function* () {
         rosters(card("a", "Lamb"));
