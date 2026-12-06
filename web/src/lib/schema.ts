@@ -2148,7 +2148,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "adds" | "faab" | "priority" | "transfers";
+            kind: "adds" | "faab" | "priority" | "transfers" | "chips";
             /**
              * Amount
              * @description Adds left this period; FAAB dollars left; free transfers banked; for priority, the manager's place in the waiver order, 1 claiming first.
@@ -2166,13 +2166,25 @@ export interface components {
              */
             hit: number;
             /**
+             * Chip
+             * @description For transfers: the chip played on this period that makes its moves free and unlimited, as FPL's Wildcard or Free Hit; `amount` is then what is banked for after it, and `hit` is 0.
+             */
+            chip: string | null;
+            /**
+             * Chips
+             * @description For chips: each one still to play, by name.
+             */
+            chips: string[];
+            /**
              * Label
-             * @description '2 of 3 adds left', '$37 FAAB', 'Waiver #4', '1 FT, next −4': the budget as a page and a terminal say it.
+             * @description '2 of 3 adds left', '$37 FAAB', 'Waiver #4', '1 FT, next −4', 'Wildcard: unlimited FT',
+             *     'Chips: Free Hit, Bench Boost': the budget as a page and a terminal say it.
              */
             readonly label: string;
             /**
              * Tone
-             * @description 'warning' once a rationed move is spent — no adds, no budget, the next transfer a hit; else neutral.
+             * @description 'warning' once a rationed move is spent — no adds, no budget, the next transfer a hit; 'good' while a
+             *     chip makes every transfer free; else neutral.
              * @enum {string}
              */
             readonly tone: "neutral" | "good" | "warning";
