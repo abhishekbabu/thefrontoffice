@@ -5,7 +5,7 @@ across, and the to-do list read off them.
 import logging
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import market_reads
@@ -55,6 +55,9 @@ class Decided:
     """The games each side's lineups can start over the rest of the week: yours, then your opponent's."""
     streams: int = 0
     """The starts your opponent's adds left could still stream into its open slots."""
+    streamed: dict[str, tuple[tuple[Player, int], ...]] = field(default_factory=dict)
+    """Each streamer on the list, by its key, as the games it moves this week: the pickup's starts added, the
+    drop's taken off (`streamed_games`), for the forecast to price category by category."""
 
 
 def decide(
@@ -136,7 +139,30 @@ def decide(
     if told := nba_news.talked(found, named, feeds.player_news(named), everyone):
         readings = _talked(readings, told)
         items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan, later)
-    return Decided(readings, items, plan.volume, plan.streams)
+    return Decided(readings, items, plan.volume, plan.streams, streamed_games(items, roster, readings, plan))
+
+
+def streamed_games(
+    items: Sequence[Action], roster: Sequence[Player], readings: Mapping[str, Reading], plan: actions.Plan
+) -> dict[str, tuple[tuple[Player, int], ...]]:
+    """Each streamer on the list (`actions.STREAM`), by key, as the games it moves this week: the nights the
+    pickup would start in the drop's place (`lineup.open_nights`) added, the nights the lineup would seat nobody
+    else in the drop's (`lineup.needed_nights`) taken off. Without a week to place them, each one's games left."""
+    backs = {key: r.back for key, r in readings.items()}
+    week = plan.week
+    found: dict[str, tuple[tuple[Player, int], ...]] = {}
+    for item in items:
+        pickup = readings.get(item.player_id)
+        if item.pickup != "streamer" or not item.key.startswith(actions.STREAM) or pickup is None:
+            continue
+        drop = readings.get(item.drop) if item.drop else None
+        rest = [p for p in roster if p.player_key != item.drop]
+        added = len(nba_lineup.open_nights(pickup.player, rest, week, backs)) if week else pickup.games or 0
+        lost = 0
+        if drop is not None:
+            lost = len(nba_lineup.needed_nights(drop.player, roster, week, backs)) if week else drop.games or 0
+        found[item.key] = ((pickup.player, added), *([(drop.player, -lost)] if drop is not None and lost else []))
+    return found
 
 
 def read_week(

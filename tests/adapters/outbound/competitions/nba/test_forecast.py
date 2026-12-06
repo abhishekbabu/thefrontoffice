@@ -12,6 +12,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.forecast import (
     active_slots,
     board,
     categories,
+    moved,
     points,
     starts,
     undone,
@@ -256,4 +257,17 @@ def test_a_start_undone_takes_the_bench_players_game_off_and_puts_the_starters_b
         ("start:p", [("b", -1, ((20.0,),)), ("p", 1, ((10.0,),))]),
         ("start:o", [("b", -1, ((20.0,),))]),
         ("start:r", [("b", -1, ((20.0,),))]),
+    ]
+
+
+def test_a_change_moves_each_players_games_from_his_own_samples_leaving_out_one_moving_none() -> None:
+    pickup, drop, idle = (make_player(n, key=n.lower()) for n in ("Pickup", "Drop", "Idle"))
+    logs = {"Pickup": [_game(pts=20)], "Drop": [_game(pts=10)]}
+
+    [move] = moved({"stream:pickup:drop": [(pickup, 2), (drop, -1), (idle, 0)]}, _week(logs).games, ("pts",))
+
+    assert move.key == "stream:pickup:drop"
+    assert [(line.player_id, line.games, line.samples) for line in move.lines] == [
+        ("pickup", 2, ((20.0,),)),
+        ("drop", -1, ((10.0,),)),
     ]

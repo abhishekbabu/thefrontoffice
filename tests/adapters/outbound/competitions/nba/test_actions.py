@@ -882,7 +882,7 @@ def test_a_pickup_is_weighed_on_the_categories_still_in_play_this_week() -> None
 
     assert (item.player_id, item.drop, item.pickup) == ("Blocker", "Scorer", "streamer")
     assert "BLK" in item.reason and "PTS" not in item.reason
-    assert item.swings == ["BLK"]
+    assert item.swings == []  # priced in the week's simulation, not named here
 
 
 def test_a_category_all_but_settled_never_drives_a_pickup() -> None:
