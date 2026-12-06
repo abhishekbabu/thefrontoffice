@@ -28,12 +28,13 @@ from support.nba import (
 )
 from support.nba import yahoo_team as _yahoo_team
 from support.reports import MOCK_NBA_REPORT
-from support.stores import FakeAnswers, FakeDayLog, FakeUntouchable
+from support.stores import FakeAnswers, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
 from thefrontoffice.adapters.outbound.competitions.nba.actions import PROVISIONAL
 from thefrontoffice.adapters.outbound.competitions.nba.form import PlayerStats, RecentForm, Role, nine_cat
+from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
 from thefrontoffice.adapters.outbound.competitions.nba.prompt import NO_MATCHUP
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATEGORIES, PACIFIC
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
@@ -44,7 +45,12 @@ from thefrontoffice.adapters.outbound.competitions.tasks import task_lines
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import Athlete, InjuryReport, NewsArticle, ScoreboardGame
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
-from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, NBASeason, ScheduledGame
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
+    GameProjection,
+    NBAGameLog,
+    NBASeason,
+    ScheduledGame,
+)
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooAPIError, YahooCaptureMissingError
 from thefrontoffice.adapters.outbound.platforms.yahoo.paths import PAGE
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
@@ -270,6 +276,7 @@ def _two_league_provider(auth: FakeYahooAuth | None = None) -> YahooNBAProvider:
         forecast=FakeForecast(),
         untouchable=FakeUntouchable(),
         days=FakeDayLog(),
+        projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
     )
 
@@ -315,6 +322,7 @@ def test_a_refresh_drops_the_league_it_names_and_no_other() -> None:
         fallback_weekly_adds=3,
         untouchable=FakeUntouchable(),
         days=FakeDayLog(),
+        projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
     )
 
@@ -2586,3 +2594,41 @@ def test_before_the_playoffs_are_in_reach_of_the_season_a_roster_has_no_playoff_
 
 def test_a_player_comes_in_by_add_or_claim() -> None:
     assert nba_provider(FakeYahoo()).roster_move() == "waiver"
+
+
+def test_reading_projections_keeps_each_game_yet_to_tip_off_and_none_under_way() -> None:
+    """Tomorrow's game and tonight's yet to start are kept; tonight's under way is not."""
+    today, tomorrow = date(2026, 12, 5), date(2026, 12, 6)
+    rows = [
+        GameProjection(player_id=pid, name=pid, team=team, opponent="X", date=day.isoformat(), stats={"pts": 20.0})
+        for pid, team, day in (("a", "LAL", tomorrow), ("b", "BOS", today), ("c", "DEN", today))
+    ]
+    slate = [
+        ScheduledGame(week=7, date=today.isoformat(), home="BOS", away="NYK"),
+        ScheduledGame(week=7, date=today.isoformat(), home="DEN", away="UTA", status="in_game"),
+    ]
+    projected = FakeGameProjectionLog()
+    provider = nba_provider(
+        nba=FakeNBA(today=today, slate=slate), sleeper=FakeSleeperProjections(rows=rows), projected=projected
+    )
+
+    provider.feeds.projections(today, tomorrow)
+
+    assert {day: set(kept) for day, kept in projected.days.items()} == {tomorrow: {"a"}, today: {"b"}}
+
+
+def test_his_drawer_reads_sleepers_record_on_him_against_the_lines_kept_before_his_games() -> None:
+    """Thirty and twenty against twenty-five kept before each: five off a game, even overall."""
+    days = [date(2026, 11, 30), date(2026, 12, 2)]
+    at = datetime(2026, 11, 29, tzinfo=UTC)
+    logs = [
+        NBAGameLog(player_id="s1", date=day.isoformat(), opponent="BOS", stats={"pts": pts})
+        for day, pts in zip(days, (30.0, 20.0), strict=True)
+    ]
+    projected = FakeGameProjectionLog({day: {"s1": Kept({"pts": 25.0}, at)} for day in days})
+    yahoo = FakeYahoo(roster=[make_player("Mine One", key="m1")])
+
+    detail = nba_provider(yahoo, nba=FakeNBA(logs={"Mine One": logs}), projected=projected).player("", "m1")
+
+    [record] = detail.track_record
+    assert (record.source, record.games, record.miss, record.lean) == ("Sleeper", 2, 5.0, 0.0)

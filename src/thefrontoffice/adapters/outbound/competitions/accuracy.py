@@ -1,9 +1,11 @@
 """How a projection source has fared on one player: what his projection is read beside, alike in every competition.
 
 A projection read alone is as good as its source, and a source's record differs
-by player: one it reads low on runs over it week after week. Each competition
-hands its own pairs — what he scored, what the source projected for that game —
-and this reads the last few into one record.
+by player: one it reads low on runs over it week after week. A platform serves
+back few projections of games played, so a competition keeps each as first read
+before the game (`nfl/pregame.py`, `nba/pregame.py`); any that does hands its
+pairs — what he scored, what the source projected for that game — and this reads
+the last few into the record his drawer lists (`records`).
 """
 
 from collections.abc import Sequence
@@ -28,3 +30,10 @@ def track_record(source: str, games: Sequence[tuple[float, float]]) -> Projectio
         miss=sum(abs(scored - p) for scored, p in recent) / len(recent),
         lean=sum(scored for scored, _ in recent) / projected - 1,
     )
+
+
+def records(source: str, games: Sequence[tuple[float, float]]) -> list[ProjectionRecord]:
+    """`source`'s record as his drawer lists it (`PlayerDetail.track_record`): one, or none before any game it
+    projected (`track_record`)."""
+    found = track_record(source, games)
+    return [found] if found else []
