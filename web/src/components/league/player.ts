@@ -202,7 +202,11 @@ export const PlayerDrawer = Html.component({
                         appearance: "status",
                         class:
                           "mt-1.5 h-auto min-h-5 max-w-full items-start whitespace-normal rounded-md py-[3px] leading-snug before:mt-[3.5px]",
-                      }).children(detail.note),
+                      }).children(
+                        detail.note,
+                        // When it was said, so a note from a fortnight ago reads as one.
+                        detail.note_date && h.span.class("whitespace-nowrap opacity-75").children(` · ${detail.note_date}`),
+                      ),
                     detail.dependences.length > 0 &&
                       h.div
                         .class("mt-1.5 flex flex-wrap gap-1.5")

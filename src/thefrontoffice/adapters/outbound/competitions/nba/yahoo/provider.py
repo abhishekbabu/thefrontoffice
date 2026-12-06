@@ -101,6 +101,7 @@ from thefrontoffice.domain.models import (
     TradeMarket,
     TradeProposal,
     WeekRange,
+    pushed,
 )
 from thefrontoffice.domain.ports import LeagueRef, UntouchableSource
 
@@ -279,34 +280,62 @@ class YahooNBAProvider:
             adds_left = max(0, limit - my_team.adds_used)
             claimed = history.claimed(reads.pending(yahoo, my_team.team_key))
             shown = reads.averages(yahoo, found.mine.team_key, found.opponent.team_key)
-            forecast = self._forecast(league, yahoo, week, found, (roster, theirs)) if week else None
-            decided.append(
-                weighing.decide(
-                    self.feeds,
-                    yahoo,
-                    league,
-                    roster,
-                    theirs,
-                    found.start,
-                    found.end,
-                    adds_left,
-                    shown=shown,
-                    chances=(forecast.categories or None) if forecast and not league.by_points else None,
-                    win=forecast.win if forecast else None,
-                    their_adds=self._adds_left(yahoo, found.opponent.team_key, limit),
-                    claimed=claimed,
-                    untouchable=self.untouchable.of(league.league_key),
-                    days=self.days,
-                )
+            played = self._forecast(league, yahoo, week, found, (roster, theirs)) if week else None
+            forecast = played[0] if played else None
+            weighed = weighing.decide(
+                self.feeds,
+                yahoo,
+                league,
+                roster,
+                theirs,
+                found.start,
+                found.end,
+                adds_left,
+                shown=shown,
+                chances=(forecast.categories or None) if forecast and not league.by_points else None,
+                win=forecast.win if forecast else None,
+                their_adds=self._adds_left(yahoo, found.opponent.team_key, limit),
+                claimed=claimed,
+                untouchable=self.untouchable.of(league.league_key),
+                days=self.days,
             )
+            decided.append(replace(weighed, actions=self._swung(weighed.actions, played, roster, found)))
             return decided[0].readings
 
         board = self._board(yahoo, league, my_team, week, roster, read) if week else Summary()
         # Without a matchup this week there is no week to weigh anybody on: only the IL moves stand.
         items = self._checked(yahoo, league, decided[0].actions) if decided else nba_week.off_il(roster)
-        volume = nba_week.volume(*decided[0].volume, decided[0].streams) if decided and decided[0].volume else []
+        counted = decided[0].volume if decided else None
+        volume = nba_week.volume(*counted, decided[0].streams) if decided and counted else []
+        board = nba_week.with_starts(board, counted)
         dated = deadlines.at_kickoff(items or None, board.mine, "tip-off")
         return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": dated})
+
+    def _swung(
+        self,
+        items: list[Action],
+        played: tuple[Forecast, MatchupInput] | None,
+        roster: Sequence[Player],
+        found: Pairing,
+    ) -> list[Action]:
+        """Each start on the list with the close categories it pushes your way (`Action.swings`), priced in the
+        week's own simulation (`forecast.undone`, `Forecast.swung`): what taking it back would cost each category.
+
+        Only a category week the forecast ran, on a day of the week being played; the list as it was otherwise.
+        """
+        if played is None or played[1].categories is None:
+            return items
+        forecast, matchup = played
+        categories = played[1].categories
+        today = self.feeds.today(found.start, found.end)
+        moves = nba_forecast.undone(items, roster, today, self.feeds.recent, categories.stats) if today else ()
+        if not moves:
+            return items
+        swung = self.forecast(replace(matchup, categories=replace(categories, moves=moves))).swung
+        return [
+            a.model_copy(update={"swings": pushed(swung[a.key], forecast.categories)}) if a.key in swung else a
+            for a in items
+        ]
 
     def _checked(self, yahoo: YahooSource, league: YahooLeague, items: list[Action]) -> list[Action]:
         """Each keeper the week weighed on value, turned streamer where his role is an injured starter's who is due
@@ -720,15 +749,17 @@ class YahooNBAProvider:
         week: int,
         found: Pairing,
         sides: tuple[Sequence[Player], Sequence[Player]],
-    ) -> Forecast | None:
-        """This week played out: your chance of winning it, and each category by the league's name for it — on the
-        same matchup the page reads, so the page and the to-do list share one simulation.
+    ) -> tuple[Forecast, MatchupInput] | None:
+        """This week played out, and the matchup it was played from: your chance of winning it, and each category by
+        the league's name for it — on the same matchup the page reads, so the page and the to-do list share one
+        simulation.
 
         Enrichment: None where the week cannot be simulated, and the to-do list
         then weighs every category alike and chases the week.
         """
         try:
-            return self.forecast(self._matchup(league, yahoo, week, found, sides))
+            matchup = self._matchup(league, yahoo, week, found, sides)
+            return self.forecast(matchup), matchup
         except FrontOfficeError as e:
             logger.warning(f"Weighing pickups without a forecast: {e}")
             return None
@@ -766,7 +797,8 @@ class YahooNBAProvider:
         )
 
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
-        """Every team's needs: weak categories on its season rates, strong ones, and IL returns with no spot."""
+        """Every team's needs: weak and strong categories on its season rates, or positions on fantasy points a game
+        in a points league, and IL returns with no spot."""
         league = self._league(league_id)
         return trading.team_needs(self.feeds, self._yahoo_for(league), league)
 

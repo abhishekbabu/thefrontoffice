@@ -20,7 +20,7 @@ What a week is gathered from is `gather.py`; the rosters as a week saw them, `ro
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from thefrontoffice.adapters.outbound.competitions import (
@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     market_reads,
     paging,
     pickups,
+    scored,
 )
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
@@ -62,6 +63,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Team,
     active,
     fielded,
+    kicked_off,
     open_spots,
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.pregame import ProjectionLog
@@ -71,7 +73,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
     scoring_name,
     season_end,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import gather, rostered
+from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import gather, rostered, rules
 from thefrontoffice.adapters.outbound.competitions.nfl.starters import StarterLog
 from thefrontoffice.adapters.outbound.competitions.nfl.week import (
     Live,
@@ -91,9 +93,9 @@ from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperNFLSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
-    ScheduledGame,
     SleeperLeague,
     SleeperRoster,
+    Transaction,
 )
 from thefrontoffice.domain.errors import (
     LeagueNotFoundError,
@@ -124,6 +126,7 @@ from thefrontoffice.domain.models import (
     SeasonInput,
     Side,
     Slate,
+    Stat,
     Summary,
     TeamNeeds,
     TeamRef,
@@ -162,9 +165,6 @@ ADDS_COLUMN = "Adds"
 
 EASTERN = ZoneInfo("America/New_York")
 """The clock the NFL's game days are dated on, and so a claim's day beside them."""
-
-WEEKLY_RUN, DAILY_RUN = timedelta(days=7), timedelta(days=1)
-"""How often a league's waivers run: once a week, or every day where it sets `daily_waivers`."""
 
 
 class SleeperNFLProvider:
@@ -218,6 +218,12 @@ class SleeperNFLProvider:
             for lg in leagues
         ]
 
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """Each player's points, in this league's scoring, in every game from `week` on that he played."""
+        appearances = self._week(league_id).evidence.appearances
+        played = {pid: [(game.week, game.points) for game in appearances.get(pid, ())] for pid in player_ids}
+        return scored.since(played, week, "game")
+
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""
         return freshness.live()
@@ -252,33 +258,33 @@ class SleeperNFLProvider:
         return budget.waivers(faab, mine.waiver_position)
 
     def claim_windows(self, league_id: str, player_ids: Sequence[str]) -> list[ClaimWindow]:
-        """Each of `player_ids` dropped since the league's last waiver run, so on waivers until the next: a week
-        on from the last its transactions show (a day where waivers run daily), with his club's games before it.
+        """Each of `player_ids` on waivers, with the day his claim clears (`rules.clears`) and his club's games
+        before it: dropped within the league's clear days, or locked since his game kicked off until the next run.
 
-        Sleeper publishes the run's weekday only as an undocumented number, so the run is read off when the
-        league's claims last went through; with none in this week or the last, no window is guessed.
+        The run day is the league's `waiver_day_of_week`, else the weekday its claims last went through this week
+        or last; a player whose window needs one the league does not give gets none rather than a guess.
         """
         state = self.client.get_nfl_state()
         weeks = [w for w in (state.week - 1, state.week) if w > 0]
-        moves = [t for found in self.client.get_transactions_bulk(league_id, weeks).values.values() for t in found]
-        runs = [t.when for t in moves if t.kind == "waiver" and t.when]
-        if not runs:
-            return []
-        last = max(runs)
-        wanted = set(player_ids)
-        waiting = sorted({pid for t in moves if t.when > last for pid in t.drops if pid in wanted})
-        if not waiting:
-            return []
-        now = datetime.now(UTC)
-        every = DAILY_RUN if self._this_season(league_id).daily_waivers else WEEKLY_RUN
-        clears = claims.next_run(datetime.fromtimestamp(last / 1000, UTC), every, now).astimezone(EASTERN).date()
-        today = now.astimezone(EASTERN).date()
+        found = self.client.get_transactions_bulk(league_id, weeks).values.values()
+        moves = sorted((t for each in found for t in each), key=lambda t: t.when)
+        waivers = _waivers(self._this_season(league_id), moves)
+        latest = {pid: t for t in moves for pid in (*t.adds, *t.drops)}
+        dropped = {pid: _eastern_day(t.when) for pid, t in latest.items() if pid in t.drops}
+        today = datetime.now(UTC).astimezone(EASTERN).date()
         catalog = self.client.get_nfl_players()
-        games = self.client.get_nfl_schedule(state.season)
-        return [
-            claims.window(pid, clears, _game_days(catalog[pid].team if pid in catalog else "", games), today)
-            for pid in waiting
-        ]
+        kicked = _kicked(self.scoreboard, state.season, state.week)
+        schedule = [g for week in self.scoreboard.schedule(state.season).values() for g in week]
+        windows = []
+        for pid in player_ids:
+            club = catalog[pid].team if pid in catalog else ""
+            mine = [(d, g) for g in schedule if club and club in (g.home, g.away) and (d := parse_day(g.date))]
+            played = [d for d, g in mine if d < today or (d == today and kicked(g))]
+            ahead = [d for d, g in mine if d > today or (d == today and not kicked(g))]
+            day = rules.clears(waivers, dropped=dropped.get(pid), played=played, games=ahead, today=today)
+            if day is not None:
+                windows.append(claims.window(pid, day, ahead, today))
+        return windows
 
     @staticmethod
     def _signable(state: Week) -> Callable[[str], bool]:
@@ -825,9 +831,32 @@ class SleeperNFLProvider:
         return history.trades(self.client, self._week(league_id))
 
 
-def _game_days(club: str, games: Sequence[ScheduledGame]) -> list[date]:
-    """The days `club` plays among `games`; none for a player with no club."""
-    return [day for g in games if club and club in (g.home, g.away) and (day := parse_day(g.date)) is not None]
+def _waivers(league: SleeperLeague, moves: Sequence[Transaction]) -> rules.Waivers:
+    """How the league's waivers run: its own settings, its run day else the weekday its claims last went through."""
+    runs = [t.when for t in moves if t.kind == "waiver" and t.when]
+    seen = _eastern_day(max(runs)).weekday() if runs else None
+    return rules.Waivers(
+        run_day=league.waiver_day if league.waiver_day is not None else seen,
+        daily=league.daily_waivers,
+        clear_days=league.waiver_clear_days,
+    )
+
+
+def _eastern_day(when: int) -> date:
+    """The Eastern day of an instant Sleeper gives in epoch milliseconds."""
+    return datetime.fromtimestamp(when / 1000, UTC).astimezone(EASTERN).date()
+
+
+def _kicked(scoreboard: Scoreboard, season: str, week: int) -> Callable[[Game], bool]:
+    """Whether a game of today's has kicked off: its schedule says so, or the live scoreboard, read only if asked."""
+
+    def kicked(game: Game) -> bool:
+        if kicked_off(game.status):
+            return True
+        board = scoreboard.week_board(season, week)
+        return game.home in board and board[game.home].state != "pre"
+
+    return kicked
 
 
 STASHED = pickups.Term("keeper", "Keeper: a stash for the weeks after he returns.")

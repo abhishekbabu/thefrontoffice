@@ -28,6 +28,7 @@ const card = (id: string, name: string): PlayerCard => ({
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  dependences: [],
   market: null,
   as_of: null,
   notes: {},
@@ -210,11 +211,13 @@ describe("Rosters", () => {
 
     it.effect("dates each return beside the roster, with whom it moves", () =>
       Effect.gen(function* () {
-        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted") });
+        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted"), dependences: [role("boosted")] });
 
         const play = yield* opened(competition);
 
         yield* play.expect(Locator.text("Returns")).toExist();
+
+        assert.include(play.root.text(), "Michael Mayer hangs on");
 
         assert.include(play.root.text(), "Brock Bowers");
 
@@ -224,7 +227,7 @@ describe("Rosters", () => {
 
     it.effect("plans your player's drop for the day his teammate is back, and lists it to forget", () =>
       Effect.gen(function* () {
-        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted") });
+        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted"), dependences: [role("boosted")] });
 
         const sent: unknown[] = [];
 
@@ -260,6 +263,31 @@ describe("Rosters", () => {
         yield* play.click(HtmlLocator.role("button", { name: "Forget: Drop Michael Mayer" }));
 
         yield* play.expect(Locator.text("Planned")).toBeAbsent();
+      }),
+    );
+
+    it.effect("keeps a move the rosters overtook, struck and saying why it is void", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        const move = {
+          move_id: "p1",
+          day: "2026-12-12",
+          drop_id: "m",
+          drop_name: "Michael Mayer",
+          add_id: "",
+          add_name: "",
+          returning: "",
+          void: "Michael Mayer is no longer on your roster.",
+        };
+
+        server.use(http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [move], move: "waiver" })));
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("void: Michael Mayer is no longer on your roster.")).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Forget: Drop Michael Mayer" })).toExist();
       }),
     );
 

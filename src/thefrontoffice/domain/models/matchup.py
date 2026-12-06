@@ -109,6 +109,17 @@ class StatLines:
 
 
 @dataclass(frozen=True)
+class CategoryMove:
+    """One change to your lineup in a week won on categories, as the games it moves: each player's games it adds to
+    your week (`StatLines.games` above nought) or takes off it (below), drawn from his own samples."""
+
+    key: str
+    """The to-do item's key it prices."""
+
+    lines: tuple[StatLines, ...]
+
+
+@dataclass(frozen=True)
 class CategoryMatchup:
     """A week won category by category: what each side has so far, and each player's games still to come.
 
@@ -127,6 +138,9 @@ class CategoryMatchup:
     """Each stat's total so far, in `stats` order."""
 
     board_theirs: tuple[float, ...]
+
+    moves: tuple[CategoryMove, ...] = ()
+    """Changes to your lineup to price category by category (`Forecast.swung`)."""
 
 
 @dataclass(frozen=True)
@@ -188,6 +202,13 @@ class Forecast(BaseModel):
     provisional: bool = Field(
         default=False,
         description="Whether the week's schedule is not final yet, so the games it was played over are short.",
+    )
+    swung: dict[str, dict[str, float]] = Field(
+        default_factory=dict,
+        description=(
+            "In a week won on categories, each priced change's key (`CategoryMove`), and each category's chance "
+            "with it made; empty otherwise."
+        ),
     )
 
 

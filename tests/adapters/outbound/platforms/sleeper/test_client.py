@@ -4,6 +4,7 @@ Sleeper is public and read-only, so there is no auth to fake — only the HTTP
 session and the disk cache.
 """
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -152,6 +153,18 @@ def test_a_league_says_whether_its_waivers_run_daily(tmp_path: Path) -> None:
     assert not plain.get_leagues("42", "2026")[0].daily_waivers
 
 
+def test_a_league_says_its_waiver_day_and_how_long_a_drop_stays_on_waivers(tmp_path: Path) -> None:
+    payload = [{**LEAGUE_PAYLOAD[0], "settings": {"waiver_day_of_week": 2, "waiver_clear_days": 2}}]
+    client, _ = _client({"leagues/nfl": payload}, tmp_path)
+    league = client.get_leagues("42", "2026")[0]
+    assert (league.waiver_day, league.waiver_clear_days) == (2, 2)
+
+    odd = [{**LEAGUE_PAYLOAD[0], "settings": {"waiver_day_of_week": "Wed", "waiver_clear_days": True}}]
+    plain, _ = _client({"leagues/nfl": odd}, tmp_path / "odd")
+    league = plain.get_leagues("42", "2026")[0]
+    assert (league.waiver_day, league.waiver_clear_days) == (None, None)
+
+
 def test_a_leagues_ir_slot_takes_ir_and_whatever_its_settings_switch_on(tmp_path: Path) -> None:
     payload = [{**LEAGUE_PAYLOAD[0], "settings": {"reserve_allow_out": 1, "reserve_allow_doubtful": 0}}]
     client, _ = _client({"leagues/nfl": payload}, tmp_path)
@@ -254,6 +267,22 @@ def test_a_player_keeps_espns_id_as_text_and_none_reads_as_empty(tmp_path: Path)
     players = client.get_nfl_players()
 
     assert (players["1"].espn_id, players["2"].espn_id) == ("4038524", "")
+
+
+def test_a_players_news_keeps_when_sleeper_last_updated_it_and_anything_else_reads_as_never(tmp_path: Path) -> None:
+    """Sleeper sends epoch milliseconds, a number, or null for a player it never wrote news about."""
+    raw = {
+        "1": {"full_name": "A", "news_updated": 1763827200000},
+        "2": {"full_name": "B", "news_updated": None},
+        "3": {"full_name": "C", "news_updated": "1763827200000"},
+        "4": {"full_name": "D", "news_updated": True},
+    }
+    client, _ = _client({"players/nfl": raw}, tmp_path)
+
+    players = client.get_nfl_players()
+
+    stamp = datetime(2025, 11, 22, 16, 0, tzinfo=UTC)
+    assert [players[key].news_at for key in "1234"] == [stamp, None, stamp, None]
 
 
 def test_catalog_skips_malformed_entries(tmp_path: Path) -> None:
@@ -718,6 +747,53 @@ def test_a_game_line_is_priced_by_the_leagues_rules_from_every_stat_its_row_carr
     [line] = client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", KICKER_RULES).value(2)
 
     assert line.stats["pts_ppr"] == 2 * 4 + 5 + 3
+
+
+def test_a_week_read_again_is_priced_by_the_rules_it_is_asked_for(tmp_path: Path) -> None:
+    """A week is held once read, but a second league's rules price it afresh rather than borrowing the first's."""
+    row = _nfl_row("k1", "K", pts_ppr=12.0, fgm_40_49=2, xpm=3)
+    client, _ = _client({"/stats/nfl/2026/2": [row]}, tmp_path)
+
+    first = client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", {}).value(2)
+    again = client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", {}).value(2)
+    [priced] = client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", KICKER_RULES).value(2)
+
+    assert first == again and first[0].stats["pts_ppr"] == 12.0
+    assert priced.stats["pts_ppr"] == 2 * 4 + 3
+
+
+def test_a_week_is_stored_without_the_profile_and_bookkeeping_no_line_reads(tmp_path: Path) -> None:
+    profile = {"position": "WR", "first_name": "Wide", "metadata": {"rookie_year": "2024"}}
+    row = {**_nfl_row("wr1", "WR", off_snp=50, pts_ppr=14.5), "game_id": "g1", "updated_at": 1, "player": profile}
+    client, _ = _client({"/stats/nfl/2026/2": [row, _nfl_row("TEAM_KC", "TEAM", pts_ppr=0)]}, tmp_path)
+    read = client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", {}).value(2)
+
+    hit = DiskCache(tmp_path / "cache").lookup("game_rows_nfl_2026_2", timedelta(days=1))
+    assert hit is not None
+    [stored] = hit.value
+
+    assert stored == {
+        "player_id": "wr1",
+        "team": "KC",
+        "opponent": "LV",
+        "player": {"position": "WR"},
+        "stats": {"off_snp": 50, "pts_ppr": 14.5},
+    }
+    # Read back from the store by a later request, it makes the same line.
+    later, _ = _client({}, tmp_path)
+    assert later.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", {}).value(2) == read
+
+
+def test_a_week_that_failed_is_asked_for_again(tmp_path: Path) -> None:
+    routes: dict[str, Any] = {}
+    client, session = _client(routes, tmp_path)
+    assert list(client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", {}).failures) == [2]
+
+    routes["/stats/nfl/2026/2"] = NFL_LINES
+    lines = client.get_nfl_game_lines("2026", [2], POSITIONS, "pts_ppr", {})
+
+    assert {line.player_id for line in lines.value(2)} == {"wr1", "KC"}
+    assert len(session.requests) == 2
 
 
 SEASON_ROWS = {

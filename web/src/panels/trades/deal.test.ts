@@ -9,6 +9,7 @@ const card = (over: Partial<PlayerCard> = {}): PlayerCard => ({
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  dependences: [],
   market: null,
   as_of: null,
   notes: {},

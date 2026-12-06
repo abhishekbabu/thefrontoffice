@@ -238,9 +238,8 @@ def cards(
         role = state.evidence.roles.get(player_id) if wire else None
         snaps, targets = (role.snap_share, role.target_share) if role else (None, None)
         rest = ahead.get(player_id, 0.0) if ahead is not None else None
-        # The teammate whose absence he would gain most from, first; the rest are in the drawer.
-        split = next(iter(state.teammates.splits(meta)), None)
-        role = split.dependence(state.injuries.expected) if split else None
+        # Every teammate whose absence matters, the one he would gain most from first: his chip.
+        roles = [split.dependence(state.injuries.expected) for split in state.teammates.splits(meta)]
         identity = {PLAYER_COLUMN: meta.name, POSITION_COLUMN: meta.position, "Team": meta.team}
         proj = f"{projection.points:.2f}" if projection else "0.00"
         ros = {ROS_COLUMN: f"{rest:.1f}"} if rest is not None else {}
@@ -283,7 +282,8 @@ def cards(
                 player_id=player_id,
                 ruled_out=ruled_out(injury),
                 expected_return=state.injuries.expected(player_id),
-                dependence=role,
+                dependence=next(iter(roles), None),
+                dependences=roles,
                 # Who a fit is measured against, on hover: the cell has room for the gap alone.
                 notes={
                     **({FIT_COLUMN: fitted.against} if fitted else {}),

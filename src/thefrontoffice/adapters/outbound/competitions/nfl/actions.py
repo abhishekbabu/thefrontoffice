@@ -8,9 +8,8 @@ page opens. Whether each move is *wise* is the report's question, not this
 module's: it finds the decisions, the report argues about them.
 
 Deadlines are only stated where Sleeper publishes one. It gives a game's day
-but not its kickoff, and a waiver run's weekday only as an undocumented
-number, so a lineup move says "before kickoff, Sun 25 Oct" and a waiver
-move says nothing about when.
+but not its kickoff, so a lineup move says "before kickoff, Sun 25 Oct"; when
+a waiver claim clears is the claim window's (`sleeper/rules.py`), not a deadline.
 """
 
 from collections import defaultdict

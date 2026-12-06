@@ -178,7 +178,11 @@ class PlayerCard(BaseModel):
     )
     dependence: RoleDependence | None = Field(
         default=None,
-        description="The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer.",
+        description="The teammate his numbers hang on most, where one is hurt or lately sat out: his row's chip.",
+    )
+    dependences: list[RoleDependence] = Field(
+        default_factory=list,
+        description="Every teammate his numbers hang on, `dependence` first: what a calendar of returns lists him under.",
     )
     as_of: datetime | None = Field(
         default=None,
@@ -329,6 +333,13 @@ class PlayerDetail(BaseModel):
         description=(
             "Injury or availability news, in words — 'Out', 'Questionable', FPL's own sentence — never a "
             "platform's bare code, which alone in a header reads as a figure ('O' as zero)."
+        ),
+    )
+    note_date: str = Field(
+        default="",
+        description=(
+            "The day `note` was published or last updated, as '22 Nov', so an old note reads as old; empty where "
+            "its source gives no time."
         ),
     )
     url: str = Field(

@@ -78,7 +78,10 @@ def _odds(found: list[tuple[str, float]]) -> str:
 
 
 def games_left(side: Side | None) -> int | None:
-    """The games a side's lineup has still to play this period; None where no row says (`Spot.games_left`)."""
+    """The games a side's lineup has still to play this period: the starts its slots can seat where the provider
+    counts them (`Side.starts_left`), else its rows' games summed (`Spot.games_left`); None where nothing says."""
+    if side is not None and side.starts_left is not None:
+        return side.starts_left
     counts = [spot.games_left for spot in side.lineup if spot.games_left is not None] if side else []
     return sum(counts) if counts else None
 
@@ -110,7 +113,7 @@ def figure(value: float, places: int | None) -> str:
 def _category_moves(actions: list[Action], turnable: set[str]) -> list[ContestMove]:
     """Each move that pushes a close, unsettled category your way, the one turning most first."""
     moves = [
-        ContestMove(key=a.key or a.title, title=a.title, flips=flips, win_change=a.win_change)
+        ContestMove(key=a.key or a.title, title=a.title, flips=flips, win_change=a.win_change, day=a.day)
         for a in actions
         if (flips := [name for name in a.swings if name in turnable])
     ]
@@ -120,7 +123,7 @@ def _category_moves(actions: list[Action], turnable: set[str]) -> list[ContestMo
 def _points_moves(actions: list[Action]) -> list[ContestMove]:
     """Each move that raises the chance of winning, by how much, most first."""
     moves = [
-        ContestMove(key=a.key or a.title, title=a.title, win_change=a.win_change)
+        ContestMove(key=a.key or a.title, title=a.title, win_change=a.win_change, day=a.day)
         for a in actions
         if a.win_change is not None and a.win_change > 0
     ]

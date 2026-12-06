@@ -23,4 +23,5 @@ class DiskPlanStore(RosterPlanStore):
         return [PlannedMove.model_validate(move) for move in stored] if isinstance(stored, list) else []
 
     def save(self, scope: str, moves: list[PlannedMove]) -> None:
-        self._cache.set(scope, [move.model_dump(mode="json") for move in moves])
+        # Whether a move is void is read against the rosters as they stand, never kept.
+        self._cache.set(scope, [move.model_dump(mode="json", exclude={"void"}) for move in moves])

@@ -687,3 +687,16 @@ def test_a_refreshed_league_rereads_its_managers_and_the_gameweeks_but_not_the_s
 
     assert dropped == 2
     assert sorted(session.requests[asked:]) == [f"{BASE_URL}/bootstrap-static/", f"{BASE_URL}/entry/77/"]
+
+
+def test_a_page_read_for_finished_gameweeks_is_kept_apart_under_the_last_of_them(tmp_path: Path) -> None:
+    """A teammate split reads only gameweeks over: its copy holds until another finishes, apart from the drawer's."""
+    session = FakeSession({**ROUTES, "/element-summary/10/": SUMMARY})
+    client = FPLClient(cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT, session=session)
+
+    client.get_player_summaries([10], through=4)
+    client.get_player_summaries([10], through=4)
+    client.get_player_summaries([10])
+    client.get_player_summaries([10], through=5)
+
+    assert sum("element-summary" in url for url in session.requests) == 3

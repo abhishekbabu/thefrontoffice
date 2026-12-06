@@ -491,6 +491,23 @@ def test_a_list_sleeper_writes_as_a_code_is_said_in_words_in_the_header_and_its_
     assert detail.tone == "warning"
 
 
+def test_the_header_note_carries_the_day_sleeper_last_updated_it_and_none_without_a_note() -> None:
+    client = FakeSleeper(projections=DEFAULT_PROJECTIONS)
+    catalog = client.get_nfl_players()
+    updated = int(datetime(2025, 11, 22, 16, 0, tzinfo=UTC).timestamp() * 1000)
+    client.players_catalog = {
+        **catalog,
+        "rb1": replace(catalog["rb1"], injury_status="Questionable", injury_notes="Limited", news_updated=updated),
+        "rb2": replace(catalog["rb2"], news_updated=updated),
+    }
+    provider = nfl_provider(client)
+
+    hurt, fit = provider.player("L1", "rb1"), provider.player("L1", "rb2")
+
+    assert (hurt.note, hurt.note_date) == ("Limited", "22 Nov")
+    assert (fit.note, fit.note_date) == ("", "")
+
+
 def test_the_drawer_shows_espns_injury_with_its_return_week() -> None:
     from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 

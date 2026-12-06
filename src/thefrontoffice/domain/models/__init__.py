@@ -39,19 +39,23 @@ from thefrontoffice.domain.models.capture import (
     CaptureStep,
     RenewedSession,
     SessionStatus,
+    SyncMethod,
 )
 from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.contest import (
     CLOSE,
     LOCKED,
+    SWING,
     Contest,
     ContestFormat,
     ContestLine,
     ContestMove,
     Standing,
     locked,
+    pushed,
     standing,
 )
+from thefrontoffice.domain.models.decisions import LoggedMove, MovedPlayer
 from thefrontoffice.domain.models.freshness import Access, Freshness
 from thefrontoffice.domain.models.inbox import InboxItem, inbox_order, pressing
 from thefrontoffice.domain.models.league import (
@@ -67,6 +71,7 @@ from thefrontoffice.domain.models.league import (
 )
 from thefrontoffice.domain.models.matchup import (
     CategoryMatchup,
+    CategoryMove,
     Forecast,
     LineupMove,
     MarginRange,
@@ -190,6 +195,7 @@ __all__ = [
     "CategoryLine",
     "CLOSE",
     "CategoryMatchup",
+    "CategoryMove",
     "ClaimWindow",
     "ColumnRole",
     "CompetitionContext",
@@ -226,8 +232,10 @@ __all__ = [
     "ItemState",
     "Judgment",
     "LOCKED",
+    "SWING",
     "LeagueSchedule",
     "LineupMove",
+    "LoggedMove",
     "MAX_COMPARED",
     "MAX_PAGE",
     "MOVE_WORDS",
@@ -239,6 +247,7 @@ __all__ = [
     "MoveAction",
     "MovePlayer",
     "MoveSide",
+    "MovedPlayer",
     "NOT_APPLICABLE",
     "ODDS_MODELS",
     "OddsCheck",
@@ -295,6 +304,7 @@ __all__ = [
     "StatTable",
     "Subject",
     "Summary",
+    "SyncMethod",
     "TaskVerdict",
     "TeamNeeds",
     "TeamOdds",
@@ -326,6 +336,7 @@ __all__ = [
     "inbox_order",
     "outcome",
     "pressing",
+    "pushed",
     "record",
     "standing",
     "task_id",
