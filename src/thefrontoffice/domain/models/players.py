@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
+from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
 from thefrontoffice.domain.models.season import PlayoffRun
@@ -17,6 +18,10 @@ PAGE_SIZE = 50
 
 MAX_PAGE = 200
 """The most rows one page may hold: as many as a screen could ever show at once."""
+
+Pickup = Literal["streamer", "keeper"]
+"""What an add is for: a streamer plays this week's games and goes again; a keeper is worth his spot for the
+rest of the season."""
 
 
 class PlayerOrder(BaseModel):
@@ -94,6 +99,10 @@ class PlayerPage(BaseModel):
     budget: list[MoveBudget] = Field(
         default_factory=list,
         description="What the league rations adding one of them by, as it stands: empty where it rations nothing.",
+    )
+    watchable: bool = Field(
+        default=False,
+        description="Whether these are players nobody holds, each of whom can be starred to watch for a role opening.",
     )
 
 
@@ -183,6 +192,17 @@ class PlayerCard(BaseModel):
     dependences: list[RoleDependence] = Field(
         default_factory=list,
         description="Every teammate his numbers hang on, `dependence` first: what a calendar of returns lists him under.",
+    )
+    pickup: Pickup | None = Field(
+        default=None,
+        description=(
+            "On the wire: whether an add of him would be a streamer or a keeper, by the rule the to-do list's "
+            "pickups follow (`pickups.term`); null off the wire, or where his value cannot be read."
+        ),
+    )
+    claim: ClaimWindow | None = Field(
+        default=None,
+        description="On the wire: when a claim on him clears and the games it misses, where he is on waivers.",
     )
     as_of: datetime | None = Field(
         default=None,

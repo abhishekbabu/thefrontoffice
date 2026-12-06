@@ -302,6 +302,18 @@ def test_free_agents_have_no_lineup_column() -> None:
     assert "Slot" not in nfl_provider(client).free_agents("L1", PlayerQuery()).players[0].columns
 
 
+def test_each_free_agent_reads_streamer_or_keeper_against_the_bench_player_an_add_would_cost() -> None:
+    """Waiver WR projects 14 a game for the season: a keeper into an open spot, a streamer under Good RB's 18."""
+    client = league_client()
+    roomy = nfl_provider(client).free_agents("L1", PlayerQuery())
+    client.league = replace(client.league, roster_positions=["QB", "BN"])
+    full = nfl_provider(client).free_agents("L1", PlayerQuery())
+
+    assert roomy.watchable and full.watchable
+    assert [(c.player_id, c.pickup) for c in roomy.players if c.player_id == "wr9"] == [("wr9", "keeper")]
+    assert [(c.player_id, c.pickup) for c in full.players if c.player_id == "wr9"] == [("wr9", "streamer")]
+
+
 # ── the one figure a player is judged on ────────────────────────────────
 
 

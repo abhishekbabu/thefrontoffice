@@ -68,6 +68,18 @@ def test_a_first_sync_fetches_the_league_and_then_what_its_teams_name_each_once(
     assert cache.lookup(SYNCED, timedelta.max) is not None
 
 
+@pytest.mark.parametrize(("league", "rosters"), [(KEY, True), ("466.l.999", False)])
+def test_a_sync_of_one_league_fetches_the_league_lists_and_that_leagues_reads_alone(
+    tmp_path: Path, league: str, rosters: bool
+) -> None:
+    sync, fetching, _ = _sync(tmp_path)
+
+    sync.sync([league])
+
+    assert paths.leagues("nba", SEASON).path in fetching.fetched
+    assert (paths.roster("t1").path in fetching.fetched) is rosters
+
+
 def test_a_sync_right_after_one_fetches_only_what_yahoo_failed_and_then_what_went_stale(tmp_path: Path) -> None:
     sync, fetching, cache = _sync(tmp_path)
     sync.sync()

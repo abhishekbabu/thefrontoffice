@@ -6,7 +6,7 @@ commands exactly what they read, and patches nothing.
 """
 
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import timedelta
 from pathlib import Path
 
@@ -35,7 +35,14 @@ from thefrontoffice.domain.models import (
     Summary,
     TeamRef,
 )
-from thefrontoffice.domain.ports import AnalysisModel, AnswerStore, CompetitionProvider, LeagueRef, SessionRenewal
+from thefrontoffice.domain.ports import (
+    AnalysisModel,
+    AnswerStore,
+    CompetitionProvider,
+    LeagueRef,
+    PlatformSync,
+    SessionRenewal,
+)
 from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring
 
 ABSENT = Path(__file__).with_name("absent.env")
@@ -206,13 +213,16 @@ class FakeSync:
         self.stored = stored
         self.error = error
         self.runs = 0
+        self.leagues: list[tuple[str, ...]] = []
+        """The leagues each run was asked for, in order; empty for every one."""
 
     @property
     def every(self) -> timedelta:
         return self._every
 
-    def sync(self) -> int:
+    def sync(self, leagues: Sequence[str] = ()) -> int:
         self.runs += 1
+        self.leagues.append(tuple(leagues))
         if self.error:
             raise self.error
         return self.stored
@@ -232,6 +242,7 @@ def wiring(
     env: EnvFile | None = None,
     renewal: SessionRenewal | None = None,
     log: DecisionLog | None = None,
+    syncs: Mapping[str, Callable[[], PlatformSync | None]] | None = None,
 ) -> Wiring:
     """A wiring over `entries` (or a whole `registry`'s), with fakes for everything else."""
     model = ai or FakeAI()
@@ -249,6 +260,7 @@ def wiring(
         logins={"yahoo": lambda: account},
         captures={"yahoo": lambda: sync},
         renewals={"yahoo": renewal} if renewal else {},
+        syncs=syncs or {},
         env=env or EnvFile(ABSENT, settings=AppSettings(_env_file=None)),
         log=log,
     )

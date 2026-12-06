@@ -5,7 +5,14 @@ from datetime import date, timedelta
 import pytest
 
 from thefrontoffice.adapters.outbound.competitions import pickups
-from thefrontoffice.domain.models import Action, ExpectedReturn, RoleDependence, RoleDirection, RoleTeammate
+from thefrontoffice.domain.models import (
+    Action,
+    ExpectedReturn,
+    PlayerCard,
+    RoleDependence,
+    RoleDirection,
+    RoleTeammate,
+)
 
 TODAY = date(2026, 12, 4)
 
@@ -77,3 +84,16 @@ def test_a_keeper_already_judged_turns_streamer_only_where_his_role_is_a_returni
     assert pickups.checked(keeper, _role(back=True), TODAY).pickup == "streamer"
     assert pickups.checked(keeper, _role("leans", back=True), TODAY) == keeper
     assert pickups.checked(streamer, _role(back=True), TODAY) == streamer
+
+
+def test_the_wire_marks_each_free_agent_it_can_value_and_leaves_the_rest_unmarked() -> None:
+    cards = [
+        PlayerCard(player_id="kept", columns={}),
+        PlayerCard(player_id="borrowed", columns={}, dependence=_role(back=True)),
+        PlayerCard(player_id="short", columns={}),
+        PlayerCard(player_id="unread", columns={}),
+    ]
+
+    marked = pickups.on_wire(cards, {"kept": 20.0, "borrowed": 25.0, "short": 10.0}, 15.0, TODAY)
+
+    assert [c.pickup for c in marked] == ["keeper", "streamer", "streamer", None]

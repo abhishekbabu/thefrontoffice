@@ -228,6 +228,41 @@ def test_freshness_is_refused_where_it_is_not_offered(client: TestClient) -> Non
     assert (response.status_code, response.json()["code"]) == (400, "unsupported")
 
 
+@pytest.mark.parametrize(("built", "syncs"), [(FakeSync(), True), (None, False)])
+def test_a_leagues_freshness_says_whether_its_platform_syncs_now_on_request(
+    built: FakeSync | None, syncs: bool
+) -> None:
+    with _client(_Dated(), syncs={"yahoo": lambda: built}) as client:
+        body = client.get("/api/competitions/nba-yahoo/leagues/900/freshness").json()
+
+    assert body["syncs"] is syncs
+
+
+def test_sync_now_fetches_the_leagues_stale_reads_and_reports_when_it_is_done() -> None:
+    sync = FakeSync(stored=7)
+    client = TestClient(web.create_app(replace(fake_wiring(), syncs={"yahoo": lambda: sync})))
+    before = client.get("/api/platforms/yahoo/sync").json()
+
+    client.post("/api/platforms/yahoo/sync", params={"league": "900"})
+    deadline = time.monotonic() + 5
+    while (run := client.get("/api/platforms/yahoo/sync").json())[
+        "status"
+    ] == "running" and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+    assert before["status"] == "idle"
+    assert (run["status"], run["league"], run["stored"]) == ("done", "900", 7)
+    assert sync.leagues == [("900",)]
+
+
+def test_sync_now_is_refused_for_a_platform_with_none_or_one_set_off() -> None:
+    client = TestClient(web.create_app(replace(fake_wiring(), syncs={"yahoo": lambda: None})))
+
+    off, unknown = client.post("/api/platforms/yahoo/sync"), client.get("/api/platforms/sleeper/sync")
+
+    assert (off.status_code, unknown.status_code) == (404, 404)
+
+
 def test_the_served_app_syncs_each_platform_in_the_background_and_a_tests_does_not() -> None:
     served, tested = FakeSync(), FakeSync()
 

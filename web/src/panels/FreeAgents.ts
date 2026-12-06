@@ -4,6 +4,8 @@ import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Budget } from "@/components/league/moves/budget";
 import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers";
+import { PickupMarks } from "@/components/league/moves/marks";
+import { WatchToggle } from "@/components/league/moves/watch";
 import { LeagueHeader } from "@/components/league/page-header";
 import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -284,8 +286,20 @@ const FreeAgentsPanelNoDeps = Html.component({
             onOpen: (id) => FreeAgentsPanelMessage.ClickedPlayer({ id }),
             detail: (player) => {
               const call = calls.get(player.player_id);
+              const marked = player.pickup !== null || player.claim !== null || data.watchable;
 
-              return call === undefined ? null : [CallLine(h, call)];
+              const marks =
+                marked &&
+                h.div.key("marks").class("flex items-center gap-x-2").children(
+                  Meta(h, { class: "flex flex-wrap gap-x-2" }).children(...PickupMarks(h, player)),
+                  data.watchable &&
+                    WatchToggle(h, {
+                      key: `watch-${player.player_id}`,
+                      props: { competition: competition.key, league: league.league_id, player: player.player_id },
+                    }),
+                );
+
+              return call === undefined && !marked ? null : [marks, call !== undefined && CallLine(h, call)];
             },
           }),
 
