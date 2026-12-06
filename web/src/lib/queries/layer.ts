@@ -8,7 +8,7 @@ import {
   ListLeagues,
 } from "@/lib/queries/app";
 import { GetTurns, OpenChat } from "@/lib/queries/chat";
-import { GetFreshness, GetSyncRun } from "@/lib/queries/freshness";
+import { GetFreshness } from "@/lib/queries/freshness";
 import { GetInbox } from "@/lib/queries/inbox";
 import { GetMoves } from "@/lib/queries/moves";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
@@ -30,7 +30,6 @@ export const QueriesLayer = Layer.mergeAll(
   GetLoginState.layer,
   GetCaptureStatus.layer,
   GetFreshness.layer,
-  GetSyncRun.layer,
   GetTurns.layer,
   OpenChat.layer,
   GetWeek.layer,

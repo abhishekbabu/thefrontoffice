@@ -4,15 +4,30 @@
  * asks every answer about the league again once it is done, the banner's own
  * included.
  */
-import { Command, Component, UiSchema } from "@effect/ui";
+import { Command, Component, Query, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { ApiError, api } from "@/lib/api";
 import { ListLeagues } from "@/lib/queries/app";
-import { fetching, tags } from "@/lib/queries/cache";
-import { GetSyncRun } from "@/lib/queries/freshness";
+import { fetching, tags, type Answer } from "@/lib/queries/cache";
+import { wire } from "@/lib/wire";
+
+/**
+ * How the last sync asked of a platform went. Asked again every second while it runs, since fetching what is stale
+ * is a round of platform reads, not one request. Provided here rather than with every query: only this asks it, and
+ * it loads with the banner rather than with the first paint.
+ */
+export class GetSyncRun extends Query.Service<GetSyncRun>()("api/SyncRun", {
+  args: { platform: Schema.String },
+  success: wire<Answer<typeof api.syncRun>>(),
+  error: ApiError,
+  staleTime: 0,
+  refetchInterval: (result) => (result._tag === "Success" && result.value.status === "running" ? "1 second" : undefined),
+}) {
+  static readonly layer = this.toLayer(({ platform }) => fetching(() => api.syncRun(platform)));
+}
 
 const SyncNowMessage = UiSchema.TaggedEnum({
   ClickedSync: {},
@@ -86,4 +101,4 @@ const SyncNowNoDeps = Html.component({
 });
 
 /** Fetches what the platform holds stale for one league now, and asks the league again once it is done. */
-export const SyncNow = SyncNowNoDeps.pipe(Component.provide([StartSync.layer, AskLeagueAgain.layer]));
+export const SyncNow = SyncNowNoDeps.pipe(Component.provide([StartSync.layer, AskLeagueAgain.layer, GetSyncRun.layer]));
