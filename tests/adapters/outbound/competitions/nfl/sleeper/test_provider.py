@@ -122,43 +122,113 @@ def _ms(when: datetime) -> int:
     return int(when.timestamp() * 1000)
 
 
-def _claims_client(*, daily: bool = False) -> FakeSleeper:
-    """A league whose waivers last ran two days ago, wr9 (NYJ) dropped since and rb2 dropped before it."""
+def _today() -> date:
+    return datetime.now(UTC).astimezone(EASTERN).date()
+
+
+def _claims_client(
+    *, daily: bool = False, waiver_day: int | None = None, waiver_clear_days: int | None = None
+) -> FakeSleeper:
+    """A league whose waivers last ran two days ago, wr9 (NYJ) dropped since and rb2 dropped before it; NYJ play
+    tomorrow and in six days."""
     now = datetime.now(UTC)
     client = league_client()
-    client.league = replace(client.league, daily_waivers=daily)
+    client.league = replace(
+        client.league, daily_waivers=daily, waiver_day=waiver_day, waiver_clear_days=waiver_clear_days
+    )
     client.transactions = {
         client.week: [
             Transaction(
-                kind="waiver", roster_ids=[1], adds={"rb9": 1}, drops={"rb2": 1}, when=_ms(now - timedelta(days=2))
+                kind="free_agent", roster_ids=[1], adds={}, drops={"rb2": 1}, when=_ms(now - timedelta(days=3))
             ),
+            Transaction(kind="waiver", roster_ids=[1], adds={"rb9": 1}, drops={}, when=_ms(now - timedelta(days=2))),
             Transaction(
                 kind="free_agent", roster_ids=[2], adds={}, drops={"wr9": 2}, when=_ms(now - timedelta(days=1))
             ),
         ]
     }
-    today = now.astimezone(EASTERN).date()
     client.season_schedule = [
-        ScheduledGame(week=client.week, date=(today + timedelta(days=d)).isoformat(), home="NYJ", away="MIA")
+        ScheduledGame(week=client.week, date=(_today() + timedelta(days=d)).isoformat(), home="NYJ", away="MIA")
         for d in (1, 6)
     ]
     return client
 
 
-def test_a_player_dropped_since_the_last_waiver_run_clears_at_the_next_and_misses_his_games_before_it() -> None:
+def test_without_the_leagues_settings_a_drop_waits_for_the_run_after_it_on_the_weekday_claims_last_went_through() -> (
+    None
+):
     [window] = nfl_provider(_claims_client()).claim_windows("L1", ["wr9", "rb2", "qb1"])
 
-    expected = (datetime.now(UTC) + timedelta(days=5)).astimezone(EASTERN).date()
-    assert (window.player_id, window.clears, window.missed) == ("wr9", expected, 1)
+    assert (window.player_id, window.clears, window.missed) == ("wr9", _today() + timedelta(days=5), 1)
 
 
-def test_daily_waivers_clear_the_next_day() -> None:
-    [window] = nfl_provider(_claims_client(daily=True)).claim_windows("L1", ["wr9"])
+def test_daily_waivers_clear_the_night_after_the_drop() -> None:
+    client = _claims_client(daily=True)
+    client.transactions[client.week].append(
+        Transaction(kind="free_agent", roster_ids=[2], adds={}, drops={"wr9": 2}, when=_ms(datetime.now(UTC)))
+    )
 
-    assert window.clears == (datetime.now(UTC) + timedelta(days=1)).astimezone(EASTERN).date()
+    [window] = nfl_provider(client).claim_windows("L1", ["wr9"])
+
+    assert window.clears == _today() + timedelta(days=1)
 
 
-def test_a_league_whose_waivers_have_not_run_lately_dates_no_claim() -> None:
+def test_a_drop_stays_on_waivers_for_the_leagues_clear_days() -> None:
+    client = _claims_client(waiver_day=(_today() + timedelta(days=3)).weekday(), waiver_clear_days=3)
+
+    windows = nfl_provider(client).claim_windows("L1", ["wr9", "rb2"])
+
+    # wr9's game tomorrow locks him until the run after it, three days on; rb2's three days ran out today.
+    assert [(w.player_id, w.clears, w.missed) for w in windows] == [("wr9", _today() + timedelta(days=3), 1)]
+
+
+def test_a_league_with_no_claim_lately_dates_its_drops_from_its_own_waiver_day() -> None:
+    client = league_client()
+    client.league = replace(client.league, waiver_day=(_today() + timedelta(days=4)).weekday(), waiver_clear_days=2)
+    client.transactions = {
+        client.week: [
+            Transaction(kind="free_agent", roster_ids=[2], adds={}, drops={"wr9": 2}, when=_ms(datetime.now(UTC)))
+        ]
+    }
+
+    [window] = nfl_provider(client).claim_windows("L1", ["wr9"])
+
+    assert window.clears == _today() + timedelta(days=2)
+
+
+def test_a_free_agent_whose_game_kicked_off_is_locked_on_waivers_until_the_leagues_next_run() -> None:
+    client = league_client()
+    client.league = replace(client.league, waiver_day=(_today() + timedelta(days=2)).weekday(), waiver_clear_days=2)
+    client.season_schedule = [
+        ScheduledGame(week=client.week, date=(_today() - timedelta(days=1)).isoformat(), home="NYJ", away="MIA"),
+        ScheduledGame(week=client.week, date=_today().isoformat(), home="BUF", away="KC", status="in_game"),
+        ScheduledGame(week=client.week, date=_today().isoformat(), home="DAL", away="NYG"),
+    ]
+    client.players_catalog = {
+        **client.get_nfl_players(),
+        "te5": PlayerMeta(player_id="te5", name="Later TE", position="TE", team="DAL"),
+    }
+
+    windows = nfl_provider(client).claim_windows("L1", ["wr9", "qb1", "te5"])
+
+    assert [(w.player_id, w.clears) for w in windows] == [
+        ("wr9", _today() + timedelta(days=2)),
+        ("qb1", _today() + timedelta(days=2)),
+    ]
+
+
+def test_a_game_today_the_live_scoreboard_has_under_way_locks_its_players() -> None:
+    client = league_client()
+    client.league = replace(client.league, waiver_day=(_today() + timedelta(days=2)).weekday())
+    client.season_schedule = [ScheduledGame(week=client.week, date=_today().isoformat(), home="BUF", away="KC")]
+    espn = FakeESPN(scoreboard=[ScoreboardGame(home="BUF", away="KC", state="in")])
+
+    [window] = nfl_provider(client, espn=espn).claim_windows("L1", ["qb1"])
+
+    assert window.clears == _today() + timedelta(days=2)
+
+
+def test_a_league_whose_waiver_day_nothing_gives_dates_no_claim() -> None:
     client = league_client()
     client.transactions = {
         client.week: [Transaction(kind="free_agent", roster_ids=[2], adds={}, drops={"wr9": 2}, when=1)]

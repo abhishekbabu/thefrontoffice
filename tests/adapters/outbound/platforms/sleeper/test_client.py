@@ -152,6 +152,18 @@ def test_a_league_says_whether_its_waivers_run_daily(tmp_path: Path) -> None:
     assert not plain.get_leagues("42", "2026")[0].daily_waivers
 
 
+def test_a_league_says_its_waiver_day_and_how_long_a_drop_stays_on_waivers(tmp_path: Path) -> None:
+    payload = [{**LEAGUE_PAYLOAD[0], "settings": {"waiver_day_of_week": 2, "waiver_clear_days": 2}}]
+    client, _ = _client({"leagues/nfl": payload}, tmp_path)
+    league = client.get_leagues("42", "2026")[0]
+    assert (league.waiver_day, league.waiver_clear_days) == (2, 2)
+
+    odd = [{**LEAGUE_PAYLOAD[0], "settings": {"waiver_day_of_week": "Wed", "waiver_clear_days": True}}]
+    plain, _ = _client({"leagues/nfl": odd}, tmp_path / "odd")
+    league = plain.get_leagues("42", "2026")[0]
+    assert (league.waiver_day, league.waiver_clear_days) == (None, None)
+
+
 def test_a_leagues_ir_slot_takes_ir_and_whatever_its_settings_switch_on(tmp_path: Path) -> None:
     payload = [{**LEAGUE_PAYLOAD[0], "settings": {"reserve_allow_out": 1, "reserve_allow_doubtful": 0}}]
     client, _ = _client({"leagues/nfl": payload}, tmp_path)
