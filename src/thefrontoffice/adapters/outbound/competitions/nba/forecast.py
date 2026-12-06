@@ -204,6 +204,17 @@ def undone(
     return tuple(moves)
 
 
+def moved(
+    changes: Mapping[str, Sequence[tuple[Player, int]]], games: Games, stats: Sequence[str]
+) -> tuple[CategoryMove, ...]:
+    """Each change by its key, as the games it adds to your week (above nought) or takes off it (below), drawn
+    from each player's own recent games: a pickup's starts in, his drop's out. A player moving no games is left out."""
+    return tuple(
+        CategoryMove(key, tuple(StatLines(p.player_key, _samples(games(p), stats), n) for p, n in moving if n))
+        for key, moving in changes.items()
+    )
+
+
 def board(side: WeekSide, used: Sequence[Category], stats: Sequence[str]) -> tuple[float, ...]:
     """One side's totals so far, in `stats` order, from the figures Yahoo prints: a percentage's from its makes over attempts.
 

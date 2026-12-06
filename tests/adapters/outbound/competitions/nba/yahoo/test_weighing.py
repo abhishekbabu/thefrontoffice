@@ -6,8 +6,10 @@ from datetime import UTC, date, datetime
 from support.nba import DEFAULT_TEAMS, FakeYahoo, make_player
 from support.stores import FakeDayLog
 
+from thefrontoffice.adapters.outbound.competitions.nba.actions import STREAM, Plan
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import Week
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, POINTS
-from thefrontoffice.adapters.outbound.competitions.nba.worth import scales
+from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading, scales
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.weighing import (
     games_played,
@@ -15,10 +17,13 @@ from thefrontoffice.adapters.outbound.competitions.nba.yahoo.weighing import (
     open_reserve,
     remembered,
     season_standing,
+    streamed_games,
 )
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooAPIError
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import MatchupSide, Pairing, StatCategory
+from thefrontoffice.domain.models import Action
 
 CATS = (StatCategory(POINTS.yahoo_stat, "PTS"), StatCategory(BLOCKS.yahoo_stat, "BLK"))
 FOUND = scales(CATS, [{POINTS.label: 10.0, BLOCKS.label: 0.0}, {POINTS.label: 30.0, BLOCKS.label: 2.0}])
@@ -109,3 +114,35 @@ def test_each_report_is_kept_as_seen_and_its_body_part_outlives_it() -> None:
     assert remembered({}, caruso) == ""
     assert not rests["caruso"](date(2026, 11, 17), True)
     assert history(None, [caruso], reads.injuries([caruso], [hip]), date(2026, 11, 16)) == ({}, {})
+
+
+def _stream(pickup: str, drop: str) -> Action:
+    return Action(
+        kind="waiver",
+        urgency="now",
+        title="",
+        reason="",
+        player_id=pickup,
+        drop=drop,
+        pickup="streamer",
+        key=f"{STREAM}{pickup}:{drop}",
+    )
+
+
+def test_a_streamer_moves_the_nights_the_pickup_starts_in_and_the_nights_the_drop_would_have_out() -> None:
+    """Two nights, one C slot: the drop (C) starts both; the pickup (C) would start both in his place. A keeper
+    moves nothing to price; without a week to place them, each one's games left."""
+    games = [ScheduledGame(week=0, date=d, home="LAL", away="BOS") for d in ("2026-02-12", "2026-02-13")]
+    week = Week(games, ("C",), date(2026, 2, 11), date(2026, 2, 15))
+    drop = make_player("Drop", "C", "LAL", key="drop", selected_position="C")
+    pickup = make_player("Pickup", "C", "BOS", key="pickup")
+    readings = {p.player_key: Reading(player=p, line={}, per_game=1.0, games=3) for p in (drop, pickup)}
+    keeper = _stream("pickup", "drop").model_copy(update={"pickup": "keeper", "key": "k"})
+
+    priced = streamed_games([_stream("pickup", "drop"), keeper], [drop], readings, Plan(week=week))
+    unplaced = streamed_games([_stream("pickup", "drop")], [drop], readings, Plan())
+
+    assert {k: [(p.player_key, n) for p, n in v] for k, v in priced.items()} == {
+        f"{STREAM}pickup:drop": [("pickup", 2), ("drop", -2)]
+    }
+    assert [(p.player_key, n) for p, n in unplaced[f"{STREAM}pickup:drop"]] == [("pickup", 3), ("drop", -3)]

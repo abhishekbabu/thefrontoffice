@@ -302,7 +302,9 @@ class YahooNBAProvider:
                 untouchable=self.untouchable.of(league.league_key),
                 days=self.days,
             )
-            decided.append(replace(weighed, actions=self._swung(weighed.actions, played, roster, found)))
+            decided.append(
+                replace(weighed, actions=self._swung(weighed.actions, played, roster, found, weighed.streamed))
+            )
             return decided[0].readings
 
         board = self._board(yahoo, league, my_team, week, roster, read) if week else Summary()
@@ -320,25 +322,34 @@ class YahooNBAProvider:
         played: tuple[Forecast, MatchupInput] | None,
         roster: Sequence[Player],
         found: Pairing,
+        streamed: Mapping[str, Sequence[tuple[Player, int]]],
     ) -> list[Action]:
-        """Each start on the list with the close categories it pushes your way (`Action.swings`), priced in the
-        week's own simulation (`forecast.undone`, `Forecast.swung`): what taking it back would cost each category.
+        """Each start and each streamer on the list with the close categories it pushes your way (`Action.swings`),
+        priced alike in the week's own simulation (`Forecast.swung`): one rule for every move.
 
-        Only a category week the forecast ran, on a day of the week being played; the list as it was otherwise.
+        The forecast already seats the best each night, so a start is priced by what taking it back would cost
+        (`forecast.undone`); a stream, which the forecast's rosters do not hold, by what making it adds
+        (`forecast.moved`: the pickup's starts in, his drop's out). Only a category week the forecast ran; the list
+        as it was otherwise, and the starts unpriced on a day outside the week being played.
         """
         if played is None or played[1].categories is None:
             return items
         forecast, matchup = played
         categories = played[1].categories
         today = self.feeds.today(found.start, found.end)
-        moves = nba_forecast.undone(items, roster, today, self.feeds.recent, categories.stats) if today else ()
-        if not moves:
+        undone = nba_forecast.undone(items, roster, today, self.feeds.recent, categories.stats) if today else ()
+        made = nba_forecast.moved(streamed, self.feeds.recent, categories.stats)
+        if not undone and not made:
             return items
-        swung = self.forecast(replace(matchup, categories=replace(categories, moves=moves))).swung
-        return [
-            a.model_copy(update={"swings": pushed(swung[a.key], forecast.categories)}) if a.key in swung else a
-            for a in items
-        ]
+        swung = self.forecast(replace(matchup, categories=replace(categories, moves=(*undone, *made)))).swung
+        starts = {m.key for m in undone}
+
+        def swings(item: Action) -> list[str]:
+            if item.key in starts:
+                return pushed(swung[item.key], forecast.categories)
+            return pushed(forecast.categories, swung[item.key])
+
+        return [a.model_copy(update={"swings": swings(a)}) if a.key in swung else a for a in items]
 
     def _checked(self, yahoo: YahooSource, league: YahooLeague, items: list[Action]) -> list[Action]:
         """Each keeper the week weighed on value, turned streamer where his role is an injured starter's who is due

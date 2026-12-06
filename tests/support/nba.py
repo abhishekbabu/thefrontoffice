@@ -575,12 +575,15 @@ class FakeForecast:
         error: FrontOfficeError | None = None,
         win: float = 0.5,
         moved: Mapping[str, float] | None = None,
+        by_move: Mapping[str, Mapping[str, float]] | None = None,
     ) -> None:
         self.categories = dict(categories or {})
         self.error = error
         self.win = win
         self.moved = dict(moved or self.categories)
         """The chances each priced lineup change (`CategoryMove`) leaves: the week's own unless given."""
+        self.by_move = {key: dict(found) for key, found in (by_move or {}).items()}
+        """Chances for particular changes, by key, over `moved`."""
         self.played: list[MatchupInput] = []
 
     def __call__(self, matchup: MatchupInput) -> Forecast:
@@ -593,7 +596,7 @@ class FakeForecast:
             margin=MarginRange(low=0.0, median=0.0, high=0.0),
             simulations=1,
             categories=self.categories,
-            swung={move.key: self.moved for move in moves},
+            swung={move.key: self.by_move.get(move.key, self.moved) for move in moves},
         )
 
 
