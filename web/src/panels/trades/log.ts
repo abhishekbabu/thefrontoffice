@@ -92,21 +92,32 @@ function day(iso: string): string {
   return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
+const NO_GAMES = "no games yet";
+
 /** One side's players, a line each, with what they have scored since and over how many games. */
 function Players<M>(h: Html.H<M>, side: Side) {
   return [
     ...side.players.map((name) => h.span.key(name).class("block whitespace-nowrap").children(name)),
-    Meta(h, { class: "block whitespace-nowrap tabular-nums" }).children(`${side.scored.toFixed(1)} in ${side.games} g`),
+    Meta(h, { class: "block whitespace-nowrap tabular-nums" }).children(
+      side.scored === null ? NO_GAMES : `${side.scored.toFixed(1)} in ${side.games} g`,
+    ),
   ];
 }
 
-/** What you got less what you gave since, signed so it reads without the tint. */
-export function net(trade: LoggedTrade): number {
-  return trade.got.scored - trade.gave.scored;
+/**
+ * What you got less what you gave since, signed so it reads without the tint; null until either side has played.
+ * A side that has not played yet has given you nothing, so once the other has it counts as none.
+ */
+export function net(trade: LoggedTrade): number | null {
+  if (trade.got.scored === null && trade.gave.scored === null) return null;
+
+  return (trade.got.scored ?? 0) - (trade.gave.scored ?? 0);
 }
 
 function Since<M>(h: Html.H<M>, trade: LoggedTrade) {
   const gained = net(trade);
+
+  if (gained === null) return h.span.class("text-muted-foreground").children(NO_GAMES);
 
   return h.span.class(gained > 0 ? "text-ok" : gained < 0 ? "text-warn" : "").children(signed(gained));
 }

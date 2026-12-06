@@ -31,6 +31,14 @@ describe("a trade made", () => {
   it("nets what you got against what you gave", () => {
     expect(net(trade())).toBe(12.5);
   });
+
+  it("has no net until either side has played, and counts an unplayed side as nothing once the other has", () => {
+    const unplayed = { scored: null, games: 0 };
+    const fresh = trade({ gave: { ...trade().gave, ...unplayed }, got: { ...trade().got, ...unplayed } });
+
+    expect(net(fresh)).toBeNull();
+    expect(net(trade({ gave: { ...trade().gave, ...unplayed } }))).toBe(52.5);
+  });
 });
 
 describe("Trades made", () => {
@@ -79,6 +87,25 @@ describe("Trades made", () => {
         const play = yield* HtmlPlay.make(TradeLogCard, { competition, league });
 
         yield* play.expect(Locator.text("No trades made.")).toExist();
+      }),
+    );
+
+    it.effect("reads a trade neither side has played since as no games yet, not a zero", () =>
+      Effect.gen(function* () {
+        const unplayed = { scored: null, games: 0 };
+        const fresh = trade({ gave: { ...trade().gave, ...unplayed }, got: { ...trade().got, ...unplayed } });
+
+        server.use(http.get("*/trades/log", () => HttpResponse.json({ trades: [fresh], measure: "points" } satisfies TradeLog)));
+
+        const play = yield* HtmlPlay.make(TradeLogCard, { competition, league });
+
+        yield* play.expect(Locator.text("Rival")).toExist();
+
+        const text = play.root.text();
+
+        assert.include(text, "no games yet");
+
+        assert.notInclude(text, "0.0");
       }),
     );
   });
