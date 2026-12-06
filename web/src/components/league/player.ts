@@ -7,7 +7,7 @@
  * page's drawers' (`components/league/drawers.ts`): this draws one player and
  * says what was asked of it.
  */
-import { UiSchema } from "@effect/ui";
+import { Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -34,6 +34,9 @@ import { Shown } from "@/lib/screen";
 import type { ActivityRow, PlayerDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
+
+/** His planned moves, read only once his drawer is open: they stay out of the first paint. */
+const PlannedMoves = Component.lazy("PlannedMoves", () => import("@/components/league/roles/plans").then((m) => m.PlannedMoves));
 
 /**
  * Which of his tabs to offer, which is shown, and which of them is read on its own.
@@ -295,6 +298,17 @@ export const PlayerDrawer = Html.component({
                   .class("animate-list-item")
                   .children(Label(h, { as: "h3", class: "mb-1.5 block" }).children(table.title), TableOfStats(h, table)),
               ),
+              // Planning a move with him: dropping him where he is yours, bringing him in where he can be had.
+              (present.length <= 1 || current === present[0]) &&
+                PlannedMoves(h, {
+                  key: `plans-${detail.player_id}`,
+                  props: {
+                    competition,
+                    league,
+                    player: { id: detail.player_id, name: detail.name, open: detail.available || detail.owner === "" },
+                  },
+                  fallback: () => h.div.class("contents"),
+                }),
               moves.length > 0 &&
                 // The league's own rows: one opens the move as Activity does.
                 h.section.key("moves").class("animate-list-item").children(

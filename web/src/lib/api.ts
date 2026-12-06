@@ -197,6 +197,14 @@ export function leagueApi(key: string, league: string) {
     /** Plan a move for its day; answered with every move planned after it. A drop of an untouchable is refused. */
     plan: (draft: components["schemas"]["PlannedMoveDraft"]) =>
       settle(client.POST("/api/competitions/{key}/leagues/{league_id}/plans", { params: { path: at }, body: draft })),
+    /** Change one planned move, keeping its id; answered with every move planned after it. */
+    replan: (moveId: string, draft: components["schemas"]["PlannedMoveDraft"]) =>
+      settle(
+        client.PUT("/api/competitions/{key}/leagues/{league_id}/plans/{move_id}", {
+          params: { path: { ...at, move_id: moveId } },
+          body: draft,
+        }),
+      ),
     /** Forget one planned move; answered with every move planned after it. */
     unplan: (moveId: string) =>
       settle(
