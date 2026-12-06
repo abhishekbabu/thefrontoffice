@@ -278,6 +278,7 @@ class FakeFPL:
         self.season_fixtures = season_fixtures
         self.season_fixtures_error = season_fixtures_error
         self.summary_requests: list[list[int]] = []
+        self.summaries_through: list[int | None] = []
         self.leagues = (
             leagues
             if leagues is not None
@@ -353,8 +354,11 @@ class FakeFPL:
     def get_players(self) -> dict[int, Player]:
         return self.players if self.players is not None else {**SQUAD_PLAYERS, **MARKET}
 
-    def get_player_summaries(self, element_ids: Sequence[int]) -> Batch[int, PlayerSummary]:
+    def get_player_summaries(
+        self, element_ids: Sequence[int], *, through: int | None = None
+    ) -> Batch[int, PlayerSummary]:
         self.summary_requests.append(list(element_ids))
+        self.summaries_through.append(through)
         batch: Batch[int, PlayerSummary] = Batch()
         for pid in element_ids:
             if self.summaries_error is not None:

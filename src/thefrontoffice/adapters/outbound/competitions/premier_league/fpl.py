@@ -32,6 +32,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
     league,
     outlook,
     prompt,
+    teammates,
     views,
     worth,
 )
@@ -189,7 +190,7 @@ class FPLProvider:
         player = catalog.get(int(player_id)) if player_id.isdigit() else None
         if player is None:
             raise PlayerNotFoundError([player_id])
-        return drawer.detail(self.client, player)
+        return drawer.detail(self.client, player, teammates.read(self.client, [player]).dependences(player))
 
     def search_players(self, league_id: str, text: str, limit: int = 10) -> list[PlayerRef]:
         """Anyone in the game whose name holds `text`, the most worth first (`worth.py`), then the most owned.
@@ -222,8 +223,11 @@ class FPLProvider:
         return worth.gather(self.client, self.client.upcoming_gameweek())
 
     def roster(self, league_id: str) -> list[PlayerCard]:
-        """The squad in full, with the season numbers a week view leaves out."""
-        return views.squad_cards(self._roster(self.entry_id), self._value())
+        """The squad in full, with the season numbers a week view leaves out, and whose absence each one's points
+        hang on (`teammates.py`)."""
+        squad = self._roster(self.entry_id)
+        roles = teammates.read(self.client, [player for _, player in squad.picked])
+        return views.squad_cards(squad, self._value(), roles.dependence)
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the mini-league, yours first.

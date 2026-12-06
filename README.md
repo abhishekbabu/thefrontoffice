@@ -396,6 +396,11 @@ CBIT for a defender, 12 CBIRT further forward) shows per 90 and in how many of
 his matches reached it. The market shows this gameweek's price move, net
 transfers and FPL's own price-change progress ("rise likely tonight" once its
 overnight projection passes 100%). Any player is found by name, most worth first, then most owned.
+Your squad's rows and any drawer get the role chip: a regular (60%+ of his club's finished matches started) at
+his position, out or in doubt now or absent from one of the club's last 3, with his points a match in the
+matches that teammate missed or played under 30 minutes against the rest. The logs are read from
+`element-summary` for the squad and its clubs' regulars alone (about 40 requests), kept a week under the last
+gameweek over.
 
 A head-to-head FPL league's matchup header carries a win chance (10,000
 gameweeks): each player's points from every match he played in the last 8
