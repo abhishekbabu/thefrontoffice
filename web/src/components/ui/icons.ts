@@ -7,7 +7,6 @@
 import { Schema } from "effect";
 import {
   AlarmClock,
-  CalendarPlus,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -25,7 +24,6 @@ import {
   MessageCircleQuestion,
   Minus,
   Moon,
-  Pencil,
   Plus,
   RotateCcw,
   RotateCw,
@@ -46,7 +44,6 @@ export const ICONS = {
   "arrow-down": ArrowDown,
   "arrow-left": ArrowLeft,
   "arrow-up": ArrowUp,
-  "calendar-plus": CalendarPlus,
   "check": Check,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
@@ -61,7 +58,6 @@ export const ICONS = {
   "message-circle-question": MessageCircleQuestion,
   "minus": Minus,
   "moon": Moon,
-  "pencil": Pencil,
   "plus": Plus,
   "rotate-ccw": RotateCcw,
   "rotate-cw": RotateCw,

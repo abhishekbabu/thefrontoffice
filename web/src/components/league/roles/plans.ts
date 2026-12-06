@@ -206,7 +206,7 @@ const PlannedMovesNoDeps = Html.component({
           model.editing === null &&
             IconButton(h, {
               key: "plan",
-              props: { label: player ? `Plan a move with ${player.name}` : "Plan a move", icon: "calendar-plus" },
+              props: { label: player ? `Plan a move with ${player.name}` : "Plan a move", icon: "plus" },
               onEmit: { Clicked: () => PlannedMovesMessage.ClickedPlan() },
             }),
         ),
@@ -244,7 +244,7 @@ const PlannedMovesNoDeps = Html.component({
                 ),
               IconButton(h, {
                 key: `edit-${move.move_id}`,
-                props: { label: `Change: ${title(move)}`, icon: "pencil", disabled: model.editing === move.move_id },
+                props: { label: `Change: ${title(move)}`, icon: "settings", disabled: model.editing === move.move_id },
                 onEmit: { Clicked: () => PlannedMovesMessage.ClickedEdit({ move: move.move_id }) },
               }),
               IconButton(h, {
