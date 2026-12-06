@@ -2621,8 +2621,13 @@ export interface components {
             expected_return: components["schemas"]["ExpectedReturn"] | null;
             /** @description Whether his price is one to sell high, hold or buy low, and the figures it rests on; null where too few games are read. */
             market: components["schemas"]["MarketRead"] | null;
-            /** @description The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer. */
+            /** @description The teammate his numbers hang on most, where one is hurt or lately sat out: his row's chip. */
             dependence: components["schemas"]["RoleDependence"] | null;
+            /**
+             * Dependences
+             * @description Every teammate his numbers hang on, `dependence` first: what a calendar of returns lists him under.
+             */
+            dependences: components["schemas"]["RoleDependence"][];
             /**
              * As Of
              * @description When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
