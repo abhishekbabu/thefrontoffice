@@ -210,24 +210,76 @@ SHARED = ("domain", "application", "adapters/inbound")
 """Code that serves every competition, besides the shared seams directly under `competitions/`."""
 
 
-def _identities(node: ast.expr) -> list[str]:
-    """The identity literals `node` is, or a tuple, list or set literal of them holds."""
+def _constants(tree: ast.Module) -> dict[str, str]:
+    """The module-level names `tree` binds to an identity literal: `NBA = "nba"`."""
+    found = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign):
+            targets, value = [node.target], node.value
+        else:
+            continue
+        if isinstance(value, ast.Constant) and isinstance(value.value, str) and value.value.lower() in IDENTITIES:
+            found |= {each.id: value.value for each in targets if isinstance(each, ast.Name)}
+    return found
+
+
+def _package_constants() -> dict[str, dict[str, str]]:
+    """Every package module's identity constants, by dotted module name."""
+    return {
+        ".".join(("thefrontoffice", *path.relative_to(PACKAGE).with_suffix("").parts)): found
+        for path in _modules("")
+        if (found := _constants(ast.parse(path.read_text(encoding="utf-8"))))
+    }
+
+
+def _named(tree: ast.Module, package: dict[str, dict[str, str]]) -> dict[str, str]:
+    """The identity constants `tree` can name: its own, and those it imports by name from the package."""
+    found = _constants(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module in package:
+            held = package[node.module]
+            found |= {a.asname or a.name: held[a.name] for a in node.names if a.name in held}
+    return found
+
+
+def _identities(node: ast.expr, constants: dict[str, str]) -> list[str]:
+    """The identities `node` is, names, or holds in a tuple, list or set literal."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.lower() in IDENTITIES:
         return [node.value]
+    if isinstance(node, ast.Name) and node.id in constants:
+        return [constants[node.id]]
     if isinstance(node, ast.Tuple | ast.List | ast.Set):
-        return [name for each in node.elts for name in _identities(each)]
+        return [name for each in node.elts for name in _identities(each, constants)]
     return []
 
 
-def _branches_on_identity(source: str) -> list[str]:
-    """Every comparison or `case` in `source` against a competition, sport or platform literal, by line."""
+AFFIXES = frozenset({"startswith", "endswith"})
+"""String tests that branch as surely as `==` does: `key.startswith("nba")`."""
+
+
+def _branches_on_identity(source: str, package: dict[str, dict[str, str]] | None = None) -> list[str]:
+    """Every comparison, membership, affix test or `case` in `source` against an identity, by line.
+
+    An identity is a competition, sport or platform literal, or a module-level
+    constant holding one (`NBA = "nba"`), defined beside the code or imported by name from the package.
+    """
+    tree = ast.parse(source)
+    constants = _named(tree, package or {})
     found = []
-    for node in ast.walk(ast.parse(source)):
+    for node in ast.walk(tree):
         if isinstance(node, ast.Compare):
             operands = [node.left, *node.comparators]
-            found += [f"{node.lineno} compares {name!r}" for each in operands for name in _identities(each)]
+            found += [f"{node.lineno} compares {name!r}" for each in operands for name in _identities(each, constants)]
         elif isinstance(node, ast.MatchValue):
-            found += [f"{node.lineno} matches {name!r}" for name in _identities(node.value)]
+            found += [f"{node.lineno} matches {name!r}" for name in _identities(node.value, constants)]
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in AFFIXES:
+            found += [
+                f"{node.lineno} {node.func.attr} {name!r}"
+                for each in node.args
+                for name in _identities(each, constants)
+            ]
     return found
 
 
@@ -242,10 +294,11 @@ def test_shared_code_never_branches_on_a_competitions_identity() -> None:
     shared code asks for that. A table keyed by a platform's name (a login's
     remedy, a route) is lookup, not branching, and is not counted.
     """
+    package = _package_constants()
     assert [
         f"{path.relative_to(PACKAGE)}:{hit}"
         for path in _shared_modules()
-        for hit in _branches_on_identity(path.read_text(encoding="utf-8"))
+        for hit in _branches_on_identity(path.read_text(encoding="utf-8"), package)
     ] == []
 
 
@@ -261,6 +314,36 @@ def test_the_identity_check_sees_a_comparison_a_membership_and_a_case() -> None:
         '    return c.key == "nbax"\n'
     )
     assert _branches_on_identity(source) == ["2 compares 'basketball'", "2 compares 'nba'", "5 matches 'Yahoo'"]
+
+
+def test_the_identity_check_sees_a_constant_holding_one() -> None:
+    """`x == NBA` where `NBA = "nba"` is the same branch with the literal moved a line up."""
+    source = (
+        'NBA = "nba"\n'
+        'SPORT: str = "soccer"\n'
+        'OTHER = "nbax"\n'
+        "def f(c):\n"
+        "    return c.key == NBA or c.sport != SPORT or c.key == OTHER\n"
+    )
+    assert _branches_on_identity(source) == ["5 compares 'nba'", "5 compares 'soccer'"]
+
+
+def test_the_identity_check_sees_a_constant_imported_from_the_package() -> None:
+    package = {"thefrontoffice.x": {"NFL": "nfl"}}
+    source = "from thefrontoffice.x import NFL as LEAGUE, other\ndef f(c):\n    return c in (LEAGUE,) or c == other\n"
+    assert _branches_on_identity(source, package) == ["3 compares 'nfl'"]
+
+
+def test_the_identity_check_sees_a_prefix_or_a_suffix() -> None:
+    source = (
+        'ESPN = "espn"\ndef f(c):\n    return c.startswith("nba") or c.endswith((ESPN, "x")) or c.startswith("n")\n'
+    )
+    assert _branches_on_identity(source) == ["3 startswith 'nba'", "3 endswith 'espn'"]
+
+
+def test_the_identity_check_sees_a_membership_either_way_round() -> None:
+    source = 'FPL = "fpl"\ndef f(c):\n    return FPL in c.platforms or c.key not in {"nfl"}\n'
+    assert _branches_on_identity(source) == ["3 compares 'fpl'", "3 compares 'nfl'"]
 
 
 # ── the suite's own shape ───────────────────────────────────────────────
