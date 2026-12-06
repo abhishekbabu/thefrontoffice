@@ -226,8 +226,9 @@ def _nba_pace(games_on: Callable[[date], bool]) -> ScoreboardPace:
     return ScoreboardPace(PACIFIC, opens, closes, games_on=games_on)
 
 
-def _yahoo_capture(settings: AppSettings) -> YahooCapture:
-    """Yahoo as the sync bookmark captured it, into the cache the live reader keeps its responses in."""
+def _yahoo_capture(settings: AppSettings, *, renews: bool = False) -> YahooCapture:
+    """Yahoo as the sync bookmark captured it, into the cache the live reader keeps its responses in; `renews`
+    where its session cookie can be taken from the person's browser."""
     from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YAHOO_GAME
     from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
 
@@ -238,6 +239,8 @@ def _yahoo_capture(settings: AppSettings) -> YahooCapture:
         active=settings.yahoo_source == "browser",
         session=_yahoo_session(settings, cache),
         sync_every=timedelta(minutes=settings.yahoo_sync_minutes) if settings.yahoo_sync_minutes else None,
+        source=settings.yahoo_source,
+        renews=renews,
     )
 
 
@@ -501,7 +504,7 @@ def registry(
                 settings=settings,
                 needs=lambda: _yahoo_needs(settings),
                 login=lambda: yahoo_auth(settings),
-                capture=lambda: _yahoo_capture(settings),
+                capture=lambda: _yahoo_capture(settings, renews=renewal is not None),
                 check_ready=lambda: _yahoo_ready(settings, renewals),
                 sync=lambda: _yahoo_sync(settings, renewals),
                 renewal=renewal,

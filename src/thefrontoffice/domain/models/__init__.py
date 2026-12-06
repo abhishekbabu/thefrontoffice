@@ -39,6 +39,7 @@ from thefrontoffice.domain.models.capture import (
     CaptureStep,
     RenewedSession,
     SessionStatus,
+    SyncMethod,
 )
 from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.contest import (
@@ -295,6 +296,7 @@ __all__ = [
     "StatTable",
     "Subject",
     "Summary",
+    "SyncMethod",
     "TaskVerdict",
     "TeamNeeds",
     "TeamOdds",

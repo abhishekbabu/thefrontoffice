@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from xml.sax.saxutils import escape
 
 from thefrontoffice.adapters.outbound.cache import DiskCache, Hit
-from thefrontoffice.adapters.outbound.platforms.yahoo import paths
+from thefrontoffice.adapters.outbound.platforms.yahoo import paths, setup
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import (
     OWNERSHIP,
     WAIVERS,
@@ -106,6 +106,8 @@ class YahooCapture:
         active: bool,
         session: SessionState | None = None,
         sync_every: timedelta | None = None,
+        source: str = "",
+        renews: bool = False,
     ) -> None:
         """
         Args:
@@ -115,12 +117,16 @@ class YahooCapture:
             session: how reading with the session cookie is going, where the app reads Yahoo that way.
             sync_every: how old a sync may get, read from the bookmark, before the pages ask for another; None
                 never asks.
+            source: the way Yahoo is read, as `YAHOO_SOURCE` says; where empty, the one `active` and `session` imply.
+            renews: whether the session cookie can be taken from the person's browser here.
         """
         self._cache = cache
         self._games = tuple(games)
         self._active = active
         self._session = session
         self._sync_every = sync_every
+        self._source = source or ("browser" if active else "session" if session is not None else "oauth")
+        self._renews = renews
 
     # ── answering the reader ─────────────────────────────────────────────
 
@@ -455,11 +461,16 @@ class YahooCapture:
 
     def status(self) -> CaptureStatus:
         synced = self._cache.lookup(SYNCED, timedelta.max)
+        synced_at = synced.stored_at if synced else None
+        session = self._session.status() if self._session is not None else None
         return CaptureStatus(
             active=self._active,
-            synced_at=synced.stored_at if synced else None,
+            synced_at=synced_at,
             leagues=[league.name for game in self._games for league in self._leagues(game)],
-            session=self._session.status() if self._session is not None else None,
+            session=session,
+            renews=self._renews,
+            mode=self._source,
+            methods=setup.methods(mode=self._source, session=session, synced_at=synced_at, renews=self._renews),
         )
 
     def freshness(self, league_key: str) -> Freshness:
