@@ -2632,3 +2632,23 @@ def test_his_drawer_reads_sleepers_record_on_him_against_the_lines_kept_before_h
 
     [record] = detail.track_record
     assert (record.source, record.games, record.miss, record.lean) == ("Sleeper", 2, 5.0, 0.0)
+
+
+def test_near_the_playoffs_a_free_agent_whose_club_plays_more_of_them_streams_in_on_an_add_left() -> None:
+    """Week 18, the playoffs from 19: Streamer takes this week's add over Filler; Piston, whose Detroit plays three
+    games in the playoff weeks to Spare's Miami one, takes another over Spare. Labelled a streamer."""
+    filler = make_player("Filler", "C", "MIA", key="filler", selected_position="BN")
+    piston = make_player("Piston", "C", "DET", key="piston")
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE, filler], available=[STREAMER, piston], weights=WEIGHTS)
+    det = [ScheduledGame(week=0, date=d, home="DET", away="TOR") for d in ("2026-02-09", "2026-02-10", "2026-02-12")]
+    slate = [*WEEK_SLATE, *det, ScheduledGame(week=0, date="2026-02-13", home="MIA", away="BOS")]
+    stats = {**WEEK_FORM, "Filler": _line(6), "Piston": _line(10)}
+    nba = FakeNBA(stats=stats, games={**WEEK_GAMES, "DET": 1}, slate=slate, today=WEEK_DAY)
+    league = replace(POINTS_LEAGUE, current_week=18, end_week=20)
+
+    actions = nba_provider(yahoo, nba=nba, league=league).summary("").actions or []
+    earlier = nba_provider(yahoo, nba=nba, league=replace(league, current_week=17)).summary("").actions or []
+
+    [late] = [a for a in actions if a.key.startswith("playoff-stream:")]
+    assert (late.player_id, late.drop, late.pickup, late.urgency) == ("piston", "spare", "streamer", "later")
+    assert not any(a.key.startswith("playoff-stream:") for a in earlier)

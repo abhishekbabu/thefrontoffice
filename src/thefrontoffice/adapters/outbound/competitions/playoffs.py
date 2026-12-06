@@ -30,6 +30,14 @@ def run(periods: Sequence[PlayoffPeriod], softness: Sequence[float], usual: floa
     )
 
 
+def outplays(pickup: PlayoffRun, drop: PlayoffRun | None) -> bool:
+    """Whether `pickup`'s run beats `drop`'s on schedule alone: no fewer games, and a stronger run by a half-swing
+    (more games, softer ones, or both); any run with games beats an open spot's (`drop` None)."""
+    if drop is None:
+        return pickup.games > 0
+    return pickup.games >= drop.games and pickup.strength >= drop.strength + MATCHUP_SWING / 2
+
+
 def tone(found: PlayoffRun) -> Tone:
     """Good a half-swing above a usual run, a warning a half-swing below: a playoff bye or a short schedule."""
     if found.strength >= 1 + MATCHUP_SWING / 2:
