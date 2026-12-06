@@ -76,6 +76,30 @@ class RenewedSession(BaseModel):
     changed: bool = Field(description="Whether they differ from the ones set before.")
 
 
+class SyncMethod(BaseModel):
+    """One way the app can read a platform, and how to set it up, in the platform's own words.
+
+    Settings shows the one chosen, so a second platform read from the browser
+    needs no page of its own: everything said about it comes from here.
+    """
+
+    mode: str = Field(description="The value of its settings group's switch it is under: 'session'.")
+    title: str = Field(description="What it is called: 'Session cookie'.")
+    problem: str = Field(default="", description="What is wrong with it now, said first; empty while nothing is.")
+    note: str = Field(default="", description="Said before its control and steps; empty where nothing is.")
+    renew: str = Field(
+        default="", description="The label of a control taking a fresh session from the browser; empty where none can."
+    )
+    bookmark: str = Field(
+        default="", description="The label of a bookmark to drag to the bookmarks bar; empty where it is none."
+    )
+    lead: str = Field(default="", description="Said just before `steps`: 'Or copy it by hand:'.")
+    steps: list[str] = Field(
+        default_factory=list, description="How to set it up, in order; a `backticked` span is text to find or type."
+    )
+    unfinished: bool = Field(default=False, description="Whether it is the way in use and not yet working.")
+
+
 class CaptureStatus(BaseModel):
     """How fresh the capture is, for the page that offers the sync."""
 
@@ -89,4 +113,8 @@ class CaptureStatus(BaseModel):
 
     renews: bool = Field(
         default=False, description="Whether the session cookie can be refreshed from the person's browser here."
+    )
+    mode: str = Field(default="", description="The way the platform is read now: one of `methods`' `mode`.")
+    methods: list[SyncMethod] = Field(
+        default_factory=list, description="Each way the platform can be read, and how to set it up."
     )

@@ -2212,8 +2212,14 @@ def test_the_forecast_counts_the_starts_the_to_do_list_does() -> None:
 
     assert matchup is not None
     mine = sum(o.games for o in matchup.mine)
-    assert _games_left(provider.summary("").headline) == [f"{mine} vs {sum(o.games for o in matchup.theirs)}"]
+    summary = provider.summary("")
+    theirs = sum(o.games for o in matchup.theirs)
+    assert _games_left(summary.headline) == [f"{mine} vs {theirs}"]
     assert mine == 2
+    assert (summary.mine and summary.mine.starts_left, summary.opponent and summary.opponent.starts_left) == (
+        mine,
+        theirs,
+    )
 
 
 def test_the_race_in_games_counts_what_the_opponents_adds_left_could_stream_in() -> None:

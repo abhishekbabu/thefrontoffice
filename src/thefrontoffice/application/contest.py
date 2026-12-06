@@ -78,7 +78,10 @@ def _odds(found: list[tuple[str, float]]) -> str:
 
 
 def games_left(side: Side | None) -> int | None:
-    """The games a side's lineup has still to play this period; None where no row says (`Spot.games_left`)."""
+    """The games a side's lineup has still to play this period: the starts its slots can seat where the provider
+    counts them (`Side.starts_left`), else its rows' games summed (`Spot.games_left`); None where nothing says."""
+    if side is not None and side.starts_left is not None:
+        return side.starts_left
     counts = [spot.games_left for spot in side.lineup if spot.games_left is not None] if side else []
     return sum(counts) if counts else None
 

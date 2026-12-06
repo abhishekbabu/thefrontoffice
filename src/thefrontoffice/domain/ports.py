@@ -24,6 +24,7 @@ from thefrontoffice.domain.models import (
     ItemState,
     KeptVerdict,
     LeagueSchedule,
+    LoggedMove,
     MatchupInput,
     MoveBudget,
     OddsCheck,
@@ -46,6 +47,7 @@ from thefrontoffice.domain.models import (
     RosterMove,
     SeasonInput,
     Slate,
+    Stat,
     Summary,
     TeamNeeds,
     TeamRef,
@@ -102,6 +104,16 @@ class ItemStateStore(Protocol):
         ...
 
     def save(self, scope: str, states: dict[str, ItemState]) -> None: ...
+
+
+class MoveStore(Protocol):
+    """Where the moves the app suggested are kept per league, pending and made alike."""
+
+    def moves(self, scope: str) -> list[LoggedMove]:
+        """Every move kept for `scope`, in the order saved; none where nothing is."""
+        ...
+
+    def save(self, scope: str, moves: list[LoggedMove]) -> None: ...
 
 
 class PlayerListStore(Protocol):
@@ -448,6 +460,18 @@ class OutlookProvider(Protocol):
 
         Raises:
             TeamNotFoundError: no team in the league has that id.
+        """
+        ...
+
+
+@runtime_checkable
+class OutcomeProvider(Protocol):
+    """A competition that can say what its players have scored over the rounds since a move was made."""
+
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """What each player has scored from `week` on, in the league's own scoring: '38.4 pts in 3 games'.
+
+        A player with nothing played since is absent rather than at nought.
         """
         ...
 
