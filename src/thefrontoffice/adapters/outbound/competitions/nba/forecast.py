@@ -16,7 +16,7 @@ points, threes, shots — still do in the simulation.
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
@@ -220,9 +220,44 @@ def board(side: WeekSide, used: Sequence[Category], stats: Sequence[str]) -> tup
 
     A figure not yet printed — a dash before the first game — is nothing scored.
     """
+    return _totals(side.stats, used, stats)
+
+
+def entering(
+    matchup: MatchupInput,
+    days: Sequence[tuple[Sequence[Player], Sequence[Player]]],
+    scored: Sequence[LeagueCategory],
+) -> MatchupInput:
+    """A category week as it stood entering the first of `days`: what each side's starters put up on every one of
+    them (each a pair of rosters as slotted that day, yours then theirs, each player with his line from it) taken off
+    its totals so far. Unchanged in a points week."""
+    found = matchup.categories
+    if found is None:
+        return matchup
+    known = {c.yahoo_stat: c for c in CATEGORIES}
+    used = [known[c.stat_id] for c in scored if c.stat_id in known]
+
+    stats = found.stats
+
+    def less(totals: Sequence[float], rosters: Sequence[Sequence[Player]]) -> tuple[float, ...]:
+        played = [_totals(p.line.stats, used, stats) for roster in rosters for p in roster if _active(p)]
+        return tuple(max(0.0, t - sum(line[i] for line in played)) for i, t in enumerate(totals))
+
+    return replace(
+        matchup,
+        categories=replace(
+            found,
+            board_mine=less(found.board_mine, [mine for mine, _ in days]),
+            board_theirs=less(found.board_theirs, [theirs for _, theirs in days]),
+        ),
+    )
+
+
+def _totals(figures: Mapping[str, str], used: Sequence[Category], stats: Sequence[str]) -> tuple[float, ...]:
+    """The printed `figures` as totals in `stats` order: a percentage's makes and attempts from the 'made/att' beside it."""
     totals: dict[str, float] = {}
     for category in used:
-        made, taken = printed(side.stats, category)
+        made, taken = printed(figures, category)
         totals[category.made] = made
         if category.is_percentage:
             totals[category.attempts] = taken

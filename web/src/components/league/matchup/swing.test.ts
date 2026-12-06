@@ -100,4 +100,31 @@ it.layer(page(), { buildPerTest: true })("Swing", (it) => {
       assert.match(shown, /PTS99%/);
     }),
   );
+
+  it.effect("on a day that carries them reads the chances the week stood at entering it", () =>
+    Effect.gen(function* () {
+      const week: Contest = {
+        format: "categories",
+        win: 0.62,
+        margin,
+        lines: [line("BLK", 0.5, "close")],
+        moves: [{ key: "a", title: "Start Gobert", flips: ["BLK"], win_change: null, day: "2026-02-10" }],
+        games_mine: null,
+        games_theirs: null,
+      };
+
+      const shown = yield* text(week, {
+        day: "2026-02-10",
+        title: "Tue 10 Feb",
+        lines: [],
+        contest: { ...week, win: 0.3, lines: [line("BLK", 0.1, "lost")], moves: [] },
+      });
+
+      assert.include(shown, "30% to win");
+
+      assert.match(shown, /Lost · 1BLK10%/);
+
+      assert.notInclude(shown, "Close");
+    }),
+  );
 });

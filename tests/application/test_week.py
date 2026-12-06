@@ -24,6 +24,7 @@ from thefrontoffice.domain.models import (
     CategoryLine,
     CategoryMatchup,
     ClaimWindow,
+    DayRange,
     ItemState,
     LeagueSchedule,
     LineupMove,
@@ -423,3 +424,41 @@ def test_a_watchlist_that_fails_still_leaves_the_list() -> None:
     engine = _engine(_Provider(actions=[SWAP]), simulated=False, watching=_OneOpen(FrontOfficeError("down")))
 
     assert [a.key for a in engine.week("L1").summary.actions or []] == [SWAP.key]
+
+
+class _Days(_Categories):
+    """A category week that can be rebuilt as it stood entering a day: behind on points that morning."""
+
+    def __init__(self, error: FrontOfficeError | None = None) -> None:
+        super().__init__()
+        self.day_error = error
+        self.days_asked: list[date] = []
+
+    def day_matchup(self, league_id: str, day: date) -> MatchupInput | None:
+        self.days_asked.append(day)
+        if self.day_error is not None:
+            raise self.day_error
+        scored = (ScoredCategory("PTS", "pts"),)
+        return MatchupInput(mine=(), theirs=(), categories=CategoryMatchup(("pts",), scored, (), (), (90.0,), (100.0,)))
+
+
+DAY = date(2026, 11, 25)
+SHOWN = Summary(days=DayRange(day=DAY, first=date(2026, 11, 23), last=date(2026, 11, 29)))
+
+
+def test_a_day_reads_the_weeks_margins_as_they_stood_entering_it() -> None:
+    """Ahead on the week now, behind entering the day: the day's contest is the morning's."""
+    provider = _Days()
+
+    shown = _engine(provider).day("L1", SHOWN)
+
+    assert provider.days_asked == [DAY]
+    assert shown.contest is not None
+    assert [(line.name, line.win, line.standing) for line in shown.contest.lines] == [("PTS", 0.0, "lost")]
+
+
+def test_a_day_without_a_rebuild_or_a_forecast_is_the_day_alone() -> None:
+    assert _engine(_Categories()).day("L1", SHOWN).contest is None
+    assert _engine(_Days(), simulated=False).day("L1", SHOWN).contest is None
+    assert _engine(_Days()).day("L1", Summary()).contest is None
+    assert _engine(_Days(FrontOfficeError("down"))).day("L1", SHOWN).contest is None

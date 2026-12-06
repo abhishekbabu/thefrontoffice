@@ -14,6 +14,7 @@ lots of random noise — which is what makes a "+2.8% to win" worth reading.
 import logging
 import random
 from collections.abc import Mapping, Sequence
+from datetime import date
 from functools import lru_cache
 from operator import add
 
@@ -36,7 +37,7 @@ from thefrontoffice.domain.models import (
     calibration,
     urgency_rank,
 )
-from thefrontoffice.domain.ports import ForecastProvider
+from thefrontoffice.domain.ports import DayForecastProvider, ForecastProvider
 
 logger = logging.getLogger(__name__)
 
@@ -430,6 +431,14 @@ class ForecastEngine:
             return None
         forecast = remembered(matchup)
         return (forecast.model_copy(update={"provisional": True}) if matchup.provisional else forecast), matchup
+
+    def day(self, league_id: str, day: date) -> tuple[Forecast, MatchupInput] | None:
+        """The week played out as it stood entering `day` (`DayForecastProvider`); None where the competition cannot
+        rebuild it, or there is nothing to rebuild."""
+        if not isinstance(self.provider, DayForecastProvider):
+            return None
+        matchup = self.provider.day_matchup(league_id, day)
+        return (remembered(matchup), matchup) if matchup is not None else None
 
     def pickups(self, league_id: str, player_ids: list[str]) -> list[PickupChance]:
         """What each of these free agents would do to this week's chance, started at his best.
