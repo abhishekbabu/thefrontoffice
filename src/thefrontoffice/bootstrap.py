@@ -319,6 +319,13 @@ def _projection_log(settings: AppSettings) -> DiskProjectionLog:
     return DiskProjectionLog(_disk_cache(settings.item_state_dir))
 
 
+def _xp_log(settings: AppSettings) -> DiskProjectionLog:
+    # The app's own record of each gameweek's xP as it stood at the deadline, beside NFL's projections.
+    from thefrontoffice.adapters.outbound.storage.projections import FPL_PREFIX, DiskProjectionLog
+
+    return DiskProjectionLog(_disk_cache(settings.item_state_dir), FPL_PREFIX)
+
+
 def _game_projection_log(settings: AppSettings) -> DiskGameProjectionLog:
     # The app's own record of each basketball game's projected line before tip-off, beside the weeks'.
     from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog
@@ -381,6 +388,7 @@ def _build_fpl(entry: CompetitionEntry) -> FPLProvider:
         _required(entry.settings.fpl_entry_id, entry),
         client=_fpl_client(entry.settings),
         untouchable=_untouchable(entry),
+        pregame=_xp_log(entry.settings),
     )
 
 
