@@ -7,6 +7,7 @@ close, what is safe, what is gone, and what each move on the list does about it.
 """
 
 from collections.abc import Mapping
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -78,6 +79,7 @@ class ContestMove(BaseModel):
         ),
     )
     win_change: float | None = Field(default=None, description="What it does to the chance of winning the week.")
+    day: date | None = Field(default=None, description="The day it is made for (`Action.day`); None for any.")
 
 
 class Contest(BaseModel):
