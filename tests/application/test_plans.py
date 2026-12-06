@@ -4,10 +4,11 @@ from datetime import date
 
 import pytest
 from support.stores import FakePlanStore, FakeUntouchable
+from support.wiring import FakeCompetition
 
 from thefrontoffice.application.plans import RosterPlans, plan_scope
-from thefrontoffice.domain.errors import InvalidRequestError, NotFoundError
-from thefrontoffice.domain.models import PlannedMove, PlannedMoveDraft
+from thefrontoffice.domain.errors import InvalidRequestError, NotFoundError, PlayerNotFoundError, TeamNotFoundError
+from thefrontoffice.domain.models import PlannedMove, PlannedMoveDraft, PlayerCard, PlayerDetail
 
 TODAY = date(2026, 12, 4)
 
@@ -86,3 +87,97 @@ def test_a_move_says_whose_return_it_waits_on() -> None:
     [due] = RosterPlans(store, "nba-yahoo", FakeUntouchable(), today=lambda: date(2026, 12, 12)).due("L1")
 
     assert "Dennis Schröder" in due.reason
+
+
+def test_a_move_is_filed_as_the_competitions_own_kind() -> None:
+    store = FakePlanStore()
+    store.save(plan_scope("premier-league-fpl", "L1"), [PlannedMove(move_id="a", day=TODAY, add_id="saka")])
+    plans = RosterPlans(store, "premier-league-fpl", FakeUntouchable(), move="transfer", today=lambda: TODAY)
+
+    [due] = plans.due("L1")
+
+    assert (due.kind, plans.listed("L1").move) == ("transfer", "transfer")
+    assert _plans().listed("L1").move == "waiver"
+
+
+class _Rosters(FakeCompetition):
+    """Your roster by id, and each other player's drawer by id; a drawer not given will not load."""
+
+    def __init__(self, *yours: str, broken: bool = False, **drawers: PlayerDetail) -> None:
+        self.yours = yours
+        self.broken = broken
+        self.drawers = drawers
+        self.read: list[str] = []
+
+    def roster(self, league_id: str) -> list[PlayerCard]:
+        if self.broken:
+            raise TeamNotFoundError("mine")
+        return [PlayerCard(player_id=pid, name=pid, position="G", team="LAL", columns={}) for pid in self.yours]
+
+    def player(self, league_id: str, player_id: str) -> PlayerDetail:
+        self.read.append(player_id)
+        if player_id not in self.drawers:
+            raise PlayerNotFoundError([player_id])
+        return self.drawers[player_id]
+
+
+def _held(pid: str, owner: str, *, available: bool = False) -> PlayerDetail:
+    return PlayerDetail(player_id=pid, name=pid.title(), position="C", team="PHI", owner=owner, available=available)
+
+
+def _voiding(rosters: _Rosters, *moves: PlannedMove) -> RosterPlans:
+    store = FakePlanStore()
+    store.save(plan_scope("nba-yahoo", "L1"), list(moves))
+    return RosterPlans(store, "nba-yahoo", FakeUntouchable(), rosters=rosters, today=lambda: TODAY)
+
+
+def test_a_move_overtaken_by_the_rosters_is_void_with_why_and_kept() -> None:
+    gone = PlannedMove(move_id="a", day=TODAY, drop_id="reaves", drop_name="Austin Reaves")
+    taken = PlannedMove(move_id="b", day=TODAY, add_id="reed", add_name="Paul Reed")
+    mine = PlannedMove(move_id="c", day=TODAY, add_id="duren", add_name="Jalen Duren")
+    open_add = PlannedMove(move_id="d", day=TODAY, add_id="yabusele", drop_id="gobert")
+    rosters = _Rosters(
+        "gobert", "duren", reed=_held("reed", "Hoop Dreams"), yabusele=_held("yabusele", "Free agent", available=True)
+    )
+
+    listed = _voiding(rosters, gone, taken, mine, open_add).listed("L1").moves
+
+    assert [(m.move_id, m.void) for m in listed] == [
+        ("a", "Austin Reaves is no longer on your roster."),
+        ("b", "Reed is on Hoop Dreams."),
+        ("c", "Jalen Duren is on your roster already."),
+        ("d", ""),
+    ]
+
+
+def test_a_void_move_never_reaches_the_to_do_list_and_only_due_ones_are_read() -> None:
+    later = PlannedMove(move_id="later", day=date(2026, 12, 20), add_id="embiid")
+    rosters = _Rosters("gobert", reed=_held("reed", "Hoop Dreams"))
+    plans = _voiding(
+        rosters,
+        PlannedMove(move_id="a", day=TODAY, drop_id="reaves"),
+        PlannedMove(move_id="b", day=TODAY, add_id="reed"),
+        PlannedMove(move_id="c", day=TODAY, drop_id="gobert"),
+        later,
+    )
+
+    assert [a.key for a in plans.due("L1")] == ["plan:c"]
+    assert rosters.read == ["reed"]
+
+
+def test_an_add_any_manager_can_hold_or_unread_is_never_void() -> None:
+    """FPL names no owner: one rival's pick takes nobody off the market. A drawer that fails voids nothing."""
+    plans = _voiding(
+        _Rosters(saka=_held("saka", "")),
+        PlannedMove(move_id="a", day=TODAY, add_id="saka"),
+        PlannedMove(move_id="b", day=TODAY, add_id="unknown"),
+    )
+
+    assert [m.void for m in plans.listed("L1").moves] == ["", ""]
+
+
+def test_a_roster_that_will_not_load_voids_nothing() -> None:
+    plans = _voiding(_Rosters(broken=True), PlannedMove(move_id="a", day=TODAY, drop_id="reaves"))
+
+    assert plans.listed("L1").moves[0].void == ""
+    assert [a.key for a in plans.due("L1")] == ["plan:a"]

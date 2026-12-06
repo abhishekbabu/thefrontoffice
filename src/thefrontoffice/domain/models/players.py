@@ -366,6 +366,10 @@ class PlayerDetail(BaseModel):
         default_factory=list,
         description="Each projection source's recent record on him, where past projections were kept: empty otherwise.",
     )
+    market: MarketRead | None = Field(
+        default=None,
+        description="The call on his price, as his roster row makes it; null for a player nobody holds or too few games.",
+    )
     available: bool = Field(
         default=False,
         description="Whether nobody in this league holds him, so he can be added or claimed; false where unknown.",

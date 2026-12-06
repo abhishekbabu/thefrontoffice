@@ -15,6 +15,11 @@ def waivers(faab: int | None, order: int) -> list[MoveBudget]:
     return found + ([MoveBudget(kind="priority", amount=order)] if order > 0 else [])
 
 
-def transfers(free: int, hit: int) -> MoveBudget:
-    """Free transfers banked, and the points each one past them costs."""
-    return MoveBudget(kind="transfers", amount=free, hit=hit)
+def transfers(free: int, hit: int, *, chip: str | None = None) -> MoveBudget:
+    """Free transfers banked, and the points each one past them costs — none while `chip` makes them all free."""
+    return MoveBudget(kind="transfers", amount=free, hit=0 if chip else hit, chip=chip)
+
+
+def chips(names: list[str]) -> list[MoveBudget]:
+    """The chips still to play, by name; none where every one is spent."""
+    return [MoveBudget(kind="chips", amount=len(names), chips=names)] if names else []

@@ -158,21 +158,29 @@ MARKET_SEASON = 4
 """The fewest games a season — this one or the last — is read from for his price: fewer is a run, not a season."""
 
 
-def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
-    """Each row with the call on his price (`market_reads`): his last few games' points against his season's and
-    last season's, a game, and whether his role is one a teammate's return ends; unchanged with too few games."""
+def market_figures(
+    player_ids: Iterable[str], state: Week, last_season: evidence.Evidence
+) -> dict[str, market_reads.Figures]:
+    """What each player gave a game for his price (`market_reads`): his last few games' points, his season's and
+    last season's; none for a player with too few games this season."""
     figures = {}
-    for row in rows:
-        games = state.evidence.games.get(row.player_id, ())
+    for pid in player_ids:
+        games = state.evidence.games.get(pid, ())
         if len(games) < MARKET_SEASON:
             continue
-        before = last_season.games.get(row.player_id, ())
-        figures[row.player_id] = market_reads.Figures(
+        before = last_season.games.get(pid, ())
+        figures[pid] = market_reads.Figures(
             recent=statistics.fmean(games[-MARKET_RECENT:]),
             season=statistics.fmean(games),
             prior=statistics.fmean(before) if len(before) >= MARKET_SEASON else None,
         )
-    return market_reads.with_reads(rows, figures, "pts")
+    return figures
+
+
+def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
+    """Each row with the call on his price (`market_reads`) from his figures (`market_figures`), and whether his
+    role is one a teammate's return ends; unchanged with too few games."""
+    return market_reads.with_reads(rows, market_figures((row.player_id for row in rows), state, last_season), "pts")
 
 
 def _playoff_cell(weeks: Sequence[Fixture]) -> str:

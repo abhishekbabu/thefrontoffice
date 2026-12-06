@@ -292,3 +292,19 @@ def test_a_starter_slumping_under_his_season_is_a_price_to_buy_on_his_row() -> N
 
     assert te.market is not None and te.market.call == "buy_low"
     assert te.market.recent < te.market.season
+
+
+def test_a_held_players_drawer_makes_the_call_his_row_does() -> None:
+    other = proj("wr", "Wide One", "WR", 9.0, team="BUF")
+    provider = nfl_provider(slumping(other, owned=True))
+
+    [te] = [c for c in provider.roster("L1") if c.player_id == SLUMPING_TE.player_id]
+
+    assert provider.player("L1", SLUMPING_TE.player_id).market == te.market
+
+
+def test_a_free_agents_drawer_has_no_call() -> None:
+    """Nine a game every week, on the wire: a run that would be held on a roster."""
+    other = proj("wr", "Wide One", "WR", 9.0, team="BUF")
+
+    assert nfl_provider(slumping(other)).player("L1", "wr").market is None

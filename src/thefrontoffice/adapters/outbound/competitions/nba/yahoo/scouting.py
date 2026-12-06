@@ -19,7 +19,6 @@ from thefrontoffice.adapters.outbound.competitions.nba.context import (
     rank_free_agents,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
-from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
@@ -62,7 +61,7 @@ def context(
         teams = [p.team for p in (*rostered, *free_agents)]
         remaining_games = feeds.games.get_remaining_games_bulk(teams, start, end)
 
-    projections = index_for(feeds.sleeper, start, end)
+    projections = feeds.projections(start, end)
     reports = feeds.reports()
     returns = reads.returns([*rostered, *free_agents], reports)
     splits = feeds.splits([*rostered, *free_agents], weights, reports)
@@ -206,7 +205,7 @@ def wire_context(
             [p.team for p in (*rostered, *candidates)], week.start, week.end
         )
     builder = PlayerContextBuilder(feeds.form, feeds.games, weights)
-    projections = index_for(feeds.sleeper, start, end)
+    projections = feeds.projections(start, end)
     found = feeds.team_news([*rostered, *candidates])
 
     def lines(players: Sequence[Player]) -> dict[str, str]:

@@ -13,7 +13,7 @@ from collections.abc import Iterable
 
 from thefrontoffice.application.answers import scope
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import Action, PlayerDetail, RoleDependence, Watchlist, WatchMark
+from thefrontoffice.domain.models import Action, PlayerDetail, RoleDependence, RosterMove, Watchlist, WatchMark
 from thefrontoffice.domain.ports import PlayerListStore, SubjectProvider
 
 logger = logging.getLogger(__name__)
@@ -35,14 +35,18 @@ def opened(dependence: RoleDependence) -> bool:
 class WatchedPlayers:
     """One competition's watchlists, per league: what the page stars, and what the to-do list flags."""
 
-    def __init__(self, store: PlayerListStore, key: str, provider: SubjectProvider | None = None):
+    def __init__(
+        self, store: PlayerListStore, key: str, provider: SubjectProvider | None = None, move: RosterMove = "waiver"
+    ):
         """
         Args:
             provider: whom a watched player's drawer is read from; None where only the list is kept or read.
+            move: how the competition brings a player in, which a flagged add is filed as.
         """
         self._store = store
         self._key = key
         self._provider = provider
+        self._move = move
 
     def listed(self, league_id: str) -> Watchlist:
         return Watchlist(player_ids=self._store.player_ids(watch_scope(self._key, league_id)))
@@ -74,15 +78,15 @@ class WatchedPlayers:
                 continue
             role = next((d for d in detail.dependences if opened(d)), None)
             if detail.available and role is not None:
-                found.append(_item(detail, role))
+                found.append(_item(detail, role, self._move))
         return found
 
 
-def _item(detail: PlayerDetail, role: RoleDependence) -> Action:
+def _item(detail: PlayerDetail, role: RoleDependence, kind: RosterMove) -> Action:
     """'Add Jalen Duren': watched, and his role open while the teammates it hangs on are out."""
     names = " and ".join(mate.name for mate in role.teammates)
     return Action(
-        kind="waiver",
+        kind=kind,
         urgency="soon",
         key=f"watch:{detail.player_id}:{':'.join(sorted(mate.name for mate in role.teammates))}",
         title=f"Add {detail.name}",

@@ -94,22 +94,25 @@ def mark_untouchable(key: str, league_id: str, mark: UntouchableMark, wiring: Cu
 
 
 @router.get("/plans", response_model=RosterPlan)
-def plans(key: str, league_id: str, wiring: CurrentWiring, entry: Entry) -> RosterPlan:
+def plans(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> RosterPlan:
     """Every move planned in the league for a later day, soonest first."""
-    return wiring.plan(entry).listed(league_id)
+    return wiring.plan(entry, provider).listed(league_id)
 
 
 @router.post("/plans", response_model=RosterPlan)
 def plan_move(key: str, league_id: str, draft: PlannedMoveDraft, wiring: CurrentWiring) -> RosterPlan:
     """Plan a move for its day; every move planned after it. A drop of an untouchable is refused."""
     # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
-    return wiring.plan(wiring.registry.by_key(key)).plan(league_id, draft)
+    entry = wiring.registry.by_key(key)
+    return wiring.plan(entry, entry.open()).plan(league_id, draft)
 
 
 @router.delete("/plans/{move_id}", response_model=RosterPlan)
-def unplan_move(key: str, league_id: str, move_id: str, wiring: CurrentWiring, entry: Entry) -> RosterPlan:
+def unplan_move(
+    key: str, league_id: str, move_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider
+) -> RosterPlan:
     """Forget one planned move; every move planned after it."""
-    return wiring.plan(entry).remove(league_id, move_id)
+    return wiring.plan(entry, provider).remove(league_id, move_id)
 
 
 @router.get("/watchlist", response_model=Watchlist)

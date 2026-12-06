@@ -94,3 +94,13 @@ def test_without_a_provider_nothing_is_read() -> None:
     watched.mark("L1", WatchMark(player_id="a", watched=True))
 
     assert watched.items("L1") == []
+
+
+def test_an_add_is_filed_as_the_competitions_own_move() -> None:
+    provider = _Drawers(saka=_detail("saka", _role()))
+    watched = WatchedPlayers(FakePlayerListStore(), "premier-league-fpl", provider, move="transfer")
+    watched.mark("L1", WatchMark(player_id="saka", watched=True))
+
+    [item] = watched.items("L1")
+
+    assert item.kind == "transfer"

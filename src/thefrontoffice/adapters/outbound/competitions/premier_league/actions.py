@@ -28,6 +28,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     Roster,
     Transfer,
     affordable_transfers,
+    chips_left,
     club_counts,
     likely,
     lineup_changes,
@@ -344,10 +345,8 @@ def chips(plan: Plan) -> list[Action]:
     """
     week = plan.upcoming.id
     items = []
-    for chip in plan.chips:
-        if not chip.covers(week) or chip.stop_event - week >= CHIP_NOTICE:
-            continue
-        if any(chip.covers(p.event) and p.name == chip.name for p in plan.played):
+    for chip in chips_left(plan.chips, plan.played, week):
+        if chip.stop_event - week >= CHIP_NOTICE:
             continue
         hint = _timing(plan, chip)
         items.append(

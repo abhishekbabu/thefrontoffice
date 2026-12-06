@@ -13,11 +13,12 @@ from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.injuries import by_club
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
+from thefrontoffice.adapters.outbound.competitions.nba import pregame
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.form import BoxScores, FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
-from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
+from thefrontoffice.adapters.outbound.competitions.nba.projections import ProjectionIndex, index_for
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
     Line,
@@ -40,7 +41,12 @@ from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport, NewsArticle
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperProjectionSource
-from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, NBASeason, ScheduledGame
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
+    GameProjection,
+    NBAGameLog,
+    NBASeason,
+    ScheduledGame,
+)
 from thefrontoffice.domain.errors import (
     FrontOfficeError,
 )
@@ -65,6 +71,7 @@ class Feeds:
     games: ScheduleSource
     sleeper: SleeperProjectionSource
     espn: ESPNSource
+    projected: pregame.GameProjectionLog
 
     def playable(self, player: Player, clubs: Mapping[str, int], back: date | None, end: date) -> int | None:
         """The games he can play before `end`: his club's left; none while ruled out, or those from his return;
@@ -95,11 +102,28 @@ class Feeds:
         on = self.games.games_today()
         return on[0] if on is not None else datetime.now(PACIFIC).date()
 
+    def projections(self, start: date | None, end: date | None) -> ProjectionIndex | None:
+        """Sleeper's projections for the days from `start` to `end` (`projections.index_for`), each game yet to tip
+        off kept as first read (`pregame.record`): every read of them is one more chance to keep a game's."""
+        return index_for(self.sleeper, start, end, self._keep)
+
+    def _keep(self, rows: Sequence[GameProjection]) -> None:
+        """Keep each of `rows`' games still to tip off: after today, or today where his club's has yet to start."""
+        on = self.games.games_today()
+        today = on[0] if on is not None else datetime.now(PACIFIC).date()
+        waiting = {
+            club
+            for game in (on[1] if on is not None else ())
+            if game.status not in nba_week.STATUS
+            for club in (game.home.upper(), game.away.upper())
+        }
+        pregame.record(self.projected, rows, today, waiting, datetime.now(UTC))
+
     def projected_on(self, players: Sequence[Player], day: date) -> dict[str, Line]:
         """What Sleeper projects of each of `players`' game on `day`, by Yahoo's key; nobody it projects nothing
         for, or whom the name does not match on his club (`ProjectionIndex.find`). None at all where Sleeper
         publishes no projection for the day."""
-        projections = index_for(self.sleeper, day, day)
+        projections = self.projections(day, day)
         if projections is None:
             return {}
         found = {p.player_key: projections.find(p.name, p.team, self.form.get_player_stats(p.name)) for p in players}

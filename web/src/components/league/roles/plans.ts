@@ -110,7 +110,10 @@ const PlanDropNoDeps = Html.component({
 
 export const PlanDrop = PlanDropNoDeps.pipe(Component.provide(PlanMove.layer));
 
-/** Every move you planned, soonest first, each with the way to forget it; nothing where none is. */
+/**
+ * Every move you planned, soonest first, each with the way to forget it; nothing where none is. A move the
+ * rosters have overtaken stays, struck through and saying why it is void, until you forget it.
+ */
 const PlannedMovesNoDeps = Html.component({
   name: "PlannedMoves",
   props: Schema.Struct({ competition: Schema.String, league: Schema.String }),
@@ -146,8 +149,10 @@ const PlannedMovesNoDeps = Html.component({
             h.span
               .class("min-w-0 flex-1 truncate")
               .children(
-                h.span.class("font-medium").children(title(move)),
-                move.returning && h.span.class("text-muted-foreground").children(` — when ${move.returning} is back`),
+                h.span.class(move.void ? "font-medium text-muted-foreground line-through" : "font-medium").children(title(move)),
+                move.void
+                  ? h.span.class("text-muted-foreground").children(` — void: ${move.void}`)
+                  : move.returning && h.span.class("text-muted-foreground").children(` — when ${move.returning} is back`),
               ),
             IconButton(h, {
               key: `remove-${move.move_id}`,

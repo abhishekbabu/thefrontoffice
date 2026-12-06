@@ -14,3 +14,14 @@ def test_a_waiver_budget_and_order_each_appear_only_where_the_league_has_them() 
 
 def test_free_transfers_carry_the_hit_past_them() -> None:
     assert (budget.transfers(1, 4).amount, budget.transfers(1, 4).hit) == (1, 4)
+
+
+def test_a_chip_in_play_makes_every_transfer_free() -> None:
+    freed = budget.transfers(1, 4, chip="Wildcard")
+
+    assert (freed.amount, freed.hit, freed.chip) == (1, 0, "Wildcard")
+
+
+def test_chips_appear_only_while_one_is_left_to_play() -> None:
+    assert [(b.amount, b.chips) for b in budget.chips(["Free Hit"])] == [(1, ["Free Hit"])]
+    assert budget.chips([]) == []

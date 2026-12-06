@@ -65,6 +65,7 @@ const side = (name: string) => ({
   bench: [spot("BN", "Jaxon Smith-Njigba")],
   open_spots: 0,
   reserve: [],
+  starts_left: null,
 });
 
 /** The week being played: the matchup page, with both lineups. */
@@ -92,6 +93,7 @@ const ANSWERS = new Map(
   "/api/competitions/nfl-sleeper/leagues": [LEAGUE],
   "/api/competitions/nfl-sleeper/leagues/L1/season": SEASON,
   "/api/competitions/nfl-sleeper/leagues/L1/week": WEEK,
+  "/api/competitions/nfl-sleeper/leagues/L1/moves": [],
   "/api/competitions/nfl-sleeper/leagues/L1/players/qb1": STAR_QB,
   "/api/competitions/nfl-sleeper/leagues/L1/roster": [],
   "/api/competitions/nfl-sleeper/leagues/L1/untouchables": { player_ids: [] },

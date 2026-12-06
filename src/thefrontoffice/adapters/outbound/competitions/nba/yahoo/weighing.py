@@ -17,7 +17,6 @@ from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, Rest, availability, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
-from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     INJURED_SLOTS,
     PACIFIC,
@@ -165,7 +164,7 @@ def read_week(
     """
     pool = {p.player_key for p in players}
     unique = list({p.player_key: p for p in [*players, *(also or [])]}.values())
-    projections = index_for(feeds.sleeper, start, end)
+    projections = feeds.projections(start, end)
     clubs = feeds.games.get_remaining_games_bulk([p.team for p in unique], start, end)
     reports = feeds.reports()
     hurt = reads.injuries(unique, reports)
@@ -429,7 +428,7 @@ def week_valuer(
             *yahoo.roster(found.opponent.team_key),
             *reads.wire(yahoo, reads.STREAM_DEPTH),
         ]
-        projections = index_for(feeds.sleeper, found.start, found.end)
+        projections = feeds.projections(found.start, found.end)
         lines: list[Line] = []
         for p in once(pool):
             stats = feeds.form.get_player_stats(p.name)
@@ -453,23 +452,29 @@ MARKET_MARGIN = 1.0
 buy: one category's spread, all of it in one category or spread across several."""
 
 
-def with_market(
-    feeds: Feeds,
-    yahoo: YahooSource,
-    rows: Sequence[PlayerCard],
-    players: Sequence[Player],
-    weights: Mapping[str, float] | None,
-) -> list[PlayerCard]:
-    """Each row with the call on his price (`market_reads`): his last few games, this season and last, a game in
-    the league's scoring — fantasy points, or a category league's value scaled across `players`' seasons.
+@dataclass(frozen=True)
+class Market:
+    """What each player gave a game for his price, by key, in what measure, and the margin it is read by: none in
+    a points league, which is read by share."""
 
-    Enrichment: rows unchanged where the seasons will not load.
+    figures: dict[str, market_reads.Figures]
+    measure: str
+    margin: float | None
+
+
+def market_figures(
+    feeds: Feeds, yahoo: YahooSource, players: Sequence[Player], weights: Mapping[str, float] | None
+) -> Market | None:
+    """Each player's last few games, this season and last, a game in the league's scoring — fantasy points, or a
+    category league's value scaled across `players`' seasons; none for one with too few games.
+
+    None where the seasons will not load.
     """
     try:
         seasons = {p.player_key: list(feeds.seasons(p).values()) for p in players}
     except FrontOfficeError as e:
-        logger.warning(f"Showing the roster without a price on anyone: {e}")
-        return list(rows)
+        logger.warning(f"Reading no player's price: {e}")
+        return None
 
     def per_game(found: NBASeason | None) -> Line | None:
         return line(found.totals, games=found.games) if found is not None and found.games >= MARKET_SEASON else None
@@ -495,4 +500,21 @@ def with_market(
         figures[player.player_key] = market_reads.Figures(
             recent=value(nine_cat(games)), season=value(season), prior=value(prior) if prior else None
         )
-    return market_reads.with_reads(rows, figures, measure, margin)
+    return Market(figures, measure, margin)
+
+
+def with_market(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    rows: Sequence[PlayerCard],
+    players: Sequence[Player],
+    weights: Mapping[str, float] | None,
+) -> list[PlayerCard]:
+    """Each row with the call on his price (`market_reads`) from his figures (`market_figures`).
+
+    Enrichment: rows unchanged where the seasons will not load.
+    """
+    found = market_figures(feeds, yahoo, players, weights)
+    if found is None:
+        return list(rows)
+    return market_reads.with_reads(rows, found.figures, found.measure, found.margin)

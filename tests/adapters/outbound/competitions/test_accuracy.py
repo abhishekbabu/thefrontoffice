@@ -2,7 +2,7 @@
 
 import pytest
 
-from thefrontoffice.adapters.outbound.competitions.accuracy import RECENT_GAMES, track_record
+from thefrontoffice.adapters.outbound.competitions.accuracy import RECENT_GAMES, records, track_record
 
 
 def test_a_record_reads_his_last_games_alone() -> None:
@@ -27,3 +27,8 @@ def test_a_game_it_projected_nothing_for_counts_for_nothing() -> None:
     assert track_record("Sleeper", [(9.0, 0.0)]) is None
     record = track_record("Sleeper", [(9.0, 0.0), (10.0, 8.0)])
     assert record is not None and record.games == 1
+
+
+def test_a_drawer_lists_a_record_once_a_game_was_projected_and_none_before() -> None:
+    assert [r.games for r in records("Sleeper", [(10.0, 8.0)])] == [1]
+    assert records("Sleeper", []) == []

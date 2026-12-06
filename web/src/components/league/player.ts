@@ -242,6 +242,11 @@ export const PlayerDrawer = Html.component({
             ),
           ),
           shownFacts.length > 0 && StatCells(h, { stats: shownFacts, class: "border-t border-border" }),
+          // The figures behind the Trade fact: his run against his season and the last, and whether a return ends his role.
+          detail?.market &&
+            Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(
+              `${detail.market.label}: ${detail.market.reasons}`,
+            ),
           // The run's periods, each its games and whom against: what the Playoffs fact sums.
           detail?.playoff_run &&
             Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(

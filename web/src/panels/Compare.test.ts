@@ -108,7 +108,7 @@ describe("Compare", () => {
       Effect.gen(function* () {
         const nba = competitionOf({ key: "nba-yahoo", platform: "yahoo", searches_players: true, syncs: true });
         const found: PlayerRef[] = [{ player_id: "466.p.1", name: "Cam Johnson", detail: "SF · DEN" }];
-        const status: CaptureStatus = { active: true, synced_at: null, leagues: [], session: null, renews: false };
+        const status: CaptureStatus = { active: true, synced_at: null, leagues: [], session: null, renews: false, mode: "browser", methods: [] };
 
         server.use(
           http.get("*/leagues/N1/players", ({ request }) =>

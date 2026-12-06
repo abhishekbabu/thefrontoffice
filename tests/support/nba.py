@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 
 from support.espn import FakeESPN
-from support.stores import FakeDayLog, FakeUntouchable
+from support.stores import FakeDayLog, FakeGameProjectionLog, FakeUntouchable
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex
 from thefrontoffice.adapters.outbound.competitions.nba.form import BoxScores, FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATEGORIES, TURNOVERS
@@ -570,19 +570,30 @@ class FakeForecast:
     the week, every matchup it was handed kept, or `error` raised."""
 
     def __init__(
-        self, categories: Mapping[str, float] | None = None, error: FrontOfficeError | None = None, win: float = 0.5
+        self,
+        categories: Mapping[str, float] | None = None,
+        error: FrontOfficeError | None = None,
+        win: float = 0.5,
+        moved: Mapping[str, float] | None = None,
     ) -> None:
         self.categories = dict(categories or {})
         self.error = error
         self.win = win
+        self.moved = dict(moved or self.categories)
+        """The chances each priced lineup change (`CategoryMove`) leaves: the week's own unless given."""
         self.played: list[MatchupInput] = []
 
     def __call__(self, matchup: MatchupInput) -> Forecast:
         self.played.append(matchup)
         if self.error is not None:
             raise self.error
+        moves = matchup.categories.moves if matchup.categories else ()
         return Forecast(
-            win=self.win, margin=MarginRange(low=0.0, median=0.0, high=0.0), simulations=1, categories=self.categories
+            win=self.win,
+            margin=MarginRange(low=0.0, median=0.0, high=0.0),
+            simulations=1,
+            categories=self.categories,
+            swung={move.key: self.moved for move in moves},
         )
 
 
@@ -598,6 +609,7 @@ def nba_provider(
     forecast: FakeForecast | None = None,
     untouchable: FakeUntouchable | None = None,
     days: FakeDayLog | None = None,
+    projected: FakeGameProjectionLog | None = None,
     freshness: Callable[[str], Freshness] | None = None,
 ) -> YahooNBAProvider:
     """The NBA provider over these stand-ins, as bootstrap would wire it over the real clients.
@@ -616,6 +628,7 @@ def nba_provider(
         forecast=forecast or FakeForecast(),
         untouchable=untouchable or FakeUntouchable(),
         days=days if days is not None else FakeDayLog(),
+        projected=projected if projected is not None else FakeGameProjectionLog(),
         freshness=freshness or (lambda key: Freshness(session="capture")),
     )
 
