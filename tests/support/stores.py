@@ -8,6 +8,7 @@ object the real store would have had to parse.
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
+from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
 from thefrontoffice.domain.models import ItemState, KeptVerdict, PlannedMove, Remembered
 from thefrontoffice.domain.ports import TModel
 
@@ -105,6 +106,21 @@ class FakeProjectionLog:
 
     def keep(self, season: str, week: int, projections: dict[str, float]) -> None:
         self.weeks[(season, week)] = dict(projections)
+
+
+class FakeGameProjectionLog:
+    """Stands in for each game's pre-game projected line (`nba/pregame.GameProjectionLog`): by day, in memory."""
+
+    def __init__(self, days: dict[date, dict[str, Kept]] | None = None) -> None:
+        self.days: dict[date, dict[str, Kept]] = dict(days or {})
+        self.writes = 0
+
+    def day(self, day: date) -> dict[str, Kept]:
+        return dict(self.days.get(day, {}))
+
+    def keep(self, day: date, kept: dict[str, Kept]) -> None:
+        self.writes += 1
+        self.days[day] = dict(kept)
 
 
 class FakeDayLog:

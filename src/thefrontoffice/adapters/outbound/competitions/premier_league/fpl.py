@@ -42,6 +42,8 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     Lineup,
     Roster,
     best_lineup,
+    chip_in_play,
+    chips_left,
     fixtures_by_club,
     plays,
     purchase_prices,
@@ -269,9 +271,16 @@ class FPLProvider:
         )
 
     def move_budget(self, league_id: str) -> list[MoveBudget]:
-        """The free transfers banked for the next deadline, and the points each one past them costs."""
-        upcoming = self.client.upcoming_gameweek()
-        return [budget.transfers(fpl_week.allowance(self.client, self.entry_id, upcoming.id), TRANSFER_HIT)]
+        """The free transfers banked for the next deadline and the points each one past them costs — unlimited and
+        free while a Wildcard or Free Hit is played on it — then the chips still to play."""
+        week = self.client.upcoming_gameweek().id
+        issued, played = self._chips()
+        active = chip_in_play(played, week)
+        free = fpl_week.allowance(self.client, self.entry_id, week)
+        return [
+            budget.transfers(free, TRANSFER_HIT, chip=active.label if active else None),
+            *budget.chips([chip.label for chip in chips_left(issued, played, week)]),
+        ]
 
     def _plan(self, league_id: str) -> tuple[Plan, Lineup]:
         """What the gameweek still open is decided on, and the best eleven for it, never selling an untouchable.
@@ -298,11 +307,12 @@ class FPLProvider:
         return plan, best_lineup(mine.players, value)
 
     def _chips(self) -> tuple[list[Chip], list[ChipPlay]]:
-        """The chips issued and the ones spent; none of either where they will not load, which leaves no chip to-do."""
+        """The chips issued and the ones spent; none of either where they will not load, which leaves no chip to-do,
+        no chip in the moves left and none in play."""
         try:
             return self.client.get_chips(), self.client.get_chips_played(self.entry_id)
         except FPLAPIError as e:
-            logger.warning(f"Continuing without chip reminders: {e}")
+            logger.warning(f"Continuing without the chips: {e}")
             return [], []
 
     def week_of(self, league_id: str, week: int) -> Summary:

@@ -9,7 +9,6 @@ from dataclasses import replace
 from thefrontoffice.adapters.outbound.competitions.nba import defense, drawer, views
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
-from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
 from thefrontoffice.adapters.outbound.competitions.nba.rules import playable_from
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
@@ -63,7 +62,7 @@ def week_of(
     except FrontOfficeError as e:
         logger.warning(f"Showing {player.name}'s week without its games: {e}")
         fixtures = []
-    projections = index_for(feeds.sleeper, start, end)
+    projections = feeds.projections(start, end)
     stats = feeds.form.get_player_stats(player.name)
     projected = projections.find(player.name, player.team, stats) if projections else None
     scaled = weighing.week_valuer(feeds, yahoo, weights, found)

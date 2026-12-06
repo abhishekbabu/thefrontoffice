@@ -1435,7 +1435,7 @@ export interface components {
             moves: components["schemas"]["ContestMove"][];
             /**
              * Games Mine
-             * @description Games your lineup has still to play this period (`Spot.games_left`); None where unknown.
+             * @description Games your lineup has still to play this period: the starts its slots can seat where lineups are set day by day (`Side.starts_left`), else its rows' `Spot.games_left`; None where unknown.
              */
             games_mine: number | null;
             /**
@@ -2040,6 +2040,17 @@ export interface components {
              * @description What the figures count, a game: 'pts', 'value'.
              */
             measure: string;
+            /**
+             * Label
+             * @description The call in words: 'Sell high'.
+             */
+            readonly label: string;
+            /**
+             * Reasons
+             * @description The figures behind the call: '24.1 pts lately · 18.0 season · 17.2 last season · role ends when a
+             *     teammate returns'.
+             */
+            readonly reasons: string;
         };
         /**
          * Match
@@ -2148,7 +2159,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "adds" | "faab" | "priority" | "transfers";
+            kind: "adds" | "faab" | "priority" | "transfers" | "chips";
             /**
              * Amount
              * @description Adds left this period; FAAB dollars left; free transfers banked; for priority, the manager's place in the waiver order, 1 claiming first.
@@ -2166,13 +2177,25 @@ export interface components {
              */
             hit: number;
             /**
+             * Chip
+             * @description For transfers: the chip played on this period that makes its moves free and unlimited, as FPL's Wildcard or Free Hit; `amount` is then what is banked for after it, and `hit` is 0.
+             */
+            chip: string | null;
+            /**
+             * Chips
+             * @description For chips: each one still to play, by name.
+             */
+            chips: string[];
+            /**
              * Label
-             * @description '2 of 3 adds left', '$37 FAAB', 'Waiver #4', '1 FT, next −4': the budget as a page and a terminal say it.
+             * @description '2 of 3 adds left', '$37 FAAB', 'Waiver #4', '1 FT, next −4', 'Wildcard: unlimited FT',
+             *     'Chips: Free Hit, Bench Boost': the budget as a page and a terminal say it.
              */
             readonly label: string;
             /**
              * Tone
-             * @description 'warning' once a rationed move is spent — no adds, no budget, the next transfer a hit; else neutral.
+             * @description 'warning' once a rationed move is spent — no adds, no budget, the next transfer a hit; 'good' while a
+             *     chip makes every transfer free; else neutral.
              * @enum {string}
              */
             readonly tone: "neutral" | "good" | "warning";
@@ -2600,6 +2623,8 @@ export interface components {
              * @description Each projection source's recent record on him, where past projections were kept: empty otherwise.
              */
             track_record: components["schemas"]["ProjectionRecord"][];
+            /** @description The call on his price, as his roster row makes it; null for a player nobody holds or too few games. */
+            market: components["schemas"]["MarketRead"] | null;
             /**
              * Available
              * @description Whether nobody in this league holds him, so he can be added or claimed; false where unknown.
@@ -3183,6 +3208,11 @@ export interface components {
              * @description Players held in a slot that costs no roster spot and cannot start, such as injured reserve or taxi, in rows shaped like the bench's. Empty where the league has none.
              */
             reserve: components["schemas"]["Spot"][];
+            /**
+             * Starts Left
+             * @description The games this side's lineups can still start this period, where a lineup is set day by day: each day, only as many of its players with a game as the league's slots can seat. None where the rows' `games_left` are the count.
+             */
+            starts_left: number | null;
         };
         /**
          * Slate

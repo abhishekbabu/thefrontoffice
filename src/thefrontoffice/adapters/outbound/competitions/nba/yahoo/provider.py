@@ -16,28 +16,32 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import (
+    accuracy,
     budget,
     claims,
     deadlines,
     injuries,
+    market_reads,
     paging,
     pickups,
     places,
     playoffs,
 )
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
-from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, views
+from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, pregame, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
 from thefrontoffice.adapters.outbound.competitions.nba import league as nba_league
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import outlook as nba_outlook
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
+from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.form import FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
+    POINTS,
     playable_from,
     position_filters,
 )
@@ -129,6 +133,7 @@ class YahooNBAProvider:
         forecast: Callable[[MatchupInput], Forecast],
         untouchable: UntouchableSource,
         days: nba_day.DayLog,
+        projected: pregame.GameProjectionLog,
         freshness: Callable[[str], Freshness],
     ):
         """Every collaborator from bootstrap, which is the one place a real client is built.
@@ -141,7 +146,8 @@ class YahooNBAProvider:
         same simulation the week's chance comes from — so a category league's
         pickups weigh the categories still in play. `untouchable` is who the manager
         will not let go, which no drop or trade idea names. `days` is the app's own
-        record of each day: statuses and minutes that neither platform keeps for long. `freshness` says how
+        record of each day: statuses and minutes that neither platform keeps for long. `projected` is its record of
+        each game's projected line as first read before tip-off, which Sleeper does not serve back. `freshness` says how
         current a league's reads are, by its key, from what is kept of Yahoo.
         """
         self._auth = auth
@@ -155,7 +161,7 @@ class YahooNBAProvider:
         self.untouchable = untouchable
         self.days = days
         self._freshness = freshness
-        self.feeds = Feeds(form=form, games=games, sleeper=sleeper, espn=espn)
+        self.feeds = Feeds(form=form, games=games, sleeper=sleeper, espn=espn, projected=projected)
         self._found: list[YahooLeague] | None = None
 
     def _leagues(self) -> list[YahooLeague]:
@@ -298,7 +304,9 @@ class YahooNBAProvider:
         board = self._board(yahoo, league, my_team, week, roster, read) if week else Summary()
         # Without a matchup this week there is no week to weigh anybody on: only the IL moves stand.
         items = self._checked(yahoo, league, decided[0].actions) if decided else nba_week.off_il(roster)
-        volume = nba_week.volume(*decided[0].volume, decided[0].streams) if decided and decided[0].volume else []
+        counted = decided[0].volume if decided else None
+        volume = nba_week.volume(*counted, decided[0].streams) if decided and counted else []
+        board = nba_week.with_starts(board, counted)
         dated = deadlines.at_kickoff(items or None, board.mine, "tip-off")
         return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": dated})
 
@@ -960,7 +968,36 @@ class YahooNBAProvider:
             )
         )
         run = playoff_runs(self.feeds, yahoo, league, [player], weights).get(player_id)
-        return shown.model_copy(update={"expected_return": hurt.expected(player_id), "playoff_run": run})
+        shown = self._with_call(yahoo, shown, player, weights)
+        # Sleeper's record on him: a points league's fantasy points, a category league's points, against the line
+        # kept before each game.
+        value = nba_worth.points_value(weights) if weights else lambda line: line.get(POINTS.label)
+        record = accuracy.records(pregame.SOURCE, pregame.pairs(self.feeds.projected, games, value))
+        return shown.model_copy(
+            update={"expected_return": hurt.expected(player_id), "playoff_run": run, "track_record": record}
+        )
+
+    def _with_call(
+        self, yahoo: YahooSource, detail: PlayerDetail, player: Player, weights: Mapping[str, float] | None
+    ) -> PlayerDetail:
+        """His drawer with the call his roster row makes (`weighing.market_figures`): a category league's value
+        scaled across his owner's roster, as that row's is. Enrichment: unchanged where it will not load."""
+        if detail.available:
+            return detail
+        try:
+            if weights:
+                pool: Sequence[Player] = [player]
+            elif (team := next((t for t in yahoo.teams() if t.name == player.owner), None)) is not None:
+                pool = yahoo.roster(team.team_key)
+            else:
+                return detail
+        except FrontOfficeError as e:
+            logger.warning(f"Showing {player.name} without a price: {e}")
+            return detail
+        found = weighing.market_figures(self.feeds, yahoo, pool, weights)
+        if found is None:
+            return detail
+        return market_reads.with_call(detail, found.figures.get(player.player_key), found.measure, found.margin)
 
     def player_tab(self, league_id: str, player_id: str, tab: str) -> PlayerDetail:
         """One of his drawer's tabs read only when opened (`drawer.DEFERRED`), each a request of its own.

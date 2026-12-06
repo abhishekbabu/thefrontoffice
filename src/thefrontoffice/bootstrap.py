@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
-    from thefrontoffice.adapters.outbound.storage.projections import DiskProjectionLog
+    from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog, DiskProjectionLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
     from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
 
@@ -308,6 +308,13 @@ def _projection_log(settings: AppSettings) -> DiskProjectionLog:
     return DiskProjectionLog(_disk_cache(settings.item_state_dir))
 
 
+def _game_projection_log(settings: AppSettings) -> DiskGameProjectionLog:
+    # The app's own record of each basketball game's projected line before tip-off, beside the weeks'.
+    from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog
+
+    return DiskGameProjectionLog(_disk_cache(settings.item_state_dir))
+
+
 def _day_log(settings: AppSettings) -> DiskDayLog:
     # The app's own record of each basketball day, beside the starters and the projections.
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
@@ -464,6 +471,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         forecast=remembered,
         untouchable=_untouchable(entry),
         days=_day_log(settings),
+        projected=_game_projection_log(settings),
         freshness=lambda league_key: _yahoo_capture(settings).freshness(league_key),
     )
 

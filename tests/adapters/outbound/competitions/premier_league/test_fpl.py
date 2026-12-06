@@ -122,10 +122,36 @@ def test_a_wildcard_week_neither_spends_nor_earns_a_transfer() -> None:
     assert _headline(provider(chips_played=[ChipPlay(name="wildcard", event=4)]))["Free transfers"] == "3"
 
 
-def test_the_moves_left_are_the_free_transfers_and_the_hit_past_them() -> None:
+def test_the_moves_left_are_the_free_transfers_and_the_hit_past_them_then_the_chips_to_play() -> None:
     budget = provider().move_budget("314")
 
-    assert [(b.kind, b.amount, b.hit) for b in budget] == [("transfers", 4, 4)]
+    assert [(b.kind, b.amount, b.hit) for b in budget] == [("transfers", 4, 4), ("chips", 4, 0)]
+    assert budget[1].chips == ["Wildcard", "Free Hit", "Bench Boost", "Triple Captain"]
+
+
+@pytest.mark.parametrize(("name", "label"), [("wildcard", "Wildcard"), ("freehit", "Free Hit")])
+def test_a_wildcard_or_free_hit_on_the_week_ahead_makes_its_transfers_unlimited_and_free(name: str, label: str) -> None:
+    budget = provider(chips_played=[ChipPlay(name=name, event=5)]).move_budget("314")
+
+    assert (budget[0].chip, budget[0].hit) == (label, 0)
+    assert label not in budget[1].chips
+
+
+def test_a_chip_played_on_an_earlier_week_leaves_the_week_aheads_transfers_rationed() -> None:
+    budget = provider(chips_played=[ChipPlay(name="wildcard", event=3)]).move_budget("314")
+
+    assert (budget[0].chip, budget[0].hit) == (None, 4)
+    assert "Wildcard" not in budget[1].chips
+
+
+def test_a_chip_that_frees_no_transfer_leaves_them_rationed() -> None:
+    assert provider(chips_played=[ChipPlay(name="bboost", event=5)]).move_budget("314")[0].chip is None
+
+
+def test_without_the_chips_the_moves_left_are_the_floor_of_one_transfer_alone() -> None:
+    budget = provider(chips_error=FPLAPIError("down")).move_budget("314")
+
+    assert [(b.kind, b.amount, b.chip) for b in budget] == [("transfers", 1, None)]
 
 
 def test_without_the_chips_played_the_allowance_falls_to_the_floor_of_one() -> None:

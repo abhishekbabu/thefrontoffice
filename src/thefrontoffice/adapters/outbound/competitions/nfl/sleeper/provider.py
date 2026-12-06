@@ -23,7 +23,15 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, freshness, paging, pickups
+from thefrontoffice.adapters.outbound.competitions import (
+    budget,
+    claims,
+    deadlines,
+    freshness,
+    market_reads,
+    paging,
+    pickups,
+)
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
@@ -411,6 +419,9 @@ class SleeperNFLProvider:
         state = self._week(league_id)
         schedule = self.scoreboard.schedule(state.season)
         detail = drawer.detail(self.client, state, player_id, schedule)
+        if not detail.available:
+            figures = views.market_figures([player_id], state, self.forecasts.last_season(state.season, state.league))
+            detail = market_reads.with_call(detail, figures.get(player_id), "pts")
         return detail.model_copy(
             update={
                 "playoff_run": views.playoff_runs(state, schedule, [player_id]).get(player_id),
