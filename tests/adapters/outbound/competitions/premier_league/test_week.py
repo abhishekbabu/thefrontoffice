@@ -501,9 +501,22 @@ def test_a_gameweek_under_way_browsed_reads_its_live_score() -> None:
 
 
 def test_a_gameweek_whose_matches_are_all_over_reads_final_before_fpl_closes_it() -> None:
-    summary = provider(live=LIVE, fixtures=[_arsenal(started=True, finished=True)]).summary(H2H_LEAGUE)
+    summary = provider(live=LIVE, fixtures=[_arsenal(started=True, finished=True)]).week_of(H2H_LEAGUE, 4)
 
     assert summary.window == "Gameweek 4 · final"
+
+
+def test_once_every_match_is_played_the_week_view_is_the_next_deadlines_before_fpl_closes_it() -> None:
+    summary = provider(live=LIVE, fixtures=[_arsenal(started=True, finished=True)]).summary(H2H_LEAGUE)
+
+    assert summary.weeks is not None and (summary.weeks.week, summary.weeks.current) == (5, 5)
+    assert "deadline" in summary.window
+
+
+def test_a_match_still_to_play_keeps_the_week_view_on_the_gameweek_being_played() -> None:
+    summary = provider(live=LIVE, fixtures=[_arsenal(started=True, finished=False)]).summary(H2H_LEAGUE)
+
+    assert summary.weeks is not None and summary.weeks.week == 4
 
 
 def test_before_the_season_the_week_view_has_no_squad_but_the_league_has_its_calendar() -> None:
