@@ -28,11 +28,13 @@ const installable = (): Plugin => {
   };
 };
 
-// 155: the framework, its Router and query cache, and the shell. Every page,
+// 160: the framework, its Router and query cache, and the shell. Every page,
 // Settings, the landing page and the assistant load in chunks of their own.
 // Raised from 150 for the ui-kit snapshot that made modals inert and fixed
-// their scroll lock (Effect-TS/ui#642), about 5 kB the tooltips bring along.
-const BUDGET_KB = 155;
+// their scroll lock (Effect-TS/ui#642), about 5 kB the tooltips bring along;
+// then from 155 for headroom, since the shell sat at the limit and new
+// features were bending to fit it (an icon swapped for an existing one).
+const BUDGET_KB = 160;
 
 /**
  * Fail the build when what the first paint loads grows past what this app can justify.
