@@ -10,6 +10,9 @@ export type Contest = NonNullable<Summary["contest"]>;
 
 export type ContestLine = Contest["lines"][number];
 
+/** One day of the week, where a lineup is set by the day: its label, its date and each category's figures on it. */
+export type SwingDay = { day: string; title: string; lines: Summary["categories"] };
+
 type Standing = ContestLine["standing"];
 
 const GROUPS: readonly { standing: Standing; word: string; variant: "ok" | "info" | "warn" }[] = [
@@ -23,20 +26,35 @@ const GROUPS: readonly { standing: Standing; word: string; variant: "ok" | "info
  * categories grouped close / safe / lost, each close one with the moves that
  * flip it; or one margin of points with the chance to win and the moves that
  * raise it. Read off which fields the contest carries, never the sport.
+ *
+ * With a `day`, the day's: each category's figures on it beside the week's
+ * chance, and only the moves made for it.
  */
-export function Swing<M>(h: Html.H<M>, { contest }: { contest: Contest }) {
+export function Swing<M>(h: Html.H<M>, { contest, day }: { contest: Contest; day?: SwingDay | undefined }) {
+  const shown = day ? { ...contest, moves: contest.moves.filter((move) => move.day === day.day) } : contest;
+
   return Card(h).children(
-    CardHeader(h).children(h.span("Swing"), h.span(`${percent(contest.win)} to win`)),
-    contest.games_mine != null &&
+    CardHeader(h).children(h.span(day ? `Swing · ${day.title}` : "Swing"), h.span(`${percent(contest.win)} to win`)),
+    !day &&
+      contest.games_mine != null &&
       contest.games_theirs != null &&
       h.div
         .class("flex items-baseline gap-3 border-b border-border px-4 py-2 font-mono text-[12.5px]")
         .children(Label(h).children("Games left"), h.span(`${contest.games_mine}–${contest.games_theirs}`)),
-    contest.lines.length > 0 ? Categories(h, contest) : Points(h, contest),
+    contest.lines.length > 0 ? Categories(h, shown, day) : Points(h, shown),
   );
 }
 
-function Categories<M>(h: Html.H<M>, contest: Contest) {
+/** A category's figures as the card shows them: the day's where it shows one, else the week's projected end. */
+function figures(line: ContestLine, day: SwingDay | undefined): string {
+  if (!day) return line.projected_mine && `${line.projected_mine}–${line.projected_theirs}`;
+
+  const on = day.lines.find((found) => found.name === line.name);
+
+  return on && (on.mine || on.theirs) ? `${on.mine || "–"}–${on.theirs || "–"}` : "";
+}
+
+function Categories<M>(h: Html.H<M>, contest: Contest, day: SwingDay | undefined) {
   const flippers = (name: string) => contest.moves.filter((move) => move.flips.includes(name)).map((move) => move.title);
 
   return h.div.class("flex flex-col").children(
@@ -58,7 +76,7 @@ function Categories<M>(h: Html.H<M>, contest: Contest) {
                 .class("flex flex-wrap items-baseline gap-x-3 font-mono text-[12.5px]")
                 .children(
                   Label(h).children(line.name),
-                  line.projected_mine && h.span(`${line.projected_mine}–${line.projected_theirs}`),
+                  figures(line, day) && h.span(figures(line, day)),
                   h.span.class("text-muted-foreground").children(percent(line.win)),
                   line.locked && h.span.class("text-[11px] text-muted-foreground").children("locked"),
                   moves.length > 0 && h.span.class("font-sans text-[12px]").children(moves.join(" · ")),

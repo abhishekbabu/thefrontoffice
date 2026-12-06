@@ -16,6 +16,7 @@ export function actionOf(extra: Partial<Action> & Pick<Action, "key">): Action {
     claim: null,
     win_change: null,
     swings: [],
+    day: null,
     evidence: [],
     players: [],
     verdict: null,

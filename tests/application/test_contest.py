@@ -1,5 +1,7 @@
 """Tests for the week as margins: `application/contest.py`."""
 
+from datetime import date
+
 from thefrontoffice.application.contest import chase_or_concede, contest, figure
 from thefrontoffice.domain.models import (
     Action,
@@ -74,6 +76,14 @@ def test_a_move_turns_only_the_close_categories_it_swings_most_turning_first() -
     found = contest(summary, _forecast({"PTS": 0.5, "FG%": 0.4, "BLK": 0.99}), CATEGORIES)
 
     assert [(m.key, m.flips) for m in found.moves] == [("two", ["PTS", "FG%"]), ("one", ["PTS"])]
+
+
+def test_a_move_carries_the_day_it_is_made_for() -> None:
+    dated = _stream("dated", "PTS").model_copy(update={"day": date(2026, 2, 12)})
+
+    found = contest(Summary(actions=[dated, _stream("any", "PTS")]), _forecast({"PTS": 0.5}), CATEGORIES)
+
+    assert [(m.key, m.day) for m in found.moves] == [("dated", date(2026, 2, 12)), ("any", None)]
 
 
 def test_a_move_the_manager_hid_turns_nothing() -> None:

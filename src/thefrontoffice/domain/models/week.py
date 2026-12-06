@@ -385,6 +385,13 @@ class Action(BaseModel):
             "for each: 'BLK', 'FT%'. Empty in a points week, and for a move made for the season."
         ),
     )
+    day: date | None = Field(
+        default=None,
+        description=(
+            "The day the move is made for, where a lineup is set day by day: a start's, an add's. None for one "
+            "that holds whatever the day, and where lineups are set by the week."
+        ),
+    )
     evidence: list[Stat] = Field(
         default_factory=list,
         description=(
