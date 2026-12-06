@@ -531,6 +531,17 @@ def test_players_compared_carry_the_same_rows_with_a_dash_where_one_has_none() -
     assert dict(rows[1])["Week"] == "—"
 
 
+def test_a_player_compared_from_a_stale_copy_is_dated_and_a_fresh_one_is_not() -> None:
+    printed = datetime(2026, 11, 22, 6, 0, tzinfo=UTC)
+    from_average = replace(READING, average=replace(SEASON_LINE, as_of=printed))
+    from_row = replace(READING, player=replace(make_player("C D"), as_of=printed))
+
+    stamps = [p.as_of for p in compared([("in", "bench", from_average), ("out", "starter", from_row)], True)]
+
+    assert stamps == [printed, printed]
+    assert [p.as_of for p in compared([("in", "bench", READING)], True)] == [None]
+
+
 def test_games_left_read_as_a_floor_while_the_weeks_schedule_is_not_final() -> None:
     pending = replace(READING, provisional=True)
 

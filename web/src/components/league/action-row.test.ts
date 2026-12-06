@@ -3,6 +3,7 @@ import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Compared, Row } from "@/components/league/action-row";
+import { printedOn } from "@/components/ui/as-of";
 import type { MovePlayer } from "@/lib/types";
 import { page, showing } from "@/test/play";
 
@@ -17,6 +18,7 @@ const valued = (name: string): MovePlayer => ({
     { label: "Cat value/g", value: "1.2", tone: "neutral", url: "", better: null, hint: "A game's worth across the categories." },
     { label: "Weak in", value: "FG% .380", tone: "neutral", url: "", better: null, hint: "" },
   ],
+  as_of: null,
 });
 
 it.layer(page(), { buildPerTest: true })("players compared", (it) => {
@@ -32,6 +34,20 @@ it.layer(page(), { buildPerTest: true })("players compared", (it) => {
       assert.deepStrictEqual(explained, ["Cat value/g: A game's worth across the categories."]);
 
       assert.include(play.root.text(), "Weak inFG% .380FG% .380");
+    }),
+  );
+
+  it.effect("dates a player whose figures come from a stale copy, and only him", () =>
+    Effect.gen(function* () {
+      const stale = { ...valued("Stale"), as_of: "2026-11-22T18:00:00Z" };
+
+      const play = yield* HtmlPlay.make(showing((h) => Compared(h, { key: "swap", players: [stale, valued("Fresh")] })), {});
+
+      const heads = play.root.all(Locator.tag("th")).map((node) => Locator.textOf(node));
+
+      assert.include(heads.find((text) => text.includes("Stale")), `as of ${printedOn(stale.as_of)}`);
+
+      assert.notInclude(heads.find((text) => text.includes("Fresh")), "as of");
     }),
   );
 });

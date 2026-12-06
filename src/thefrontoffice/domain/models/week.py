@@ -274,6 +274,13 @@ class MovePlayer(BaseModel):
         default_factory=list,
         description="The rows he is compared on, labelled alike for every player on the item; '—' where he has none.",
     )
+    as_of: datetime | None = Field(
+        default=None,
+        description=(
+            "When the platform printed what `figures` read, aware UTC, where a stored copy older than it stays "
+            "fresh is all there is: the page dates them. Null where every one was read fresh."
+        ),
+    )
 
     def text(self) -> str:
         """'IN: Chimere Dike (WR, LV; free agent) — Snap% 66%, Proj 9.88': how a model reads him."""
