@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import type { LeagueSchedule, PlayerDetail, Summary } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { playerDetail } from "@/test/players";
+import { PAGE_ANSWERS, SEASON_ROWS, TODO } from "./pages";
 
 export const COMPETITION = competitionOf({ key: "nfl-sleeper", name: "NFL", label: "NFL", sport: "football", finds_trades: true });
 
@@ -15,9 +16,7 @@ export const LEAGUE = { ...leagueOf("L1"), name: "Sunday Money" };
 /** A season with one trade in its activity: a drawer that opens a player's drawer. */
 const SEASON: LeagueSchedule = {
   headline: [],
-  season: [],
-  standings: [],
-  matches: [],
+  ...SEASON_ROWS,
   activity: [
     {
       when: "16 Nov",
@@ -73,7 +72,7 @@ const WEEK: Summary = {
   headline: [{ label: "Win chance", value: "62%", tone: "good", url: "", better: "higher", hint: "" }],
   mine: side("The Extraordinarily Long Team Name FC"),
   opponent: side("Rival"),
-  actions: null,
+  actions: [TODO],
   fixtures: [],
   boosts: null,
   window: "Week 13 · Nov 27-Dec 1",
@@ -89,15 +88,14 @@ const ANSWERS = new Map(
   Object.entries({
   "/api/competitions": [COMPETITION],
   "/api/capabilities": { ai: false, limits: { judged: 10 } },
-  "/api/inbox": { items: [], failures: [] },
   "/api/competitions/nfl-sleeper/leagues": [LEAGUE],
   "/api/competitions/nfl-sleeper/leagues/L1/season": SEASON,
   "/api/competitions/nfl-sleeper/leagues/L1/week": WEEK,
   "/api/competitions/nfl-sleeper/leagues/L1/moves": [],
   "/api/competitions/nfl-sleeper/leagues/L1/players/qb1": STAR_QB,
-  "/api/competitions/nfl-sleeper/leagues/L1/roster": [],
   "/api/competitions/nfl-sleeper/leagues/L1/untouchables": { player_ids: [] },
   "/api/settings": [],
+  ...PAGE_ANSWERS,
   }),
 );
 
