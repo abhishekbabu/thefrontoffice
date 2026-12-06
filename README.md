@@ -138,7 +138,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   in the drawer; once that teammate isn't ruled out, the figure beside him leads.
   The header, and each add or transfer on the to-do list, shows the moves left:
   "2 of 3 adds left" (Yahoo), "$37 FAAB" and "Waiver #4" (Sleeper, FAAB only in a
-  league bidding for claims), "1 FT, next −4" (FPL). An add of a player on waivers
+  league bidding for claims), "1 FT, next −4" or "Wildcard: unlimited FT", then the chips
+  left (FPL). An add of a player on waivers
   says when the claim clears and the games of his it misses: Yahoo's clear date, or
   for a player dropped since Sleeper's last waiver run, the next (a week on, or a day
   where waivers run daily). Every add is a Streamer or a Keeper, its reason first: a
