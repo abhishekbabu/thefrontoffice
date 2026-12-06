@@ -144,8 +144,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   league bidding for claims), "1 FT, next −4" or "Wildcard: unlimited FT", then the chips
   left (FPL). An add of a player on waivers
   says when the claim clears and the games of his it misses: Yahoo's clear date, or
-  for a player dropped since Sleeper's last waiver run, the next (a week on, or a day
-  where waivers run daily). Every add is a Streamer or a Keeper, its reason first: a
+  Sleeper's: a drop's clear days, or the league's next waiver day for a player whose
+  game has kicked off. Every add is a Streamer or a Keeper, its reason first: a
   keeper's role is his own, not an injured starter's due back within three weeks, and
   his value a game over the weeks left holds against the player he costs.
   Star a free agent in his drawer to watch him: once a teammate his role hangs on is

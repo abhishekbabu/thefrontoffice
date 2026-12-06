@@ -289,6 +289,8 @@ class SleeperClient:
             draft_id=str(data.get("draft_id") or ""),
             waiver_budget=SleeperClient.faab(data.get("settings") or {}),
             daily_waivers=bool((data.get("settings") or {}).get("daily_waivers")),
+            waiver_day=_count((data.get("settings") or {}).get("waiver_day_of_week")),
+            waiver_clear_days=_count((data.get("settings") or {}).get("waiver_clear_days")),
             scoring_rules={str(k): float(v) for k, v in settings_blob.items() if isinstance(v, int | float)},
         )
 
@@ -859,6 +861,11 @@ def _nfl_line(
         stats={k: float(v) for k in NFL_LINE_KEYS if (v := stats.get(k)) is not None}
         | ({scoring: league_points(_numbers(stats), rules)} if rules else {}),
     )
+
+
+def _count(value: Any) -> int | None:
+    """A whole-number setting, or None where the league omits it or sends something else."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
 
 
 def _numbers(stats: dict[str, Any]) -> dict[str, float]:
