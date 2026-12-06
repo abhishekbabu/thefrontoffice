@@ -645,7 +645,7 @@ removes the platform caches whole.
 ```sh
 just check          # Python: lint, format, types, tests, coverage (what CI runs)
 just check-web      # front end: API types, lint, types, tests, bundle budget
-just test-web-browser   # the built UI in Chromium, its API from fixtures (web/browser/)
+just test-web-browser   # the built UI in Chromium, and as an iPhone in WebKit; API from fixtures (web/browser/)
 just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly, by workflow)
 just api            # API on PORT, reloading
 just web            # Vite with hot reload on :5173, proxying /api to PORT

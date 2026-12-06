@@ -1,5 +1,6 @@
 /**
- * The real-browser suite: the built app in Chromium, for what only a browser
+ * The real-browser suite: the built app in Chromium, and its phone checks in
+ * WebKit as an iPhone, for what only a browser
  * does — the top layer, focus, `inert`, view transitions and CSS animations.
  *
  * Playwright against `vite preview` rather than Vitest's browser mode: it is
@@ -20,7 +21,13 @@ export default defineConfig({
   reporter: "list",
   // Service workers blocked but where a test allows them: a worker fetches outside
   // `page.route`, which would let a request past the fixtures.
-  use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PORT}`, serviceWorkers: "block" },
+  use: { baseURL: `http://127.0.0.1:${PORT}`, serviceWorkers: "block" },
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    // Safari's engine at an iPhone's size, touch and pixel ratio: the phone checks run again in
+    // it, which is as near a real iPhone as a machine without one gets.
+    { name: "webkit-iphone", use: devices["iPhone 13"], testMatch: "phone.browser.test.ts" },
+  ],
   webServer: {
     command: `pnpm exec vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     cwd: "..",

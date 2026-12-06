@@ -122,8 +122,8 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: web
 
-      # Chromium is keyed on the Playwright version the lockfile resolved, so
-      # it downloads once per version rather than once per run.
+      # The browsers are keyed on the Playwright version the lockfile resolved, so
+      # they download once per version rather than once per run.
       - name: Playwright version
         id: playwright
         working-directory: web
@@ -132,11 +132,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install Chromium
+      # WebKit runs the phone checks as an iPhone: Safari's engine, which a real iPhone uses.
+      - name: Install Chromium and WebKit
         working-directory: web
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium webkit
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.2
@@ -146,6 +147,7 @@ jobs:
       - name: Real-browser suite
         # The built app in Chromium, its API answered from fixtures: what
         # TestHost cannot show — the top layer, focus, inert, view transitions.
+        # Then the phone checks again in WebKit as an iPhone.
         run: uvx --from rust-just just test-web-browser
 
   hygiene:
