@@ -411,3 +411,39 @@ def test_past_the_deadline_no_counter_is_searched() -> None:
     offered = Offer(team_id="2", giving_ids=["qb2"], receiving_ids=["wr1"])
 
     assert nfl_provider(_client(week=12)).counter_market("L1", offered) is None
+
+
+# ── shopping a player ───────────────────────────────────────────────────
+
+
+def _shopped(client: FakeSleeper, player: str, team: str | None = None) -> TradeMarket:
+    market = nfl_provider(client).shop_market("L1", player, team)
+    assert market is not None
+    return market
+
+
+def test_a_shopped_player_is_offered_only_in_trades_giving_him_each_as_the_search_prices_it() -> None:
+    """Your spare quarterback, for the receivers they hold and you lack."""
+    market = _shopped(_client(), "qb2")
+    searched = [o for o in _market(_client()).options if o.giving_ids == ("qb2",)]
+
+    assert market.options and all("qb2" in o.giving_ids for o in market.options)
+    assert [replace(o, their_margins=()) for o in market.options if o.giving_ids == ("qb2",)] == searched
+
+
+def test_a_shopped_trade_says_how_it_moves_the_other_sides_lineup_at_each_position() -> None:
+    option, *_ = _shopped(_client(), "qb2", "2").options
+
+    assert dict(option.their_margins)["QB"] > 0
+
+
+def test_shopping_a_player_not_yours_or_with_no_other_roster_is_refused() -> None:
+    with pytest.raises(PlayerNotFoundError):
+        _shopped(_client(), "wr1")
+    for team in ("9", "1"):
+        with pytest.raises(TeamNotFoundError):
+            _shopped(_client(), "qb2", team)
+
+
+def test_past_the_deadline_no_player_is_shopped() -> None:
+    assert nfl_provider(_client(week=12)).shop_market("L1", "qb2") is None

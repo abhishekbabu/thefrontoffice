@@ -872,6 +872,16 @@ class YahooNBAProvider:
         league = self._league(league_id)
         return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days)
 
+    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+        """The rest of the season with the trades giving one of your players (`market.shop`), by Yahoo keys.
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
+            UnsupportedError, PlatformError: as `trade_market` raises them.
+        """
+        league = self._league(league_id)
+        return trading.shop(self.feeds, self._yahoo_for(league), league, player_id, team_id, days=self.days)
+
     def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
         """Each player's games from the start of `week` on, in the league's scoring: fantasy points, or a
         category league's value a game scaled across your roster (`trading.game_value`, as the trade log reads it)."""

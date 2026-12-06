@@ -11,7 +11,15 @@ from datetime import date, timedelta
 import pytest
 from support.nba import make_player
 
-from thefrontoffice.adapters.outbound.competitions.nba.market import THEIR_GAIN, League, Week, build, counter, offer
+from thefrontoffice.adapters.outbound.competitions.nba.market import (
+    THEIR_GAIN,
+    League,
+    Week,
+    build,
+    counter,
+    offer,
+    shop,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS
 from thefrontoffice.adapters.outbound.competitions.nba.strength import POINTS, Profile, Scored, Totals, Uncertainty
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooPlayer
@@ -397,3 +405,56 @@ def test_a_category_counter_says_how_it_moves_the_other_sides_categories() -> No
 
 def test_once_the_regular_season_is_over_no_counter_is_searched() -> None:
     assert counter(_league(current=8), Offer(team_id="b", giving_ids=["m1"], receiving_ids=["b1"])) is None
+
+
+# ── shopping a player ───────────────────────────────────────────────────
+
+
+def _shopped(league: League, player: str, team: str | None = None) -> TradeMarket:
+    market = shop(league, player, team)
+    assert market is not None
+    return market
+
+
+def test_a_shopped_player_is_offered_only_in_trades_giving_him_that_both_sides_gain_on() -> None:
+    """M3 sits behind M1 and M2; the search's trade of him for B2 is his to make."""
+    market = _shopped(_league(), "m3")
+
+    assert market.options
+    assert all("m3" in o.giving_ids for o in market.options)
+    assert all(o.their_points >= THEIR_GAIN["points"] for o in market.options)
+    assert _trade(market, "M3", "B2") == _offered(_league(), ["m3"], ["b2"])
+
+
+def test_shopping_one_team_searches_only_its_roster() -> None:
+    market = _shopped(_league(), "m3", "b")
+
+    assert market.options
+    assert {o.team_id for o in market.options} == {"b"}
+
+
+def test_a_category_shop_says_how_each_trade_moves_both_sides_categories() -> None:
+    market = _shopped(_category_league(), "m3")
+
+    assert market.options
+    assert all([f.name for f in o.fit] == [BLOCKS.label] for o in market.options)
+    assert all([name for name, _ in o.their_margins] == [BLOCKS.label] for o in market.options)
+
+
+def test_shopping_a_player_not_on_your_roster_or_with_a_team_not_in_the_league_is_refused() -> None:
+    with pytest.raises(PlayerNotFoundError):
+        shop(_league(), "b1")
+    for team in ("z", "a"):
+        with pytest.raises(TeamNotFoundError):
+            shop(_league(), "m3", team)
+
+
+def test_shopping_a_player_on_an_injured_slot_is_refused() -> None:
+    hurt = _league({"a": [_player("m1"), _player("m2"), _player("m3", slot="IL")], "b": [_player("b2")]})
+
+    with pytest.raises(PlayerNotFoundError):
+        shop(hurt, "m3")
+
+
+def test_once_the_regular_season_is_over_no_player_is_shopped() -> None:
+    assert shop(_league(current=8), "m3") is None

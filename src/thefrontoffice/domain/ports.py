@@ -710,6 +710,26 @@ class CounterProvider(Protocol):
 
 
 @runtime_checkable
+class ShopProvider(Protocol):
+    """A competition whose player can be shopped: every trade giving him that your weeks come out ahead on.
+
+    Apart from TradeMarketProvider because it searches one player's trades with every team, or one team, and
+    prices each as an offer is — with what it does to each category — where the market searches every trade.
+    """
+
+    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+        """The season, with the trades giving `player_id` as its options, best for you first, each saying how it
+        moves the other side's margins; with `team_id`, only that team's. None past the deadline or with no season
+        to play.
+
+        Raises:
+            TeamNotFoundError: `team_id` names no other team in the league.
+            PlayerNotFoundError: `player_id` is not on your roster.
+        """
+        ...
+
+
+@runtime_checkable
 class TeamNeedsProvider(Protocol):
     """A competition whose teams can be read for what each is short of: the pitch a trade is made on."""
 

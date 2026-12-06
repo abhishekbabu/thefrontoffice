@@ -55,6 +55,9 @@ class Competition(BaseModel):
     counters_offers: bool
     """Whether counters to an offer received can be found: an add-on asked, or a two-for-two."""
 
+    shops_players: bool
+    """Whether one of your players can be shopped: the trades giving him, with every team, each called as an offer."""
+
     logs_trades: bool
     """Whether the trades you made can be read back, with how each side has scored since."""
     reads_needs: bool

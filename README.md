@@ -120,7 +120,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   of theirs asked, one more of yours for one more of theirs, or yours in place of an untouchable
   (never giving one), priced and ranked as found trades, both sides gaining; each pitched on
   the partner's needs — weak margins it lifts (2+ points of a category's weekly chance, 0.5+
-  points a week at a position) and a spot freed for a player due back. **Trades made** lists your
+  points a week at a position) and a spot freed for a player due back. **Shop a player** (NBA, NFL)
+  lists, for one of yours, up to 8 trades giving him, with every team or one, that both sides gain on
+  (12 at most priced), each called as an offer would be, accepts first, and pitched the same way; an
+  untouchable is never shopped. **Trades made** lists your
   trades this season, newest first: each side's scoring since (NFL: fantasy points
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was
