@@ -30,6 +30,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     RenewedSession,
+    RosterMove,
     Summary,
     TeamRef,
 )
@@ -78,6 +79,9 @@ class FakeCompetition:
 
     def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
         raise TeamNotFoundError(team_id)
+
+    def roster_move(self) -> RosterMove:
+        return "waiver"
 
 
 def entry(

@@ -181,7 +181,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
   source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
-  league, never a drop of an untouchable) joins the to-do list the day before its day. NBA counts each of
+  league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
+  (an add or claim; a transfer in FPL). NBA counts each of
   the next 4 weeks in games its daily lineups can start (active players playing
   each day that the lineup's slots seat) against the median week, naming
   regulars with 2 games or fewer, injured players with ESPN's return day,

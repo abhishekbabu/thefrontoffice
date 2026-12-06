@@ -86,3 +86,14 @@ def test_a_move_says_whose_return_it_waits_on() -> None:
     [due] = RosterPlans(store, "nba-yahoo", FakeUntouchable(), today=lambda: date(2026, 12, 12)).due("L1")
 
     assert "Dennis Schröder" in due.reason
+
+
+def test_a_move_is_filed_as_the_competitions_own_kind() -> None:
+    store = FakePlanStore()
+    store.save(plan_scope("premier-league-fpl", "L1"), [PlannedMove(move_id="a", day=TODAY, add_id="saka")])
+    plans = RosterPlans(store, "premier-league-fpl", FakeUntouchable(), move="transfer", today=lambda: TODAY)
+
+    [due] = plans.due("L1")
+
+    assert (due.kind, plans.listed("L1").move) == ("transfer", "transfer")
+    assert _plans().listed("L1").move == "waiver"

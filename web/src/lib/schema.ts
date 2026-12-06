@@ -2937,6 +2937,13 @@ export interface components {
         RosterPlan: {
             /** Moves */
             moves: components["schemas"]["PlannedMove"][];
+            /**
+             * Move
+             * @description How the league brings a player in, which a planned add is: an add or claim, or a transfer.
+             * @default waiver
+             * @enum {string}
+             */
+            move: "waiver" | "transfer";
         };
         /**
          * ScheduleRow

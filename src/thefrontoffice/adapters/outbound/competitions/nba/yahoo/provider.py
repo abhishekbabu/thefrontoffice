@@ -88,6 +88,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     PlayoffRun,
+    RosterMove,
     Slate,
     Summary,
     TeamNeeds,
@@ -825,6 +826,10 @@ class YahooNBAProvider:
         players = yahoo.roster(team_id)
         self._seen(players)
         return self._cards(yahoo, league, players, reads.roster_averages(yahoo, team_id))
+
+    def roster_move(self) -> RosterMove:
+        """An add, or a claim while he is on waivers."""
+        return "waiver"
 
     def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
         """The best players nobody in the league holds, the most worth picking up this week first (`views.by_worth`).

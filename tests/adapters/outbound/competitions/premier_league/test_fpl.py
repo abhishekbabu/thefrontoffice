@@ -800,3 +800,8 @@ def test_a_tie_still_to_come_is_simulated_around_each_players_worth() -> None:
     assert sum(cold) / 2 == pytest.approx(sum(hot) / 2, abs=0.01)
     assert sum(cold) / 2 != pytest.approx(8.0)  # not the mean of his log
     assert cold[1] == pytest.approx(3 * cold[0], abs=0.05)  # 12 against 4, as he scored them
+
+
+def test_a_player_comes_in_by_transfer() -> None:
+    """FPL has no pool nobody holds: a planned or flagged move is filed as a transfer."""
+    assert provider().roster_move() == "transfer"

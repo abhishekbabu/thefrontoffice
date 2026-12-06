@@ -112,6 +112,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     PlayoffRun,
     RangeSearch,
+    RosterMove,
     SeasonInput,
     Side,
     Slate,
@@ -285,6 +286,10 @@ class SleeperNFLProvider:
             state, views.lineup_order(state, state.roster), state.starter_ids, reserve=views.held(state.roster)
         )
         return self._with_market(views.with_playoffs(cards, state, self.scoreboard.schedule(state.season)), state)
+
+    def roster_move(self) -> RosterMove:
+        """A waiver claim, or an add once he has cleared waivers."""
+        return "waiver"
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the league, yours first. Records only, so no week is gathered for it."""

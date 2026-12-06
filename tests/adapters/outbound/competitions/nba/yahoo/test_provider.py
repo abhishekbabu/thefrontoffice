@@ -2521,3 +2521,7 @@ def test_in_the_playoffs_each_player_carries_his_clubs_games_over_the_weeks_left
 
 def test_before_the_playoffs_are_in_reach_of_the_season_a_roster_has_no_playoff_column() -> None:
     assert all(PLAYOFFS_COLUMN not in card.columns for card in nba_provider(FakeYahoo()).roster(""))
+
+
+def test_a_player_comes_in_by_add_or_claim() -> None:
+    assert nba_provider(FakeYahoo()).roster_move() == "waiver"
