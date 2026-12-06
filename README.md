@@ -187,7 +187,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
   league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
-  (an add or claim; a transfer in FPL). NBA counts each of
+  (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
+  overtaken stays listed as void, with why, and off the to-do list. NBA counts each of
   the next 4 weeks in games its daily lineups can start (active players playing
   each day that the lineup's slots seat) against the median week, naming
   regulars with 2 games or fewer, injured players with ESPN's return day,
@@ -206,7 +207,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
-  and every recent move in full.
+  and every recent move in full. Activity also lists the to-do moves you made (a
+  later read shows the player in and the other out), with the reason given then
+  and, in the NFL and FPL, each player's points since.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

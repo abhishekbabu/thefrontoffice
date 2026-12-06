@@ -6,8 +6,9 @@ from fastapi import APIRouter
 
 from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
-from thefrontoffice.domain.models import LeagueSchedule, Outlook
-from thefrontoffice.domain.ports import OutlookProvider
+from thefrontoffice.application.decisions import with_outcomes
+from thefrontoffice.domain.models import LeagueSchedule, LoggedMove, Outlook
+from thefrontoffice.domain.ports import OutcomeProvider, OutlookProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -31,3 +32,13 @@ def outlook(key: str, league_id: str, provider: Annotated[OutlookProvider, Capab
     one that cannot refuses rather than answering with no weeks.
     """
     return provider.weeks_ahead(league_id)
+
+
+@router.get("/moves", response_model=list[LoggedMove])
+def moves(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> list[LoggedMove]:
+    """The moves the app suggested that you made, newest first: why each was suggested then, and how it has gone.
+
+    How it has gone is there only where the competition can say what its players scored since.
+    """
+    made = wiring.log.made(entry.key, league_id) if wiring.log is not None else []
+    return with_outcomes(made, provider, league_id) if isinstance(provider, OutcomeProvider) else made
