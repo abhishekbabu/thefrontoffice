@@ -443,3 +443,28 @@ def test_a_points_league_names_no_category_need() -> None:
     needs = nba_provider(yahoo, league=_market_league("headpoint")).team_needs("")
 
     assert all(t.format == "points" and not t.weak for t in needs)
+
+
+def test_a_points_league_is_short_of_the_positions_its_players_score_least_at_against_the_league() -> None:
+    yahoo = _needy_yahoo()
+    yahoo.weights = {POINTS_STAT: 1.0}
+    yahoo.roster_players = [
+        make_player("My Guard", position="PG", key="m1", selected_position="PG"),
+        make_player("My Big", position="C", key="m2", selected_position="C"),
+        make_player("My Hurt Guard", position="PG", key="m3", selected_position="IL"),
+    ]
+    yahoo.others = {
+        key: [
+            make_player(f"{key} Guard", position="PG", selected_position="PG"),
+            make_player(f"{key} Big", position="C", selected_position="C"),
+        ]
+        for key in ("t.2", "t.3", "t.4")
+    }
+    form = {"My Guard": 10, "My Big": 50, "My Hurt Guard": 60}
+    form |= {f"{key} {role}": 30 for key in ("t.2", "t.3", "t.4") for role in ("Guard", "Big")}
+    nba = FakeNBA(stats={name: _played(pts=pts) for name, pts in form.items()})
+
+    [mine, *others] = nba_provider(yahoo, nba=nba, league=_market_league("headpoint")).team_needs("")
+
+    assert (mine.format, mine.weak, mine.spare) == ("points", ["PG"], ["C"])
+    assert all((t.weak, t.spare) == (["C"], ["PG"]) for t in others)

@@ -7,7 +7,7 @@ doubt counted from a week later (`doubted`), and each trade's players' pricing a
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
@@ -22,7 +22,8 @@ from thefrontoffice.adapters.outbound.competitions.nba import strength as nba_st
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.context import PlayerContextBuilder
 from thefrontoffice.adapters.outbound.competitions.nba.form import nine_cat
-from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, PACIFIC, amount
+from thefrontoffice.adapters.outbound.competitions.nba.model import Player
+from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, PACIFIC, POSITIONS, amount, eligible
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
@@ -290,26 +291,31 @@ def log(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> TradeLog:
 
 
 def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[TeamNeeds]:
-    """Every team's needs, yours first (`competitions.needs`): in a category league, the categories its season
-    rates a game sit furthest under the league's in (`worth.team_rates`); and the players due back from an IL slot
-    with no open spot, by ESPN's return.
+    """Every team's needs, yours first (`competitions.needs`), and the players due back from an IL slot with no open
+    spot, by ESPN's return.
 
-    A points league has no category to be short of, and its positions all
-    score alike, so it names only its crunch.
+    A category league reads the categories its season rates a game sit
+    furthest under or over the league's in (`worth.team_rates`). A points
+    league reads its positions instead: the fantasy points a game its players
+    outside an IL slot give at each (`needs.by_position`), on their season's
+    line, a player eligible at several split across them.
     """
     rules = yahoo.settings()
     teams = yahoo.standings()
     mine = yahoo.get_user_team().team_key
-    points = reads.weights(league, yahoo) is not None
-    stands: dict[str, dict[str, float]] = {}
-    if not points:
+    weights = reads.weights(league, yahoo)
+    rosters = yahoo.rosters([team.team_key for team in teams])
+    if weights:
+        stands = shared_needs.standing(
+            {key: _points_by_position(feeds, weights, players) for key, players in rosters.items()}
+        )
+    else:
         played = weighing.games_played(yahoo, league.current_week or 0)
         figures = {}
         for team in teams:
             rates = nba_worth.team_rates(team.season, played.get(team.team_key, 0))
             figures[team.team_key] = {c.name: rates[c.stat_id] for c in rules.categories if c.stat_id in rates}
         stands = shared_needs.standing(figures, {c.name for c in rules.categories if c.fewer_wins})
-    rosters = yahoo.rosters([team.team_key for team in teams])
     returns = reads.returns([p for players in rosters.values() for p in players], feeds.reports())
     today = datetime.now(PACIFIC).date()
     found = []
@@ -323,9 +329,25 @@ def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[Te
                 team.team_key,
                 team.name,
                 stands.get(team.team_key, {}),
-                format="points" if points else "categories",
+                format="points" if weights else "categories",
                 is_mine=team.team_key == mine,
                 crunched=shared_needs.crunch(returning, room, today),
             )
         )
     return sorted(found, key=lambda needs: not needs.is_mine)
+
+
+def _points_by_position(feeds: Feeds, weights: Mapping[str, float], players: Sequence[Player]) -> dict[str, float]:
+    """A roster's fantasy points a game at each position (`needs.by_position`): its players outside an IL slot, each
+    on his season's line, split across the positions he is eligible at. One with no games yet counts nowhere."""
+    value = nba_worth.points_value(weights)
+    held = []
+    for player in players:
+        if player.slot in INJURED_SLOTS:
+            continue
+        line = nba_worth.per_game(feeds.form.get_player_stats(player.name), None)
+        points = value(line) if line else None
+        positions = [p for p in POSITIONS if p in eligible(player.position)]
+        if points is not None and positions:
+            held.append((positions, points))
+    return shared_needs.by_position(held)

@@ -768,7 +768,8 @@ class YahooNBAProvider:
         )
 
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
-        """Every team's needs: weak categories on its season rates, strong ones, and IL returns with no spot."""
+        """Every team's needs: weak and strong categories on its season rates, or positions on fantasy points a game
+        in a points league, and IL returns with no spot."""
         league = self._league(league_id)
         return trading.team_needs(self.feeds, self._yahoo_for(league), league)
 

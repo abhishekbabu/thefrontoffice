@@ -8,6 +8,7 @@ from thefrontoffice.adapters.outbound.competitions.needs import (
     NAMED,
     RETURNING,
     Returning,
+    by_position,
     crunch,
     needs,
     spare,
@@ -86,3 +87,9 @@ def test_needs_carry_the_team_and_its_format() -> None:
     found = needs("a", "A", standing(FIGURES)["a"], format="categories", is_mine=True)
 
     assert (found.team_id, found.format, found.is_mine, found.crunch) == ("a", "categories", True, [])
+
+
+def test_a_points_teams_figure_at_a_position_is_its_players_there_a_player_at_several_split_across_them() -> None:
+    held = by_position([(["PG", "SG"], 40.0), (["C"], 30.0), (["SG"], 10.0), ([], 99.0)])
+
+    assert held == {"PG": 20.0, "SG": 30.0, "C": 30.0}
