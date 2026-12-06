@@ -17,6 +17,7 @@ as the NFL's own.
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Literal, Protocol
 
 from thefrontoffice.domain.errors import FrontOfficeError
@@ -75,6 +76,10 @@ class PlayerInfo(Protocol):
     def injury_body_part(self) -> str: ...
     @property
     def injury_notes(self) -> str: ...
+    @property
+    def news_at(self) -> datetime | None:
+        """When the platform last updated his news, injury notes included, aware UTC; None where it never did."""
+        ...
 
 
 class Projection(Protocol):

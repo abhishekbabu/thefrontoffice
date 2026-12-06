@@ -93,6 +93,7 @@ def test_a_starter_with_no_game_today_gives_way_to_a_bench_player_with_one() -> 
     assert [(p.side, p.held) for p in item.players] == [("in", "bench"), ("out", "starter")]
     assert "vs BOS" in item.reason
     assert item.key == f"start:{DAY.isoformat()}:Plays:Rests"
+    assert item.day == DAY
 
 
 def test_a_bench_player_with_no_game_today_is_never_started() -> None:
@@ -688,6 +689,7 @@ def test_a_keeper_out_a_few_days_is_added_on_the_day_nobody_plays() -> None:
 
     assert item.pickup == "keeper"
     assert item.when == weekday_day_month(THANKSGIVING)
+    assert item.day == THANKSGIVING
     readings["Robinson"] = replace(readings["Robinson"], back=WED)  # every day before then has games
     [sooner] = streams(roster, [robinson], readings, 2, True, set(), plan=Plan(week=DETROIT))
     assert (sooner.pickup, sooner.when) == ("keeper", weekday_day_month(MON))  # added today

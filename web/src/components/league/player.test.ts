@@ -109,6 +109,16 @@ describe("the player drawer", () => {
       }),
     );
 
+    it.effect("says when his note was last updated, where the server dates it", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, note: "Limited in practice", note_date: "22 Nov", tone: "warning" });
+
+        const play = yield* opened();
+
+        assert.include(Locator.textOf(play.root.all(drawer)[0] ?? {}), "Limited in practice · 22 Nov");
+      }),
+    );
+
     it.effect("names each teammate his role hangs on under his name, its figures on focus", () =>
       Effect.gen(function* () {
         answering({ ...ALLEN, dependences: [role("boosted"), role("leans")] });

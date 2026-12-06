@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping, Sequence
 
 from thefrontoffice.adapters.outbound.competitions.accuracy import records
 from thefrontoffice.adapters.outbound.competitions.careers import experience, recent_seasons
+from thefrontoffice.adapters.outbound.competitions.dates import day_month
 from thefrontoffice.adapters.outbound.competitions.injuries import designation
 from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES
 from thefrontoffice.adapters.outbound.competitions.nfl import evidence, history, injuries
@@ -307,6 +308,7 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
         headline=f"{projection.points:.2f}" if projection else "",
         headline_label=_headline_label(projection, scheduled, state.week),
         note=meta.injury_notes or injury,
+        note_date=day_month(said.date()) if (meta.injury_notes or injury) and (said := meta.news_at) else "",
         expected_return=state.injuries.expected(player_id),
         dependences=[split.dependence(state.injuries.expected) for split in state.teammates.splits(meta)],
         tables=tables,

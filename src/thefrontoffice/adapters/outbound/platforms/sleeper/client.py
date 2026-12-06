@@ -761,6 +761,15 @@ def _projections(data: Any, scoring: ScoringFormat, rules: Mapping[str, float]) 
     return projections
 
 
+def _millis(value: object) -> int:
+    """An epoch-milliseconds stamp as Sleeper sends it, a number or its digits; 0 for anything else."""
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, int | float):
+        return max(int(value), 0)
+    return int(value) if isinstance(value, str) and value.isdigit() else 0
+
+
 def _trim_catalog(raw: Any) -> dict[str, dict[str, Any]]:
     """Sleeper's catalog cut to the fields a `PlayerMeta` holds, in the form it is stored in."""
     return {
@@ -780,6 +789,7 @@ def _trim_catalog(raw: Any) -> dict[str, dict[str, Any]]:
                 injury_body_part=str(p.get("injury_body_part") or ""),
                 injury_notes=str(p.get("injury_notes") or ""),
                 espn_id=str(p.get("espn_id") or ""),
+                news_updated=_millis(p.get("news_updated")),
             )
         )
         for player_id, p in (raw or {}).items()

@@ -1045,6 +1045,11 @@ export interface components {
              */
             swings: string[];
             /**
+             * Day
+             * @description The day the move is made for, where a lineup is set day by day: a start's, an add's. None for one that holds whatever the day, and where lineups are set by the week.
+             */
+            day: string | null;
+            /**
              * Evidence
              * @description What the move rests on beyond the projection, one line per player it involves — the matchup and the role behind the number. Empty where nothing has been played yet.
              */
@@ -1547,6 +1552,11 @@ export interface components {
              * @description What it does to the chance of winning the week.
              */
             win_change: number | null;
+            /**
+             * Day
+             * @description The day it is made for (`Action.day`); None for any.
+             */
+            day: string | null;
         };
         /**
          * Counter
@@ -2707,6 +2717,12 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Note Date
+             * @description The day `note` was published or last updated, as '22 Nov', so an old note reads as old; empty where its source gives no time.
+             * @default
+             */
+            note_date: string;
             /**
              * Url
              * @description This player on the platform's own site, where one exists.
