@@ -3,14 +3,29 @@
 A projection read alone is as good as its source, and a source's record differs
 by player: one it reads low on runs over it week after week. A platform serves
 back few projections of games played, so a competition keeps each as first read
-before the game (`nfl/pregame.py`, `nba/pregame.py`); any that does hands its
+before the game (`nfl/pregame.py`, `nba/pregame.py`, `premier_league/pregame.py`); any that does hands its
 pairs — what he scored, what the source projected for that game — and this reads
 the last few into the record his drawer lists (`records`).
 """
 
 from collections.abc import Sequence
+from typing import Protocol
 
 from thefrontoffice.domain.models import ProjectionRecord
+
+
+class ProjectionLog(Protocol):
+    """Each period's projection of each player, by his id, as kept before it was played: on disk by
+    `storage/projections.py`, one prefix a competition (`nfl/pregame.py`, `premier_league/pregame.py`)."""
+
+    def week(self, season: str, week: int) -> dict[str, float] | None:
+        """That period's kept projections; None for one nothing was kept for."""
+        ...
+
+    def keep(self, season: str, week: int, projections: dict[str, float]) -> None:
+        """Keep these as the period's, replacing what was kept for it."""
+        ...
+
 
 RECENT_GAMES = 6
 """The games a record is read over: his last six projected, recent enough to be his current role, enough that

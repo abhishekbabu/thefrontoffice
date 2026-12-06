@@ -161,7 +161,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   the NBA model is told. An NFL player's first tab leads
   with his last 5 weeks (points, snap share, targets, carries), his header gives Sleeper's
   miss a game and lean over his last 6 projected games (pre-game figure where kept; NBA too,
-  from each game's line kept before tip-off, in fantasy points or a category league's points), and his projected line lists only what his position is played for.
+  from each game's line kept before tip-off, in fantasy points or a category league's points; FPL's
+  xP likewise, as each gameweek's stood at the deadline), and his projected line lists only what his position is played for.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is
