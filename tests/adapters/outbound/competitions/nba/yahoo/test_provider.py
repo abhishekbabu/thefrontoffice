@@ -2302,26 +2302,51 @@ def test_box_scores_that_will_not_load_weigh_pickups_without_teammates() -> None
     assert (item.player_id, item.pickup) == ("reed", "keeper")
 
 
-def test_a_pickup_whose_split_leans_on_a_teammate_due_back_is_a_streamer_never_a_keeper() -> None:
+def _thybulle_week(back: timedelta | None) -> Action:
     """The Thybulle case: five games beside Reaves and five without, enough for a split rather than a `Returning`
-    flag, and fourteen points without him against six beside him; Reaves is back in three days."""
+    flag, and fourteen points without him against six beside him; Reaves out
+    until `back` from today, or simply missing from the box scores, with no return dated, where None."""
     today = datetime.now(PACIFIC).date()
     logs = {
         "a1": [game_log("a1", d, 34.0, team="DET", pts=20) for d in range(1, 6)],
         "t1": [game_log("t1", d, 26.0, team="DET", pts=6 if d <= 5 else 14) for d in range(1, 11)],
     }
-    names = {"a1": "Austin Reaves", "t1": "Matisse Thybulle"}
-    scores = box_scores(logs, names, team="DET", positions={"a1": "SG", "t1": "SF"})
+    scores = box_scores(
+        logs, {"a1": "Austin Reaves", "t1": "Matisse Thybulle"}, team="DET", positions={"a1": "SG", "t1": "SF"}
+    )
     nba = FakeNBA(stats={**WEEK_FORM, "Matisse Thybulle": _line(24)}, games={**WEEK_GAMES, "DET": 3}, scores=scores)
-    espn = FakeESPN(injuries=[_espn_report("Austin Reaves", "DET", back=today + timedelta(days=3))])
+    espn = FakeESPN(injuries=[] if back is None else [_espn_report("Austin Reaves", "DET", back=today + back)])
     thybulle = make_player("Matisse Thybulle", "SG,SF", "DET", key="thybulle")
     yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[thybulle], weights=WEIGHTS)
-
     actions = nba_provider(yahoo, nba=nba, espn=espn, league=POINTS_LEAGUE).summary("").actions or []
     [item] = [a for a in actions if a.kind == "waiver"]
+    assert item.player_id == "thybulle"
+    return item
 
-    assert (item.player_id, item.pickup) == ("thybulle", "streamer")
+
+@pytest.mark.parametrize("back", [None, timedelta(days=30)], ids=["no return dated", "back past three weeks"])
+def test_a_pickup_whose_role_is_his_own_and_whose_value_holds_is_a_keeper(back: timedelta | None) -> None:
+    assert _thybulle_week(back).pickup == "keeper"
+
+
+@pytest.mark.parametrize("days", [3, 20])
+def test_a_keeper_on_value_whose_role_is_a_starters_back_within_three_weeks_is_a_streamer(days: int) -> None:
+    item = _thybulle_week(timedelta(days=days))
+
+    assert item.pickup == "streamer"
     assert "Reaves" in item.reason
+
+
+@pytest.mark.parametrize(("line", "pickup"), [(10, "streamer"), (24, "keeper")])
+def test_a_pickup_whose_value_a_game_falls_short_of_his_drops_target_is_a_streamer(line: int, pickup: str) -> None:
+    """Spare is worth 20 fpts a game, so a keeper must beat 24 (`MARGIN`): Streamer's 22 falls short and only his
+    four games to Spare's one bring him in, for the week; at 36 he holds for the season."""
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": _line(line)}, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)
+
+    actions = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).summary("").actions or []
+
+    assert [(a.player_id, a.drop, a.pickup) for a in actions if a.kind == "waiver"] == [("streamer", "spare", pickup)]
 
 
 COACH_FIRED = NewsArticle(

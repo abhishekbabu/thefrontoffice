@@ -23,6 +23,7 @@ from datetime import date, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.config.env_file import EnvFile
@@ -226,8 +227,9 @@ def _nba_pace(games_on: Callable[[date], bool]) -> ScoreboardPace:
     return ScoreboardPace(PACIFIC, opens, closes, games_on=games_on)
 
 
-def _yahoo_capture(settings: AppSettings) -> YahooCapture:
-    """Yahoo as the sync bookmark captured it, into the cache the live reader keeps its responses in."""
+def _yahoo_capture(settings: AppSettings, *, renews: bool = False) -> YahooCapture:
+    """Yahoo as the sync bookmark captured it, into the cache the live reader keeps its responses in; `renews`
+    where its session cookie can be taken from the person's browser."""
     from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YAHOO_GAME
     from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
 
@@ -238,6 +240,8 @@ def _yahoo_capture(settings: AppSettings) -> YahooCapture:
         active=settings.yahoo_source == "browser",
         session=_yahoo_session(settings, cache),
         sync_every=timedelta(minutes=settings.yahoo_sync_minutes) if settings.yahoo_sync_minutes else None,
+        source=settings.yahoo_source,
+        renews=renews,
     )
 
 
@@ -271,6 +275,13 @@ def _item_decisions(settings: AppSettings) -> ItemDecisions:
     from thefrontoffice.adapters.outbound.storage.items import DiskItemStateStore
 
     return ItemDecisions(DiskItemStateStore(_disk_cache(settings.item_state_dir)))
+
+
+def _decision_log(settings: AppSettings) -> DecisionLog:
+    """The moves the app suggested that the manager made, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.moves import DiskMoveStore
+
+    return DecisionLog(DiskMoveStore(_disk_cache(settings.item_state_dir)))
 
 
 def _player_lists(settings: AppSettings) -> DiskPlayerListStore:
@@ -501,7 +512,7 @@ def registry(
                 settings=settings,
                 needs=lambda: _yahoo_needs(settings),
                 login=lambda: yahoo_auth(settings),
-                capture=lambda: _yahoo_capture(settings),
+                capture=lambda: _yahoo_capture(settings, renews=renewal is not None),
                 check_ready=lambda: _yahoo_ready(settings, renewals),
                 sync=lambda: _yahoo_sync(settings, renewals),
                 renewal=renewal,
@@ -597,4 +608,5 @@ def wiring(
         renewals=competitions.renewals(),
         syncs=competitions.syncs(),
         env=env_file(settings, env),
+        log=_decision_log(settings),
     )
