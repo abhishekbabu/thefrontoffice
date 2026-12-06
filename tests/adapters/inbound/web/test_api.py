@@ -1085,6 +1085,8 @@ def test_a_planned_move_is_kept_listed_and_removed(client: TestClient) -> None:
 
     assert (move["day"], move["drop_id"], move["returning"]) == (day, "4881", "Brock Bowers")
     assert client.get(PLANS).json()["moves"] == [move]
+    [edited] = client.put(f"{PLANS}/{move['move_id']}", json={"day": day, "add_id": "9"}).json()["moves"]
+    assert (edited["move_id"], edited["add_id"], edited["drop_id"]) == (move["move_id"], "9", "")
     assert client.delete(f"{PLANS}/{move['move_id']}").json() == {"moves": [], "move": "waiver"}
     assert client.delete(f"{PLANS}/{move['move_id']}").status_code == 404
 

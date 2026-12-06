@@ -15,6 +15,7 @@ import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { MoveRow } from "@/components/league/move";
 import { WatchToggle } from "@/components/league/moves/watch";
+import { PlannedMoves } from "@/components/league/roles/plans";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
 import { RoleChip } from "@/components/league/roles/role-chip";
 import { UntouchableToggle } from "@/components/league/untouchable";
@@ -295,6 +296,16 @@ export const PlayerDrawer = Html.component({
                   .class("animate-list-item")
                   .children(Label(h, { as: "h3", class: "mb-1.5 block" }).children(table.title), TableOfStats(h, table)),
               ),
+              // Planning a move with him: dropping him where he is yours, bringing him in where he can be had.
+              (present.length <= 1 || current === present[0]) &&
+                PlannedMoves(h, {
+                  key: `plans-${detail.player_id}`,
+                  props: {
+                    competition,
+                    league,
+                    player: { id: detail.player_id, name: detail.name, open: detail.available || detail.owner === "" },
+                  },
+                }),
               moves.length > 0 &&
                 // The league's own rows: one opens the move as Activity does.
                 h.section.key("moves").class("animate-list-item").children(

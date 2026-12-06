@@ -123,3 +123,10 @@ export function RosterTable<M, D extends View.Children<M> = []>(
     },
   });
 }
+
+/** The name a row goes by: its player column, or its id where it has none. */
+export function playerName(card: PlayerCard): string {
+  const column = Object.keys(card.roles).find((key) => card.roles[key] === "player");
+
+  return (column && card.columns[column]) || card.player_id;
+}
