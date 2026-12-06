@@ -11,6 +11,7 @@ from functools import cache
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.application.counters import CounterOfferEngine
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
@@ -313,6 +314,9 @@ class Wiring:
     syncs: Mapping[str, Callable[[], PlatformSync | None]] = field(default_factory=dict)
     """Each platform the server brings up to date by itself, by the platform's name; None where it is not to now."""
 
+    log: DecisionLog | None = None
+    """The moves the app suggested that the manager made, per league; None keeps none."""
+
     def ai_available(self) -> bool:
         """Whether any model can be called at all.
 
@@ -387,6 +391,7 @@ class Wiring:
             claims=provider if isinstance(provider, ClaimWindowProvider) else None,
             plans=self.plan(entry, provider),
             watching=WatchedPlayers(self.watchlists, entry.key, provider, move=provider.roster_move()),
+            log=self.log,
         )
 
     def inbox(self) -> InboxEngine:

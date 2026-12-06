@@ -274,6 +274,13 @@ class MovePlayer(BaseModel):
         default_factory=list,
         description="The rows he is compared on, labelled alike for every player on the item; '—' where he has none.",
     )
+    as_of: datetime | None = Field(
+        default=None,
+        description=(
+            "When the platform printed what `figures` read, aware UTC, where a stored copy older than it stays "
+            "fresh is all there is: the page dates them. Null where every one was read fresh."
+        ),
+    )
 
     def text(self) -> str:
         """'IN: Chimere Dike (WR, LV; free agent) — Snap% 66%, Proj 9.88': how a model reads him."""
@@ -376,6 +383,13 @@ class Action(BaseModel):
         description=(
             "The categories this week's contest is won on that the move pushes your way, by the league's name "
             "for each: 'BLK', 'FT%'. Empty in a points week, and for a move made for the season."
+        ),
+    )
+    day: date | None = Field(
+        default=None,
+        description=(
+            "The day the move is made for, where a lineup is set day by day: a start's, an add's. None for one "
+            "that holds whatever the day, and where lineups are set by the week."
         ),
     )
     evidence: list[Stat] = Field(

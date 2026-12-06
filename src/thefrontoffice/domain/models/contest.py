@@ -6,6 +6,8 @@ off what the week and its forecast already hold, so a page can say what is
 close, what is safe, what is gone, and what each move on the list does about it.
 """
 
+from collections.abc import Mapping
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -24,6 +26,16 @@ above `safe`."""
 
 LOCKED = 0.02
 """How near certain, either way, a margin must be to be `locked`: the games left cannot turn it."""
+
+
+SWING = 0.02
+"""How much a move must raise a category's chance to push it your way: two points. Less is the noise of a forecast
+whose weeks are drawn at random."""
+
+
+def pushed(before: Mapping[str, float], after: Mapping[str, float]) -> list[str]:
+    """The categories, in `after`'s order, whose chance of winning rises from `before` to `after` by `SWING`."""
+    return [name for name, win in after.items() if name in before and win - before[name] >= SWING]
 
 
 def standing(win: float) -> Standing:
@@ -67,6 +79,7 @@ class ContestMove(BaseModel):
         ),
     )
     win_change: float | None = Field(default=None, description="What it does to the chance of winning the week.")
+    day: date | None = Field(default=None, description="The day it is made for (`Action.day`); None for any.")
 
 
 class Contest(BaseModel):

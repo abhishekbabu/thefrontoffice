@@ -25,6 +25,7 @@ from thefrontoffice.application.forecasting import (
 from thefrontoffice.domain.models import (
     Action,
     CategoryMatchup,
+    CategoryMove,
     LineupMove,
     MatchupInput,
     Outcomes,
@@ -489,6 +490,19 @@ def test_a_player_with_no_games_or_no_line_adds_nothing() -> None:
     forecast = categories(_week((0, 0, 0, 0), (0, 0, 1, 0), scored=(PTS,), lines_mine=(idle, unknown)), simulations=FEW)
 
     assert forecast.categories["PTS"] == 0.0
+
+
+def test_a_change_to_the_lineup_is_priced_category_by_category_on_the_same_weeks() -> None:
+    """Level on points, with a game of 20 points and 2 turnovers added: points goes yours, turnovers theirs; a game
+    taken off a line with no samples moves nothing."""
+    scorer = StatLines("a", ((4.0, 8.0, 20.0, 2.0),), games=1)
+    move = CategoryMove("start:a", (scorer, StatLines("b", (), games=-1)))
+    week = replace(_week((0, 0, 100, 0), (0, 0, 100, 0), scored=(PTS, TO)), moves=(move,))
+
+    forecast = categories(week, simulations=FEW)
+
+    assert forecast.categories == {"PTS": 0.5, "TO": 0.5}
+    assert forecast.swung == {"start:a": {"PTS": 1.0, "TO": 0.0}}
 
 
 def test_a_category_week_is_simulated_from_the_matchup_and_holds_still_between_reads() -> None:

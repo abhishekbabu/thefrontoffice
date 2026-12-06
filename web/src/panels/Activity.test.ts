@@ -4,6 +4,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import { http, HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
+import type { LoggedMove } from "@/lib/queries/moves";
 import type { LeagueSchedule, PlayerDetail } from "@/lib/types";
 import { ActivityPanel } from "@/panels/Activity";
 import { competitionOf, leagueOf } from "@/test/leagues";
@@ -50,6 +51,7 @@ describe("League activity", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/season", () => HttpResponse.json(schedule)),
+          http.get("*/moves", () => HttpResponse.json([])),
           http.get("*/players/:id", () => HttpResponse.json(STAR_QB)),
           http.get("*/roster", () => HttpResponse.json([])),
           http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
@@ -80,6 +82,43 @@ describe("League activity", () => {
         yield* play.click(Locator.inside(star, HtmlLocator.role("button", { name: "Trade · Rival ↔ Me" })));
 
         yield* play.expect(trade).toExist();
+      }),
+    );
+  });
+});
+
+const MADE: LoggedMove = {
+  key: "swap:rb2:rb1",
+  kind: "lineup",
+  title: "Start Bad RB over Good RB",
+  reason: "Good RB is ruled out.",
+  verdict: { task: "T1", decision: "AGREE", reason: "Clear upgrade." },
+  win_change: null,
+  into: [{ player_id: "rb2", name: "Bad RB" }],
+  out: [{ player_id: "rb1", name: "Good RB" }],
+  suggested_at: "2026-11-15T12:00:00Z",
+  made_at: "2026-11-16T12:00:00Z",
+  week: 11,
+  outcome: [{ label: "In · Bad RB", value: "21.4 pts in 2 games", tone: "neutral", url: "", better: null, hint: "" }],
+};
+
+describe("Your moves", () => {
+  it.layer(page(AT), { buildPerTest: true })("made from the app's suggestions", (it) => {
+    it.effect("say why each was suggested then, and how it has gone since", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/season", () => HttpResponse.json(schedule)),
+          http.get("*/moves", () => HttpResponse.json([MADE])),
+        );
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const play = yield* HtmlPlay.make(ActivityPanel, { competition, league, route });
+
+        yield* play.expect(Locator.tag("li")).toExist();
+
+        const text = play.root.text();
+
+        assert.isTrue(["Good RB is ruled out.", "Clear upgrade.", "21.4 pts in 2 games"].every((said) => text.includes(said)));
       }),
     );
   });

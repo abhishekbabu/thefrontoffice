@@ -32,10 +32,18 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     printed,
     ruled_out,
 )
-from thefrontoffice.adapters.outbound.competitions.nba.week import BENCH
+from thefrontoffice.adapters.outbound.competitions.nba.week import BENCH, Today
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.domain.errors import UnsupportedError
-from thefrontoffice.domain.models import CategoryMatchup, MatchupInput, Outcomes, ScoredCategory, StatLines
+from thefrontoffice.domain.models import (
+    Action,
+    CategoryMatchup,
+    CategoryMove,
+    MatchupInput,
+    Outcomes,
+    ScoredCategory,
+    StatLines,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -137,11 +145,7 @@ def categories(
         worth = {key: _mean(_scored(logs, RANKING_WEIGHTS)) for key, logs in played.items()}
         counts = starts(roster, week, slots, worth)
         return tuple(
-            StatLines(
-                p.player_key,
-                tuple(tuple(g.get(stat) for stat in stats) for g in played[p.player_key]),
-                counts[p.player_key],
-            )
+            StatLines(p.player_key, _samples(played[p.player_key], stats), counts[p.player_key])
             for p in roster
             if counts.get(p.player_key) and played[p.player_key]
         )
@@ -168,6 +172,36 @@ def categories(
             board_theirs=board(found.opponent, used, stats),
         ),
     )
+
+
+def _samples(logs: Sequence[NBAGameLog], stats: Sequence[str]) -> tuple[tuple[float, ...], ...]:
+    """Each of his recent games as its figures in `stats` order."""
+    return tuple(tuple(g.get(stat) for stat in stats) for g in logs)
+
+
+def undone(
+    items: Sequence[Action], roster: Sequence[Player], today: Today, games: Games, stats: Sequence[str]
+) -> tuple[CategoryMove, ...]:
+    """Each start on the to-do list (an item that `replaces` a starter), undone, to price category by category.
+
+    The forecast seats the best who play each night, as the start would, so a
+    start is worth what taking it back costs: the bench player's game today
+    off your week, and the starter's back on it where he has one today and is
+    not ruled out of it.
+    """
+    by_key = {p.player_key: p for p in roster}
+    moves = []
+    for item in items:
+        started, benched = by_key.get(item.player_id), by_key.get(item.replaces)
+        if not item.key or started is None or benched is None:
+            continue
+        plays = today.game(benched.team) is not None and not ruled_out(benched.status)
+        lines = (
+            StatLines(started.player_key, _samples(games(started), stats), -1),
+            *([StatLines(benched.player_key, _samples(games(benched), stats), 1)] if plays else []),
+        )
+        moves.append(CategoryMove(item.key, lines))
+    return tuple(moves)
 
 
 def board(side: WeekSide, used: Sequence[Category], stats: Sequence[str]) -> tuple[float, ...]:

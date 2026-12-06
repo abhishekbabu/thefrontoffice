@@ -6,7 +6,7 @@ overnight, before any game.
 """
 
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta
+from datetime import date
 
 from thefrontoffice.domain.models import ClaimWindow
 
@@ -16,11 +16,3 @@ def window(player_id: str, clears: date, nights: Iterable[date], today: date) ->
     return ClaimWindow(
         player_id=player_id, clears=clears, missed=sum(1 for day in set(nights) if today <= day < clears)
     )
-
-
-def next_run(last: datetime, every: timedelta, now: datetime) -> datetime:
-    """The first waiver run after `now`, counted on from the last one seen at the league's own cadence."""
-    later = last
-    while later <= now:
-        later += every
-    return later

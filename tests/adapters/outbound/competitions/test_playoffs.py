@@ -3,8 +3,8 @@
 import pytest
 
 from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING
-from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN, run, tone, with_runs
-from thefrontoffice.domain.models import OPPONENT_COLUMN, PlayerCard, PlayoffPeriod
+from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN, outplays, run, tone, with_runs
+from thefrontoffice.domain.models import OPPONENT_COLUMN, PlayerCard, PlayoffPeriod, PlayoffRun
 
 W15 = PlayoffPeriod(label="W15", games=1, detail="@ KC, easiest")
 W16 = PlayoffPeriod(label="W16", games=0, detail="bye")
@@ -45,3 +45,14 @@ def test_the_column_follows_the_opponent_sorts_by_strength_and_names_each_period
     assert shown.values[PLAYOFFS_COLUMN] == found.strength
     assert shown.notes[PLAYOFFS_COLUMN].split(" · ") == ["W15 @ KC, easiest", "W16 bye"]
     assert PLAYOFFS_COLUMN not in untouched.columns
+
+
+def _run(games: int, strength: float) -> PlayoffRun:
+    return PlayoffRun(periods=[], games=games, strength=strength, summary="")
+
+
+def test_a_run_outplays_another_on_no_fewer_games_and_a_half_swing_more_strength() -> None:
+    assert outplays(_run(4, 1.1), _run(4, 1.1 - MATCHUP_SWING / 2))
+    assert not outplays(_run(4, 1.1), _run(4, 1.08))
+    assert not outplays(_run(3, 1.5), _run(4, 1.0))
+    assert outplays(_run(1, 0.5), None) and not outplays(_run(0, 0.0), None)

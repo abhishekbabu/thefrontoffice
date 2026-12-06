@@ -571,6 +571,35 @@ def test_read_with_the_session_cookie_the_status_says_how_that_is_going(tmp_path
     assert status.session is not None and status.session.expired
 
 
+@pytest.mark.parametrize(
+    ("active", "session", "source", "mode"),
+    [
+        (True, False, "", "browser"),
+        (False, True, "", "session"),
+        (False, False, "", "oauth"),
+        (False, False, "session", "session"),
+    ],
+)
+def test_the_status_names_the_way_in_use_as_the_setting_or_else_the_reading_says(
+    tmp_path: Path, active: bool, session: bool, source: str, mode: str
+) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    state = SessionState(cache, "A1=cookie") if session else None
+
+    status = YahooCapture(cache, games=(GAME,), active=active, session=state, source=source).status()
+
+    assert status.mode == mode
+    assert mode in {method.mode for method in status.methods}
+
+
+def test_the_status_offers_renewing_the_session_only_where_it_can(tmp_path: Path) -> None:
+    def renewal(renews: bool) -> list[str]:
+        status = YahooCapture(DiskCache(tmp_path / "cache"), games=(GAME,), active=False, renews=renews).status()
+        return [method.renew for method in status.methods if method.renew]
+
+    assert (renewal(True), renewal(False)) == (["Refresh from Ardia"], [])
+
+
 def test_a_day_no_sync_carried_is_asked_for_by_the_next_and_read_once_it_has(tmp_path: Path) -> None:
     """A day of a week long gone: the page says to sync, the next sync fetches it, the page after reads it."""
     capture = _capture(tmp_path)

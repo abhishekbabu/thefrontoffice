@@ -45,6 +45,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   free RB, WR or TE is held for them: back from injury before they start, next behind a hurt first back,
   or on a rising role, whose playoff weeks (projection, byes nought, times the run's softness) are worth
   25%+ more than he is now and 1+ point a week more than the drop order's first bench player.
+  NBA, from the week before the playoffs: up to two streamers out of the adds left, each a free agent
+  whose playoff run has no fewer games and is 5%+ stronger than his drop's, worth 20%+ more over it
+  (value a game × run); never one ruled out, slumping, in trade talk or with his role falling.
   An item that moves two players (a pickup and its drop, a swap) shows them
   side by side on the same rows: snap share, targets a game and target share
   over the last three games, points a game recent and season, projection and
@@ -68,8 +71,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". A Swing card reads the week as margins: each category
-  close, safe or lost with the moves that flip it, or a points margin and win chance,
+  close, safe or lost with the moves that flip it (an NBA start by what taking it back
+  costs each category in the week's simulation), or a points margin and win chance,
   and each side's games left (in NBA, the starts its slots can seat each day).
+  On a day stepped to it shows that day's figures and only the moves made for it.
 - **Every week of the season**: page back to see what was played and forward to
   see the projected lineups. FPL gameweeks and NBA weeks work the same way; an NBA
   week also steps day by day (each side's slots, lines and score, projections ahead, bench players to start).
@@ -142,8 +147,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   league bidding for claims), "1 FT, next −4" or "Wildcard: unlimited FT", then the chips
   left (FPL). An add of a player on waivers
   says when the claim clears and the games of his it misses: Yahoo's clear date, or
-  for a player dropped since Sleeper's last waiver run, the next (a week on, or a day
-  where waivers run daily). Every add is a Streamer or a Keeper, its reason first: a
+  Sleeper's: a drop's clear days, or the league's next waiver day for a player whose
+  game has kicked off. Every add is a Streamer or a Keeper, its reason first: a
   keeper's role is his own, not an injured starter's due back within three weeks, and
   his value a game over the weeks left holds against the player he costs.
   Star a free agent in his drawer to watch him: once a teammate his role hangs on is
@@ -179,11 +184,12 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
-  on season rates a game, NFL positions in its best lineup's projection — and players due back from
+  on season rates a game or, in a points league, positions on fantasy points a game (a player eligible
+  at several split across them), NFL positions in its best lineup's projection — and players due back from
   an injured slot within 7 days with no open spot (No room); the League table shows each team's in a
   Needs column, two margins a side, in full on hover. A Returns card dates each hurt
-  player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
-  source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
+  player, then lists under each player every hurt teammate his role hangs on (soonest first, undated
+  last, "unsure" where the source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
   league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
   (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
@@ -206,7 +212,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
-  and every recent move in full.
+  and every recent move in full. Activity also lists the to-do moves you made (a
+  later read shows the player in and the other out), with the reason given then
+  and, in the NFL and FPL, each player's points since.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.
@@ -392,6 +400,11 @@ CBIT for a defender, 12 CBIRT further forward) shows per 90 and in how many of
 his matches reached it. The market shows this gameweek's price move, net
 transfers and FPL's own price-change progress ("rise likely tonight" once its
 overnight projection passes 100%). Any player is found by name, most worth first, then most owned.
+Your squad's rows and any drawer get the role chip: a regular (60%+ of his club's finished matches started) at
+his position, out or in doubt now or absent from one of the club's last 3, with his points a match in the
+matches that teammate missed or played under 30 minutes against the rest. The logs are read from
+`element-summary` for the squad and its clubs' regulars alone (about 40 requests), kept a week under the last
+gameweek over.
 
 A head-to-head FPL league's matchup header carries a win chance (10,000
 gameweeks): each player's points from every match he played in the last 8

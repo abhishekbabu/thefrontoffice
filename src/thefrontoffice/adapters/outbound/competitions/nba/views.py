@@ -10,7 +10,7 @@ the forecast, the teammate splits — and none of it is shown as an average.
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from datetime import date
+from datetime import date, datetime
 
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, span
 from thefrontoffice.adapters.outbound.competitions.injuries import approximately
@@ -148,8 +148,7 @@ def cards(
     rows = []
     for player in players:
         line = recent.get(player.player_key, NO_LINE)
-        split = next(iter(splits(player)), None) if splits else None
-        role = split.dependence() if split else None
+        roles = [split.dependence() for split in splits(player)] if splits else []
         back = returns.get(player.player_key) if player.status else None
         if by_points:
             shown = {
@@ -173,7 +172,8 @@ def cards(
             PlayerCard(
                 player_id=player.player_key,
                 ruled_out=ruled_out(player.status),
-                dependence=role,
+                dependence=next(iter(roles), None),
+                dependences=roles,
                 as_of=line.as_of,
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={
@@ -453,6 +453,13 @@ def back(reading: Reading) -> str:
     return approximately(reading.back) if reading.back else NO_FIGURE
 
 
+def printed_on(reading: Reading) -> datetime | None:
+    """When the oldest stale copy his figures come from was printed: his row (status, club) or Yahoo's average
+    of him; None where both were read fresh."""
+    stamps = [stamp for stamp in (reading.player.line.as_of, (reading.average or NO_LINE).as_of) if stamp is not None]
+    return min(stamps, default=None)
+
+
 def compared(moved: Sequence[tuple[MoveSide, Held, Reading]], by_points: bool) -> list[MovePlayer]:
     """The players a to-do item moves, each on the same rows (`figures`), for reading side by side."""
     return [
@@ -464,6 +471,7 @@ def compared(moved: Sequence[tuple[MoveSide, Held, Reading]], by_points: bool) -
             team=reading.player.team,
             held=held,
             figures=figures(reading, by_points),
+            as_of=printed_on(reading),
         )
         for side, held, reading in moved
     ]

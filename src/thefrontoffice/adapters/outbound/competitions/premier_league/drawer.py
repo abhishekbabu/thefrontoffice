@@ -8,7 +8,7 @@ somebody opens him.
 import logging
 from collections.abc import Callable
 
-from thefrontoffice.adapters.outbound.competitions.dates import weekday_day_month
+from thefrontoffice.adapters.outbound.competitions.dates import day_month, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.premier_league import news, outlook
 from thefrontoffice.adapters.outbound.competitions.premier_league.league import HARD_FIXTURE
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import DEFENSIVE_THRESHOLDS, fixtures_by_club
@@ -28,6 +28,7 @@ from thefrontoffice.domain.models import (
     NOT_APPLICABLE,
     Better,
     PlayerDetail,
+    RoleDependence,
     Stat,
     StatGroup,
     StatRow,
@@ -83,7 +84,7 @@ GAME_LOG_COLUMNS: dict[str, tuple[tuple[str, Callable[[PlayerGame], int]], ...]]
 """What each position is scored on in a match, after its points and minutes: a forward reads as a midfielder."""
 
 
-def detail(client: FPLSource, player: Player) -> PlayerDetail:
+def detail(client: FPLSource, player: Player, dependences: list[RoleDependence] | None = None) -> PlayerDetail:
     """One player, grouped the way a manager actually weighs them, over four tabs.
 
     The week first — the fixture, FPL's projection, his form, and his injury
@@ -121,7 +122,9 @@ def detail(client: FPLSource, player: Player) -> PlayerDetail:
         headline=f"{player.expected_points:.1f}",
         headline_label=f"xPts for {upcoming.name}",
         note=player.news,
+        note_date=day_month(player.news_added.date()) if player.news and player.news_added else "",
         expected_return=news.expected_return(player),
+        dependences=dependences or [],
         image_url=PORTRAIT_URL.format(code=player.code) if player.code else "",
         tone=_tone(player),
         tabs=[WEEK_TAB, GAME_LOG_TAB, FIXTURES_TAB, SEASONS_TAB],

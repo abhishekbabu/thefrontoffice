@@ -5,6 +5,7 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { Budget, type MoveBudget } from "@/components/league/moves/budget";
+import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
 import { Hint } from "@/components/ui/overlays/hint";
@@ -178,6 +179,7 @@ export function Compared<M>(h: Html.H<M>, { key, players }: { key: string; playe
                 .class("block truncate font-sans text-[12.5px] font-medium normal-case tracking-normal text-foreground")
                 .children(player.name),
               h.span.class("block font-normal normal-case tracking-normal").children(player.held),
+              player.as_of && h.span.class("block pt-0.5").children(AsOf(h, player.as_of)),
             ),
         ),
       ),

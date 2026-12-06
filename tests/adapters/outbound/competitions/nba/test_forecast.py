@@ -14,6 +14,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.forecast import (
     categories,
     points,
     starts,
+    undone,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     CATEGORIES,
@@ -21,6 +22,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     POINTS,
     TURNOVERS,
 )
+from thefrontoffice.adapters.outbound.competitions.nba.week import Today
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     MatchupSide,
@@ -29,6 +31,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooPlayer,
 )
 from thefrontoffice.domain.errors import UnsupportedError
+from thefrontoffice.domain.models import Action
 
 NIGHTS = ("2026-02-12", "2026-02-13", "2026-02-14")
 
@@ -226,3 +229,31 @@ def test_a_points_league_weighting_a_stat_no_box_score_here_counts_is_not_foreca
 
     with pytest.raises(UnsupportedError):
         points(_pairing(), [star], [], _week({"Star": [_game(pts=20)]}), {"9004003": 1.0})
+
+
+def _start(into: str, out: str, key: str = "start") -> Action:
+    return Action(kind="lineup", urgency="now", title="", reason="", player_id=into, replaces=out, key=key)
+
+
+def test_a_start_undone_takes_the_bench_players_game_off_and_puts_the_starters_back_where_he_plays() -> None:
+    bench = make_player("Bench", team="DEN", key="b")
+    playing = make_player("Playing", team="LAL", key="p")
+    out = make_player("Out", team="LAL", key="o", status="O")
+    resting = make_player("Resting", team="BOS", key="r")
+    today = Today(date(2026, 2, 12), [_night("2026-02-12")])
+    logs = {"Bench": [_game(pts=20)], "Playing": [_game(pts=10)]}
+    items = [
+        _start("b", "p", "start:p"),
+        _start("b", "o", "start:o"),
+        _start("b", "r", "start:r"),
+        _start("b", "nobody", "start:x"),
+        _start("b", "p", ""),
+    ]
+
+    moves = undone(items, [bench, playing, out, resting], today, _week(logs).games, ("pts",))
+
+    assert [(m.key, [(line.player_id, line.games, line.samples) for line in m.lines]) for m in moves] == [
+        ("start:p", [("b", -1, ((20.0,),)), ("p", 1, ((10.0,),))]),
+        ("start:o", [("b", -1, ((20.0,),))]),
+        ("start:r", [("b", -1, ((20.0,),))]),
+    ]

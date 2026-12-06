@@ -6,6 +6,7 @@ The policy is deliberately conservative: a wrong match silently attributes one
 player's numbers to another, which is worse than no match at all.
 """
 
+import functools
 import logging
 import re
 import unicodedata
@@ -15,11 +16,19 @@ logger = logging.getLogger(__name__)
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
 
 
+NORMALIZED_HELD = 1 << 15
+"""How many names `normalize_name` remembers: a week's catalogs, rosters and news, with room to spare."""
+
+
+@functools.lru_cache(maxsize=NORMALIZED_HELD)
 def normalize_name(name: str) -> str:
     """Reduce a name to a comparable key.
 
     Strips accents, punctuation and generational suffixes, so "Luka Dončić",
     "Luka Doncic" and "Jaren Jackson Jr." all match across platforms.
+
+    Remembered, being a pure function of its text: matching a week's news
+    asks for the same few thousand names over and over.
     """
     decomposed = unicodedata.normalize("NFKD", name)
     ascii_only = "".join(c for c in decomposed if not unicodedata.combining(c))
