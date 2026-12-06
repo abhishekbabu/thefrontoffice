@@ -101,17 +101,26 @@ def focus(client: FPLSource) -> Gameweek:
     """The gameweek the week view is about: the one being played, or once it is over, the next.
 
     FPL keeps a gameweek `is_current` until the next deadline, days after its
-    last match — so a finished one hands over to the gameweek still open,
-    whose deadline is the next thing anybody can act on. Before the season the
-    first gameweek is next; after it, the last stays.
+    last match — so one that is over hands over to the gameweek still open,
+    whose deadline is the next thing anybody can act on. Over is every match
+    played, not FPL's `finished`, which waits days more for the bonus to be
+    confirmed. Before the season the first gameweek is next; after it, the last stays.
     """
     current = client.current_gameweek()
-    if current is not None and not current.finished:
+    if current is None:
+        return client.upcoming_gameweek()
+    if not over(client, current):
         return current
     upcoming = client.upcoming_gameweek()
-    if current is None or upcoming.id > current.id:
-        return upcoming
-    return current
+    return upcoming if upcoming.id > current.id else current
+
+
+def over(client: FPLSource, gameweek: Gameweek) -> bool:
+    """Whether every match of `gameweek` has been played, whether or not FPL has closed it yet."""
+    if gameweek.finished:
+        return True
+    fixtures = client.get_fixtures(gameweek.id)
+    return bool(fixtures) and all(f.finished for f in fixtures)
 
 
 def numbered(client: FPLSource, week: int) -> Gameweek:
@@ -261,9 +270,7 @@ def gather(client: FPLSource, entry_id: int, league_id: str, gameweek: Gameweek,
     week_fixtures = client.get_fixtures(gameweek.id)
     live = {} if to_come else live_points(client, gameweek.id)
     projected = projected_of if gameweek.id == latest else projected_for(gameweek.id, latest, value)
-    final = not to_come and (
-        gameweek.finished or gameweek.id < latest or (bool(week_fixtures) and all(f.finished for f in week_fixtures))
-    )
+    final = not to_come and (gameweek.id < latest or over(client, gameweek))
     # Minutes stand in for a kickoff where the fixtures were read before it.
     begun = final or (
         not to_come and (any(f.started for f in week_fixtures) or any(s.has_played for s in live.values()))
