@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.remedies import ErrorBody
 from thefrontoffice.adapters.inbound.web.routes.deps import CurrentWiring
-from thefrontoffice.domain.models import InboxItem
+from thefrontoffice.domain.models import InboxItem, LeagueStatus
 
 router = APIRouter()
 
@@ -21,9 +21,10 @@ class InboxFailure(BaseModel):
 
 
 class Inbox(BaseModel):
-    """Every league's items due this week, soonest lock first, and what could not be read."""
+    """Every league's items due this week, soonest lock first, where you stand in each, and what could not be read."""
 
     items: list[InboxItem]
+    leagues: list[LeagueStatus]
     failures: list[InboxFailure]
 
 
@@ -38,6 +39,7 @@ def inbox(wiring: CurrentWiring) -> Inbox:
     renewable = wiring.renewals.keys()
     return Inbox(
         items=[item.model_copy(update={"action": presenting.priced(item.action)}) for item in view.items],
+        leagues=view.leagues,
         failures=[
             InboxFailure(
                 key=failure.key,

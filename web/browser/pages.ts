@@ -152,7 +152,7 @@ export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standi
 
 /** The rest of the league's routes, by path. */
 export const PAGE_ANSWERS = {
-  "/api/inbox": { items: [{ key: "L1:add-wr9", league_id: "L1", league: "Sunday Money", action: TODO }], failures: [] },
+  "/api/inbox": { items: [{ key: "L1:add-wr9", league_id: "L1", league: "Sunday Money", action: TODO }], leagues: [], failures: [] },
   "/api/competitions/nfl-sleeper/leagues/L1/roster": PLAYERS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams": TEAMS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams/2/roster": PLAYERS,

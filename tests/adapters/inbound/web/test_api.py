@@ -997,6 +997,7 @@ def test_the_inbox_lists_each_leagues_pressing_items_with_their_chance_in_words(
 
     assert {(i["key"], i["league_id"], i["league"]) for i in body["items"]} >= {("nfl-sleeper", "900", "Work League")}
     assert all(i["action"]["chance"]["tone"] == "good" for i in body["items"])
+    assert ("nfl-sleeper", "900") in {(s["key"], s["league_id"]) for s in body["leagues"]}
     assert body["failures"] == []
 
 

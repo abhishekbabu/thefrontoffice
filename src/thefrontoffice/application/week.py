@@ -35,6 +35,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayoffOdds,
     Summary,
+    WeekGlance,
 )
 from thefrontoffice.domain.ports import AnswerStore, ClaimWindowProvider, MoveBudgetProvider, WeekProvider
 
@@ -135,15 +136,21 @@ class WeekEngine:
             return summary
         return summary.model_copy(update={"contest": contest(summary, *found)}) if found else summary
 
-    def to_do(self, league_id: str) -> list[Action]:
-        """The week's to-do list alone, exactly as `week` ranks and marks it; none where the competition has none.
+    def to_do(self, league_id: str) -> WeekGlance:
+        """The week's to-do list alone, exactly as `week` ranks and marks it (none where the competition has none),
+        with your record and chance of winning the week.
 
         What an inbox across leagues reads: the playoff odds are the week page's, and cost a season's simulation.
         """
         summary = self.provider.summary(league_id)
-        actions = self._marked(league_id, summary.actions, self._forecast(league_id))
+        forecast = self._forecast(league_id)
+        actions = self._marked(league_id, summary.actions, forecast)
         self._observe(league_id, summary.model_copy(update={"actions": actions}))
-        return actions or []
+        return WeekGlance(
+            actions=actions or [],
+            record=summary.mine.record if summary.mine else "",
+            win=forecast[0].win if forecast else None,
+        )
 
     def _observe(self, league_id: str, summary: Summary) -> None:
         """The week's suggestions kept, and any kept before that the roster now shows made, dated."""
