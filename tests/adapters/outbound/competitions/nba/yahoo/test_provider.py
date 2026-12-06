@@ -2362,6 +2362,29 @@ def test_a_pickup_whose_value_a_game_falls_short_of_his_drops_target_is_a_stream
     assert [(a.player_id, a.drop, a.pickup) for a in actions if a.kind == "waiver"] == [("streamer", "spare", pickup)]
 
 
+@pytest.mark.parametrize(("line", "pickup"), [(10, "streamer"), (24, "keeper")])
+def test_each_free_agent_reads_streamer_or_keeper_by_the_bar_a_to_do_keeper_clears(line: int, pickup: str) -> None:
+    """Spare, the weakest you could drop, is worth 20 fpts a game: a keeper must beat 24."""
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": _line(line)}, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)
+
+    page = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).free_agents("", PlayerQuery())
+
+    assert page.watchable
+    assert [(c.player_id, c.pickup) for c in page.players] == [("streamer", pickup)]
+
+
+def test_a_roster_that_will_not_load_leaves_the_wire_unmarked() -> None:
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": _line(24)}, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    yahoo = FakeYahoo(
+        roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS, roster_error=YahooAPIError("down")
+    )
+
+    page = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).free_agents("", PlayerQuery())
+
+    assert [(c.player_id, c.pickup) for c in page.players] == [("streamer", None)]
+
+
 COACH_FIRED = NewsArticle(
     article_id="coach", published=datetime.now(UTC), headline="Lakers fire coach JJ Redick", summary="Interim named."
 )

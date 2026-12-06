@@ -27,6 +27,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     places,
     playoffs,
 )
+from thefrontoffice.adapters.outbound.competitions.nba import actions as nba_actions
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, pregame, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
@@ -48,7 +49,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
 from thefrontoffice.adapters.outbound.competitions.nba.strength import club_nights
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import Teammate
 from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSource
-from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
+from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading, kept_value
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import drawn, reads, scouting, trading, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
@@ -885,7 +886,7 @@ class YahooNBAProvider:
         # Each page of the wire carries its players' averages, so the table costs no read beyond the list.
         cards = self._cards(yahoo, league, wire, reads.carried(wire), wire=True)
         page = paging.page(cards, query, position_filters(wire, yahoo.settings().positions))
-        return page.model_copy(update={"hints": {views.ROSTERED_COLUMN: views.ROSTERED_HINT}})
+        return page.model_copy(update={"hints": {views.ROSTERED_COLUMN: views.ROSTERED_HINT}, "watchable": True})
 
     def search_players(self, league_id: str, text: str, limit: int = 10) -> list[PlayerRef]:
         """Anyone in the league whose name holds `text`, rostered or not, in Yahoo's order: each with his
@@ -930,7 +931,32 @@ class YahooNBAProvider:
         rows = playoffs.with_runs(rows, playoff_runs(self.feeds, yahoo, league, players, weights))
         if not wire:
             rows = weighing.with_market(self.feeds, yahoo, rows, players, weights)
+        else:
+            rows = self._termed(yahoo, league, rows, readings, weights)
         return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
+
+    def _termed(
+        self,
+        yahoo: YahooSource,
+        league: YahooLeague,
+        rows: list[PlayerCard],
+        readings: Mapping[str, Reading],
+        weights: Mapping[str, float] | None,
+    ) -> list[PlayerCard]:
+        """Each wire row marked streamer or keeper (`pickups.on_wire`): his value a game for the season against the
+        bar a keeper clears on the to-do list — the weakest player you could drop (`actions.droppable`), by
+        `MARGIN`. Enrichment: unmarked where your roster cannot be read."""
+        try:
+            roster = yahoo.roster(yahoo.get_user_team().team_key)
+            mine = weighing.valued(self.feeds, yahoo, league, roster, weights)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the wire without streamer or keeper calls: {e}")
+            return rows
+        drops = nba_actions.droppable(roster, mine, set(self.untouchable.of(league.league_key)))
+        floor = min((kept_value(r) or 0.0 for r in drops), default=None)
+        bar = None if floor is None else floor + abs(floor) * nba_actions.MARGIN
+        ahead = {pid: value for pid, r in readings.items() if (value := kept_value(r)) is not None}
+        return pickups.on_wire(rows, ahead, bar, self.feeds.day())
 
     def _splits(
         self,

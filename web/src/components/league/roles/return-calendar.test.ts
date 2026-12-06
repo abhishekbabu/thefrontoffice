@@ -7,6 +7,8 @@ const card = (id: string, name: string, extra: Partial<PlayerCard> = {}): Player
   player_id: id,
   columns: { Player: name },
   values: {},
+  pickup: null,
+  claim: null,
   ruled_out: false,
   expected_return: null,
   dependence: null,

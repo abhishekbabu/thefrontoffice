@@ -67,8 +67,10 @@ class _Provider(FakeForecast):
         budget_error: Exception | None = None,
         claims_error: Exception | None = None,
         actions: list[Action] | None = None,
+        wire: Sequence[str] = ("x",),
     ) -> None:
         super().__init__(forecast_error)
+        self.wire = wire
         self.season_error = season_error
         self.budget_error = budget_error
         self.claims_error = claims_error
@@ -93,7 +95,7 @@ class _Provider(FakeForecast):
         return LeagueSchedule()
 
     def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
-        return PlayerPage(players=[PlayerCard(player_id="x", columns={"Player": "X"})])
+        return PlayerPage(players=[PlayerCard(player_id=pid, columns={"Player": pid.upper()}) for pid in self.wire])
 
     def matchup(self, candidates: Sequence[str]) -> MatchupInput | None:
         move = LineupMove(key="x>w", title="Start X over W", out=("w",), into=(outcome("x", 20, 25, 30),))
@@ -355,6 +357,21 @@ def test_windows_that_fail_still_leave_the_to_do_list() -> None:
     actions = _engine(provider, simulated=False).week("L1").summary.actions or []
 
     assert [a.claim for a in actions] == [None]
+
+
+def test_a_free_agent_on_waivers_carries_when_his_claim_clears_as_a_to_do_add_does() -> None:
+    provider = _Provider(wire=("c", "x"))
+
+    players = _engine(provider).wire("L1", PlayerQuery()).page.players
+
+    assert [p.claim for p in players] == [CLAIM, None]
+    assert provider.claimed == ["c", "x"]
+
+
+def test_windows_that_fail_still_leave_the_wire() -> None:
+    provider = _Provider(wire=("c",), claims_error=FrontOfficeError("wire down"))
+
+    assert [p.claim for p in _engine(provider).wire("L1", PlayerQuery()).page.players] == [None]
 
 
 def test_a_list_without_adds_asks_for_no_windows() -> None:
