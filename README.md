@@ -45,6 +45,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   free RB, WR or TE is held for them: back from injury before they start, next behind a hurt first back,
   or on a rising role, whose playoff weeks (projection, byes nought, times the run's softness) are worth
   25%+ more than he is now and 1+ point a week more than the drop order's first bench player.
+  NBA, from the week before the playoffs: up to two streamers out of the adds left, each a free agent
+  whose playoff run has no fewer games and is 5%+ stronger than his drop's, worth 20%+ more over it
+  (value a game × run); never one ruled out, slumping, in trade talk or with his role falling.
   An item that moves two players (a pickup and its drop, a swap) shows them
   side by side on the same rows: snap share, targets a game and target share
   over the last three games, points a game recent and season, projection and

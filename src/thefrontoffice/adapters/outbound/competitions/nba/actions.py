@@ -99,9 +99,10 @@ def build(
     by_points: bool,
     today: Today | None = None,
     plan: Plan | None = None,
+    later: Later | None = None,
 ) -> list[Action]:
     """Every decision the week asks for: IL moves first, then today's starts, then pickups each with its drop, then
-    a note for each of your players in trade talk (`rumored`).
+    any `later` adds out of what the week's leave, then a note for each of your players in trade talk (`rumored`).
 
     `today` is the day's games while it falls inside the week; None leaves out starts, which turn on it.
     `plan` is what weighs a pickup beyond the readings (`Plan`). A player out moved to an open injured slot
@@ -119,7 +120,10 @@ def build(
     plan = replace(plan, open_spots=plan.open_spots + len(moves))
     added = adds(after, free_agents, readings, adds_left, by_points, named, plan)
     returns = _returns([player for player, _ in moves], after, readings, named | plan.untouchable, added)
-    return [_with_return(item, returns) for item in items] + added.items + rumored(roster, readings)
+    taken = {pid for a in added.items for pid in (a.player_id, a.drop) if pid}
+    room, spots = max(0, adds_left - added.spent), max(0, plan.open_spots - added.filled)
+    ahead = later(after, room, spots, named | taken | plan.untouchable) if later else []
+    return [_with_return(item, returns) for item in items] + added.items + ahead + rumored(roster, readings)
 
 
 TALK = "talk:"
@@ -673,6 +677,10 @@ class Added:
     """Who the roster holds once the adds are made: each keeper, and each stream not let go again."""
     dropped: frozenset[str] = frozenset()
     """Who the planned adds let go, by Yahoo key."""
+    spent: int = 0
+    """The adds the plan spends: every pickup it makes, a stream let go again for a keeper included."""
+    filled: int = 0
+    """The open roster spots the plan's adds go into."""
 
 
 def _added(planned: Sequence[Swap], items: list[Action], held: Sequence[Swap] | None = None) -> Added:
@@ -682,7 +690,14 @@ def _added(planned: Sequence[Swap], items: list[Action], held: Sequence[Swap] | 
         items,
         [s.pickup for s in kept],
         frozenset(s.drop.player.player_key for s in planned if s.drop is not None),
+        len({s.pickup.player.player_key for s in [*planned, *kept]}),
+        sum(1 for s in planned if s.drop is None),
     )
+
+
+Later = Callable[[Sequence[Player], int, int, set[str]], list[Action]]
+"""Adds for weeks after this one (`playoff_streams`), given the roster after the week's adds, the adds and open roster
+spots they leave, and whom the list already moves: none of those is picked up or let go again."""
 
 
 def streams(

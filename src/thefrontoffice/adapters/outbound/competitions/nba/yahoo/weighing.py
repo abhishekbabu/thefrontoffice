@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import market_reads
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
-from thefrontoffice.adapters.outbound.competitions.nba import actions
+from thefrontoffice.adapters.outbound.competitions.nba import actions, playoff_streams
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
@@ -27,6 +27,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.teammates import taking
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBASeason
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource, once
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
@@ -127,13 +128,14 @@ def decide(
     # Every rostered player's own news, read in full: whom the list could let go, and whom to tell of.
     readings = _talked(readings, nba_news.talked(found, talked, feeds.player_news(roster), everyone))
     plan = replace(plan, untouchable=frozenset(untouchable), win=win)
-    items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan)
+    later = _playoffs(feeds, yahoo, league, roster, open_wire, readings, weights)
+    items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan, later)
     # A keeper's own news, read in full, for the few the list names: a story his club's feed cut short can still
     # put him in trade talk, and the list is weighed again where one does.
     named = [p for p in open_wire if p.player_key in _keepers(items) and not readings[p.player_key].talk]
     if told := nba_news.talked(found, named, feeds.player_news(named), everyone):
         readings = _talked(readings, told)
-        items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan)
+        items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan, later)
     return Decided(readings, items, plan.volume, plan.streams)
 
 
@@ -317,6 +319,33 @@ def plan_for(
     wire = [p for p in free_agents if p.player_key not in owned]
     streams = nba_lineup.streamed(theirs, wire, week, backs, their_adds)
     return replace(plain, week=week, volume=volume, streams=streams)
+
+
+def _playoffs(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    roster: Sequence[Player],
+    wire: Sequence[Player],
+    readings: Mapping[str, Reading],
+    weights: Mapping[str, float] | None,
+) -> actions.Later | None:
+    """The playoff adds (`playoff_streams`), read on each player's run over the playoff weeks left; None before the
+    playoffs are near, in a league without them, or where the settings will not load (enrichment)."""
+    try:
+        season = playoff_streams.Season(yahoo.settings().playoff_start_week, league.current_week or 0)
+    except FrontOfficeError as e:
+        logger.warning(f"Weighing the week without playoff adds, the settings would not load: {e}")
+        return None
+    if not season.near:
+        return None
+    runs = playoff_runs(feeds, yahoo, league, [*roster, *wire], weights)
+    free = [r for p in wire if (r := readings.get(p.player_key))]
+
+    def later(after: Sequence[Player], room: int, spots: int, keep: set[str]) -> list[Action]:
+        return playoff_streams.to_do(after, free, readings, runs, room, keep, weights is not None, season, spots)
+
+    return later
 
 
 def season_standing(yahoo: YahooSource, found: Mapping[str, nba_worth.Scale], week: int) -> dict[str, float]:

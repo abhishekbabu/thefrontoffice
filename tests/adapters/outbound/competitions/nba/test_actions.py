@@ -50,6 +50,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import StatCategory, YahooLine, YahooPlayer
+from thefrontoffice.domain.models import Action
 
 
 def _player(name: str, slot: str = "", position: str = "PF", status: str = "", team: str = "LAL") -> YahooPlayer:
@@ -403,6 +404,31 @@ def test_the_week_lists_il_moves_then_starts_then_streams() -> None:
 
     assert [item.key.split(":")[0] for item in items] == ["il", "start", "stream"]
     assert items[-1].drop == "Filler"
+
+
+def test_later_adds_get_the_adds_and_open_spots_the_weeks_leave_and_whom_the_list_moves() -> None:
+    starter, bench = _player("Starter", "PF", team="DEN"), _player("Bench", "BN")
+    pickup, filler = _player("Pickup"), _player("Filler", "BN")
+    readings = _readings((starter, 30.0, 1), (bench, 25.0, 3), (pickup, 25.0, 4), (filler, 5.0, 1))
+    asked: list[tuple[int, int, set[str]]] = []
+
+    def later(after: object, room: int, spots: int, keep: set[str]) -> list[Action]:
+        asked.append((room, spots, keep))
+        return [Action(kind="waiver", urgency="later", title="Later", reason="", key="later")]
+
+    items = build(
+        [starter, bench, filler],
+        [pickup],
+        readings,
+        3,
+        True,
+        TONIGHT,
+        Plan(open_spots=1, untouchable=frozenset({"X"})),
+        later,
+    )
+
+    assert [item.key.split(":")[0] for item in items] == ["start", "stream", "later"]
+    assert asked == [(2, 0, {"Starter", "Bench", "Pickup", "X"})]
 
 
 def test_where_a_player_stands_follows_his_slot() -> None:
