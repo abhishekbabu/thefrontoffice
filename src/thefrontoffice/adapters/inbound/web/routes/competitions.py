@@ -6,7 +6,14 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from thefrontoffice.adapters.inbound.web import data
-from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
+from thefrontoffice.adapters.inbound.web.routes.deps import (
+    LEAGUE,
+    Capability,
+    CurrentWiring,
+    Entry,
+    PlatformSyncs,
+    Provider,
+)
 from thefrontoffice.application.wire import MAX_JUDGED
 from thefrontoffice.domain.models import Freshness
 from thefrontoffice.domain.ports import FreshnessProvider, LeagueRef, LeagueRefreshProvider
@@ -83,7 +90,10 @@ def freshness(
     provider: Annotated[FreshnessProvider, Capability(FreshnessProvider)],
     entry: Entry,
     wiring: CurrentWiring,
+    syncing: PlatformSyncs,
 ) -> Freshness:
     """How current one league's pages are, for the banner above every page: read from what is kept, contacting
-    nothing, and whether its platform's session can be renewed from the browser here."""
-    return provider.freshness(league_id).model_copy(update={"renews": entry.platform in wiring.renewals})
+    nothing; whether its platform's session can be renewed from the browser here, and synced now on request."""
+    return provider.freshness(league_id).model_copy(
+        update={"renews": entry.platform in wiring.renewals, "syncs": syncing.offers(entry.platform)}
+    )

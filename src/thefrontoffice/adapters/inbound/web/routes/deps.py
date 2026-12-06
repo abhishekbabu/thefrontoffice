@@ -18,6 +18,7 @@ from typing import Annotated
 from fastapi import Depends, Request, params
 
 from thefrontoffice.adapters.inbound.web.routes.state import Chats, Logins
+from thefrontoffice.adapters.inbound.web.syncing import Syncing
 from thefrontoffice.domain.ports import CompetitionProvider
 from thefrontoffice.wiring import CompetitionEntry, Wiring
 
@@ -40,6 +41,11 @@ def _logins(request: Request) -> Logins:
     return logins
 
 
+def _syncing(request: Request) -> Syncing:
+    syncing: Syncing = request.app.state.syncing
+    return syncing
+
+
 CurrentWiring = Annotated[Wiring, Depends(_wiring)]
 """The wiring the app was created with."""
 
@@ -48,6 +54,9 @@ OpenChats = Annotated[Chats, Depends(_chats)]
 
 PlatformLogins = Annotated[Logins, Depends(_logins)]
 """Each platform's browser login, by the platform's name."""
+
+PlatformSyncs = Annotated[Syncing, Depends(_syncing)]
+"""Each platform the server brings up to date by itself, in the background and on request."""
 
 
 def _entry(key: str, wiring: CurrentWiring) -> CompetitionEntry:

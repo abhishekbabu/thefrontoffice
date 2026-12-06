@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator
 from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.contest import Contest
 from thefrontoffice.domain.models.moves import MoveBudget
-from thefrontoffice.domain.models.players import StatGroup
+from thefrontoffice.domain.models.players import Pickup, StatGroup
 from thefrontoffice.domain.models.values import Stat, Tone
 
 MoveAction = Literal[
@@ -246,10 +246,6 @@ class ItemMark(BaseModel):
 
 MoveSide = Literal["in", "out"]
 """Whether a move brings a player in or takes him out."""
-
-Pickup = Literal["streamer", "keeper"]
-"""What an add is for: a streamer plays this week's games and goes again; a keeper is worth his spot for the
-rest of the season."""
 
 Held = Literal["starter", "bench", "reserve", "free agent", "waivers", "market"]
 """Where a player stands to the manager: in his lineup, on his bench, in a reserve slot, free to add, on

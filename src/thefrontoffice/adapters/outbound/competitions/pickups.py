@@ -7,11 +7,12 @@ return (`RoleDependence` read as 'boosted', with the teammate's
 he costs. Anything less is a streamer: worth this week's games, then let go.
 """
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
 from thefrontoffice.adapters.outbound.competitions.dates import day_month
-from thefrontoffice.domain.models import Action, Pickup, RoleDependence, RoleTeammate
+from thefrontoffice.domain.models import Action, Pickup, PlayerCard, RoleDependence, RoleTeammate
 
 RETURN_HORIZON = timedelta(days=21)
 """How soon a starter must be due back for his stand-in's role to read as borrowed: three weeks, about the
@@ -62,6 +63,26 @@ def term(
         )
     beside = f" against {against:.1f}" if against is not None else ""
     return Term("keeper", f"Keeper: {ahead:.1f} {measure} a game for the rest of the season{beside}, his own role.")
+
+
+def on_wire(
+    cards: Sequence[PlayerCard], ahead: Mapping[str, float], against: float | None, today: date
+) -> list[PlayerCard]:
+    """Each free agent marked streamer or keeper as an add of him would be (`term`): his own role
+    (`PlayerCard.dependence`), and his rest-of-season value a game (`ahead`) against `against`, the bar the player
+    an add would cost sets — None where he would cost nobody. A row whose value is unread is left unmarked."""
+    return [
+        card.model_copy(
+            update={
+                "pickup": term(
+                    dependence=card.dependence, ahead=ahead[card.player_id], against=against, measure="", today=today
+                ).pickup
+            }
+        )
+        if card.player_id in ahead
+        else card
+        for card in cards
+    ]
 
 
 def labelled(action: Action, found: Term) -> Action:

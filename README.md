@@ -150,8 +150,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   Sleeper's: a drop's clear days, or the league's next waiver day for a player whose
   game has kicked off. Every add is a Streamer or a Keeper, its reason first: a
   keeper's role is his own, not an injured starter's due back within three weeks, and
-  his value a game over the weeks left holds against the player he costs.
-  Star a free agent in his drawer to watch him: once a teammate his role hangs on is
+  his value a game over the weeks left holds against the player he costs. Each Free
+  agents row carries the same marks and claim window.
+  Star a free agent in his drawer or his row to watch him: once a teammate his role hangs on is
   out and nobody holds him, the to-do list names him as a streamer add (12 a league).
 - **Player pages**: tabs for this week, the NFL weeks left (each opponent's points allowed to his position, playoff weeks marked), the game log, past seasons, league
   history (draft pick, then each add, drop and trade, opening in full as in
@@ -161,7 +162,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   the NBA model is told. An NFL player's first tab leads
   with his last 5 weeks (points, snap share, targets, carries), his header gives Sleeper's
   miss a game and lean over his last 6 projected games (pre-game figure where kept; NBA too,
-  from each game's line kept before tip-off, in fantasy points or a category league's points), and his projected line lists only what his position is played for.
+  from each game's line kept before tip-off, in fantasy points or a category league's points; FPL's
+  xP likewise, as each gameweek's stood at the deadline), and his projected line lists only what his position is played for.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is
@@ -598,7 +600,7 @@ Settings come from the environment or `.env`, and each is validated at startup.
 | `YAHOO_CLIENT_ID` / `YAHOO_CLIENT_SECRET` | none | Enables NBA, read through OAuth |
 | `YAHOO_REDIRECT_URI` | `https://localhost:8080` | Must match the Yahoo app |
 | `YAHOO_MAX_WEEKLY_ADDS` | `3` | The NBA add budget for a league whose Yahoo settings name none |
-| `YAHOO_SYNC_MINUTES` | `30` | `session`: Yahoo refreshed in the background on start and this often; `browser`: a sync this old shows "Sync needed". `0` turns both off |
+| `YAHOO_SYNC_MINUTES` | `30` | `session`: Yahoo refreshed in the background on start and this often, and the banner's **Sync now** runs it for the league at once; `browser`: a sync this old shows "Sync needed". `0` turns both off |
 | `GOOGLE_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | none | Model keys, tried in that order |
 | `GROQ_ANALYSIS_MODEL` / `GROQ_PARSING_MODEL` | `openai/gpt-oss-120b` / `-20b` | |
 | `OPENROUTER_ANALYSIS_MODEL` / `OPENROUTER_PARSING_MODEL` | `nvidia/nemotron-3.5-super-vl:free` | Any `:free` model with structured outputs |

@@ -392,10 +392,13 @@ class YahooCapture:
                     planned.extend((read, league.league_key) for read in reads)
         return planned
 
-    def due(self) -> list[YahooRead]:
-        """Every read a sync of every league held would ask for that is not held fresh, the league lists first:
-        what a server reading Yahoo itself fetches to bring the pages up to date without waiting on one."""
-        return [read for read, _ in self._planned(self._known_keys(), self._fresh) if not self._fresh(read)]
+    def due(self, leagues: Sequence[str] = ()) -> list[YahooRead]:
+        """Every read a sync of `leagues` (every league held, where empty) would ask for that is not held fresh, the
+        league lists first: what a server reading Yahoo itself fetches to bring the pages up to date without waiting
+        on one."""
+        known = self._known_keys()
+        wanted = [key for key in known if key in leagues] if leagues else known
+        return [read for read, _ in self._planned(wanted, self._fresh) if not self._fresh(read)]
 
     def _fresh(self, read: YahooRead) -> bool:
         return self._cache.lookup(read.path, read.ttl) is not None

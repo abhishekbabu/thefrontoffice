@@ -30,6 +30,7 @@ from thefrontoffice.domain.models import (
     MatchupInput,
     MoveBudget,
     PickupChance,
+    PlayerCard,
     PlayerPage,
     PlayerQuery,
     PlayoffOdds,
@@ -168,7 +169,8 @@ class WeekEngine:
     def wire(self, league_id: str, query: PlayerQuery) -> WirePage:
         """One page of free agents, with what is left of the moves to add one by, each priced at what he would do
         to this week's chance."""
-        page = self.provider.free_agents(league_id, query).model_copy(update={"budget": self._budget(league_id)})
+        page = self.provider.free_agents(league_id, query)
+        page = page.model_copy(update={"budget": self._budget(league_id), "players": self._waiting(league_id, page)})
         if self.forecast is None:
             return WirePage(page=page)
         try:
@@ -203,6 +205,21 @@ class WeekEngine:
         return [
             a.model_copy(update={"claim": windows[a.player_id]}) if a.kind == "waiver" and a.player_id in windows else a
             for a in actions
+        ]
+
+    def _waiting(self, league_id: str, page: PlayerPage) -> list[PlayerCard]:
+        """The page's players, each on waivers with the window his claim waits on, as a to-do add carries it."""
+        if self.claims is None or not page.players:
+            return page.players
+        try:
+            windows = {
+                w.player_id: w for w in self.claims.claim_windows(league_id, [p.player_id for p in page.players])
+            }
+        except FrontOfficeError as e:
+            logger.warning(f"Showing free agents without when their claims clear: {e}")
+            return page.players
+        return [
+            p.model_copy(update={"claim": windows[p.player_id]}) if p.player_id in windows else p for p in page.players
         ]
 
     def _budget(self, league_id: str) -> list[MoveBudget]:

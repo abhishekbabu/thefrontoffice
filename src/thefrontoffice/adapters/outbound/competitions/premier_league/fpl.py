@@ -22,8 +22,10 @@ and a player's news in `news.py`. This is the port.
 
 import logging
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import UTC, datetime
 
 from thefrontoffice.adapters.outbound.competitions import budget, freshness, paging, scored
+from thefrontoffice.adapters.outbound.competitions.accuracy import ProjectionLog
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.premier_league import (
     actions,
@@ -31,6 +33,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
     forecast,
     league,
     outlook,
+    pregame,
     prompt,
     teammates,
     views,
@@ -90,15 +93,18 @@ class FPLProvider:
     only one of each: the game is both.
     """
 
-    def __init__(self, entry_id: int, *, client: FPLSource, untouchable: UntouchableSource):
+    def __init__(self, entry_id: int, *, client: FPLSource, untouchable: UntouchableSource, pregame: ProjectionLog):
         """Every collaborator from bootstrap, which is the one place a real client is built.
 
         The entry id is required: whether one is set, and what to set when it
         is not, is the registry entry's to say before this is ever built.
+        `pregame` is the app's own record of each gameweek's xP as it stood at
+        the deadline, which FPL does not serve back (`pregame.py`).
         """
         self.entry_id = entry_id
         self.client = client
         self.untouchable = untouchable
+        self.pregame = pregame
 
     # ── leagues ─────────────────────────────────────────────────────
 
@@ -190,7 +196,10 @@ class FPLProvider:
         player = catalog.get(int(player_id)) if player_id.isdigit() else None
         if player is None:
             raise PlayerNotFoundError([player_id])
-        return drawer.detail(self.client, player, teammates.read(self.client, [player]).dependences(player))
+        self._keep_xp(catalog.values())
+        return drawer.detail(
+            self.client, player, self.pregame, teammates.read(self.client, [player]).dependences(player)
+        )
 
     def search_players(self, league_id: str, text: str, limit: int = 10) -> list[PlayerRef]:
         """Anyone in the game whose name holds `text`, the most worth first (`worth.py`), then the most owned.
@@ -219,8 +228,14 @@ class FPLProvider:
         ]
 
     def _value(self) -> worth.Valuation:
-        """Every player's worth for the gameweek still open."""
+        """Every player's worth for the gameweek still open; each one's xP kept as it reads now (`_keep_xp`)."""
+        self._keep_xp(self.client.get_players().values())
         return worth.gather(self.client, self.client.upcoming_gameweek())
+
+    def _keep_xp(self, players: Iterable[Player]) -> None:
+        """Keep each player's xP for the gameweek whose deadline is next (`pregame.record`): every read before
+        the deadline is the last one so far, and FPL serves none back once it passes."""
+        pregame.record(self.pregame, self.client.get_gameweeks(), players, datetime.now(UTC))
 
     def roster(self, league_id: str) -> list[PlayerCard]:
         """The squad in full, with the season numbers a week view leaves out, and whose absence each one's points

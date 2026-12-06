@@ -1493,6 +1493,19 @@ def test_a_bench_player_playing_today_starts_over_a_starter_who_rests_and_a_free
     assert stream.drop == "spare"
 
 
+def test_a_start_today_locks_at_the_tip_off_of_the_player_it_starts_and_a_stream_is_left_undated() -> None:
+    """The starter rests, so only the bench player's game has a tip-off; Yahoo publishes no time a claim lands."""
+    tip_off = datetime(2026, 2, 12, 0, 30, tzinfo=UTC)
+    espn = FakeESPN(scoreboard=[ScoreboardGame(home="BOS", away="NYK", state="pre", kickoff=tip_off)])
+    yahoo = _averaged(FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS))
+    nba = FakeNBA(stats=WEEK_FORM, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+
+    actions = nba_provider(yahoo, nba=nba, espn=espn, league=POINTS_LEAGUE).summary("").actions or []
+
+    dated = {a.key: (a.deadline.at, a.deadline.locks) if a.deadline else None for a in actions}
+    assert dated == {START: (tip_off, "tip-off"), "stream:streamer:spare": None}
+
+
 def test_an_untouchable_player_is_never_the_drop_for_a_stream() -> None:
     untouchable = FakeUntouchable("spare")
 
@@ -2347,6 +2360,29 @@ def test_a_pickup_whose_value_a_game_falls_short_of_his_drops_target_is_a_stream
     actions = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).summary("").actions or []
 
     assert [(a.player_id, a.drop, a.pickup) for a in actions if a.kind == "waiver"] == [("streamer", "spare", pickup)]
+
+
+@pytest.mark.parametrize(("line", "pickup"), [(10, "streamer"), (24, "keeper")])
+def test_each_free_agent_reads_streamer_or_keeper_by_the_bar_a_to_do_keeper_clears(line: int, pickup: str) -> None:
+    """Spare, the weakest you could drop, is worth 20 fpts a game: a keeper must beat 24."""
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": _line(line)}, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)
+
+    page = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).free_agents("", PlayerQuery())
+
+    assert page.watchable
+    assert [(c.player_id, c.pickup) for c in page.players] == [("streamer", pickup)]
+
+
+def test_a_roster_that_will_not_load_leaves_the_wire_unmarked() -> None:
+    nba = FakeNBA(stats={**WEEK_FORM, "Streamer": _line(24)}, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    yahoo = FakeYahoo(
+        roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS, roster_error=YahooAPIError("down")
+    )
+
+    page = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).free_agents("", PlayerQuery())
+
+    assert [(c.player_id, c.pickup) for c in page.players] == [("streamer", None)]
 
 
 COACH_FIRED = NewsArticle(

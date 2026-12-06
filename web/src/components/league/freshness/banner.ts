@@ -9,6 +9,7 @@
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { SyncNow } from "@/components/league/freshness/sync-now";
 import { Refresh } from "@/components/league/page-header";
 import { Badge } from "@/components/ui/badge";
 import { RemedyAction } from "@/components/ui/error-note";
@@ -111,7 +112,10 @@ export const FreshnessBanner = Html.component({
             .class("ml-auto")
             .children(
               line.action === "refresh"
-                ? Refresh(h, { key: "sync", props: { competition: competition.key, league, label: "Sync now" } })
+                ? // Where the server can fetch what is stale itself, it does; elsewhere what it keeps is dropped.
+                  freshness.syncs
+                  ? SyncNow(h, { key: "sync-now", props: { platform: competition.platform, league } })
+                  : Refresh(h, { key: "sync", props: { competition: competition.key, league, label: "Sync now" } })
                 : RemedyAction(h, { key: "remedy", props: { remedy: remedyOf(line.action, competition.platform) } }),
             ),
       );

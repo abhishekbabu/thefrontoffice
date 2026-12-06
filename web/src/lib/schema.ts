@@ -104,7 +104,7 @@ export interface paths {
         /**
          * Freshness
          * @description How current one league's pages are, for the banner above every page: read from what is kept, contacting
-         *     nothing, and whether its platform's session can be renewed from the browser here.
+         *     nothing; whether its platform's session can be renewed from the browser here, and synced now on request.
          */
         get: operations["freshness"];
         put?: never;
@@ -237,6 +237,34 @@ export interface paths {
          *     the cookie goes from the browser to `.env` and nowhere else.
          */
         post: operations["renew_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platforms/{platform}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sync Run
+         * @description The last sync asked of the platform: running, done with how many reads it stored, or failed and why.
+         */
+        get: operations["sync_run"];
+        put?: never;
+        /**
+         * Start Sync
+         * @description Fetch again what the platform holds stale, of `league` or of every league where empty, and return at once.
+         *
+         *     The background sync does the same when due; this is it asked for now. It
+         *     runs on a thread, so progress is reported through the companion GET, and a
+         *     second request while one runs is answered with that one.
+         */
+        post: operations["start_sync"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1766,6 +1794,12 @@ export interface components {
              * @default false
              */
             renews: boolean;
+            /**
+             * Syncs
+             * @description Whether the server can fetch what is stale now, on request (`POST /api/platforms/{platform}/sync`), rather than only drop what it keeps.
+             * @default false
+             */
+            syncs: boolean;
         };
         /**
          * Inbox
@@ -2639,6 +2673,13 @@ export interface components {
              */
             dependences: components["schemas"]["RoleDependence"][];
             /**
+             * Pickup
+             * @description On the wire: whether an add of him would be a streamer or a keeper, by the rule the to-do list's pickups follow (`pickups.term`); null off the wire, or where his value cannot be read.
+             */
+            pickup: ("streamer" | "keeper") | null;
+            /** @description On the wire: when a claim on him clears and the games it misses, where he is on waivers. */
+            claim: components["schemas"]["ClaimWindow"] | null;
+            /**
              * As Of
              * @description When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
              */
@@ -2850,6 +2891,12 @@ export interface components {
              * @description What the league rations adding one of them by, as it stands: empty where it rations nothing.
              */
             budget: components["schemas"]["MoveBudget"][];
+            /**
+             * Watchable
+             * @description Whether these are players nobody holds, each of whom can be starred to watch for a role opening.
+             * @default false
+             */
+            watchable: boolean;
         };
         /**
          * PlayerRef
@@ -3778,6 +3825,39 @@ export interface components {
              * @default false
              */
             unfinished: boolean;
+        };
+        /**
+         * SyncRun
+         * @description A sync a person asked for: under way, finished, or failed. `idle` before the first.
+         */
+        SyncRun: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "idle" | "running" | "done" | "failed";
+            /**
+             * League
+             * @description The league it brings up to date; empty for every one.
+             * @default
+             */
+            league: string;
+            /**
+             * Stored
+             * @description How many reads it stored, once done.
+             * @default 0
+             */
+            stored: number;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Detail
+             * @description Why it failed, in words; empty otherwise.
+             * @default
+             */
+            detail: string;
         };
         /**
          * TaskVerdict
@@ -5082,6 +5162,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RenewedSession"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sync_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRun"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    start_sync: {
+        parameters: {
+            query?: {
+                league?: string;
+            };
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRun"];
                 };
             };
             /** @description Bad Request */

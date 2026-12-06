@@ -5,6 +5,7 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { Budget, type MoveBudget } from "@/components/league/moves/budget";
+import { PickupMarks } from "@/components/league/moves/marks";
 import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
@@ -16,12 +17,6 @@ import { pressableRow } from "@/lib/motion/press";
 import { toneText, type Variant } from "@/lib/tone";
 import type { Action, MovePlayer, Pickup, Stat, Urgency } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-/** What an add is for, in the corner beside its deadline. */
-const PICKUP: Record<Pickup, string> = {
-  streamer: "Streamer",
-  keeper: "Keeper",
-};
 
 /** Each urgency's badge: said in words as well as color, so the order survives without the hue. */
 export const URGENCY: Record<Urgency, { label: string; variant: Variant }> = {
@@ -109,8 +104,7 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
               }).children(
                 // The sign is in the words; the color only lets a cost be found at a glance.
                 chance && h.span.attr("class", cn("font-semibold", toneText(chance.tone))).children(chance.value),
-                pickup && h.span.class("font-medium text-foreground").children(PICKUP[pickup]),
-                claim && h.span.attr("class", toneText(claim.tone)).children(claim.label),
+                ...PickupMarks(h, { pickup, claim }),
                 Budget(h, { budget, class: "sm:justify-end" }),
                 when,
               ),
