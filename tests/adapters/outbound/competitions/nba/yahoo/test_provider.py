@@ -1580,7 +1580,33 @@ def test_a_category_leagues_pickups_are_weighed_on_the_matchup_its_forecast_play
 
     provider.summary("")
 
-    assert forecast.played == [provider.matchup_input("")]
+    assert forecast.played[0] == provider.matchup_input("")
+
+
+def test_a_category_leagues_start_lists_the_close_categories_taking_it_back_would_cost() -> None:
+    """Benched starts over Starter, who has no game today: undone, Benched's game is off the week. Points falls
+    from even to 40% without him, rebounds by a point, which is the forecast's noise."""
+    chances = dict.fromkeys((c.label for c in CATEGORIES), 0.5)
+    forecast = FakeForecast(chances, moved=chances | {"PTS": 0.4, "REB": 0.49})
+
+    [start] = [a for a in _categories(forecast).summary("").actions or [] if a.kind == "lineup"]
+
+    assert (start.player_id, start.replaces, start.swings) == ("benched", "starter", ["PTS"])
+    [priced] = [m.categories.moves for m in forecast.played if m.categories and m.categories.moves]
+    assert [(m.key, [(line.player_id, line.games) for line in m.lines]) for m in priced] == [
+        (start.key, [("benched", -1)])
+    ]
+
+
+def test_a_points_leagues_start_is_not_priced_category_by_category() -> None:
+    forecast = FakeForecast(win=0.5)
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)
+    nba = FakeNBA(stats=WEEK_FORM, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+
+    actions = nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE, forecast=forecast).summary("").actions or []
+
+    assert [a.swings for a in actions if a.kind == "lineup"] == [[]]
+    assert len(forecast.played) == 1
 
 
 def test_a_category_leagues_stream_names_the_close_categories_it_targets() -> None:
