@@ -8,8 +8,9 @@ from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 
 from support.simulation import FakeForecast, outcome
-from support.stores import FakeAnswers, FakeItemStates, FakePlanStore, FakeUntouchable
+from support.stores import FakeAnswers, FakeItemStates, FakeMoveStore, FakePlanStore, FakeUntouchable
 
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.items import ItemDecisions, item_scope
 from thefrontoffice.application.plans import RosterPlans, plan_scope
@@ -36,10 +37,13 @@ from thefrontoffice.domain.models import (
     ScoredCategory,
     ScoutReport,
     SeasonInput,
+    Side,
+    Spot,
     StatLines,
     Summary,
     TaskVerdict,
     TeamRecord,
+    WeekRange,
 )
 
 SWAP = Action(
@@ -111,6 +115,7 @@ def _engine(
     budgeted: bool = True,
     plans: RosterPlans | None = None,
     watching: WatchedPlayers | None = None,
+    log: DecisionLog | None = None,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -123,6 +128,7 @@ def _engine(
         claims=provider,
         plans=plans,
         watching=watching,
+        log=log,
     )
 
 
@@ -159,6 +165,31 @@ class _Idle(_Provider):
 
 def test_a_competition_with_no_to_do_list_has_nothing_to_do() -> None:
     assert _engine(_Idle(), simulated=False).to_do("L1") == []
+
+
+class _Rostered(_Provider):
+    """A week whose roster starts `starting`, with W and X held."""
+
+    def __init__(self, starting: str) -> None:
+        super().__init__()
+        self.starting = starting
+
+    def summary(self, league_id: str) -> Summary:
+        rows = {pid: Spot(player_id=pid, player=pid.upper(), detail="", value="") for pid in ("w", "x")}
+        mine = Side(name="Mine", lineup=[rows[self.starting]], bench=[r for p, r in rows.items() if p != self.starting])
+        actions = [SWAP] if self.starting == "w" else []
+        return Summary(actions=actions, mine=mine, weeks=WeekRange(week=7, current=7, first=1, last=17))
+
+
+def test_a_suggested_move_the_roster_later_shows_made_is_logged_in_its_round() -> None:
+    log = DecisionLog(FakeMoveStore())
+    before, after = _Rostered("w"), _Rostered("x")
+
+    _engine(before, simulated=False, log=log).week("L1")
+    _engine(after, simulated=False, log=log).to_do("L1")
+
+    [move] = log.made("nfl-sleeper", "L1")
+    assert (move.key, move.week) == (SWAP.key, 7)
 
 
 def _judged(*tasks: Action) -> FakeAnswers:

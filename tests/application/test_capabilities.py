@@ -19,6 +19,7 @@ from thefrontoffice.domain.ports import (
     ClaimWindowProvider,
     CompetitionProvider,
     MoveBudgetProvider,
+    OutcomeProvider,
     PlayoffScheduleProvider,
     SeasonProvider,
 )
@@ -28,6 +29,7 @@ ENRICHMENTS: dict[type[object], str] = {
     SeasonProvider: "fills `SeasonView.odds`, which the season page shows only where present; nothing is offered",
     MoveBudgetProvider: "fills `Summary.budget` and `PlayerPage.budget`, shown only where present",
     ClaimWindowProvider: "fills `Action.claim` on a waiver add, shown only where present",
+    OutcomeProvider: "fills `LoggedMove.outcome`, which Activity's moves show only where present",
 }
 """Optional ports nothing offers or refuses: a provider lacking one leaves a field empty, and the page shows less."""
 

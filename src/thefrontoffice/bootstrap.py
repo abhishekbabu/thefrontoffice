@@ -23,6 +23,7 @@ from datetime import date, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.config.env_file import EnvFile
@@ -271,6 +272,13 @@ def _item_decisions(settings: AppSettings) -> ItemDecisions:
     from thefrontoffice.adapters.outbound.storage.items import DiskItemStateStore
 
     return ItemDecisions(DiskItemStateStore(_disk_cache(settings.item_state_dir)))
+
+
+def _decision_log(settings: AppSettings) -> DecisionLog:
+    """The moves the app suggested that the manager made, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.moves import DiskMoveStore
+
+    return DecisionLog(DiskMoveStore(_disk_cache(settings.item_state_dir)))
 
 
 def _player_lists(settings: AppSettings) -> DiskPlayerListStore:
@@ -597,4 +605,5 @@ def wiring(
         renewals=competitions.renewals(),
         syncs=competitions.syncs(),
         env=env_file(settings, env),
+        log=_decision_log(settings),
     )
