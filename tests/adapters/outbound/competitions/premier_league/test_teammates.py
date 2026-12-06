@@ -141,5 +141,6 @@ def test_the_squad_rows_and_the_drawer_carry_whose_absence_matters() -> None:
     detail = fpl.player(LEAGUE_ID, "9")
 
     assert rows["9"].dependence is not None and rows["9"].dependence.teammates[0].player_id == "8"
+    assert rows["9"].dependences == [rows["9"].dependence]
     assert rows["3"].dependence is None
     assert [d.teammates[0].player_id for d in detail.dependences] == ["8"]

@@ -178,7 +178,11 @@ class PlayerCard(BaseModel):
     )
     dependence: RoleDependence | None = Field(
         default=None,
-        description="The teammate his numbers hang on most, where one is hurt or lately sat out; the rest are in his drawer.",
+        description="The teammate his numbers hang on most, where one is hurt or lately sat out: his row's chip.",
+    )
+    dependences: list[RoleDependence] = Field(
+        default_factory=list,
+        description="Every teammate his numbers hang on, `dependence` first: what a calendar of returns lists him under.",
     )
     as_of: datetime | None = Field(
         default=None,

@@ -148,8 +148,7 @@ def cards(
     rows = []
     for player in players:
         line = recent.get(player.player_key, NO_LINE)
-        split = next(iter(splits(player)), None) if splits else None
-        role = split.dependence() if split else None
+        roles = [split.dependence() for split in splits(player)] if splits else []
         back = returns.get(player.player_key) if player.status else None
         if by_points:
             shown = {
@@ -173,7 +172,8 @@ def cards(
             PlayerCard(
                 player_id=player.player_key,
                 ruled_out=ruled_out(player.status),
-                dependence=role,
+                dependence=next(iter(roles), None),
+                dependences=roles,
                 as_of=line.as_of,
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={

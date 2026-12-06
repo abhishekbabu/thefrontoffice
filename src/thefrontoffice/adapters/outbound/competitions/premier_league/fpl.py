@@ -227,7 +227,7 @@ class FPLProvider:
         hang on (`teammates.py`)."""
         squad = self._roster(self.entry_id)
         roles = teammates.read(self.client, [player for _, player in squad.picked])
-        return views.squad_cards(squad, self._value(), roles.dependence)
+        return views.squad_cards(squad, self._value(), roles.dependences)
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the mini-league, yours first.

@@ -28,6 +28,7 @@ const card = (id: string, name: string): PlayerCard => ({
   ruled_out: false,
   expected_return: null,
   dependence: null,
+  dependences: [],
   market: null,
   as_of: null,
   notes: {},
@@ -210,11 +211,13 @@ describe("Rosters", () => {
 
     it.effect("dates each return beside the roster, with whom it moves", () =>
       Effect.gen(function* () {
-        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted") });
+        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted"), dependences: [role("boosted")] });
 
         const play = yield* opened(competition);
 
         yield* play.expect(Locator.text("Returns")).toExist();
+
+        assert.include(play.root.text(), "Michael Mayer hangs on");
 
         assert.include(play.root.text(), "Brock Bowers");
 
@@ -224,7 +227,7 @@ describe("Rosters", () => {
 
     it.effect("plans your player's drop for the day his teammate is back, and lists it to forget", () =>
       Effect.gen(function* () {
-        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted") });
+        rosters({ ...card("m", "Michael Mayer"), dependence: role("boosted"), dependences: [role("boosted")] });
 
         const sent: unknown[] = [];
 

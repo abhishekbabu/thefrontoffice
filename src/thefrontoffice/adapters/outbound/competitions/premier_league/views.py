@@ -32,16 +32,17 @@ from thefrontoffice.domain.models import (
 
 
 def squad_cards(
-    squad: Roster, value: Value, role: Callable[[Player], RoleDependence | None] = lambda player: None
+    squad: Roster, value: Value, roles: Callable[[Player], list[RoleDependence]] = lambda player: []
 ) -> list[PlayerCard]:
     """One table shape for any manager's fifteen, each at his worth for the gameweek to come (`value`), and whose
-    absence his points hang on where `role` reads it."""
+    absence his points hang on where `roles` reads it."""
     return [
         PlayerCard(
             player_id=str(player.id),
             ruled_out=not plays(player),
             expected_return=expected_return(player),
-            dependence=role(player),
+            dependence=next(iter(roles(player)), None),
+            dependences=roles(player),
             columns={
                 **_market_columns(player, value),
                 SLOT_COLUMN: ("C" if pick.is_captain else "XI") if pick.is_starting else "BN",

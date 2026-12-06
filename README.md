@@ -185,8 +185,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   at several split across them), NFL positions in its best lineup's projection — and players due back from
   an injured slot within 7 days with no open spot (No room); the League table shows each team's in a
   Needs column, two margins a side, in full on hover. A Returns card dates each hurt
-  player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
-  source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
+  player, then lists under each player every hurt teammate his role hangs on (soonest first, undated
+  last, "unsure" where the source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
   league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
   (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has

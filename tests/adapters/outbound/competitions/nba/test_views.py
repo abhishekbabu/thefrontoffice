@@ -423,6 +423,7 @@ def test_a_roster_row_carries_whose_absence_it_hangs_on() -> None:
     [mate] = row.dependence.teammates
     assert (mate.name, row.dependence.direction) == ("Scottie Barnes", "boosted")
     assert mate.expected_return is not None and mate.expected_return.day == date(2026, 11, 22)
+    assert row.dependences == [row.dependence]
 
 
 def test_a_roster_stands_without_dependences_when_the_box_scores_will_not_load() -> None:
@@ -430,7 +431,7 @@ def test_a_roster_stands_without_dependences_when_the_box_scores_will_not_load()
     nba.scores_error = SleeperAPIError("down")
     provider = nba_provider(FakeYahoo(roster=[POELTL]), nba=nba, espn=FakeESPN())
 
-    assert provider.roster()[0].dependence is None
+    assert (provider.roster()[0].dependence, provider.roster()[0].dependences) == (None, [])
 
 
 def test_the_drawer_lists_his_line_without_each_teammate_out() -> None:
