@@ -720,6 +720,39 @@ class YahooNBAProvider:
         mine, theirs = yahoo.roster(team.team_key), yahoo.roster(found.opponent.team_key)
         return self._matchup(league, yahoo, week, found, (mine, theirs))
 
+    def day_matchup(self, league_id: str, day: date) -> MatchupInput | None:
+        """The week being played as it stood entering `day`: each side's totals through the day before, and every
+        game from `day` to the week's end drawn as the forecast draws them. The week's own matchup for today or a
+        day to come — the days before it are still to be played — and None for a day outside the week, a points
+        week's past day, or a week without an opponent.
+
+        Raises:
+            UnsupportedError: the league scores something a box score here cannot build.
+            PlatformError: the schedule or a day's rosters would not load.
+        """
+        league = self._league(league_id)
+        week = league.current_week
+        if not week:
+            return None
+        yahoo = self._yahoo_for(league)
+        team = yahoo.get_user_team()
+        found = yahoo.pairing(team.team_key, week)
+        today = self.feeds.day()
+        if found is None or not found.start <= day <= found.end:
+            return None
+        if day >= today:
+            return self.matchup_input(league_id)
+        if league.by_points:
+            return None
+        sides = (yahoo.roster(team.team_key), yahoo.roster(found.opponent.team_key))
+        matchup = self._matchup(league, yahoo, week, found, sides, since=day)
+        keys = [team.team_key, found.opponent.team_key]
+        days = []
+        for on in (day + timedelta(days=n) for n in range((today - day).days + 1)):
+            rosters = yahoo.day_rosters(keys, on)
+            days.append((rosters.get(keys[0], []), rosters.get(keys[1], [])))
+        return nba_forecast.entering(matchup, days, yahoo.settings().categories)
+
     def _matchup(
         self,
         league: YahooLeague,
@@ -727,8 +760,10 @@ class YahooNBAProvider:
         week: int,
         found: Pairing,
         sides: tuple[Sequence[Player], Sequence[Player]],
+        since: date | None = None,
     ) -> MatchupInput:
-        """Week `week`, which `found` pairs, ready to simulate: what each side has, and every game still to come.
+        """Week `week`, which `found` pairs, ready to simulate: what each side has, and every game still to come —
+        or, `since` a day already begun, every game from that day on, played or not.
 
         Raises:
             UnsupportedError: the league scores something a box score here cannot build.
@@ -740,7 +775,7 @@ class YahooNBAProvider:
             raise UnsupportedError(league.name, "a forecast where only each player's best game scores")
         week_left = nba_forecast.Week(
             games=self.feeds.recent,
-            left=self.games.games_left(found.start, found.end),
+            left=self.games.games_between(since, found.end) if since else self.games.games_left(found.start, found.end),
             returns=reads.returns([*mine, *theirs], self.feeds.reports()),
             weekly=rules.weekly_lineups,
             seed=seed(league.league_key, week),

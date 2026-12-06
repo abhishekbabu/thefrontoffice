@@ -10,8 +10,11 @@ export type Contest = NonNullable<Summary["contest"]>;
 
 export type ContestLine = Contest["lines"][number];
 
-/** One day of the week, where a lineup is set by the day: its label, its date and each category's figures on it. */
-export type SwingDay = { day: string; title: string; lines: Summary["categories"] };
+/**
+ * One day of the week, where a lineup is set by the day: its label, its date, each category's figures on it,
+ * and the week's margins as they stood entering it, where the day carries them.
+ */
+export type SwingDay = { day: string; title: string; lines: Summary["categories"]; contest?: Contest | null };
 
 type Standing = ContestLine["standing"];
 
@@ -27,14 +30,16 @@ const GROUPS: readonly { standing: Standing; word: string; variant: "ok" | "info
  * flip it; or one margin of points with the chance to win and the moves that
  * raise it. Read off which fields the contest carries, never the sport.
  *
- * With a `day`, the day's: each category's figures on it beside the week's
- * chance, and only the moves made for it.
+ * With a `day`, the day's: each category's figures on it, the chances as the
+ * week stood entering it (the week's own where the day carries none), and only
+ * the moves made for it.
  */
 export function Swing<M>(h: Html.H<M>, { contest, day }: { contest: Contest; day?: SwingDay | undefined }) {
-  const shown = day ? { ...contest, moves: contest.moves.filter((move) => move.day === day.day) } : contest;
+  const read = day?.contest ?? contest;
+  const shown = day ? { ...read, moves: contest.moves.filter((move) => move.day === day.day) } : contest;
 
   return Card(h).children(
-    CardHeader(h).children(h.span(day ? `Swing · ${day.title}` : "Swing"), h.span(`${percent(contest.win)} to win`)),
+    CardHeader(h).children(h.span(day ? `Swing · ${day.title}` : "Swing"), h.span(`${percent(read.win)} to win`)),
     !day &&
       contest.games_mine != null &&
       contest.games_theirs != null &&

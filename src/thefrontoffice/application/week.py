@@ -120,6 +120,21 @@ class WeekEngine:
             summary = summary.model_copy(update={"contest": contest(summary, *forecast)})
         return WeekView(summary=summary, forecast=forecast[0] if forecast else None, odds=self._odds(league_id))
 
+    def day(self, league_id: str, summary: Summary) -> Summary:
+        """A day of the week being played (`summary`, the provider's day) with the week's margins as they stood
+        entering it (`ForecastEngine.day`). A weekly matchup is won on its totals, so a day's chances are the
+        week's conditioned on every day before it, not a contest of the day's own games. The day as it was where
+        it cannot be rebuilt.
+        """
+        if self.forecast is None or summary.days is None:
+            return summary
+        try:
+            found = self.forecast.day(league_id, summary.days.day)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the day without its chances: {e}")
+            return summary
+        return summary.model_copy(update={"contest": contest(summary, *found)}) if found else summary
+
     def to_do(self, league_id: str) -> list[Action]:
         """The week's to-do list alone, exactly as `week` ranks and marks it; none where the competition has none.
 

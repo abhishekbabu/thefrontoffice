@@ -2782,3 +2782,31 @@ def test_near_the_playoffs_a_free_agent_whose_club_plays_more_of_them_streams_in
     [late] = [a for a in actions if a.key.startswith("playoff-stream:")]
     assert (late.player_id, late.drop, late.pickup, late.urgency) == ("piston", "spare", "streamer", "later")
     assert not any(a.key.startswith("playoff-stream:") for a in earlier)
+
+
+def test_a_past_day_is_the_week_as_it_stood_entering_it_and_today_or_later_the_week_itself() -> None:
+    """Twelve blocks to seventeen now. Yesterday and today each, your starter blocked 3 and your bench 5 (benched,
+    so uncounted), their starter 4: entering yesterday it stood 6 to 9, with every game from then on to play."""
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE])
+    yahoo.today_lines = {
+        "t.1": [
+            make_player("Starter", selected_position="PF", stats={BLOCKS.yahoo_stat: "3"}),
+            make_player("Benched", selected_position="BN", stats={BLOCKS.yahoo_stat: "5"}),
+        ],
+        "t.2": [make_player("Their Star", position="C", selected_position="C", stats={BLOCKS.yahoo_stat: "4"})],
+    }
+    nba = FakeNBA(stats=WEEK_FORM, games=WEEK_GAMES, slate=WEEK_SLATE, today=WEEK_DAY)
+    provider = nba_provider(yahoo, nba=nba, league=yahoo_league())
+
+    entering = provider.day_matchup("", WEEK_DAY - timedelta(days=1))
+    now = provider.matchup_input("")
+
+    assert entering is not None and entering.categories is not None
+    assert now is not None and now.categories is not None
+    at = entering.categories.stats.index(BLOCKS.made)
+    assert (now.categories.board_mine[at], now.categories.board_theirs[at]) == (12.0, 17.0)
+    assert (entering.categories.board_mine[at], entering.categories.board_theirs[at]) == (6.0, 9.0)
+    assert yahoo.days_read[-2:] == [WEEK_DAY - timedelta(days=1), WEEK_DAY]
+    assert provider.day_matchup("", WEEK_DAY) == now
+    assert provider.day_matchup("", date(2026, 3, 1)) is None
+    assert nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).day_matchup("", WEEK_DAY - timedelta(days=1)) is None

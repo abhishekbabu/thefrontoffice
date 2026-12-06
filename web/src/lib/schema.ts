@@ -576,7 +576,8 @@ export interface paths {
         };
         /**
          * Day Of
-         * @description One day of a week, where lineups are set day by day: today's where the week holds it, else its first.
+         * @description One day of a week, where lineups are set day by day: today's where the week holds it, else its first. A day
+         *     of the week being played carries the week's margins as they stood entering it (`Summary.contest`).
          */
         get: operations["day_of"];
         put?: never;

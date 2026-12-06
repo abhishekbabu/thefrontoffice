@@ -75,7 +75,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   a start by what taking it back costs each category, a stream by what making it adds),
   or a points margin and win chance,
   and each side's games left (in NBA, the starts its slots can seat each day).
-  On a day stepped to it shows that day's figures and only the moves made for it.
+  On a day stepped to it shows that day's figures, the chances as the week stood entering it
+  (NBA categories: totals through the day before, every game from it on), and only its moves.
 - **Every week of the season**: page back to see what was played and forward to
   see the projected lineups. FPL gameweeks and NBA weeks work the same way; an NBA
   week also steps day by day (each side's slots, lines and score, projections ahead, bench players to start).

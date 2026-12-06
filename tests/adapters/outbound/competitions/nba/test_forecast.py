@@ -12,6 +12,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.forecast import (
     active_slots,
     board,
     categories,
+    entering,
     moved,
     points,
     starts,
@@ -271,3 +272,10 @@ def test_a_change_moves_each_players_games_from_his_own_samples_leaving_out_one_
         ("pickup", 2, ((20.0,),)),
         ("drop", -1, ((10.0,),)),
     ]
+
+
+def test_a_points_week_is_left_as_it_is_entering_a_day() -> None:
+    star = make_player("Star", team="DEN", key="s", selected_position="C")
+    matchup = points(_pairing(), [star], [], _week({"Star": [_game(pts=20)]}), WEIGHTS)
+
+    assert entering(matchup, [([star], [])], []) == matchup

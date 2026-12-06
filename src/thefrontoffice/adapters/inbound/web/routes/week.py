@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.domain.models import ItemDecision, ItemMark, Slate, Summary
-from thefrontoffice.domain.ports import DayBrowsingProvider, WeekBrowsingProvider
+from thefrontoffice.domain.ports import CompetitionProvider, DayBrowsingProvider, WeekBrowsingProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -57,11 +57,17 @@ def day_of(
     key: str,
     league_id: str,
     week: int,
+    wiring: CurrentWiring,
+    entry: Entry,
     provider: Annotated[DayBrowsingProvider, Capability(DayBrowsingProvider)],
     day: date | None = None,
 ) -> Summary:
-    """One day of a week, where lineups are set day by day: today's where the week holds it, else its first."""
-    return provider.day_of(league_id, week, day)
+    """One day of a week, where lineups are set day by day: today's where the week holds it, else its first. A day
+    of the week being played carries the week's margins as they stood entering it (`Summary.contest`)."""
+    shown = provider.day_of(league_id, week, day)
+    if not isinstance(provider, CompetitionProvider):
+        return shown
+    return wiring.week(entry, provider).day(league_id, shown)
 
 
 @router.post("/items", response_model=ItemMark)

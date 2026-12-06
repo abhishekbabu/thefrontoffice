@@ -505,6 +505,25 @@ class WeekBrowsingProvider(Protocol):
 
 
 @runtime_checkable
+class DayForecastProvider(Protocol):
+    """A competition whose week, set day by day, can be simulated as it stood entering one of its days.
+
+    What a day of the week reads its chances from: a weekly matchup is won on the week's totals, so a day's chances
+    are the week's, conditioned on everything before that day.
+    """
+
+    def day_matchup(self, league_id: str, day: date) -> MatchupInput | None:
+        """The week being played as it stood entering `day`, ready to simulate: the totals through the day before,
+        and every game from `day` to the week's end. None for a day outside it, or where it cannot be rebuilt.
+
+        Raises:
+            UnsupportedError: the league scores something the simulation cannot build.
+            PlatformError: a read it needs would not load.
+        """
+        ...
+
+
+@runtime_checkable
 class DayBrowsingProvider(Protocol):
     """A competition whose lineups are set day by day, so a week can be opened one day at a time.
 
