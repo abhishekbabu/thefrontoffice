@@ -5,8 +5,14 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry
-from thefrontoffice.domain.models import Counters, Offer, OfferVerdict, TradeLog, Trades
-from thefrontoffice.domain.ports import CounterProvider, OfferProvider, TradeLogProvider, TradeMarketProvider
+from thefrontoffice.domain.models import Counters, Offer, OfferVerdict, Shopping, TradeLog, Trades
+from thefrontoffice.domain.ports import (
+    CounterProvider,
+    OfferProvider,
+    ShopProvider,
+    TradeLogProvider,
+    TradeMarketProvider,
+)
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -57,6 +63,24 @@ def counters(
     should not wait on.
     """
     return wiring.counters(provider).counters(league_id, offered)
+
+
+@router.get("/trades/shop", response_model=Shopping)
+def shop(
+    key: str,
+    league_id: str,
+    player_id: str,
+    wiring: CurrentWiring,
+    entry: Entry,
+    provider: Annotated[ShopProvider, Capability(ShopProvider)],
+    team_id: str | None = None,
+) -> Shopping:
+    """Where one of your players could go: the trades giving him, with every team or `team_id`, each called as an
+    offer would be.
+
+    Its own request: it plays the season out once per target, seconds the page should not wait on.
+    """
+    return wiring.shop(entry, provider).shop(league_id, player_id, team_id)
 
 
 @router.get("/trades/log", response_model=TradeLog)

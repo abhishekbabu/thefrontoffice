@@ -203,6 +203,39 @@ def counter(league: League, offered: Offer) -> TradeMarket | None:
     return _market(model, found[:COUNTERS_KEPT], regular, playoffs)
 
 
+SHOPPED_KEPT = 12
+"""The trades giving a shopped player handed on to be played out against the season, the best for you first."""
+
+
+def shop(league: League, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+    """The rest of the season, with the trades giving `player_id` that both sides gain on as its options — with
+    every other team, or `team_id` alone — each saying how it moves both sides' categories; None once the regular
+    season is over.
+
+    Raises:
+        TeamNotFoundError: `team_id` names no other team in the league.
+        PlayerNotFoundError: `player_id` is not on your roster, or sits on an injured slot.
+    """
+    if not _open(league):
+        return None
+    if team_id is not None and (team_id == league.mine or team_id not in league.rosters):
+        raise TeamNotFoundError(team_id)
+    model = _Model(league)
+    if player_id in model.injured or all(p.player_key != player_id for p in league.rosters[league.mine]):
+        raise PlayerNotFoundError([player_id])
+    regular, playoffs = _after(league)
+    partners = [team_id] if team_id is not None else [team for team in league.rosters if team != league.mine]
+    searches = {team: _Search(model, team, regular, playoffs) for team in partners}
+    found = [option for search in searches.values() for option in search.options(shopping=player_id)]
+    found.sort(key=lambda option: -(option.playoff_points or option.points))
+    kept = [
+        searches[option.team_id].priced(option.giving_ids, option.receiving_ids, margins=True)
+        for option in found[:SHOPPED_KEPT]
+    ]
+    logger.info(f"Found {len(found)} trades giving {player_id} that both sides gain on")
+    return _market(model, kept, regular, playoffs)
+
+
 def _checked(league: League, offered: Offer) -> str:
     """The offer's partner, once both sides are where it says.
 
@@ -386,7 +419,9 @@ class _Search:
         """What he is worth to anyone: his game over the best free agent's, times the games he has left."""
         return max(0.0, self.model.value.get(key, 0.0) - self.replacement) * self.games.get(key, 0)
 
-    def options(self) -> list[TradeOption]:
+    def options(self, shopping: str | None = None) -> list[TradeOption]:
+        """Every trade near even in worth that both sides' weeks come out ahead on; with `shopping`, only those
+        giving that player of yours."""
         mine, base = self.league.mine, self.model.base
         my_ids = [key for key in self._tradeable(mine) if key not in self.league.untouchable]
         their_ids = self._tradeable(self.partner)
@@ -397,6 +432,8 @@ class _Search:
         found = []
         for get in wanted:
             for give in offers(my_ids, self.worth, self.worth(get)):
+                if shopping is not None and shopping not in give:
+                    continue
                 rosters = self._after(give, [get])
                 gain = self._gain(rosters)
                 if self._total(gain) <= 0:

@@ -147,6 +147,47 @@ def counter(
     return _market(market, kept)
 
 
+SHOPPED_KEPT = 12
+"""The trades giving a shopped player handed on to be played out against the season, the best for you first."""
+
+
+def shop(
+    client: NFLSource,
+    state: Week,
+    seed: int,
+    player_id: str,
+    team_id: str | None = None,
+    scoreboard: Scoreboard | None = None,
+) -> TradeMarket | None:
+    """The season, with the trades giving `player_id` that help your lineup as its options — with every other
+    roster, or `team_id` alone — each saying how it moves the other side's lineup at each position; None once
+    trading is over.
+
+    Raises:
+        TeamNotFoundError: `team_id` names no other roster in the league.
+        PlayerNotFoundError: `player_id` is not on your roster's active players.
+    """
+    market = _open(client, state, seed, scoreboard)
+    if market is None:
+        return None
+    others = [r for r in market.model.rosters if r.roster_id != market.mine.roster_id]
+    partners = others if team_id is None else [r for r in others if str(r.roster_id) == team_id]
+    if not partners:
+        raise TeamNotFoundError(f"roster {team_id}")
+    if player_id not in _tradeable(market.mine, state):
+        raise PlayerNotFoundError([player_id])
+    worth = _over_the_wire(market.model, market.weeks.every)
+    by_id = {str(r.roster_id): r for r in partners}
+    found = [option for theirs in partners for option in _with(market, state, worth, theirs, shopping=player_id)]
+    found.sort(key=lambda option: -(option.playoff_points or option.points))
+    kept = [
+        replace(option, their_margins=_positions(market, state, by_id[option.team_id], option))
+        for option in found[:SHOPPED_KEPT]
+    ]
+    logger.info(f"Found {len(found)} trades giving {player_id} that help your lineup")
+    return _market(market, kept)
+
+
 def _partner(market: _Market, offered: Offer) -> Team:
     """The offer's other roster, once both sides are where it says.
 
@@ -246,8 +287,11 @@ def _formed(model: SeasonModel, state: Week, found: Mapping[str, form.Form]) -> 
     return replace(model, season=replace(model.season, scoring=scoring))
 
 
-def _with(market: _Market, state: Week, worth: Callable[[str], float], theirs: Team) -> list[TradeOption]:
-    """Every trade with this team that improves your lineup and is near even in worth, best for you first."""
+def _with(
+    market: _Market, state: Week, worth: Callable[[str], float], theirs: Team, shopping: str | None = None
+) -> list[TradeOption]:
+    """Every trade with this team that improves your lineup and is near even in worth, best for you first; with
+    `shopping`, only those giving that player of yours."""
     model, weeks, mine = market.model, market.weeks, market.mine
     mean = _cached(model, state)
 
@@ -275,7 +319,7 @@ def _with(market: _Market, state: Week, worth: Callable[[str], float], theirs: T
     options = []
     for get in wanted:
         for give in offers(my_ids, worth, worth(get)):
-            if _overpays(give, worth, worth(get)):
+            if (shopping is not None and shopping not in give) or _overpays(give, worth, worth(get)):
                 continue
             mine_after = [pid for pid in my_held if pid not in give] + [get]
             if per_week(mine_after, weeks.every) <= my_now:
