@@ -8,10 +8,11 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { PlanForm, type PlanDraft } from "@/components/league/roles/plan-form";
+import type { PlanDraft } from "@/components/league/roles/plan-form";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { Label } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
+import { Loading } from "@/components/ui/state";
 import { ApiError, api } from "@/lib/api";
 import { dayLabel, dayMonth } from "@/lib/days";
 import { fetching, type Answer, type LeagueApi } from "@/lib/queries/cache";
@@ -21,6 +22,9 @@ import { GetWeek } from "@/lib/queries/week";
 import { wire } from "@/lib/wire";
 
 type Plan = Answer<LeagueApi["plans"]>;
+
+/** The form, read only once a plan is opened: it stays out of the first paint. */
+const PlanForm = Component.lazy("PlanForm", () => import("@/components/league/roles/plan-form").then((m) => m.PlanForm));
 
 type Planned = Plan["moves"][number];
 
@@ -223,6 +227,7 @@ const PlannedMovesNoDeps = Html.component({
               Saved: () => PlannedMovesMessage.SavedPlanForm(),
               RequestedClose: () => PlannedMovesMessage.RequestedClosePlanForm(),
             },
+            fallback: () => Loading(h, { lines: 2 }),
           }),
         ...moves.map((move) =>
           ListRow(h)
