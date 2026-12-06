@@ -20,6 +20,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     claims,
     deadlines,
     injuries,
+    market_reads,
     paging,
     pickups,
     places,
@@ -960,7 +961,30 @@ class YahooNBAProvider:
             )
         )
         run = playoff_runs(self.feeds, yahoo, league, [player], weights).get(player_id)
+        shown = self._with_call(yahoo, shown, player, weights)
         return shown.model_copy(update={"expected_return": hurt.expected(player_id), "playoff_run": run})
+
+    def _with_call(
+        self, yahoo: YahooSource, detail: PlayerDetail, player: Player, weights: Mapping[str, float] | None
+    ) -> PlayerDetail:
+        """His drawer with the call his roster row makes (`weighing.market_figures`): a category league's value
+        scaled across his owner's roster, as that row's is. Enrichment: unchanged where it will not load."""
+        if detail.available:
+            return detail
+        try:
+            if weights:
+                pool: Sequence[Player] = [player]
+            elif (team := next((t for t in yahoo.teams() if t.name == player.owner), None)) is not None:
+                pool = yahoo.roster(team.team_key)
+            else:
+                return detail
+        except FrontOfficeError as e:
+            logger.warning(f"Showing {player.name} without a price: {e}")
+            return detail
+        found = weighing.market_figures(self.feeds, yahoo, pool, weights)
+        if found is None:
+            return detail
+        return market_reads.with_call(detail, found.figures.get(player.player_key), found.measure, found.margin)
 
     def player_tab(self, league_id: str, player_id: str, tab: str) -> PlayerDetail:
         """One of his drawer's tabs read only when opened (`drawer.DEFERRED`), each a request of its own.

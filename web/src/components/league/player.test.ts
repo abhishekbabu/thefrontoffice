@@ -132,6 +132,29 @@ describe("the player drawer", () => {
       }),
     );
 
+    it.effect("calls his price in the header, with the figures behind the call under it", () =>
+      Effect.gen(function* () {
+        const market = {
+          call: "sell_high",
+          recent: 24.1,
+          season: 18,
+          prior: 17.2,
+          inflated: false,
+          measure: "pts",
+          label: "Sell high",
+          reasons: "24.1 pts lately · 18.0 season · 17.2 last season",
+        } as const;
+
+        answering({ ...ALLEN, market });
+
+        const play = yield* opened();
+
+        assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", Trade: "Sell high" });
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("Sell high: 24.1 pts lately · 18.0 season · 17.2 last season"))).toExist();
+      }),
+    );
+
     it.effect("sums his playoff run beside his projection, and lists each period under it", () =>
       Effect.gen(function* () {
         answering({

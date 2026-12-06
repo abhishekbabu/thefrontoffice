@@ -596,6 +596,67 @@ def test_a_hot_run_over_his_season_and_his_last_is_a_price_to_sell_on_his_row() 
     assert (row.market.call, row.market.recent, row.market.season, row.market.prior) == ("sell_high", 30.0, 20.0, 20.0)
 
 
+def _hot(name: str, run: float = 30.0) -> FakeNBA:
+    """`name` scoring `run` points over his last five, against twenty a game this season and last."""
+    logs = [NBAGameLog(player_id="p", date=f"2026-11-{d:02d}", opponent="BOS", stats={"pts": run}) for d in range(5)]
+    nba = FakeNBA(logs={name: logs})
+    for season, games in (("2026", 20), ("2025", 70)):
+        nba.seasons[(name, season)] = NBASeason(
+            player_id="p", season=season, games=games, minutes=0.0, totals={"pts": 20.0 * games}
+        )
+    return nba
+
+
+def test_his_drawer_makes_the_call_his_row_does() -> None:
+    yahoo = FakeYahoo(roster=[make_player("Mine One", key="m1")], weights=WEIGHTS)
+    provider = nba_provider(yahoo, nba=_hot("Mine One"), league=POINTS_LEAGUE)
+
+    [row] = provider.roster("")
+    detail = provider.player("", "m1")
+
+    assert detail.market is not None and detail.market == row.market
+    assert detail.market.call == "sell_high"
+
+
+def test_a_category_drawer_reads_his_value_across_his_owners_roster() -> None:
+    held = replace(make_player("Mine One", key="m1"), owner="My Team")
+    yahoo = FakeYahoo(roster=[held, make_player("Mine Two", key="m2")])
+    nba = _hot("Mine One")
+    for season, games in (("2026", 20), ("2025", 70)):
+        nba.seasons[("Mine Two", season)] = NBASeason(
+            player_id="q", season=season, games=games, minutes=0.0, totals={"pts": 10.0 * games}
+        )
+    provider = nba_provider(yahoo, nba=nba)
+
+    [row] = [r for r in provider.roster("") if r.player_id == "m1"]
+    detail = provider.player("", "m1")
+
+    assert detail.market is not None and detail.market.measure == "value"
+    assert detail.market == row.market
+
+
+def test_a_player_nobody_holds_has_no_call_in_his_drawer() -> None:
+    waiting = make_player("Waiting One", key="w1", waiver_date=date(2026, 12, 7))
+    yahoo = FakeYahoo(roster=[waiting], weights=WEIGHTS)
+
+    assert nba_provider(yahoo, nba=_hot("Waiting One"), league=POINTS_LEAGUE).player("", "w1").market is None
+
+
+def test_a_held_drawer_whose_owner_is_not_in_the_league_has_no_call() -> None:
+    held = replace(make_player("Mine One", key="m1"), owner="Gone Team")
+
+    assert nba_provider(FakeYahoo(roster=[held]), nba=_hot("Mine One")).player("", "m1").market is None
+
+
+def test_a_drawer_whose_owners_roster_will_not_load_has_no_call() -> None:
+    held = replace(make_player("Mine One", key="m1"), owner="My Team")
+    yahoo = FakeYahoo(roster=[held])
+    provider = nba_provider(yahoo, nba=_hot("Mine One"))
+    yahoo.roster_error = YahooAPIError("down")
+
+    assert provider.player("", "m1").market is None
+
+
 def test_an_unknown_team_is_refused() -> None:
     with pytest.raises(TeamNotFoundError):
         nba_provider(FakeYahoo()).roster_of("", "t.99")
