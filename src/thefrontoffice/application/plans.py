@@ -10,6 +10,13 @@ A plan never drops an untouchable: one is refused when it is made, and one
 whose player has been marked since is held back from the list rather than
 offered.
 
+A move overtaken before its day — his drop already off your roster, his add
+taken by somebody else — is marked void, with why, rather than cleared: the
+manager sees the decision he made and what undid it, and forgets or re-plans
+it himself. Void is read against the rosters on every listing and never kept,
+so a roster read that fails or lags voids nothing for good. A void move is
+never put on the to-do list.
+
 A planned move is filed as the competition's own: an add or claim where the
 league has a pool nobody holds, a transfer where it trades against a market.
 
@@ -24,9 +31,9 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.application.answers import scope
-from thefrontoffice.domain.errors import InvalidRequestError, NotFoundError
+from thefrontoffice.domain.errors import FrontOfficeError, InvalidRequestError, NotFoundError
 from thefrontoffice.domain.models import Action, PlannedMove, PlannedMoveDraft, RosterMove, RosterPlan
-from thefrontoffice.domain.ports import RosterPlanStore, UntouchableSource
+from thefrontoffice.domain.ports import RosterPlanStore, SubjectProvider, UntouchableSource
 
 logger = logging.getLogger(__name__)
 
@@ -55,23 +62,57 @@ class RosterPlans:
         key: str,
         untouchable: UntouchableSource,
         move: RosterMove = "waiver",
+        rosters: SubjectProvider | None = None,
         today: Callable[[], date] = utc_today,
     ):
         """
         Args:
             move: how the competition brings a player in (`CompetitionProvider.roster_move`), which a planned
                 move is filed as on the to-do list.
+            rosters: whose roster and drawers a move is read against for being void; None reads none.
         """
         self._store = store
         self._move = move
+        self._rosters = rosters
         self._key = key
         self._untouchable = untouchable
         self._today = today
 
     def listed(self, league_id: str) -> RosterPlan:
-        """Every move planned in `league_id`, soonest first."""
+        """Every move planned in `league_id`, soonest first, each marked void where the rosters have overtaken it."""
         moves = sorted(self._store.moves(plan_scope(self._key, league_id)), key=lambda m: m.day)
-        return RosterPlan(moves=moves, move=self._move)
+        return RosterPlan(moves=self._voided(league_id, moves), move=self._move)
+
+    def _voided(self, league_id: str, moves: list[PlannedMove]) -> list[PlannedMove]:
+        """`moves`, each whose drop is no longer yours or whose add is held already marked void with why.
+
+        A roster that will not load voids nothing; a drawer that will not load leaves its add as planned.
+        """
+        if self._rosters is None or not moves:
+            return moves
+        try:
+            yours = {card.player_id for card in self._rosters.roster(league_id)}
+        except FrontOfficeError as e:
+            logger.warning(f"{self._key}: reading no plan as void, the roster will not load: {e}")
+            return moves
+        return [move.model_copy(update={"void": self._why_void(league_id, move, yours)}) for move in moves]
+
+    def _why_void(self, league_id: str, move: PlannedMove, yours: set[str]) -> str:
+        if move.drop_id and move.drop_id not in yours:
+            return f"{move.drop_name or move.drop_id} is no longer on your roster."
+        if not move.add_id:
+            return ""
+        if move.add_id in yours:
+            return f"{move.add_name or move.add_id} is on your roster already."
+        if self._rosters is None:
+            return ""
+        try:
+            detail = self._rosters.player(league_id, move.add_id)
+        except FrontOfficeError as e:
+            logger.warning(f"{self._key}: reading planned add {move.add_id} as open, his drawer will not load: {e}")
+            return ""
+        # `owner` is empty where any number of managers can hold one player, which no rival's pick undoes.
+        return f"{detail.name} is on {detail.owner}." if detail.owner and not detail.available else ""
 
     def plan(self, league_id: str, draft: PlannedMoveDraft) -> RosterPlan:
         """Keep `draft` for its day; every move planned after it.
@@ -106,18 +147,19 @@ class RosterPlans:
         return self.listed(league_id)
 
     def due(self, league_id: str) -> list[Action]:
-        """Each planned move whose day has come, or comes tomorrow, as a to-do item; none dropping an untouchable."""
+        """Each planned move whose day has come, or comes tomorrow, as a to-do item; none void or dropping an
+        untouchable. Only those are read against the rosters."""
         horizon = self._today() + AHEAD
         held = self._untouchable.of(league_id)
         found = []
-        for move in self.listed(league_id).moves:
+        for move in sorted(self._store.moves(plan_scope(self._key, league_id)), key=lambda m: m.day):
             if move.day > horizon:
                 continue
             if move.drop_id in held:
                 logger.info(f"{self._key}: holding back a plan that drops untouchable {move.drop_id}")
                 continue
-            found.append(action(move, self._move))
-        return found
+            found.append(move)
+        return [action(move, self._move) for move in self._voided(league_id, found) if not move.void]
 
 
 def action(move: PlannedMove, kind: RosterMove = "waiver") -> Action:

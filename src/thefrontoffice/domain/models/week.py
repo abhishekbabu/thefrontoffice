@@ -183,6 +183,14 @@ class Side(BaseModel):
             "or taxi, in rows shaped like the bench's. Empty where the league has none."
         ),
     )
+    starts_left: int | None = Field(
+        default=None,
+        description=(
+            "The games this side's lineups can still start this period, where a lineup is set day by day: each "
+            "day, only as many of its players with a game as the league's slots can seat. None where the rows' "
+            "`games_left` are the count."
+        ),
+    )
 
 
 ActionKind = Literal["lineup", "waiver", "trade", "transfer", "chip"]
@@ -265,6 +273,13 @@ class MovePlayer(BaseModel):
     figures: list[Stat] = Field(
         default_factory=list,
         description="The rows he is compared on, labelled alike for every player on the item; '—' where he has none.",
+    )
+    as_of: datetime | None = Field(
+        default=None,
+        description=(
+            "When the platform printed what `figures` read, aware UTC, where a stored copy older than it stays "
+            "fresh is all there is: the page dates them. Null where every one was read fresh."
+        ),
     )
 
     def text(self) -> str:

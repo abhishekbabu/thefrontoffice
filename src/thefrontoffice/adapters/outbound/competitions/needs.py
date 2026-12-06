@@ -1,14 +1,14 @@
 """What each team is short of, has to spare, and has coming back with no room for, as every competition reads it.
 
 Each competition hands over its own figures — a category league's season
-rates, a points league's starters' projected points by position — and the
+rates, a points league's points by position (`by_position`) — and the
 returns its injury source dates; this says how they become needs: each
 team's figure against the league's, in the league's spread, and a return
 counted as a crunch only past the open spots a roster has for it.
 """
 
 import statistics
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -50,6 +50,21 @@ def standing(
         for team, held in figures.items():
             if margin in held:
                 found[team][margin] = sign * (held[margin] - mean) / spread
+    return found
+
+
+def by_position(players: Iterable[tuple[Collection[str], float]]) -> dict[str, float]:
+    """A points league's figure in each position: what a team's players give a game there, summed.
+
+    Each player is his positions and his points a game. One eligible at
+    several counts a share at each — a guard at both PG and SG gives half his
+    points to each — so a team is never read as deep at two positions on one
+    man's points. One with no position counts nowhere.
+    """
+    found: dict[str, float] = {}
+    for positions, points in players:
+        for position in positions:
+            found[position] = found.get(position, 0.0) + points / len(positions)
     return found
 
 

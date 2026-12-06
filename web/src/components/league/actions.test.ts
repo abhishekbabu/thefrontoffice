@@ -128,6 +128,7 @@ const player = (
     { label: "Proj", value: proj, tone: "neutral", url: "", better: null, hint: "" },
     { label: "Opp", value: opp, tone: "good", url: "", better: null, hint: "" },
   ],
+  as_of: null,
 });
 
 it.layer(page(), { buildPerTest: true })("ActionList", (it) => {

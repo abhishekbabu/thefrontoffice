@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
 import type { CaptureStatus, Setting, SettingsGroup } from "@/lib/types";
 import { SettingsEvents, SettingsPanel } from "@/panels/Settings";
-import { SetBookmark } from "@/panels/settings-yahoo";
+import { SetBookmark } from "@/panels/settings-sync";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
 
@@ -30,12 +30,45 @@ type Play = HtmlPlay.HtmlPlay<unknown, unknown, unknown, unknown>;
 const texts = (play: { root: { all: Play["root"]["all"] } }, locator: Locator.Locator) =>
   play.root.all(locator).map((node) => Locator.textOf(node));
 
+/** How reading a platform is going, without the ways to read it, which `described` adds. */
+type Reading = Omit<CaptureStatus, "mode" | "methods">;
+
+type SyncMethod = CaptureStatus["methods"][number];
+
+const method = (mode: string, title: string, setup: Partial<SyncMethod> = {}): SyncMethod => ({
+  mode,
+  title,
+  problem: "",
+  note: "",
+  renew: "",
+  bookmark: "",
+  lead: "",
+  steps: [],
+  unfinished: false,
+  ...setup,
+});
+
+/** `status`, with each way Yahoo is read set up as the server describes it. */
+const described = (status: Reading): CaptureStatus => ({
+  ...status,
+  mode: status.active ? "browser" : status.session ? "session" : "oauth",
+  methods: [
+    method("oauth", "OAuth"),
+    method("session", "Session cookie", {
+      problem: status.session?.expired ? "Yahoo refused the cookie." : "",
+      renew: status.renews ? "Refresh from Ardia" : "",
+      steps: ["Pick a request to `pub-api-ro.fantasysports.yahoo.com`.", "Paste it into YAHOO_SESSION_COOKIE above."],
+    }),
+    method("browser", "Sync bookmark", { bookmark: "Sync Yahoo", steps: ["Drag the button to your bookmarks bar."] }),
+  ],
+});
+
 /** Settings showing `groups`, with Yahoo's reading `status`. */
-const settingsWith = (status: CaptureStatus, groups: SettingsGroup[] = [YAHOO]) =>
+const settingsWith = (status: Reading, groups: SettingsGroup[] = [YAHOO]) =>
   Effect.gen(function* () {
     server.use(
       http.get("*/api/settings", () => HttpResponse.json(groups)),
-      http.get("*/api/platforms/yahoo/capture", () => HttpResponse.json(status)),
+      http.get("*/api/platforms/yahoo/capture", () => HttpResponse.json(described(status))),
       http.get("*/api/competitions", () => HttpResponse.json([])),
     );
 
@@ -44,7 +77,7 @@ const settingsWith = (status: CaptureStatus, groups: SettingsGroup[] = [YAHOO]) 
     return { play, card: texts(play, YAHOO_CARD).join("") };
   });
 
-const NEVER_SYNCED: CaptureStatus = { active: true, synced_at: null, leagues: [], session: null, renews: false };
+const NEVER_SYNCED: Reading = { active: true, synced_at: null, leagues: [], session: null, renews: false };
 
 describe("Yahoo status", () => {
   it.layer(page(), { buildPerTest: true })("in the Yahoo card", (it) => {
@@ -179,7 +212,7 @@ describe("Yahoo status", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SettingsPanel, {});
 
-      s.loaded("settings", [YAHOO]).loaded("capture", NEVER_SYNCED).expectMount(SetBookmark({ app: window.location.origin }));
+      s.loaded("settings", [YAHOO]).loaded("capture", described(NEVER_SYNCED)).expectMount(SetBookmark({ app: window.location.origin }));
 
       assert.isNotNull(s.query(HtmlLocator.role("link", { name: "Sync Yahoo" })));
     }).pipe(Effect.scoped),
@@ -213,7 +246,7 @@ const GROUPS: SettingsGroup[] = [
 /** Settings with the fixed-value fields, and every PUT the page sends recorded. */
 const fixedValues = Effect.gen(function* () {
   const saved: Record<string, string>[] = [];
-  const capture: CaptureStatus = { active: false, synced_at: null, leagues: [], session: null, renews: false };
+  const capture = described({ active: false, synced_at: null, leagues: [], session: null, renews: false });
 
   server.use(
     http.get("*/api/settings", () => HttpResponse.json(GROUPS)),
@@ -369,6 +402,56 @@ describe("Layout", () => {
   });
 });
 
+describe("Any platform read from the browser", () => {
+  it.layer(page(), { buildPerTest: true })("set up in the server's words", (it) => {
+    it.effect("shows another platform's way in use, its problem and its steps, with its code set apart", () =>
+      Effect.gen(function* () {
+        const OTHER = group("Other league", "platforms", "other");
+
+        server.use(
+          http.get("*/api/settings", () => HttpResponse.json([OTHER])),
+          http.get("*/api/platforms/other/capture", () =>
+            HttpResponse.json({
+              active: false,
+              synced_at: null,
+              leagues: [],
+              session: null,
+              renews: false,
+              mode: "token",
+              methods: [
+                method("token", "Access token", { problem: "Token refused.", steps: ["Copy `abc` from the page."], unfinished: true }),
+                method("api", "Public API"),
+              ],
+            } satisfies CaptureStatus),
+          ),
+          http.get("*/api/competitions", () => HttpResponse.json([])),
+        );
+
+        const play = yield* HtmlPlay.make(SettingsPanel, {});
+
+        const card = HtmlLocator.role("group", { name: "Other league" });
+
+        assert.include(texts(play, card).join(""), "Token refused.");
+
+        assert.deepStrictEqual(texts(play, Locator.inside(card, Locator.tag("code"))), ["abc"]);
+
+        assert.include(texts(play, Locator.inside(card, Locator.tag("summary"))), "Access token");
+
+        // A way with nothing to set up has no steps to fold away.
+        assert.notInclude(texts(play, Locator.inside(card, Locator.tag("summary"))), "Public API");
+      }),
+    );
+
+    it.effect("says which way is in use where nothing is fetched or synced", () =>
+      Effect.gen(function* () {
+        const { card } = yield* settingsWith({ active: false, synced_at: null, leagues: [], session: null, renews: false });
+
+        assert.include(card, "Reading OAuth");
+      }),
+    );
+  });
+});
+
 describe("A group read more than one way", () => {
   const SWITCHED: SettingsGroup = {
     ...group("NBA on Yahoo", "platforms", "yahoo", [
@@ -381,7 +464,7 @@ describe("A group read more than one way", () => {
     modes: { oauth: "needs a developer app", browser: "run the bookmark", session: "reads your cookie" },
   };
 
-  const session: CaptureStatus = { active: false, synced_at: null, leagues: [], session: { fetched_at: null, expired: false }, renews: false };
+  const session: Reading = { active: false, synced_at: null, leagues: [], session: { fetched_at: null, expired: false }, renews: false };
 
   const switched = Effect.gen(function* () {
     const { play } = yield* settingsWith(session, [SWITCHED]);
