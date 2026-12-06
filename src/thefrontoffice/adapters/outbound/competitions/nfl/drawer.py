@@ -8,7 +8,7 @@ when somebody opens him.
 import logging
 from collections.abc import Callable, Mapping, Sequence
 
-from thefrontoffice.adapters.outbound.competitions.accuracy import track_record
+from thefrontoffice.adapters.outbound.competitions.accuracy import records
 from thefrontoffice.adapters.outbound.competitions.careers import experience, recent_seasons
 from thefrontoffice.adapters.outbound.competitions.injuries import designation
 from thefrontoffice.adapters.outbound.competitions.matchups import RECENT_GAMES
@@ -209,8 +209,7 @@ def _track_record(state: Week, player_id: str) -> list[ProjectionRecord]:
         )
         for game in games
     ]
-    found = track_record("Sleeper", pairs)
-    return [found] if found else []
+    return records("Sleeper", pairs)
 
 
 POSITION_RANK = "Position rank"

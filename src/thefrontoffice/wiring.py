@@ -11,6 +11,7 @@ from functools import cache
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.application.counters import CounterOfferEngine
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
@@ -313,6 +314,9 @@ class Wiring:
     syncs: Mapping[str, Callable[[], PlatformSync | None]] = field(default_factory=dict)
     """Each platform the server brings up to date by itself, by the platform's name; None where it is not to now."""
 
+    log: DecisionLog | None = None
+    """The moves the app suggested that the manager made, per league; None keeps none."""
+
     def ai_available(self) -> bool:
         """Whether any model can be called at all.
 
@@ -326,9 +330,12 @@ class Wiring:
         """One competition's untouchables, per league, as the page marks them."""
         return UntouchableMarks(self.untouchables, entry.key, entry.squad)
 
-    def plan(self, entry: CompetitionEntry) -> RosterPlans:
-        """One competition's planned moves, per league, refusing a drop of any of its untouchables."""
-        return RosterPlans(self.plans, entry.key, self.untouchable(entry))
+    def plan(self, entry: CompetitionEntry, provider: CompetitionProvider) -> RosterPlans:
+        """One competition's planned moves, per league, refusing a drop of any of its untouchables, each filed as
+        the provider's own move and read against its rosters for being void."""
+        return RosterPlans(
+            self.plans, entry.key, self.untouchable(entry), move=provider.roster_move(), rosters=provider
+        )
 
     def watchlist(self, entry: CompetitionEntry, provider: SubjectProvider | None = None) -> WatchedPlayers:
         """One competition's watchlists, per league; reading each watched player from `provider` where given."""
@@ -382,8 +389,9 @@ class Wiring:
             season=SeasonEngine(provider) if isinstance(provider, SeasonProvider) else None,
             budget=provider if isinstance(provider, MoveBudgetProvider) else None,
             claims=provider if isinstance(provider, ClaimWindowProvider) else None,
-            plans=self.plan(entry),
-            watching=self.watchlist(entry, provider),
+            plans=self.plan(entry, provider),
+            watching=WatchedPlayers(self.watchlists, entry.key, provider, move=provider.roster_move()),
+            log=self.log,
         )
 
     def inbox(self) -> InboxEngine:

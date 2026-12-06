@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from thefrontoffice.application.answers import Answers
 from thefrontoffice.application.contest import chase_or_concede, contest
+from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine, ranked
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.plans import RosterPlans
@@ -91,8 +92,10 @@ class WeekEngine:
         claims: ClaimWindowProvider | None,
         plans: RosterPlans | None = None,
         watching: WatchedPlayers | None,
+        log: DecisionLog | None = None,
     ):
         self.provider = provider
+        self.log = log
         self.key = key
         self.decisions = decisions
         self.answers = Answers(answers)
@@ -110,6 +113,7 @@ class WeekEngine:
         if forecast is not None:
             summary = summary.model_copy(update={"categories": _with_chances(summary.categories, forecast[0])})
         summary = summary.model_copy(update={"actions": self._marked(league_id, summary.actions, forecast)})
+        self._observe(league_id, summary)
         if forecast is not None:
             # After the decisions, so a move the manager hid is not offered as one that turns a margin.
             summary = summary.model_copy(update={"contest": contest(summary, *forecast)})
@@ -121,7 +125,15 @@ class WeekEngine:
         What an inbox across leagues reads: the playoff odds are the week page's, and cost a season's simulation.
         """
         summary = self.provider.summary(league_id)
-        return self._marked(league_id, summary.actions, self._forecast(league_id)) or []
+        actions = self._marked(league_id, summary.actions, self._forecast(league_id))
+        self._observe(league_id, summary.model_copy(update={"actions": actions}))
+        return actions or []
+
+    def _observe(self, league_id: str, summary: Summary) -> None:
+        """The week's suggestions kept, and any kept before that the roster now shows made, dated."""
+        if self.log is not None and summary.mine is not None and summary.actions is not None:
+            week = summary.weeks.current if summary.weeks else None
+            self.log.observe(self.key, league_id, summary.actions, summary.mine, week)
 
     def _marked(
         self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None

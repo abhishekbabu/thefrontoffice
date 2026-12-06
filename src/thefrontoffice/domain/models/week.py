@@ -183,11 +183,23 @@ class Side(BaseModel):
             "or taxi, in rows shaped like the bench's. Empty where the league has none."
         ),
     )
+    starts_left: int | None = Field(
+        default=None,
+        description=(
+            "The games this side's lineups can still start this period, where a lineup is set day by day: each "
+            "day, only as many of its players with a game as the league's slots can seat. None where the rows' "
+            "`games_left` are the count."
+        ),
+    )
 
 
 ActionKind = Literal["lineup", "waiver", "trade", "transfer", "chip"]
 """What a to-do item changes: the lineup, the roster by waiver or by trade, the squad by a transfer
 against the market, or a one-time chip spent."""
+
+RosterMove = Literal["waiver", "transfer"]
+"""How a competition brings a player in: an add or waiver claim from the pool nobody holds, or a transfer
+against the market, where any number of managers hold one player."""
 
 Decision = Literal["AGREE", "OVERRULE", "WAIT"]
 """AGREE: make the move. OVERRULE: do not, whatever the numbers say. WAIT: it

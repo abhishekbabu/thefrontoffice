@@ -542,6 +542,20 @@ def volume(mine: int, theirs: int, streams: int = 0) -> list[Stat]:
     return [Stat(label="Games left", value=f"{mine} vs {theirs}{if_streamed(streams)}", tone=tone)]
 
 
+def with_starts(board: Summary, volume: tuple[int, int] | None) -> Summary:
+    """`board` with each side's starts left as its slots seat them (`Side.starts_left`): the one count the race in
+    games, a stream's urgency (`actions.Plan.behind`) and the week's margins all read. As it was without one."""
+    if volume is None or board.mine is None or board.opponent is None:
+        return board
+    mine, theirs = volume
+    return board.model_copy(
+        update={
+            "mine": board.mine.model_copy(update={"starts_left": mine}),
+            "opponent": board.opponent.model_copy(update={"starts_left": theirs}),
+        }
+    )
+
+
 def if_streamed(streams: int) -> str:
     """' (+3 if they stream)': the starts the opponent's adds left could still add; nothing for none."""
     return f" (+{streams} if they stream)" if streams else ""

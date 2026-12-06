@@ -4,6 +4,8 @@ from datetime import date
 
 from pydantic import BaseModel, Field, model_validator
 
+from thefrontoffice.domain.models.week import RosterMove
+
 
 class PlannedMoveDraft(BaseModel):
     """A move to make on a day to come, as the page sends it: who goes, who comes, and why then."""
@@ -29,6 +31,13 @@ class PlannedMove(PlannedMoveDraft):
     """A move kept for its day, by the id it is removed with."""
 
     move_id: str
+    void: str = Field(
+        default="",
+        description=(
+            "Why it can no longer be made as planned, read against the rosters each time it is listed: "
+            "'Austin Reaves is no longer on your roster'. Empty while it can; never kept."
+        ),
+    )
 
     def title(self) -> str:
         """'Drop Austin Reaves', 'Add Paul Reed, drop Austin Reaves': the move, as an instruction."""
@@ -44,3 +53,7 @@ class RosterPlan(BaseModel):
     """Every move the manager has planned in one league, soonest first."""
 
     moves: list[PlannedMove] = Field(default_factory=list)
+    move: RosterMove = Field(
+        default="waiver",
+        description="How the league brings a player in, which a planned add is: an add or claim, or a transfer.",
+    )

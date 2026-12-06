@@ -20,6 +20,7 @@ import { fetching } from "@/lib/queries/cache";
 import { GetInbox } from "@/lib/queries/inbox";
 import { GetWeek } from "@/lib/queries/week";
 import { SNOOZES } from "@/lib/snooze";
+import { everyMinute, lockLabel } from "@/lib/locks";
 import { moment } from "@/lib/times";
 import type { Action, Competition, Move, Summary } from "@/lib/types";
 import { offers } from "@/lib/views";
@@ -52,6 +53,8 @@ const ActionListMessage = UiSchema.TaggedEnum({
   /** The week as it reads with the item's new mark, or null where nothing on the page had read it. */
   SucceededDecideItem: { week: Schema.NullOr(wire<Summary>()) },
   FailedDecideItem: { error: ApiError },
+  /** The time now, each minute: what a near lock counts down from. */
+  Ticked: { now: Schema.Number },
 });
 
 /**
@@ -156,6 +159,7 @@ const ActionListNoDeps = Html.component({
     /** The items whose snooze choices are open. */
     choosing: Schema.Array(Schema.String),
     failed: Schema.NullOr(ApiError),
+    now: Schema.Number,
   }),
   message: ActionListMessage,
   events: ActionListEvents,
@@ -163,7 +167,8 @@ const ActionListNoDeps = Html.component({
   reads: { assistant: { owner: AssistantProvider, optional: true } },
   restore: false,
 }).make({
-  init: () => ({ choosing: [], failed: null }),
+  init: () => ({ choosing: [], failed: null, now: Date.now() }),
+  subscriptions: () => [everyMinute((now) => ActionListMessage.Ticked({ now }))],
   update: ($, message) => {
     const decide = (key: string, decision: typeof Decision.Type, extra: { fingerprint?: string; snooze?: string }) =>
       DecideItem.make({ competition: $.props.competition.key, league: $.props.league, key, decision, ...extra });
@@ -183,6 +188,7 @@ const ActionListNoDeps = Html.component({
       // rest move, rather than jump, to their new places.
       SucceededDecideItem: () => $.evolve({ failed: null }).viewTransition([ROW_TRANSITION]),
       FailedDecideItem: ({ error }) => $.evolve({ failed: error }),
+      Ticked: ({ now }) => $.evolve({ now }),
     });
   },
   view: (h, model) => {
@@ -229,7 +235,7 @@ const ActionListNoDeps = Html.component({
               badge: URGENCY[action.urgency],
               title: action.title,
               reason: action.reason,
-              when: action.when,
+              when: lockLabel(action.deadline, action.when, model.now),
               pickup: action.pickup,
               budget: SPENDS.has(action.kind) ? budget : [],
               claim: action.claim,

@@ -23,7 +23,7 @@ and a player's news in `news.py`. This is the port.
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 
-from thefrontoffice.adapters.outbound.competitions import budget, freshness, paging
+from thefrontoffice.adapters.outbound.competitions import budget, freshness, paging, scored
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.premier_league import (
     actions,
@@ -42,6 +42,8 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     Lineup,
     Roster,
     best_lineup,
+    chip_in_play,
+    chips_left,
     fixtures_by_club,
     plays,
     purchase_prices,
@@ -65,7 +67,9 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    RosterMove,
     Slate,
+    Stat,
     Summary,
     TeamRef,
 )
@@ -146,6 +150,23 @@ class FPLProvider:
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""
         return freshness.live()
+
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """Each player's FPL points in every gameweek from `week` on that he played in, the one under way included."""
+        gameweeks = self.client.get_gameweeks()
+        done = [gw.id for gw in gameweeks if gw.finished and gw.id >= week]
+        results = self.client.get_results(done) if done else {}
+        under_way = next((gw for gw in gameweeks if gw.is_current and not gw.finished and gw.id >= week), None)
+        if under_way is not None:
+            results = {**results, under_way.id: self.client.get_live(under_way.id)}
+        played = {
+            pid: [
+                (gw, stat.points) for gw, stats in results.items() if (stat := stats.get(int(pid))) and stat.has_played
+            ]
+            for pid in player_ids
+            if pid.isdigit()
+        }
+        return scored.since(played, week, "gameweek")
 
     def refresh(self, league_id: str) -> int:
         """Drop what is cached of the league, its managers and the gameweek being played."""
@@ -233,6 +254,10 @@ class FPLProvider:
             raise TeamNotFoundError(team_id)
         return views.squad_cards(self._roster(int(team_id)), self._value())
 
+    def roster_move(self) -> RosterMove:
+        """A transfer: FPL has no pool nobody holds, only a market every manager buys from."""
+        return "transfer"
+
     def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
         """The transfer market: everyone you do not already own who can play.
 
@@ -264,9 +289,16 @@ class FPLProvider:
         )
 
     def move_budget(self, league_id: str) -> list[MoveBudget]:
-        """The free transfers banked for the next deadline, and the points each one past them costs."""
-        upcoming = self.client.upcoming_gameweek()
-        return [budget.transfers(fpl_week.allowance(self.client, self.entry_id, upcoming.id), TRANSFER_HIT)]
+        """The free transfers banked for the next deadline and the points each one past them costs — unlimited and
+        free while a Wildcard or Free Hit is played on it — then the chips still to play."""
+        week = self.client.upcoming_gameweek().id
+        issued, played = self._chips()
+        active = chip_in_play(played, week)
+        free = fpl_week.allowance(self.client, self.entry_id, week)
+        return [
+            budget.transfers(free, TRANSFER_HIT, chip=active.label if active else None),
+            *budget.chips([chip.label for chip in chips_left(issued, played, week)]),
+        ]
 
     def _plan(self, league_id: str) -> tuple[Plan, Lineup]:
         """What the gameweek still open is decided on, and the best eleven for it, never selling an untouchable.
@@ -293,11 +325,12 @@ class FPLProvider:
         return plan, best_lineup(mine.players, value)
 
     def _chips(self) -> tuple[list[Chip], list[ChipPlay]]:
-        """The chips issued and the ones spent; none of either where they will not load, which leaves no chip to-do."""
+        """The chips issued and the ones spent; none of either where they will not load, which leaves no chip to-do,
+        no chip in the moves left and none in play."""
         try:
             return self.client.get_chips(), self.client.get_chips_played(self.entry_id)
         except FPLAPIError as e:
-            logger.warning(f"Continuing without chip reminders: {e}")
+            logger.warning(f"Continuing without the chips: {e}")
             return [], []
 
     def week_of(self, league_id: str, week: int) -> Summary:

@@ -106,6 +106,18 @@ def test_each_side_carries_the_games_its_lineup_has_left_where_the_rows_say() ->
     assert (found.games_mine, found.games_theirs) == (7, None)
 
 
+def test_a_sides_starts_its_slots_can_seat_count_over_its_rows_games() -> None:
+    rows = [Spot(player="", detail="", value="", games_left=4), Spot(player="", detail="", value="", games_left=3)]
+
+    found = contest(
+        Summary(mine=Side(name="", lineup=rows, starts_left=5), opponent=Side(name="", lineup=rows)),
+        _forecast(),
+        POINTS,
+    )
+
+    assert (found.games_mine, found.games_theirs) == (5, 7)
+
+
 def test_a_categories_week_chases_the_close_ones_and_concedes_the_lost() -> None:
     item = chase_or_concede(_forecast({"PTS": 0.5, "FG%": 0.05, "BLK": 0.99}), CATEGORIES)
 

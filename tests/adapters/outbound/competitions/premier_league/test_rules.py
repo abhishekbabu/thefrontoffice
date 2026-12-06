@@ -16,6 +16,8 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     affordable_transfers,
     armbands,
     best_lineup,
+    chip_in_play,
+    chips_left,
     club_counts,
     fixtures_by_club,
     formations,
@@ -34,6 +36,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
 from thefrontoffice.adapters.outbound.platforms.fpl.types import (
     FORMATION_LIMITS,
     STARTING_SIZE,
+    Chip,
     ChipPlay,
     Fixture,
     GameweekResult,
@@ -641,3 +644,18 @@ def test_no_transfer_brings_in_a_fourth_player_from_one_club() -> None:
     assert [t.out.team for t in found] == ["LIV"]  # only ever for one of his own club's three
     assert club_counts(squad) == {"LIV": 3, "ARS": 1}
     assert room_at({"LIV": 2}, market[0], squad[3])
+
+
+def test_a_chip_spent_in_the_first_half_leaves_the_second_halfs_to_play() -> None:
+    issued = [Chip("wildcard", 2, 19), Chip("wildcard", 20, 38), Chip("freehit", 2, 19)]
+    played = [ChipPlay("wildcard", 4)]
+
+    assert [(c.name, c.start_event) for c in chips_left(issued, played, 10)] == [("freehit", 2)]
+    assert [(c.name, c.start_event) for c in chips_left(issued, played, 21)] == [("wildcard", 20)]
+
+
+def test_only_a_wildcard_or_free_hit_on_the_week_itself_is_in_play() -> None:
+    played = [ChipPlay("wildcard", 4), ChipPlay("bboost", 6), ChipPlay("freehit", 6)]
+
+    assert chip_in_play(played, 6) == ChipPlay("freehit", 6)
+    assert chip_in_play(played, 5) is None

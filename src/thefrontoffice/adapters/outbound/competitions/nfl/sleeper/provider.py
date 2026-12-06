@@ -23,7 +23,16 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from thefrontoffice.adapters.outbound.competitions import budget, claims, deadlines, freshness, paging, pickups
+from thefrontoffice.adapters.outbound.competitions import (
+    budget,
+    claims,
+    deadlines,
+    freshness,
+    market_reads,
+    paging,
+    pickups,
+    scored,
+)
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
@@ -112,9 +121,11 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     PlayoffRun,
     RangeSearch,
+    RosterMove,
     SeasonInput,
     Side,
     Slate,
+    Stat,
     Summary,
     TeamNeeds,
     TeamRef,
@@ -209,6 +220,12 @@ class SleeperNFLProvider:
             for lg in leagues
         ]
 
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """Each player's points, in this league's scoring, in every game from `week` on that he played."""
+        appearances = self._week(league_id).evidence.appearances
+        played = {pid: [(game.week, game.points) for game in appearances.get(pid, ())] for pid in player_ids}
+        return scored.since(played, week, "game")
+
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""
         return freshness.live()
@@ -285,6 +302,10 @@ class SleeperNFLProvider:
             state, views.lineup_order(state, state.roster), state.starter_ids, reserve=views.held(state.roster)
         )
         return self._with_market(views.with_playoffs(cards, state, self.scoreboard.schedule(state.season)), state)
+
+    def roster_move(self) -> RosterMove:
+        """A waiver claim, or an add once he has cleared waivers."""
+        return "waiver"
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the league, yours first. Records only, so no week is gathered for it."""
@@ -406,6 +427,9 @@ class SleeperNFLProvider:
         state = self._week(league_id)
         schedule = self.scoreboard.schedule(state.season)
         detail = drawer.detail(self.client, state, player_id, schedule)
+        if not detail.available:
+            figures = views.market_figures([player_id], state, self.forecasts.last_season(state.season, state.league))
+            detail = market_reads.with_call(detail, figures.get(player_id), "pts")
         return detail.model_copy(
             update={
                 "playoff_run": views.playoff_runs(state, schedule, [player_id]).get(player_id),

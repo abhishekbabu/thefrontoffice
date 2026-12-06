@@ -14,11 +14,14 @@ import { failure } from "@/lib/api";
 import { ListLeagues } from "@/lib/queries/app";
 import { GetInbox, type InboxFailure, type InboxItem } from "@/lib/queries/inbox";
 import type { Competition, League } from "@/lib/types";
+import { everyMinute, lockLabel } from "@/lib/locks";
 import { wire } from "@/lib/wire";
 
 const LandingMessage = UiSchema.TaggedEnum({
   ClickedLeague: { competition: wire<Competition>(), league: wire<League>() },
   ClickedItem: { item: wire<InboxItem>() },
+  /** The time now, each minute: what a near lock counts down from. */
+  Ticked: { now: Schema.Number },
 });
 
 /** `Picked`: the league chosen, with the competition it is in. The shell opens it. */
@@ -36,7 +39,7 @@ export const LandingEvents = UiSchema.TaggedEnum({
 export const Landing = Html.component({
   name: "Landing",
   props: Schema.Struct({ competitions: wire<Competition[]>() }),
-  model: Schema.Null,
+  model: Schema.Struct({ now: Schema.Number }),
   message: LandingMessage,
   events: LandingEvents,
   queries: {
@@ -57,8 +60,10 @@ export const Landing = Html.component({
     },
   },
 }).make({
-  init: () => null,
+  init: () => ({ now: Date.now() }),
+  subscriptions: () => [everyMinute((now) => LandingMessage.Ticked({ now }))],
   update: {
+    Ticked: ($, { now }) => $.evolve({ now }),
     ClickedLeague: ($, { competition, league }) => $.emit(LandingEvents.Picked({ competition, league })),
     ClickedItem: ($, { item }) => {
       const competition = $.props.competitions.find((c) => c.key === item.key);
@@ -78,7 +83,7 @@ export const Landing = Html.component({
       return $.emit(LandingEvents.Picked({ competition, league }));
     },
   },
-  view: (h) => {
+  view: (h, model) => {
     const { competitions } = h.props;
     const configured = competitions.filter((competition) => competition.configured);
     const missing = competitions.filter((competition) => !competition.configured);
@@ -153,7 +158,7 @@ export const Landing = Html.component({
         badge: URGENCY[entry.action.urgency],
         title: entry.action.title,
         reason: entry.action.reason,
-        when: entry.action.when,
+        when: lockLabel(entry.action.deadline, entry.action.when, model.now),
         pickup: entry.action.pickup,
         chance: entry.action.chance,
         detail: [Meta(h, { as: "div" }).children(`${entry.league} · ${label(entry.key)}`)],

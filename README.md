@@ -60,14 +60,17 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   text truncates, so slot N on your side sits beside slot N on theirs.
 - **Inbox**: the landing page leads with every league's to-do items due this week,
   soonest lock first (a player's kickoff or tip-off, or the FPL gameweek deadline),
-  then by win chance gained. A league that fails shows its own error.
+  then by win chance gained; a lock under a day away counts down there and on
+  Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". A Swing card reads the week as margins: each category
-  close, safe or lost with the moves that flip it, or a points margin and win chance.
+  close, safe or lost with the moves that flip it (an NBA start by what taking it back
+  costs each category in the week's simulation), or a points margin and win chance,
+  and each side's games left (in NBA, the starts its slots can seat each day).
 - **Every week of the season**: page back to see what was played and forward to
   see the projected lineups. FPL gameweeks and NBA weeks work the same way; an NBA
   week also steps day by day (each side's slots, lines and score, projections ahead, bench players to start).
@@ -137,7 +140,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   in the drawer; once that teammate isn't ruled out, the figure beside him leads.
   The header, and each add or transfer on the to-do list, shows the moves left:
   "2 of 3 adds left" (Yahoo), "$37 FAAB" and "Waiver #4" (Sleeper, FAAB only in a
-  league bidding for claims), "1 FT, next −4" (FPL). An add of a player on waivers
+  league bidding for claims), "1 FT, next −4" or "Wildcard: unlimited FT", then the chips
+  left (FPL). An add of a player on waivers
   says when the claim clears and the games of his it misses: Yahoo's clear date, or
   for a player dropped since Sleeper's last waiver run, the next (a week on, or a day
   where waivers run daily). Every add is a Streamer or a Keeper, its reason first: a
@@ -152,8 +156,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   same with the return as a day, which his Status cell also gives on hover and
   the NBA model is told. An NFL player's first tab leads
   with his last 5 weeks (points, snap share, targets, carries), his header gives Sleeper's
-  miss a game and lean over his last 6 projected games (pre-game figure where kept), and his
-  projected line lists only what his position is played for.
+  miss a game and lean over his last 6 projected games (pre-game figure where kept; NBA too,
+  from each game's line kept before tip-off, in fantasy points or a category league's points), and his projected line lists only what his position is played for.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is
@@ -172,16 +176,20 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   position, against the median club's; also in his drawer), a Trade call (Sell high, Hold, Buy low;
   NBA, NFL) — his last few games (NBA 5, NFL 3) 20%+ over his season and last season (NBA 10+ games,
   NFL 4+), or a role he has only until a teammate's dated return, sells; 20%+ under a season he held
-  last year (within 10%) buys; a category league reads its value a game by a one-category margin —
+  last year (within 10%) buys; a category league reads its value a game by a one-category margin; also in his drawer —
   and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
-  on season rates a game, NFL positions in its best lineup's projection — and players due back from
-  an injured slot within 7 days with no open spot (No room). A Returns card dates each hurt
+  on season rates a game or, in a points league, positions on fantasy points a game (a player eligible
+  at several split across them), NFL positions in its best lineup's projection — and players due back from
+  an injured slot within 7 days with no open spot (No room); the League table shows each team's in a
+  Needs column, two margins a side, in full on hover. A Returns card dates each hurt
   player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
   source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
-  league, never a drop of an untouchable) joins the to-do list the day before its day. NBA counts each of
+  league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
+  (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
+  overtaken stays listed as void, with why, and off the to-do list. NBA counts each of
   the next 4 weeks in games its daily lineups can start (active players playing
   each day that the lineup's slots seat) against the median week, naming
   regulars with 2 games or fewer, injured players with ESPN's return day,
@@ -200,7 +208,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
-  and every recent move in full.
+  and every recent move in full. Activity also lists the to-do moves you made (a
+  later read shows the player in and the other out), with the reason given then
+  and, in the NFL and FPL, each player's points since.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

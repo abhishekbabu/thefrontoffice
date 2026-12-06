@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from thefrontoffice.adapters.outbound.platforms.fpl.types import (
     FORMATION_LIMITS,
     STARTING_SIZE,
+    Chip,
     ChipPlay,
     Fixture,
     GameweekResult,
@@ -113,6 +114,25 @@ def free_transfers(history: list[GameweekResult], upcoming: int, *, chips: Itera
             continue
         available = min(MAX_FREE_TRANSFERS, max(0, available - row.transfers_made) + 1)
     return available
+
+
+def chips_left(issued: Iterable[Chip], played: Iterable[ChipPlay], week: int) -> list[Chip]:
+    """The chips that can still be played on gameweek `week`: issued for a window covering it, not yet spent in it.
+
+    Each half of the season issues its own set, so a chip spent in the first half
+    leaves the second half's copy to play.
+    """
+    spent = list(played)
+    return [c for c in issued if c.covers(week) and not any(c.covers(p.event) and p.name == c.name for p in spent)]
+
+
+def chip_in_play(played: Iterable[ChipPlay], week: int) -> ChipPlay | None:
+    """The Wildcard or Free Hit played on gameweek `week`, whose transfers are all free; None where neither is.
+
+    Read off the public history, which lists a chip once the game publishes it:
+    the logged-in `my-team`, which holds one still pending, is not read (see `FPLClient`).
+    """
+    return next((p for p in played if p.event == week and p.name in TRANSFER_CHIPS), None)
 
 
 @dataclass(frozen=True)
