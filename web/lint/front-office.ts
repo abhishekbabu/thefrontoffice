@@ -106,9 +106,20 @@ const IDENTITIES = new Set([
 ]);
 
 /** Whether `node` is a string literal naming one; a type guard, since an ESTree literal may be any primitive. */
-function isIdentity(node: { type: string; value?: unknown }): node is { type: "Literal"; value: string } {
+function namesIdentity(node: { type: string; value?: unknown }): node is { type: "Literal"; value: string } {
   return node.type === "Literal" && typeof node.value === "string" && IDENTITIES.has(node.value.toLowerCase());
 }
+
+/** Whether `node` is an identifier bound to one of `constants`. */
+function namesConstant(
+  node: { type: string; name?: unknown },
+  constants: ReadonlySet<string>,
+): node is { type: "Identifier"; name: string } {
+  return node.type === "Identifier" && typeof node.name === "string" && constants.has(node.name);
+}
+
+/** String tests that branch as surely as `===` does: `key.startsWith("nba")`, `name.includes("yahoo")`. */
+const AFFIXES = new Set(["startsWith", "endsWith", "includes"]);
 
 /**
  * A panel or component never branches on which competition, sport or
@@ -117,9 +128,12 @@ function isIdentity(node: { type: string; value?: unknown }): node is { type: "L
  * competition is drawn; the server leaves a field out where a competition
  * cannot fill it, and the panel shows less.
  *
- * Catches `===`/`!==`/`==`/`!=` against one, a `case` of one, and
- * `[…].includes(x)` over a list holding one. A literal that is only data — a
- * route segment, a label — is not a branch and is left alone.
+ * An identity is a literal naming one, or a module-level `const` holding such
+ * a literal (`const NBA = "nba"`). Catches `===`/`!==`/`==`/`!=` and `in`
+ * against one, a `case` of one, `[…].includes(x)` over a list holding one, and
+ * `.startsWith`/`.endsWith`/`.includes` of one. A literal that is only data —
+ * a route segment, a label — is not a branch and is left alone. A constant
+ * imported from another file is not seen: a lint rule reads one file.
  */
 export const noIdentityBranch: Rule = {
   meta: {
@@ -130,9 +144,24 @@ export const noIdentityBranch: Rule = {
     const message =
       "Branch on a field the server fills, never on a competition, sport or platform name: another competition would need this line changed.";
 
+    const constants = new Set<string>();
+
+    const isIdentity = (node: { type: string; value?: unknown; name?: unknown }) =>
+      namesIdentity(node) || namesConstant(node, constants);
+
     return {
+      Program(program) {
+        for (const statement of program.body) {
+          const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+
+          if (declaration?.type !== "VariableDeclaration" || declaration.kind !== "const") continue;
+
+          for (const { id, init } of declaration.declarations)
+            if (id.type === "Identifier" && init && namesIdentity(init)) constants.add(id.name);
+        }
+      },
       BinaryExpression(node) {
-        if (!["===", "!==", "==", "!="].includes(node.operator)) return;
+        if (!["===", "!==", "==", "!=", "in"].includes(node.operator)) return;
 
         for (const side of [node.left, node.right]) if (isIdentity(side)) context.report({ node: side, message });
       },
@@ -143,6 +172,10 @@ export const noIdentityBranch: Rule = {
         const { callee } = call;
 
         if (callee.type !== "MemberExpression" || callee.computed || callee.property.type !== "Identifier") return;
+
+        if (!AFFIXES.has(callee.property.name)) return;
+
+        for (const argument of call.arguments) if (isIdentity(argument)) context.report({ node: argument, message });
 
         if (callee.property.name !== "includes" || callee.object.type !== "ArrayExpression") return;
 

@@ -202,7 +202,11 @@ export const PlayerDrawer = Html.component({
                         appearance: "status",
                         class:
                           "mt-1.5 h-auto min-h-5 max-w-full items-start whitespace-normal rounded-md py-[3px] leading-snug before:mt-[3.5px]",
-                      }).children(detail.note),
+                      }).children(
+                        detail.note,
+                        // When it was said, so a note from a fortnight ago reads as one.
+                        detail.note_date && h.span.class("whitespace-nowrap opacity-75").children(` · ${detail.note_date}`),
+                      ),
                     detail.dependences.length > 0 &&
                       h.div
                         .class("mt-1.5 flex flex-wrap gap-1.5")
@@ -238,6 +242,11 @@ export const PlayerDrawer = Html.component({
             ),
           ),
           shownFacts.length > 0 && StatCells(h, { stats: shownFacts, class: "border-t border-border" }),
+          // The figures behind the Trade fact: his run against his season and the last, and whether a return ends his role.
+          detail?.market &&
+            Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(
+              `${detail.market.label}: ${detail.market.reasons}`,
+            ),
           // The run's periods, each its games and whom against: what the Playoffs fact sums.
           detail?.playoff_run &&
             Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(

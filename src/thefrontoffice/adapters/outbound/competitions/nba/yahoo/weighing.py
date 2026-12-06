@@ -10,14 +10,13 @@ from datetime import date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import market_reads
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
-from thefrontoffice.adapters.outbound.competitions.nba import actions
+from thefrontoffice.adapters.outbound.competitions.nba import actions, playoff_streams
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, Rest, availability, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
-from thefrontoffice.adapters.outbound.competitions.nba.projections import index_for
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     INJURED_SLOTS,
     PACIFIC,
@@ -28,6 +27,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.teammates import taking
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBASeason
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource, once
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
@@ -128,13 +128,14 @@ def decide(
     # Every rostered player's own news, read in full: whom the list could let go, and whom to tell of.
     readings = _talked(readings, nba_news.talked(found, talked, feeds.player_news(roster), everyone))
     plan = replace(plan, untouchable=frozenset(untouchable), win=win)
-    items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan)
+    later = _playoffs(feeds, yahoo, league, roster, open_wire, readings, weights)
+    items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan, later)
     # A keeper's own news, read in full, for the few the list names: a story his club's feed cut short can still
     # put him in trade talk, and the list is weighed again where one does.
     named = [p for p in open_wire if p.player_key in _keepers(items) and not readings[p.player_key].talk]
     if told := nba_news.talked(found, named, feeds.player_news(named), everyone):
         readings = _talked(readings, told)
-        items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan)
+        items = actions.build(roster, open_wire, readings, adds_left, weights is not None, today, plan, later)
     return Decided(readings, items, plan.volume, plan.streams)
 
 
@@ -165,7 +166,7 @@ def read_week(
     """
     pool = {p.player_key for p in players}
     unique = list({p.player_key: p for p in [*players, *(also or [])]}.values())
-    projections = index_for(feeds.sleeper, start, end)
+    projections = feeds.projections(start, end)
     clubs = feeds.games.get_remaining_games_bulk([p.team for p in unique], start, end)
     reports = feeds.reports()
     hurt = reads.injuries(unique, reports)
@@ -320,6 +321,33 @@ def plan_for(
     return replace(plain, week=week, volume=volume, streams=streams)
 
 
+def _playoffs(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    roster: Sequence[Player],
+    wire: Sequence[Player],
+    readings: Mapping[str, Reading],
+    weights: Mapping[str, float] | None,
+) -> actions.Later | None:
+    """The playoff adds (`playoff_streams`), read on each player's run over the playoff weeks left; None before the
+    playoffs are near, in a league without them, or where the settings will not load (enrichment)."""
+    try:
+        season = playoff_streams.Season(yahoo.settings().playoff_start_week, league.current_week or 0)
+    except FrontOfficeError as e:
+        logger.warning(f"Weighing the week without playoff adds, the settings would not load: {e}")
+        return None
+    if not season.near:
+        return None
+    runs = playoff_runs(feeds, yahoo, league, [*roster, *wire], weights)
+    free = [r for p in wire if (r := readings.get(p.player_key))]
+
+    def later(after: Sequence[Player], room: int, spots: int, keep: set[str]) -> list[Action]:
+        return playoff_streams.to_do(after, free, readings, runs, room, keep, weights is not None, season, spots)
+
+    return later
+
+
 def season_standing(yahoo: YahooSource, found: Mapping[str, nba_worth.Scale], week: int) -> dict[str, float]:
     """Where your season stands in each category against the league's other teams (`worth.league_standing`), from
     the standings' season totals a game played (`worth.team_rates`).
@@ -429,7 +457,7 @@ def week_valuer(
             *yahoo.roster(found.opponent.team_key),
             *reads.wire(yahoo, reads.STREAM_DEPTH),
         ]
-        projections = index_for(feeds.sleeper, found.start, found.end)
+        projections = feeds.projections(found.start, found.end)
         lines: list[Line] = []
         for p in once(pool):
             stats = feeds.form.get_player_stats(p.name)
@@ -453,23 +481,29 @@ MARKET_MARGIN = 1.0
 buy: one category's spread, all of it in one category or spread across several."""
 
 
-def with_market(
-    feeds: Feeds,
-    yahoo: YahooSource,
-    rows: Sequence[PlayerCard],
-    players: Sequence[Player],
-    weights: Mapping[str, float] | None,
-) -> list[PlayerCard]:
-    """Each row with the call on his price (`market_reads`): his last few games, this season and last, a game in
-    the league's scoring — fantasy points, or a category league's value scaled across `players`' seasons.
+@dataclass(frozen=True)
+class Market:
+    """What each player gave a game for his price, by key, in what measure, and the margin it is read by: none in
+    a points league, which is read by share."""
 
-    Enrichment: rows unchanged where the seasons will not load.
+    figures: dict[str, market_reads.Figures]
+    measure: str
+    margin: float | None
+
+
+def market_figures(
+    feeds: Feeds, yahoo: YahooSource, players: Sequence[Player], weights: Mapping[str, float] | None
+) -> Market | None:
+    """Each player's last few games, this season and last, a game in the league's scoring — fantasy points, or a
+    category league's value scaled across `players`' seasons; none for one with too few games.
+
+    None where the seasons will not load.
     """
     try:
         seasons = {p.player_key: list(feeds.seasons(p).values()) for p in players}
     except FrontOfficeError as e:
-        logger.warning(f"Showing the roster without a price on anyone: {e}")
-        return list(rows)
+        logger.warning(f"Reading no player's price: {e}")
+        return None
 
     def per_game(found: NBASeason | None) -> Line | None:
         return line(found.totals, games=found.games) if found is not None and found.games >= MARKET_SEASON else None
@@ -495,4 +529,21 @@ def with_market(
         figures[player.player_key] = market_reads.Figures(
             recent=value(nine_cat(games)), season=value(season), prior=value(prior) if prior else None
         )
-    return market_reads.with_reads(rows, figures, measure, margin)
+    return Market(figures, measure, margin)
+
+
+def with_market(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    rows: Sequence[PlayerCard],
+    players: Sequence[Player],
+    weights: Mapping[str, float] | None,
+) -> list[PlayerCard]:
+    """Each row with the call on his price (`market_reads`) from his figures (`market_figures`).
+
+    Enrichment: rows unchanged where the seasons will not load.
+    """
+    found = market_figures(feeds, yahoo, players, weights)
+    if found is None:
+        return list(rows)
+    return market_reads.with_reads(rows, found.figures, found.measure, found.margin)

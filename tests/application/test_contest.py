@@ -1,5 +1,7 @@
 """Tests for the week as margins: `application/contest.py`."""
 
+from datetime import date
+
 from thefrontoffice.application.contest import chase_or_concede, contest, figure
 from thefrontoffice.domain.models import (
     Action,
@@ -76,6 +78,14 @@ def test_a_move_turns_only_the_close_categories_it_swings_most_turning_first() -
     assert [(m.key, m.flips) for m in found.moves] == [("two", ["PTS", "FG%"]), ("one", ["PTS"])]
 
 
+def test_a_move_carries_the_day_it_is_made_for() -> None:
+    dated = _stream("dated", "PTS").model_copy(update={"day": date(2026, 2, 12)})
+
+    found = contest(Summary(actions=[dated, _stream("any", "PTS")]), _forecast({"PTS": 0.5}), CATEGORIES)
+
+    assert [(m.key, m.day) for m in found.moves] == [("dated", date(2026, 2, 12)), ("any", None)]
+
+
 def test_a_move_the_manager_hid_turns_nothing() -> None:
     summary = Summary(actions=[_stream("gone", "PTS", hidden=True)])
 
@@ -104,6 +114,18 @@ def test_each_side_carries_the_games_its_lineup_has_left_where_the_rows_say() ->
     found = contest(Summary(mine=side(3, None, 4), opponent=side(None)), _forecast(), POINTS)
 
     assert (found.games_mine, found.games_theirs) == (7, None)
+
+
+def test_a_sides_starts_its_slots_can_seat_count_over_its_rows_games() -> None:
+    rows = [Spot(player="", detail="", value="", games_left=4), Spot(player="", detail="", value="", games_left=3)]
+
+    found = contest(
+        Summary(mine=Side(name="", lineup=rows, starts_left=5), opponent=Side(name="", lineup=rows)),
+        _forecast(),
+        POINTS,
+    )
+
+    assert (found.games_mine, found.games_theirs) == (5, 7)
 
 
 def test_a_categories_week_chases_the_close_ones_and_concedes_the_lost() -> None:

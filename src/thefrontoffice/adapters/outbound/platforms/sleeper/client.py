@@ -223,6 +223,8 @@ class SleeperClient:
             session=session,
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
+        self._lines: dict[tuple[str, int, frozenset[str], str, frozenset[tuple[str, float]]], list[NFLGameLine]] = {}
+        """Each week's football lines as read, by what they were read for (`get_nfl_game_lines`)."""
 
     # ── league state ────────────────────────────────────────────────
 
@@ -289,6 +291,8 @@ class SleeperClient:
             draft_id=str(data.get("draft_id") or ""),
             waiver_budget=SleeperClient.faab(data.get("settings") or {}),
             daily_waivers=bool((data.get("settings") or {}).get("daily_waivers")),
+            waiver_day=_count((data.get("settings") or {}).get("waiver_day_of_week")),
+            waiver_clear_days=_count((data.get("settings") or {}).get("waiver_clear_days")),
             scoring_rules={str(k): float(v) for k, v in settings_blob.items() if isinstance(v, int | float)},
         )
 
@@ -542,17 +546,21 @@ class SleeperClient:
         for a player is a game he missed, and a failed request is not one.
         Each line's points in `scoring` are the league's, priced by its `rules`
         (`league_points`) as Sleeper's own app prices them.
+
+        A week is read and priced once for as long as this client lives, which is
+        one request: a provider, and the client it holds, is built for each. The
+        week being played reads the season's lines for its evidence and again for
+        how often starters miss, and need not price ~26k rows twice. A week that
+        failed is asked again.
         """
-        batch = self._game_rows(NFL, season, weeks)
+        asked = (frozenset(positions), scoring, frozenset(rules.items()))
+        batch = self._game_rows(NFL, season, [w for w in weeks if (season, w, *asked) not in self._lines])
+        for week, rows in batch.values.items():
+            self._lines[(season, week, *asked)] = [
+                line for player_id, row in rows if (line := _nfl_line(week, player_id, row, positions, scoring, rules))
+            ]
         return Batch(
-            values={
-                week: [
-                    line
-                    for player_id, row in rows
-                    if (line := _nfl_line(week, player_id, row, positions, scoring, rules))
-                ]
-                for week, rows in batch.values.items()
-            },
+            values={w: list(self._lines[key]) for w in weeks if (key := (season, w, *asked)) in self._lines},
             failures=batch.failures,
         )
 
@@ -560,13 +568,15 @@ class SleeperClient:
         """Each player's row from each game in `weeks`, with his player id, by week; the weeks fetched in parallel.
 
         Team totals ride in the same feed under a prefixed id, and a team's
-        points are not a player's line.
+        points are not a player's line. Stored as `_trim_game_rows` cuts them:
+        decoding a season of these is the largest read a football week makes.
         """
         batch = self._weekly(
             weeks,
             lambda w: f"game_rows_{sport}_{season}_{w}",
             lambda w: f"{STATS_URL}/{sport}/{season}/{w}?season_type=regular",
             GAME_ROWS_TTL,
+            keep=_trim_game_rows,
         )
         return Batch(
             values={
@@ -583,11 +593,16 @@ class SleeperClient:
         )
 
     def _weekly(
-        self, weeks: list[int], key: Callable[[int], str], url: Callable[[int], str], ttl: timedelta = MATCHUPS_TTL
+        self,
+        weeks: list[int],
+        key: Callable[[int], str],
+        url: Callable[[int], str],
+        ttl: timedelta = MATCHUPS_TTL,
+        keep: Callable[[Any], Any] | None = None,
     ) -> Batch[int, Any]:
-        """One cached GET per week, run in parallel, keyed by week number."""
+        """One cached GET per week, run in parallel, keyed by week number; `keep` trims each before it is stored."""
         keys = {w: key(w) for w in weeks}
-        return self._api.cached_many({keys[w]: url(w) for w in weeks}, ttl).rekeyed(keys)
+        return self._api.cached_many({keys[w]: url(w) for w in weeks}, ttl, keep).rekeyed(keys)
 
     def get_transactions(self, league_id: str, week: int) -> list[Transaction]:
         """What the league did in one week: waivers, free agents and trades.
@@ -761,6 +776,15 @@ def _projections(data: Any, scoring: ScoringFormat, rules: Mapping[str, float]) 
     return projections
 
 
+def _millis(value: object) -> int:
+    """An epoch-milliseconds stamp as Sleeper sends it, a number or its digits; 0 for anything else."""
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, int | float):
+        return max(int(value), 0)
+    return int(value) if isinstance(value, str) and value.isdigit() else 0
+
+
 def _trim_catalog(raw: Any) -> dict[str, dict[str, Any]]:
     """Sleeper's catalog cut to the fields a `PlayerMeta` holds, in the form it is stored in."""
     return {
@@ -780,6 +804,7 @@ def _trim_catalog(raw: Any) -> dict[str, dict[str, Any]]:
                 injury_body_part=str(p.get("injury_body_part") or ""),
                 injury_notes=str(p.get("injury_notes") or ""),
                 espn_id=str(p.get("espn_id") or ""),
+                news_updated=_millis(p.get("news_updated")),
             )
         )
         for player_id, p in (raw or {}).items()
@@ -798,6 +823,28 @@ def _trim_nba_season(raw: Any) -> dict[str, dict[str, Any]]:
         for pid, row in (raw or {}).items()
         if isinstance(row, dict) and row.get("gp") and not str(pid).startswith(TEAM_ROW_PREFIX)
     }
+
+
+GAME_ROW_FIELDS = ("player_id", "team", "opponent", "date")
+"""What a game row is read for besides its stats and its player's position."""
+
+
+def _trim_game_rows(raw: Any) -> list[dict[str, Any]]:
+    """A week's game rows cut to players' own, and to what a line or a game log reads.
+
+    The player's whole profile, Sleeper's bookkeeping and the game's ids go: about
+    three fifths of the JSON, and of the time decoding it. Every numeric stat stays,
+    since a league may price any of them.
+    """
+    return [
+        {k: row[k] for k in GAME_ROW_FIELDS if k in row}
+        | {
+            "player": {"position": (row.get("player") or {}).get("position")},
+            "stats": {k: v for k, v in (row.get("stats") or {}).items() if isinstance(v, int | float)},
+        }
+        for row in raw or []
+        if isinstance(row, dict) and not str(row.get("player_id") or "").startswith(TEAM_ROW_PREFIX)
+    ]
 
 
 def _trim_season_stats(raw: Any) -> dict[str, dict[str, Any]]:
@@ -849,6 +896,11 @@ def _nfl_line(
         stats={k: float(v) for k in NFL_LINE_KEYS if (v := stats.get(k)) is not None}
         | ({scoring: league_points(_numbers(stats), rules)} if rules else {}),
     )
+
+
+def _count(value: Any) -> int | None:
+    """A whole-number setting, or None where the league omits it or sends something else."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
 
 
 def _numbers(stats: dict[str, Any]) -> dict[str, float]:

@@ -50,6 +50,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import StatCategory, YahooLine, YahooPlayer
+from thefrontoffice.domain.models import Action
 
 
 def _player(name: str, slot: str = "", position: str = "PF", status: str = "", team: str = "LAL") -> YahooPlayer:
@@ -93,6 +94,7 @@ def test_a_starter_with_no_game_today_gives_way_to_a_bench_player_with_one() -> 
     assert [(p.side, p.held) for p in item.players] == [("in", "bench"), ("out", "starter")]
     assert "vs BOS" in item.reason
     assert item.key == f"start:{DAY.isoformat()}:Plays:Rests"
+    assert item.day == DAY
 
 
 def test_a_bench_player_with_no_game_today_is_never_started() -> None:
@@ -404,6 +406,31 @@ def test_the_week_lists_il_moves_then_starts_then_streams() -> None:
     assert items[-1].drop == "Filler"
 
 
+def test_later_adds_get_the_adds_and_open_spots_the_weeks_leave_and_whom_the_list_moves() -> None:
+    starter, bench = _player("Starter", "PF", team="DEN"), _player("Bench", "BN")
+    pickup, filler = _player("Pickup"), _player("Filler", "BN")
+    readings = _readings((starter, 30.0, 1), (bench, 25.0, 3), (pickup, 25.0, 4), (filler, 5.0, 1))
+    asked: list[tuple[int, int, set[str]]] = []
+
+    def later(after: object, room: int, spots: int, keep: set[str]) -> list[Action]:
+        asked.append((room, spots, keep))
+        return [Action(kind="waiver", urgency="later", title="Later", reason="", key="later")]
+
+    items = build(
+        [starter, bench, filler],
+        [pickup],
+        readings,
+        3,
+        True,
+        TONIGHT,
+        Plan(open_spots=1, untouchable=frozenset({"X"})),
+        later,
+    )
+
+    assert [item.key.split(":")[0] for item in items] == ["start", "stream", "later"]
+    assert asked == [(2, 0, {"Starter", "Bench", "Pickup", "X"})]
+
+
 def test_where_a_player_stands_follows_his_slot() -> None:
     assert [held(_player("A", slot)) for slot in ("PG", "BN", "IL+", "")] == [
         "starter",
@@ -688,6 +715,7 @@ def test_a_keeper_out_a_few_days_is_added_on_the_day_nobody_plays() -> None:
 
     assert item.pickup == "keeper"
     assert item.when == weekday_day_month(THANKSGIVING)
+    assert item.day == THANKSGIVING
     readings["Robinson"] = replace(readings["Robinson"], back=WED)  # every day before then has games
     [sooner] = streams(roster, [robinson], readings, 2, True, set(), plan=Plan(week=DETROIT))
     assert (sooner.pickup, sooner.when) == ("keeper", weekday_day_month(MON))  # added today
