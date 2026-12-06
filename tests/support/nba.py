@@ -570,19 +570,30 @@ class FakeForecast:
     the week, every matchup it was handed kept, or `error` raised."""
 
     def __init__(
-        self, categories: Mapping[str, float] | None = None, error: FrontOfficeError | None = None, win: float = 0.5
+        self,
+        categories: Mapping[str, float] | None = None,
+        error: FrontOfficeError | None = None,
+        win: float = 0.5,
+        moved: Mapping[str, float] | None = None,
     ) -> None:
         self.categories = dict(categories or {})
         self.error = error
         self.win = win
+        self.moved = dict(moved or self.categories)
+        """The chances each priced lineup change (`CategoryMove`) leaves: the week's own unless given."""
         self.played: list[MatchupInput] = []
 
     def __call__(self, matchup: MatchupInput) -> Forecast:
         self.played.append(matchup)
         if self.error is not None:
             raise self.error
+        moves = matchup.categories.moves if matchup.categories else ()
         return Forecast(
-            win=self.win, margin=MarginRange(low=0.0, median=0.0, high=0.0), simulations=1, categories=self.categories
+            win=self.win,
+            margin=MarginRange(low=0.0, median=0.0, high=0.0),
+            simulations=1,
+            categories=self.categories,
+            swung={move.key: self.moved for move in moves},
         )
 
 
