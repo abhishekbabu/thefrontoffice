@@ -2217,6 +2217,11 @@ export interface components {
              * @description The rows he is compared on, labelled alike for every player on the item; '—' where he has none.
              */
             figures: components["schemas"]["Stat"][];
+            /**
+             * As Of
+             * @description When the platform printed what `figures` read, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null where every one was read fresh.
+             */
+            as_of: string | null;
         };
         /**
          * OfferVerdict

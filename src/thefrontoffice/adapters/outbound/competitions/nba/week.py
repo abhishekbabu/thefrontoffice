@@ -288,6 +288,7 @@ def _spot(
         value=shown or player.status,
         tone="warning" if ruled_out(player.status) else "neutral",
         games_left=reading.games if reading else None,
+        as_of=views.printed_on(reading) if reading else player.line.as_of,
     )
 
 
