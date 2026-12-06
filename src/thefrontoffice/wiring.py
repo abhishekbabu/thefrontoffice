@@ -328,8 +328,10 @@ class Wiring:
 
     def plan(self, entry: CompetitionEntry, provider: CompetitionProvider) -> RosterPlans:
         """One competition's planned moves, per league, refusing a drop of any of its untouchables, each filed as
-        the provider's own move."""
-        return RosterPlans(self.plans, entry.key, self.untouchable(entry), move=provider.roster_move())
+        the provider's own move and read against its rosters for being void."""
+        return RosterPlans(
+            self.plans, entry.key, self.untouchable(entry), move=provider.roster_move(), rosters=provider
+        )
 
     def watchlist(self, entry: CompetitionEntry, provider: SubjectProvider | None = None) -> WatchedPlayers:
         """One competition's watchlists, per league; reading each watched player from `provider` where given."""
