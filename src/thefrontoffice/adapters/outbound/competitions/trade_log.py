@@ -41,16 +41,18 @@ def logged(
     """Each trade with both sides' scoring since, newest first.
 
     A side's figure is its players' together, whoever they have played for
-    since: a player cut after the trade still counts against what it cost.
+    since: a player cut after the trade still counts against what it cost. A
+    side none of whose players has played since has no figure, not a zero.
     """
 
     def side(trade: Made, ids: tuple[str, ...]) -> TradedSide:
         each = [scored(pid, trade) for pid in ids]
+        games = sum(played for _, played in each)
         return TradedSide(
             players=[name(pid) for pid in ids],
             player_ids=list(ids),
-            scored=sum(points for points, _ in each),
-            games=sum(games for _, games in each),
+            scored=sum(points for points, _ in each) if games else None,
+            games=games,
         )
 
     trades = [

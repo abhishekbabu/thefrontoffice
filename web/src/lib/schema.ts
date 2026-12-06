@@ -4064,9 +4064,9 @@ export interface components {
             player_ids: string[];
             /**
              * Scored
-             * @description What its players have scored since, in the log's measure.
+             * @description What its players have scored since, in the log's measure; None until one of them has played.
              */
-            scored: number;
+            scored: number | null;
             /**
              * Games
              * @description The games — or, where a week is one game, the weeks — that counts.
