@@ -25,6 +25,8 @@ const card = (id: string, name: string): PlayerCard => ({
   player_id: id,
   columns: { Player: name, Pos: "WR" },
   values: {},
+  pickup: null,
+  claim: null,
   ruled_out: false,
   expected_return: null,
   dependence: null,

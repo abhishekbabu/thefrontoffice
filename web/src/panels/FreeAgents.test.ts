@@ -40,6 +40,8 @@ const card = (id: string): PlayerCard => ({
   player_id: id,
   columns: { Player: id },
   values: {},
+  pickup: null,
+  claim: null,
   ruled_out: false,
   expected_return: null,
   dependence: null,
@@ -56,6 +58,7 @@ const wire = (players: PlayerCard[], total = players.length): PlayerPage => ({
   players,
   total,
   offset: 0,
+  watchable: false,
   limit: 50,
   positions: ["WR", "TE"],
   views: [],
@@ -105,6 +108,45 @@ describe("FreeAgents", () => {
         assert.include(play.root.text(), "Add, drop z");
 
         assert.strictEqual(reads, 1);
+      }),
+    );
+
+    it.effect("marks each row as a to-do add is marked: streamer or keeper, when his claim clears, and a star", () =>
+      Effect.gen(function* () {
+        const claim = { player_id: "a", clears: "2026-12-09", missed: 1, plays_before: true, label: "Clears Wed 9 Dec · misses 1 game", tone: "warning" as const };
+
+        answering({ ...wire([{ ...card("a"), pickup: "keeper", claim }, { ...card("b"), pickup: "streamer" }]), watchable: true });
+
+        server.use(
+          http.get("*/free-agents/calls", () => HttpResponse.json([])),
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: ["b"] })),
+        );
+
+        const play = yield* opened;
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Watching: stop" })).toExist();
+
+        const text = play.root.text();
+
+        assert.include(text, "Keeper");
+
+        assert.include(text, "Clears Wed 9 Dec · misses 1 game");
+
+        assert.include(text, "Streamer");
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Watch for a role opening" })).toExist();
+      }),
+    );
+
+    it.effect("offers no star on a list nobody can watch", () =>
+      Effect.gen(function* () {
+        answering(wire([card("a")]));
+
+        server.use(http.get("*/free-agents/calls", () => HttpResponse.json([])));
+
+        const play = yield* opened;
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Watch for a role opening" })).toBeAbsent();
       }),
     );
 

@@ -6,6 +6,8 @@ const card = (over: Partial<PlayerCard> = {}): PlayerCard => ({
   player_id: "k",
   columns: { Player: "Kawhi Leonard" },
   values: {},
+  pickup: null,
+  claim: null,
   ruled_out: false,
   expected_return: null,
   dependence: null,

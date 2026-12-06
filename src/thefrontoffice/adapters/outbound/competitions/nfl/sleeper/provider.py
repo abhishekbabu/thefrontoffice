@@ -381,6 +381,12 @@ class SleeperNFLProvider:
                 key=lambda pid: state.injuries.returns(pid) or date.max,
             )
         ranked = views.cards(state, ids, starters=set(), wire=True, ahead=outlook.rest_of_season(self.client, state))
+        # The bar a keeper must clear: the bench player an add would cost, as the to-do list picks him.
+        drop = (
+            actions.drop_candidate(state, state.bench, set()) if open_spots(state.league, state.roster) <= 0 else None
+        )
+        today = datetime.now(EASTERN).date()
+        ranked = pickups.on_wire(ranked, state.ahead, state.ahead.get(drop.player_id) if drop else None, today)
         if not view:
             ranked = views.by_fit(state, ranked)
         schedule = self.scoreboard.schedule(state.season)
@@ -392,7 +398,7 @@ class SleeperNFLProvider:
                 card.model_copy(update={"columns": {**card.columns, ADDS_COLUMN: str(adds[card.player_id])}})
                 for card in ranked
             ]
-        return paging.page(ranked, query).model_copy(update={"views": list(VIEWS)})
+        return paging.page(ranked, query).model_copy(update={"views": list(VIEWS), "watchable": True})
 
     def search_players(self, league_id: str, text: str, limit: int = 10) -> list[PlayerRef]:
         """Anyone on an NFL roster at a fantasy position whose name holds `text`, the best projected first."""

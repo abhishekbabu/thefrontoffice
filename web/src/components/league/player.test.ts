@@ -28,6 +28,8 @@ const ALLEN_CARD: PlayerCard = {
   player_id: ALLEN.player_id,
   columns: { Player: ALLEN.name },
   values: {},
+  pickup: null,
+  claim: null,
   ruled_out: false,
   expected_return: null,
   dependence: null,

@@ -2639,6 +2639,13 @@ export interface components {
              */
             dependences: components["schemas"]["RoleDependence"][];
             /**
+             * Pickup
+             * @description On the wire: whether an add of him would be a streamer or a keeper, by the rule the to-do list's pickups follow (`pickups.term`); null off the wire, or where his value cannot be read.
+             */
+            pickup: ("streamer" | "keeper") | null;
+            /** @description On the wire: when a claim on him clears and the games it misses, where he is on waivers. */
+            claim: components["schemas"]["ClaimWindow"] | null;
+            /**
              * As Of
              * @description When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
              */
@@ -2850,6 +2857,12 @@ export interface components {
              * @description What the league rations adding one of them by, as it stands: empty where it rations nothing.
              */
             budget: components["schemas"]["MoveBudget"][];
+            /**
+             * Watchable
+             * @description Whether these are players nobody holds, each of whom can be starred to watch for a role opening.
+             * @default false
+             */
+            watchable: boolean;
         };
         /**
          * PlayerRef
