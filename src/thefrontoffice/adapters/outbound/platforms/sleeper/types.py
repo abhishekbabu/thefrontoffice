@@ -97,6 +97,10 @@ class SleeperLeague:
     """Each team's FAAB for the season; nought where the league uses none."""
     daily_waivers: bool = False
     """Whether waivers run every day rather than once a week."""
+    waiver_day: int | None = None
+    """The weekday a weekly waiver run clears on, Monday 0 (`waiver_day_of_week`); None where the league omits it."""
+    waiver_clear_days: int | None = None
+    """Days a dropped player stays on waivers (`waiver_clear_days`); None where the league omits it."""
     draft_id: str = ""
     """The league's draft for this season; empty where it has none."""
     ir_allows: frozenset[str] = frozenset({"IR"})
