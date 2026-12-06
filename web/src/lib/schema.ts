@@ -2040,6 +2040,17 @@ export interface components {
              * @description What the figures count, a game: 'pts', 'value'.
              */
             measure: string;
+            /**
+             * Label
+             * @description The call in words: 'Sell high'.
+             */
+            readonly label: string;
+            /**
+             * Reasons
+             * @description The figures behind the call: '24.1 pts lately · 18.0 season · 17.2 last season · role ends when a
+             *     teammate returns'.
+             */
+            readonly reasons: string;
         };
         /**
          * Match
@@ -2606,6 +2617,8 @@ export interface components {
              * @description Each projection source's recent record on him, where past projections were kept: empty otherwise.
              */
             track_record: components["schemas"]["ProjectionRecord"][];
+            /** @description The call on his price, as his roster row makes it; null for a player nobody holds or too few games. */
+            market: components["schemas"]["MarketRead"] | null;
             /**
              * Available
              * @description Whether nobody in this league holds him, so he can be added or claimed; false where unknown.

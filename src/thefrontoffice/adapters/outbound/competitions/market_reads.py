@@ -12,7 +12,7 @@ with that teammate's return dated, is sold before it ends, whatever the run.
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from thefrontoffice.domain.models import MarketCall, MarketRead, PlayerCard, RoleDependence
+from thefrontoffice.domain.models import MarketCall, MarketRead, PlayerCard, PlayerDetail, RoleDependence
 
 HOT = 1.2
 """How far over his season his last few games must run, a game, for a price to sell: a fifth."""
@@ -26,8 +26,6 @@ holds: a player whose last season was worse is finding his level, not slumping."
 
 MARKET_COLUMN = "Trade"
 """The roster column the call is shown in; its note says the figures behind it."""
-
-WORDS: dict[MarketCall, str] = {"sell_high": "Sell high", "hold": "Hold", "buy_low": "Buy low"}
 
 
 @dataclass(frozen=True)
@@ -69,16 +67,6 @@ def read(figures: Figures, role: RoleDependence | None, measure: str, margin: fl
     return MarketRead(call=call, recent=recent, season=season, prior=prior, inflated=boosted, measure=measure)
 
 
-def said(found: MarketRead) -> str:
-    """The figures behind a call: '24.1 lately · 18.0 season · 17.2 last season · role ends on a return'."""
-    parts = [f"{found.recent:.1f} {found.measure} lately", f"{found.season:.1f} season"]
-    if found.prior is not None:
-        parts.append(f"{found.prior:.1f} last season")
-    if found.inflated:
-        parts.append("role ends when a teammate returns")
-    return " · ".join(parts)
-
-
 def with_reads(
     rows: Sequence[PlayerCard], figures: Mapping[str, Figures], measure: str, margin: float | None = None
 ) -> list[PlayerCard]:
@@ -94,9 +82,18 @@ def with_reads(
             row.model_copy(
                 update={
                     "market": found,
-                    "columns": {**row.columns, MARKET_COLUMN: WORDS[found.call]},
-                    "notes": {**row.notes, MARKET_COLUMN: said(found)},
+                    "columns": {**row.columns, MARKET_COLUMN: found.label},
+                    "notes": {**row.notes, MARKET_COLUMN: found.reasons},
                 }
             )
         )
     return out
+
+
+def with_call(detail: PlayerDetail, figures: Figures | None, measure: str, margin: float | None = None) -> PlayerDetail:
+    """His drawer with the call his roster row makes (`read`), on the role that matters most to him; unchanged for
+    a player nobody holds, as the wire's rows carry none, or where there is none to make."""
+    if detail.available or figures is None:
+        return detail
+    found = read(figures, next(iter(detail.dependences), None), measure, margin)
+    return detail if found is None else detail.model_copy(update={"market": found})

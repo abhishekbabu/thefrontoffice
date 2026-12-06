@@ -6,9 +6,10 @@ from thefrontoffice.adapters.outbound.competitions.market_reads import (
     MARKET_COLUMN,
     Figures,
     read,
+    with_call,
     with_reads,
 )
-from thefrontoffice.domain.models import ExpectedReturn, PlayerCard, RoleDependence, RoleTeammate
+from thefrontoffice.domain.models import ExpectedReturn, PlayerCard, PlayerDetail, RoleDependence, RoleTeammate
 
 
 def _role(direction: str = "boosted", back: date | None = date(2026, 12, 12)) -> RoleDependence:
@@ -76,3 +77,23 @@ def test_each_row_carries_its_call_in_a_column_with_the_figures_on_hover() -> No
     assert called.market is not None and called.market.call == "sell_high"
     assert called.columns[MARKET_COLUMN] and "17.0" in called.notes[MARKET_COLUMN]
     assert untouched == other
+
+
+def _detail(available: bool = False, dependences: list[RoleDependence] | None = None) -> PlayerDetail:
+    return PlayerDetail(
+        player_id="p", name="P", position="PG", team="LAL", available=available, dependences=dependences or []
+    )
+
+
+def test_a_held_players_drawer_reads_on_the_role_that_matters_most() -> None:
+    found = with_call(_detail(dependences=[_role(), _role("behind")]), Figures(recent=18.0, season=18.0), "pts")
+
+    assert found.market is not None and (found.market.call, found.market.inflated) == ("sell_high", True)
+
+
+def test_a_drawer_with_no_call_to_make_is_left_bare() -> None:
+    hot = Figures(recent=24.0, season=18.0)
+
+    assert with_call(_detail(available=True), hot, "pts").market is None
+    assert with_call(_detail(), None, "pts").market is None
+    assert with_call(_detail(), Figures(recent=None, season=18.0), "pts").market is None
