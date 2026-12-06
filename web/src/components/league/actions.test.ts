@@ -186,6 +186,26 @@ it.layer(page(), { buildPerTest: true })("ActionList", (it) => {
       }),
     );
 
+    it.effect("counts down to an item's near lock, and keeps the label of one further off", () =>
+      Effect.gen(function* () {
+        const now = Date.now();
+
+        const lock = (minutes: number) => ({ at: new Date(now + minutes * 60_000).toISOString(), locks: "tip-off" });
+
+        const play = yield* HtmlPlay.make(
+          Listing,
+          listOf([
+            actionOf({ key: "near", when: "Sat", deadline: lock(45) }),
+            actionOf({ key: "far", when: "Mon 7 Dec", deadline: lock(3 * 24 * 60) }),
+          ]),
+        );
+
+        const text = play.root.text();
+
+        assert.isTrue(text.includes("45m") && text.includes("Mon 7 Dec") && !text.includes("Sat"));
+      }),
+    );
+
     it.effect("says stale on no row: the list's header says it once", () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(

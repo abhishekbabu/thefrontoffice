@@ -60,7 +60,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   text truncates, so slot N on your side sits beside slot N on theirs.
 - **Inbox**: the landing page leads with every league's to-do items due this week,
   soonest lock first (a player's kickoff or tip-off, or the FPL gameweek deadline),
-  then by win chance gained. A league that fails shows its own error.
+  then by win chance gained; a lock under a day away counts down there and on
+  Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
