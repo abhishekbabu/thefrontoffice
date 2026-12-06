@@ -10,21 +10,9 @@ weeks before keeping began (`slump.slump`).
 """
 
 from collections.abc import Collection, Iterable, Mapping
-from typing import Protocol
 
+from thefrontoffice.adapters.outbound.competitions.accuracy import ProjectionLog
 from thefrontoffice.adapters.outbound.competitions.nfl.model import Projection
-
-
-class ProjectionLog(Protocol):
-    """Each week's pre-game projections, by player: kept on disk by `storage/projections.py`."""
-
-    def week(self, season: str, week: int) -> dict[str, float] | None:
-        """That week's kept projections; None for a week nothing was kept for."""
-        ...
-
-    def keep(self, season: str, week: int, projections: dict[str, float]) -> None:
-        """Keep these as the week's, replacing what was kept for it."""
-        ...
 
 
 def record(
