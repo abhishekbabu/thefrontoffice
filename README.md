@@ -179,7 +179,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
-  on season rates a game, NFL positions in its best lineup's projection — and players due back from
+  on season rates a game or, in a points league, positions on fantasy points a game (a player eligible
+  at several split across them), NFL positions in its best lineup's projection — and players due back from
   an injured slot within 7 days with no open spot (No room); the League table shows each team's in a
   Needs column, two margins a side, in full on hover. A Returns card dates each hurt
   player and each hurt teammate a role hangs on (soonest first, undated last, "unsure" where the
