@@ -18,5 +18,5 @@ export function Disclosure<M, S extends View.Children<M>, C extends View.Childre
 ) {
   return h.details
     .attrs({ class: cn("border-t border-border", extra), open: open ? "" : undefined })
-    .children(Label(h, { as: "summary", class: "cursor-pointer px-4 py-2.5 hover:text-foreground" }).children(summary), children);
+    .children(Label(h, { as: "summary", class: "cursor-pointer px-4 py-2.5 hover:text-foreground max-md:py-3.5" }).children(summary), children);
 }
