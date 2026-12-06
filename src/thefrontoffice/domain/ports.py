@@ -791,8 +791,9 @@ class PlatformSync(Protocol):
         """How long after one sync the next is due."""
         ...
 
-    def sync(self) -> int:
-        """Fetch again every read held past the time it stays fresh; how many were stored.
+    def sync(self, leagues: Sequence[str] = ()) -> int:
+        """Fetch again every read of `leagues`, every league where empty, held past the time it stays fresh; how
+        many were stored.
 
         Raises:
             SessionExpiredError: the platform refused the session, so nothing more can be fetched.
