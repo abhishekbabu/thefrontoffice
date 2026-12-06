@@ -4,6 +4,7 @@ Sleeper is public and read-only, so there is no auth to fake — only the HTTP
 session and the disk cache.
 """
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -254,6 +255,22 @@ def test_a_player_keeps_espns_id_as_text_and_none_reads_as_empty(tmp_path: Path)
     players = client.get_nfl_players()
 
     assert (players["1"].espn_id, players["2"].espn_id) == ("4038524", "")
+
+
+def test_a_players_news_keeps_when_sleeper_last_updated_it_and_anything_else_reads_as_never(tmp_path: Path) -> None:
+    """Sleeper sends epoch milliseconds, a number, or null for a player it never wrote news about."""
+    raw = {
+        "1": {"full_name": "A", "news_updated": 1763827200000},
+        "2": {"full_name": "B", "news_updated": None},
+        "3": {"full_name": "C", "news_updated": "1763827200000"},
+        "4": {"full_name": "D", "news_updated": True},
+    }
+    client, _ = _client({"players/nfl": raw}, tmp_path)
+
+    players = client.get_nfl_players()
+
+    stamp = datetime(2025, 11, 22, 16, 0, tzinfo=UTC)
+    assert [players[key].news_at for key in "1234"] == [stamp, None, stamp, None]
 
 
 def test_catalog_skips_malformed_entries(tmp_path: Path) -> None:

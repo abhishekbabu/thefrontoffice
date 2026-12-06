@@ -6,6 +6,7 @@ plain GET.
 """
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Literal, get_args
 
 from thefrontoffice.domain.models import record
@@ -43,6 +44,13 @@ class PlayerMeta:
     injury_notes: str = ""
     espn_id: str = ""
     """ESPN's id for him, where Sleeper carries it: the one identifier the two share."""
+    news_updated: int = 0
+    """When Sleeper last updated his news, injury notes included, in epoch milliseconds as it sends it; 0 for never."""
+
+    @property
+    def news_at(self) -> datetime | None:
+        """`news_updated` as an instant, aware UTC; None where Sleeper never updated it."""
+        return datetime.fromtimestamp(self.news_updated / 1000, UTC) if self.news_updated > 0 else None
 
 
 @dataclass(frozen=True)

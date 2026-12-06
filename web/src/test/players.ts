@@ -13,6 +13,7 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     headline: "",
     headline_label: "",
     note: "",
+    note_date: "",
     url: "",
     image_url: "",
     tone: "neutral",

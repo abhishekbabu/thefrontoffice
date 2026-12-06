@@ -8,7 +8,7 @@ somebody opens him.
 import logging
 from collections.abc import Callable
 
-from thefrontoffice.adapters.outbound.competitions.dates import weekday_day_month
+from thefrontoffice.adapters.outbound.competitions.dates import day_month, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.premier_league import news, outlook
 from thefrontoffice.adapters.outbound.competitions.premier_league.league import HARD_FIXTURE
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import DEFENSIVE_THRESHOLDS, fixtures_by_club
@@ -121,6 +121,7 @@ def detail(client: FPLSource, player: Player) -> PlayerDetail:
         headline=f"{player.expected_points:.1f}",
         headline_label=f"xPts for {upcoming.name}",
         note=player.news,
+        note_date=day_month(player.news_added.date()) if player.news and player.news_added else "",
         expected_return=news.expected_return(player),
         image_url=PORTRAIT_URL.format(code=player.code) if player.code else "",
         tone=_tone(player),
