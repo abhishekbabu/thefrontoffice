@@ -48,3 +48,15 @@ def test_each_player_is_read_against_the_trade_he_moved_in() -> None:
     )
 
     assert sorted(seen) == [("a", "2"), ("b", "2"), ("c", "2"), ("c", "3"), ("d", "3")]
+
+
+def test_a_side_with_no_games_since_has_no_figure_rather_than_a_zero() -> None:
+    log = logged([EARLY], measure="points", team=str, name=str, scored=lambda *_: (0.0, 0))
+
+    assert (log.trades[0].gave.scored, log.trades[0].gave.games) == (None, 0)
+
+
+def test_a_side_whose_players_played_and_scored_nothing_reads_zero() -> None:
+    log = logged([EARLY], measure="points", team=str, name=str, scored=lambda *_: (0.0, 1))
+
+    assert log.trades[0].got.scored == 0.0

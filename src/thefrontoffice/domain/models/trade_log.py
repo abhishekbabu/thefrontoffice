@@ -30,7 +30,9 @@ class TradedSide(BaseModel):
 
     players: list[str]
     player_ids: list[str]
-    scored: float = Field(description="What its players have scored since, in the log's measure.")
+    scored: float | None = Field(
+        description="What its players have scored since, in the log's measure; None until one of them has played."
+    )
     games: int = Field(description="The games — or, where a week is one game, the weeks — that counts.")
 
 
