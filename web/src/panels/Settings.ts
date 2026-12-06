@@ -22,7 +22,7 @@ import { PaintPalette, currentTheme } from "@/lib/theme";
 import type { CaptureStatus, Setting, SettingsGroup } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Untouchables } from "@/panels/settings-untouchables";
-import { YahooHowTo, YahooState, readBy } from "@/panels/settings-yahoo";
+import { SyncHowTo, SyncState } from "@/panels/settings-sync";
 import { PALETTES } from "@/themes/registry";
 
 /**
@@ -241,7 +241,7 @@ function GroupCard(
     .key(group.title)
     .attrs({ role: "group", "aria-label": group.title })
     .children(
-      CardHeader(h).children(h.span(group.title), status !== null && YahooState(h, status)),
+      CardHeader(h).children(h.span(group.title), status !== null && SyncState(h, status)),
       ...note.map((text) =>
         h.p.key(text).class("max-w-[70ch] px-4 pt-3 text-[13px] leading-relaxed text-muted-foreground").children(text),
       ),
@@ -249,7 +249,7 @@ function GroupCard(
       group.syncs &&
         AsyncResult.isFailure(capture) &&
         ErrorNote(h, { error: Cause.squash(capture.cause), key: "capture", class: "mx-4 mt-0 mb-4" }),
-      status !== null && YahooHowTo(h, status, chosen || readBy(status)),
+      status !== null && SyncHowTo(h, status, group.platform, chosen || status.mode),
       others.length > 0 &&
         Disclosure(h, {
           summary: ["Other methods"],

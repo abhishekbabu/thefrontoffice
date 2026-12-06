@@ -1237,6 +1237,17 @@ export interface components {
              * @default false
              */
             renews: boolean;
+            /**
+             * Mode
+             * @description The way the platform is read now: one of `methods`' `mode`.
+             * @default
+             */
+            mode: string;
+            /**
+             * Methods
+             * @description Each way the platform can be read, and how to set it up.
+             */
+            methods: components["schemas"]["SyncMethod"][];
         };
         /**
          * CaptureStep
@@ -3681,6 +3692,66 @@ export interface components {
             weeks: components["schemas"]["WeekRange"] | null;
             /** @description Which day of the week this shows, where it shows one day of a lineup set day by day: its rows are that day's slots and lines, and its categories that day's totals. None for a whole week. */
             days: components["schemas"]["DayRange"] | null;
+        };
+        /**
+         * SyncMethod
+         * @description One way the app can read a platform, and how to set it up, in the platform's own words.
+         *
+         *     Settings shows the one chosen, so a second platform read from the browser
+         *     needs no page of its own: everything said about it comes from here.
+         */
+        SyncMethod: {
+            /**
+             * Mode
+             * @description The value of its settings group's switch it is under: 'session'.
+             */
+            mode: string;
+            /**
+             * Title
+             * @description What it is called: 'Session cookie'.
+             */
+            title: string;
+            /**
+             * Problem
+             * @description What is wrong with it now, said first; empty while nothing is.
+             * @default
+             */
+            problem: string;
+            /**
+             * Note
+             * @description Said before its control and steps; empty where nothing is.
+             * @default
+             */
+            note: string;
+            /**
+             * Renew
+             * @description The label of a control taking a fresh session from the browser; empty where none can.
+             * @default
+             */
+            renew: string;
+            /**
+             * Bookmark
+             * @description The label of a bookmark to drag to the bookmarks bar; empty where it is none.
+             * @default
+             */
+            bookmark: string;
+            /**
+             * Lead
+             * @description Said just before `steps`: 'Or copy it by hand:'.
+             * @default
+             */
+            lead: string;
+            /**
+             * Steps
+             * @description How to set it up, in order; a `backticked` span is text to find or type.
+             */
+            steps: string[];
+            /**
+             * Unfinished
+             * @description Whether it is the way in use and not yet working.
+             * @default false
+             */
+            unfinished: boolean;
         };
         /**
          * TaskVerdict
