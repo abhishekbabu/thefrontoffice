@@ -37,7 +37,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
 from thefrontoffice.adapters.outbound.competitions.premier_league.views import fixture_text
 from thefrontoffice.adapters.outbound.competitions.premier_league.worth import HORIZON, Valuation
 from thefrontoffice.adapters.outbound.platforms.fpl.types import Chip, ChipPlay, Fixture, Gameweek, Player, as_millions
-from thefrontoffice.domain.models import Action, Deadline, Held, MovePlayer, MoveSide, Stat
+from thefrontoffice.domain.models import Action, Deadline, Gain, Held, MovePlayer, MoveSide, Stat
 
 LINEUP_MARGIN = 0.5
 """Points of worth a bench player must add over the starter he replaces, unless that starter is
@@ -126,6 +126,10 @@ def trouble(plan: Plan, player: Player) -> str:
     return ""
 
 
+POINTS = "pts"
+"""What a move's `Gain` is counted in: the gameweek's points."""
+
+
 # ── the eleven ──────────────────────────────────────────────────────
 
 
@@ -155,6 +159,7 @@ def starts(plan: Plan, best: Lineup, when: str) -> list[Action]:
                 player_id=str(start.id),
                 replaces=str(drop.id) if drop else "",
                 players=compared(plan, [("in", "bench", start), *([("out", "starter", drop)] if drop else [])]),
+                gain=Gain(value=change.gain, unit=POINTS),
                 key=f"start:{start.id}:{drop.id if drop else ''}",
             )
         )
@@ -207,6 +212,7 @@ def armband(plan: Plan, best: Lineup, when: str) -> list[Action]:
             when=when,
             player_id=str(captain.id),
             players=compared(plan, moved),
+            gain=Gain(value=gain, unit=POINTS) if move_captain and gain > 0 else None,
             key=f"armband:{captain.id}:{vice.id if vice else ''}",
         )
     ]
@@ -324,6 +330,7 @@ def _transfer_item(plan: Plan, transfer: Transfer, bank: int, *, free: bool, urg
             [("in", "market", incoming), ("out", _held(plan, out), out)],
             prices={incoming.id: incoming.cost, out.id: transfer.sale},
         ),
+        gain=Gain(value=transfer.gain - (0 if free else TRANSFER_HIT), unit=POINTS, over=span),
         key=f"transfer:{incoming.id}:{out.id}",
     )
 

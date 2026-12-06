@@ -13,7 +13,7 @@ import logging
 from dataclasses import dataclass, field
 
 from thefrontoffice.application.answers import Answers
-from thefrontoffice.application.contest import chase_or_concede, contest
+from thefrontoffice.application.contest import contest
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine, ranked
 from thefrontoffice.application.items import ItemDecisions
@@ -166,9 +166,6 @@ class WeekEngine:
         whose role opened."""
         actions = self._watched(league_id, actions)
         if forecast is not None:
-            tactic = chase_or_concede(*forecast)
-            if actions is not None and tactic is not None:
-                actions = [*actions, tactic]
             actions = ranked(actions, *forecast)
         if actions is None:
             return None

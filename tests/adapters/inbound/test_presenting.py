@@ -35,12 +35,12 @@ def _week_at(win: float) -> Summary:
     return presenting.week(WeekView(summary=Summary(headline=[Stat(label="Week", value="7")]), forecast=_forecast(win)))
 
 
-def test_the_chance_of_winning_follows_the_providers_header() -> None:
-    assert [s.label for s in _week_at(0.01).headline] == ["Week", "Win chance"]  # the margin rides with the chance
+def test_the_chance_of_winning_leads_the_providers_header() -> None:
+    assert [s.label for s in _week_at(0.01).headline] == ["Win chance", "Week"]  # the margin rides with the chance
 
 
 def test_a_long_shot_week_is_flagged_as_a_warning() -> None:
-    assert _week_at(0.01).headline[1].tone == "warning"
+    assert _week_at(0.01).headline[0].tone == "warning"
 
 
 def test_a_week_with_nothing_simulated_is_the_providers_alone() -> None:
@@ -218,4 +218,4 @@ def test_a_provisional_forecast_says_so_beside_the_chance() -> None:
     summary = presenting.week(WeekView(summary=Summary(), forecast=forecast))
 
     assert "provisional" in summary.headline[0].value
-    assert "provisional" not in _week_at(0.55).headline[1].value
+    assert "provisional" not in _week_at(0.55).headline[0].value

@@ -46,12 +46,10 @@ def win_change(change: float) -> str:
 
 
 def week(view: WeekView) -> Summary:
-    """The week's header with the chance of winning and what the week is worth to the playoffs,
-    and each to-do item's effect on that chance in words."""
+    """The week's header led by the chance of winning — the first thing a matchup is opened to learn — and closed
+    by what the week is worth to the playoffs, and each to-do item's effect on that chance in words."""
     summary = view.summary
-    stats = [*summary.headline]
-    if view.forecast is not None:
-        stats.append(_win_chance(view.forecast))
+    stats = [*([_win_chance(view.forecast)] if view.forecast is not None else []), *summary.headline]
     if view.odds is not None:
         stats.append(_stake(view.odds, view.forecast.win if view.forecast else None))
     actions = None if summary.actions is None else [priced(action) for action in summary.actions]

@@ -1102,6 +1102,8 @@ export interface components {
             stale: boolean;
             /** @description What the manager's own decisions make of the item. */
             mark: components["schemas"]["ItemMark"];
+            /** @description What the move adds, in the league's own measure, where it is counted. None where it is not. */
+            gain: components["schemas"]["Gain"] | null;
             /** @description `win_change` as it reads — '+2.8% to win', toned by its sign. Written where the week is presented, so a page and a terminal say it alike; None where unpriced. */
             chance: components["schemas"]["Stat"] | null;
             /**
@@ -1805,6 +1807,29 @@ export interface components {
              * @default false
              */
             syncs: boolean;
+        };
+        /**
+         * Gain
+         * @description What a move adds, as a figure rather than a sentence: what a to-do row shows beside it, and what a points
+         *     week's list sums.
+         */
+        Gain: {
+            /**
+             * Value
+             * @description What the move adds, net of anything it costs, counted in `unit`.
+             */
+            value: number;
+            /**
+             * Unit
+             * @description What it is counted in, as the league says it: 'pts', 'fpts', 'value'.
+             */
+            unit: string;
+            /**
+             * Over
+             * @description What it is counted over, where that is not the week being played: 'GW15-18', 'a game'. Empty for the week.
+             * @default
+             */
+            over: string;
         };
         /**
          * Inbox

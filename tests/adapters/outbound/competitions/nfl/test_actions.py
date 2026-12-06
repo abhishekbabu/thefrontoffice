@@ -214,6 +214,7 @@ def test_a_projection_upgrade_is_worth_doing_but_not_urgent() -> None:
     _names_the_swap(action, start=better, out=FLEX)
     # With nothing played yet, each is worth his projection.
     assert "12.00" in action.reason and "5.00" in action.reason
+    assert action.gain is not None and (action.gain.value, action.gain.unit) == (pytest.approx(7.0), "pts")
 
 
 def _two_games(player: WeeklyProjection, points: float) -> list[NFLGameLine]:

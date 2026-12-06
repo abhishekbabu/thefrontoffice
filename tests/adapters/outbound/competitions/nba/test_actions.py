@@ -96,6 +96,7 @@ def test_a_starter_with_no_game_today_gives_way_to_a_bench_player_with_one() -> 
     assert "vs BOS" in item.reason
     assert item.key == f"start:{DAY.isoformat()}:Plays:Rests"
     assert item.day == DAY
+    assert item.gain is not None and (item.gain.value, item.gain.unit) == (10.0, "fpts")
 
 
 def test_a_bench_player_with_no_game_today_is_never_started() -> None:
@@ -217,6 +218,7 @@ def test_a_free_agent_with_more_this_week_streams_in_for_the_weakest_drop() -> N
 
     assert (item.kind, item.player_id, item.drop) == ("waiver", "Pickup", "Weaker")
     assert [(p.side, p.held) for p in item.players] == [("in", "free agent"), ("out", "bench")]
+    assert item.gain is not None and item.gain.value > 0 and (item.gain.unit, item.gain.over) == ("fpts", "")
     assert "Claim" not in item.title
     assert "waivers" not in item.reason
 
@@ -507,7 +509,9 @@ def test_a_keeper_is_weighed_on_his_season_value() -> None:
 
     assert streams(roster, [hot], readings, 2, True, set()) == []
     readings["Hot"] = replace(readings["Hot"], season_value=None)
-    assert [i.pickup for i in streams(roster, [hot], readings, 2, True, set())] == ["keeper"]
+    [kept] = streams(roster, [hot], readings, 2, True, set())
+    assert kept.pickup == "keeper"
+    assert kept.gain is not None and kept.gain.over == "a game" and kept.gain.value > 0
 
 
 def test_a_free_agent_on_a_bench_players_minutes_or_an_unbacked_run_is_never_a_keeper() -> None:

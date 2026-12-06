@@ -237,7 +237,7 @@ class Targeting:
     @classmethod
     def of(cls, found: Mapping[str, Scale], chances: Mapping[str, float]) -> Targeting:
         """From the forecast's chance of winning each category, by the league's name for it: one the week
-        concedes (`standing` lost) at `TARGET_FLOOR`, as the to-do list's chase-or-concede item says."""
+        concedes (`standing` lost) at `TARGET_FLOOR`, as the week's margins (`Contest`) mark it lost."""
         return cls(
             scales=found,
             weights={

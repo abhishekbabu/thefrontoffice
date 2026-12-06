@@ -22,6 +22,7 @@ export function actionOf(extra: Partial<Action> & Pick<Action, "key">): Action {
     verdict: null,
     stale: false,
     mark: { hidden: null, snoozed_until: null, resurfaced: false },
+    gain: null,
     chance: null,
     fingerprint: extra.key,
     ...extra,

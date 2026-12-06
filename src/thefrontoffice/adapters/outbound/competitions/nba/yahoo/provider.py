@@ -314,7 +314,7 @@ class YahooNBAProvider:
         volume = nba_week.volume(*counted, decided[0].streams) if decided and counted else []
         board = nba_week.with_starts(board, counted)
         dated = deadlines.at_kickoff(items or None, board.mine, "tip-off")
-        return board.model_copy(update={"headline": [*adds, *volume, *board.headline], "actions": dated})
+        return board.model_copy(update={"headline": [*board.headline, *volume, *adds], "actions": dated})
 
     def _swung(
         self,
