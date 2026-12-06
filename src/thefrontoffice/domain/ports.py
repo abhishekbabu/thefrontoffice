@@ -43,6 +43,7 @@ from thefrontoffice.domain.models import (
     RangeSearch,
     Remembered,
     RenewedSession,
+    RosterMove,
     SeasonInput,
     Slate,
     Summary,
@@ -330,6 +331,14 @@ class CompetitionProvider(SubjectProvider, WeekProvider, Protocol):
 
         Raises:
             TeamNotFoundError: no team in this league has that identifier.
+        """
+        ...
+
+    def roster_move(self) -> RosterMove:
+        """How this competition brings a player in: 'waiver' for an add or claim, 'transfer' against the market.
+
+        What a move planned or flagged outside the provider is filed as, so the to-do list files it as the
+        provider's own items are.
         """
         ...
 

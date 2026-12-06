@@ -65,6 +65,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    RosterMove,
     Slate,
     Summary,
     TeamRef,
@@ -232,6 +233,10 @@ class FPLProvider:
         if not team_id.isdigit():
             raise TeamNotFoundError(team_id)
         return views.squad_cards(self._roster(int(team_id)), self._value())
+
+    def roster_move(self) -> RosterMove:
+        """A transfer: FPL has no pool nobody holds, only a market every manager buys from."""
+        return "transfer"
 
     def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
         """The transfer market: everyone you do not already own who can play.

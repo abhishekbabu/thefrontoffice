@@ -189,6 +189,10 @@ ActionKind = Literal["lineup", "waiver", "trade", "transfer", "chip"]
 """What a to-do item changes: the lineup, the roster by waiver or by trade, the squad by a transfer
 against the market, or a one-time chip spent."""
 
+RosterMove = Literal["waiver", "transfer"]
+"""How a competition brings a player in: an add or waiver claim from the pool nobody holds, or a transfer
+against the market, where any number of managers hold one player."""
+
 Decision = Literal["AGREE", "OVERRULE", "WAIT"]
 """AGREE: make the move. OVERRULE: do not, whatever the numbers say. WAIT: it
 turns on news due before the deadline — a questionable player's status."""

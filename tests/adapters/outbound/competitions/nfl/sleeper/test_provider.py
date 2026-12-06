@@ -1310,3 +1310,7 @@ def test_a_club_whose_game_has_kicked_off_keeps_nothing_new() -> None:
     nfl_provider(client, pregame=log).summary("L1")
 
     assert set(log.week("2026", 3) or {}) == {"wr9"}
+
+
+def test_a_player_comes_in_by_waiver_claim() -> None:
+    assert nfl_provider(FakeSleeper()).roster_move() == "waiver"

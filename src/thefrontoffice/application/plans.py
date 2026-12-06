@@ -10,6 +10,9 @@ A plan never drops an untouchable: one is refused when it is made, and one
 whose player has been marked since is held back from the list rather than
 offered.
 
+A planned move is filed as the competition's own: an add or claim where the
+league has a pool nobody holds, a transfer where it trades against a market.
+
 A planned day is a date on the league's calendar, not an instant. It is
 offered from the day before, so whichever side of midnight the league's clock
 sits on, it is on the list by its day.
@@ -22,7 +25,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.application.answers import scope
 from thefrontoffice.domain.errors import InvalidRequestError, NotFoundError
-from thefrontoffice.domain.models import Action, PlannedMove, PlannedMoveDraft, RosterPlan
+from thefrontoffice.domain.models import Action, PlannedMove, PlannedMoveDraft, RosterMove, RosterPlan
 from thefrontoffice.domain.ports import RosterPlanStore, UntouchableSource
 
 logger = logging.getLogger(__name__)
@@ -51,16 +54,24 @@ class RosterPlans:
         store: RosterPlanStore,
         key: str,
         untouchable: UntouchableSource,
+        move: RosterMove = "waiver",
         today: Callable[[], date] = utc_today,
     ):
+        """
+        Args:
+            move: how the competition brings a player in (`CompetitionProvider.roster_move`), which a planned
+                move is filed as on the to-do list.
+        """
         self._store = store
+        self._move = move
         self._key = key
         self._untouchable = untouchable
         self._today = today
 
     def listed(self, league_id: str) -> RosterPlan:
         """Every move planned in `league_id`, soonest first."""
-        return RosterPlan(moves=sorted(self._store.moves(plan_scope(self._key, league_id)), key=lambda m: m.day))
+        moves = sorted(self._store.moves(plan_scope(self._key, league_id)), key=lambda m: m.day)
+        return RosterPlan(moves=moves, move=self._move)
 
     def plan(self, league_id: str, draft: PlannedMoveDraft) -> RosterPlan:
         """Keep `draft` for its day; every move planned after it.
@@ -105,15 +116,15 @@ class RosterPlans:
             if move.drop_id in held:
                 logger.info(f"{self._key}: holding back a plan that drops untouchable {move.drop_id}")
                 continue
-            found.append(action(move))
+            found.append(action(move, self._move))
         return found
 
 
-def action(move: PlannedMove) -> Action:
-    """A planned move as the to-do list shows it: a roster move, due on its day."""
+def action(move: PlannedMove, kind: RosterMove = "waiver") -> Action:
+    """A planned move as the to-do list shows it: the competition's own roster move, due on its day."""
     reason = f"Planned for when {move.returning} is back." if move.returning else "Planned for this day."
     return Action(
-        kind="waiver",
+        kind=kind,
         urgency="soon",
         key=f"{PLAN_KEY}:{move.move_id}",
         title=move.title(),
