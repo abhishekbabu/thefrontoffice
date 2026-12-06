@@ -69,6 +69,16 @@ describe("the inbox", () => {
       }),
     );
 
+    it.effect("counts down to an item's near lock", () =>
+      Effect.gen(function* () {
+        const at = new Date(Date.now() + 90 * 60_000 - 30_000).toISOString();
+        const locking = { ...ITEM, action: { ...ITEM.action, when: "Sun", deadline: { at, locks: "kickoff" } } };
+        const play = yield* landingWith({ items: [locking], failures: [] });
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Start A over B/ })).toHaveText(/1h 30m/);
+      }),
+    );
+
     it.effect("shows a league that failed beside the items that came back", () =>
       Effect.gen(function* () {
         const play = yield* landingWith({
