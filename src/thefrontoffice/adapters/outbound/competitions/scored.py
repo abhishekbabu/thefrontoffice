@@ -10,9 +10,12 @@ from collections.abc import Mapping, Sequence
 from thefrontoffice.domain.models import Stat
 
 
-def since(played: Mapping[str, Sequence[tuple[int, float]]], week: int, unit: str) -> dict[str, Stat]:
+def since(
+    played: Mapping[str, Sequence[tuple[int, float]]], week: int, unit: str, *, measure: str = "pts"
+) -> dict[str, Stat]:
     """Each player's points from `week` on, and in how many of `unit` (singular): '38.4 pts in 3 games'.
 
+    `measure` names what the points are: 'pts' of fantasy scoring, or a category league's 'value'.
     A player who has played nothing since is left out, rather than shown at nought: nought is a score.
     """
     found = {}
@@ -21,6 +24,6 @@ def since(played: Mapping[str, Sequence[tuple[int, float]]], week: int, unit: st
         if counted:
             found[player_id] = Stat(
                 label="Since",
-                value=f"{sum(counted):.1f} pts in {len(counted)} {unit}{'' if len(counted) == 1 else 's'}",
+                value=f"{sum(counted):.1f} {measure} in {len(counted)} {unit}{'' if len(counted) == 1 else 's'}",
             )
     return found

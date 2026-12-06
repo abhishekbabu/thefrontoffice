@@ -26,6 +26,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     pickups,
     places,
     playoffs,
+    scored,
 )
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, pregame, views
@@ -94,6 +95,7 @@ from thefrontoffice.domain.models import (
     PlayoffRun,
     RosterMove,
     Slate,
+    Stat,
     Summary,
     TeamNeeds,
     TeamRef,
@@ -822,6 +824,22 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days)
+
+    def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
+        """Each player's games from the start of `week` on, in the league's scoring: fantasy points, or a
+        category league's value a game scaled across your roster (`trading.game_value`, as the trade log reads it)."""
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        dates = nba_league.week_dates(yahoo.matchups([week]))
+        if week not in dates or not player_ids:
+            return {}
+        value, by_points = trading.game_value(self.feeds, yahoo, league, [yahoo.get_user_team().team_key])
+        before = dates[week][0] - timedelta(days=1)
+        played = {
+            p.player_key: [(week, game) for game in trading.games_after(self.feeds, value, p.name, before)]
+            for p in yahoo.players(list(player_ids))
+        }
+        return scored.since(played, week, "game", measure="pts" if by_points else "value")
 
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your team made this season, each side's games since in the league's scoring (`trading.log`)."""

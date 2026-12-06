@@ -267,27 +267,44 @@ def log(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> TradeLog:
                 got=tuple(p.player_key for p in moved if p.destination == me.name),
             )
         )
-    weights = reads.weights(league, yahoo)
-    value = reads.points_valuer(weights)
-    if value is None and made:
-        pool = [p for team in {me.team_key, *(t.team_id for t in made)} for p in yahoo.roster(team)]
-        lines = [line for p in once(pool) if (line := nba_worth.per_game(feeds.form.get_player_stats(p.name), None))]
-        value, _ = reads.valuer(yahoo, None, lines)
+    value, by_points = game_value(feeds, yahoo, league, [me.team_key, *(t.team_id for t in made)] if made else [])
 
     def scored(player_key: str, trade: Made) -> tuple[float, int]:
-        day = trade.when.astimezone(PACIFIC).date().isoformat()
-        games = [game for game in feeds.form.games(names[player_key]) if game.date > day]
-        worth = value or (lambda _: 0.0)
-        return sum(worth(nine_cat([game])) or 0.0 for game in games), len(games)
+        games = games_after(feeds, value, names[player_key], trade.when.astimezone(PACIFIC).date())
+        return sum(games), len(games)
 
     teams = {key: name for name, key in keys.items()}
     return logged(
         made,
-        measure="points" if weights else "value",
+        measure="points" if by_points else "value",
         team=lambda key: teams.get(key, key),
         name=lambda key: names.get(key, key),
         scored=scored,
     )
+
+
+def game_value(
+    feeds: Feeds, yahoo: YahooSource, league: YahooLeague, teams: Sequence[str]
+) -> tuple[nba_worth.Valuer | None, bool]:
+    """What a game is worth in the league's scoring, and whether that is fantasy points.
+
+    A points league needs nothing more; a category league's value is scaled across `teams`' rosters, as a
+    page's value is across the rosters it reads. None in a category league with no team to scale across.
+    """
+    weights = reads.weights(league, yahoo)
+    value = reads.points_valuer(weights)
+    if value is None and teams:
+        pool = [p for team in dict.fromkeys(teams) for p in yahoo.roster(team)]
+        lines = [line for p in once(pool) if (line := nba_worth.per_game(feeds.form.get_player_stats(p.name), None))]
+        value, _ = reads.valuer(yahoo, None, lines)
+    return value, bool(weights)
+
+
+def games_after(feeds: Feeds, value: nba_worth.Valuer | None, name: str, day: date) -> list[float]:
+    """Each game `name` played after `day` (Pacific), worth what `value` makes of it; nought where nothing prices it."""
+    worth = value or (lambda _: 0.0)
+    after = day.isoformat()
+    return [worth(nine_cat([game])) or 0.0 for game in feeds.form.games(name) if game.date > after]
 
 
 def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[TeamNeeds]:

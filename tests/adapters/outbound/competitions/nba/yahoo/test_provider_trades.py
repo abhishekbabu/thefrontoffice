@@ -371,6 +371,44 @@ def test_a_trade_you_made_is_logged_with_each_sides_games_since_in_the_leagues_p
     assert (trade.got.player_ids, trade.got.scored, trade.got.games) == (["b1"], 45.0, 2)
 
 
+# ── how a move made has gone ────────────────────────────────────────────
+
+
+def test_a_players_games_since_a_weeks_start_are_read_as_the_trade_log_reads_them() -> None:
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0}, matchup_dates=(FEBRUARY[0], FEBRUARY[-1]))
+    logs = {
+        "Mine Three": [_game("2026-02-08", 50.0), _game("2026-02-09", 12.0), _game("2026-02-12", 8.0)],
+        "Their One": [_game("2026-02-01", 40.0)],
+    }
+
+    found = nba_provider(yahoo, nba=FakeNBA(logs=logs), league=_market_league("headpoint")).scored_since(
+        "", ["m3", "b1", "nobody"], 5
+    )
+
+    assert {key: stat.value for key, stat in found.items()} == {"m3": "20.0 pts in 2 games"}
+
+
+def test_a_category_leagues_games_since_are_read_in_its_value() -> None:
+    yahoo = _market_yahoo(matchup_dates=(FEBRUARY[0], FEBRUARY[-1]))
+    nba = _market_nba()
+    nba.logs = {
+        "Mine Three": [NBAGameLog(player_id="p", date="2026-02-10", opponent="BOS", stats={"pts": 20, "blk": 1})]
+    }
+
+    found = nba_provider(yahoo, nba=nba, league=_market_league()).scored_since("", ["m3"], 5)
+
+    assert found["m3"].value.endswith("value in 1 game")
+
+
+def test_a_week_with_no_dates_has_nothing_to_read_since() -> None:
+    logs = {"Mine Three": [_game("2026-02-10", 12.0)]}
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0}, matchup_dates=None)
+
+    found = nba_provider(yahoo, nba=FakeNBA(logs=logs), league=_market_league("headpoint")).scored_since("", ["m3"], 5)
+
+    assert found == {}
+
+
 def test_moves_that_are_not_your_trades_are_not_logged() -> None:
     yahoo = _market_yahoo(weights={POINTS_STAT: 1.0})
     theirs = _moved("b1", "Their One", "Their Team", "Other")
