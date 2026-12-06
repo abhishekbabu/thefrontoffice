@@ -44,6 +44,20 @@ def test_a_move_that_moves_nobody_is_no_plan() -> None:
         PlannedMoveDraft(day=TODAY)
 
 
+def test_an_edited_move_keeps_its_id_and_is_checked_as_a_new_one() -> None:
+    plans = _plans("gobert")
+    [move] = plans.plan("L1", DROP_REAVES).moves
+    later = DROP_REAVES.model_copy(update={"day": date(2026, 12, 20), "add_id": "reed", "add_name": "Paul Reed"})
+
+    [edited] = plans.edit("L1", move.move_id, later).moves
+
+    assert (edited.move_id, edited.day, edited.add_id) == (move.move_id, date(2026, 12, 20), "reed")
+    with pytest.raises(InvalidRequestError, match="untouchable"):
+        plans.edit("L1", move.move_id, later.model_copy(update={"drop_id": "gobert"}))
+    with pytest.raises(NotFoundError):
+        plans.edit("L1", "nope", later)
+
+
 def test_a_removed_move_is_gone_and_an_unknown_one_is_not_found() -> None:
     plans = _plans()
     [move] = plans.plan("L1", DROP_REAVES).moves

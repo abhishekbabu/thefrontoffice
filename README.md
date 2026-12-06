@@ -192,7 +192,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   Needs column, two margins a side, in full on hover. A Returns card dates each hurt
   player, then lists under each player every hurt teammate his role hangs on (soonest first, undated
   last, "unsure" where the source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
-  return that costs one of yours work offers to plan his drop for that day. A planned move (kept per
+  return that costs one of yours work offers to plan his drop for that day. The Planned card, and the drawer of one of yours or of a player to be had,
+  plan any move (a day, an add found by name, a drop from your roster) and change or forget one. A planned move (kept per
   league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
   (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
   overtaken stays listed as void, with why, and off the to-do list. NBA counts each of
@@ -216,7 +217,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
   and every recent move in full. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
-  and, in the NFL and FPL, each player's points since.
+  and each player's games since in the league's scoring (an NBA category league's in value a game).
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

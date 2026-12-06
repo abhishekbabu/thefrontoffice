@@ -63,7 +63,7 @@ function rosters(mine: PlayerCard, outlook?: Outlook) {
     http.get("*/leagues/:league/roster", () => HttpResponse.json([mine])),
     http.get("*/leagues/:league/untouchables", () => HttpResponse.json({ player_ids: ["u"] })),
     http.get("*/leagues/:league/outlook", () => HttpResponse.json(outlook ?? null)),
-    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [] })),
+    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
   );
 }
 
@@ -247,9 +247,9 @@ describe("Rosters", () => {
           http.post("*/leagues/:league/plans", async ({ request }) => {
             sent.push(await request.json());
 
-            return HttpResponse.json({ moves: [move] });
+            return HttpResponse.json({ moves: [move], move: "waiver" });
           }),
-          http.delete("*/leagues/:league/plans/:move", () => HttpResponse.json({ moves: [] })),
+          http.delete("*/leagues/:league/plans/:move", () => HttpResponse.json({ moves: [], move: "waiver" })),
         );
 
         const play = yield* opened(competition);
@@ -264,7 +264,77 @@ describe("Rosters", () => {
 
         yield* play.click(HtmlLocator.role("button", { name: "Forget: Drop Michael Mayer" }));
 
-        yield* play.expect(Locator.text("Planned")).toBeAbsent();
+        yield* play.expect(Locator.text("None planned")).toExist();
+      }),
+    );
+
+    it.effect("plans an add found by name and a drop from your roster, then changes its day", () =>
+      Effect.gen(function* () {
+        rosters(card("m", "Michael Mayer"));
+
+        const sent: { method: string; body: unknown }[] = [];
+
+        const planned = {
+          move_id: "p1",
+          day: "2027-01-05",
+          drop_id: "m",
+          drop_name: "Michael Mayer",
+          add_id: "f1",
+          add_name: "Theo Fortt",
+          returning: "",
+          void: "",
+        };
+
+        server.use(
+          http.get("*/leagues/:league/players", () =>
+            HttpResponse.json([{ player_id: "f1", name: "Theo Fortt", detail: "TE · LV" }]),
+          ),
+          http.post("*/leagues/:league/plans", async ({ request }) => {
+            sent.push({ method: "POST", body: await request.json() });
+
+            return HttpResponse.json({ moves: [planned], move: "waiver" });
+          }),
+          http.put("*/leagues/:league/plans/:move", async ({ request }) => {
+            sent.push({ method: "PUT", body: await request.json() });
+
+            return HttpResponse.json({ moves: [{ ...planned, day: "2027-01-09" }], move: "waiver" });
+          }),
+        );
+
+        const play = yield* opened(competition);
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plan a move" }));
+
+        yield* play.type(HtmlLocator.label("Day to make the move"), "2027-01-05");
+
+        yield* play.type(HtmlLocator.label("Add: find a player"), "fortt");
+
+        yield* play.click(HtmlLocator.role("button", { name: /Theo Fortt/ }));
+
+        yield* play.change(HtmlLocator.label("Drop: one of yours"), "m");
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plan move" }));
+
+        yield* play.expect(Locator.text("1 planned")).toExist();
+
+        yield* play.click(HtmlLocator.role("button", { name: "Change: Add Theo Fortt, drop Michael Mayer" }));
+
+        yield* play.type(HtmlLocator.label("Day to make the move"), "2027-01-09");
+
+        yield* play.click(HtmlLocator.role("button", { name: "Save plan" }));
+
+        yield* play.expect(Locator.text("Sat 9 Jan")).toExist();
+
+        assert.deepStrictEqual(sent, [
+          {
+            method: "POST",
+            body: { day: "2027-01-05", drop_id: "m", drop_name: "Michael Mayer", add_id: "f1", add_name: "Theo Fortt", returning: "" },
+          },
+          {
+            method: "PUT",
+            body: { day: "2027-01-09", drop_id: "m", drop_name: "Michael Mayer", add_id: "f1", add_name: "Theo Fortt", returning: "" },
+          },
+        ]);
       }),
     );
 

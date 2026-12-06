@@ -54,6 +54,8 @@ export const Hint = Html.component({
             h.button.attrs({
               type: "button",
               "aria-label": h.props.name,
+              // Text that explains itself, not a control: inline, under WCAG's exemption from target size.
+              "data-hint": "",
               class: cn(
                 "inline cursor-text text-left [font:inherit] [letter-spacing:inherit]",
                 h.props.dotted === true && "underline decoration-dotted underline-offset-2",

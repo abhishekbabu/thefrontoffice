@@ -120,6 +120,29 @@ class RosterPlans:
         Raises:
             InvalidRequestError: it drops an untouchable, or its day has passed.
         """
+        self._check(league_id, draft)
+        where = plan_scope(self._key, league_id)
+        move = PlannedMove(move_id=uuid.uuid4().hex[:12], **draft.model_dump())
+        self._store.save(where, [*self._store.moves(where), move])
+        return self.listed(league_id)
+
+    def edit(self, league_id: str, move_id: str, draft: PlannedMoveDraft) -> RosterPlan:
+        """Make the move planned under `move_id` `draft` instead, keeping its id; every move planned after it.
+
+        Raises:
+            NotFoundError: nothing is planned under `move_id`.
+            InvalidRequestError: it drops an untouchable, or its day has passed.
+        """
+        where = plan_scope(self._key, league_id)
+        moves = self._store.moves(where)
+        if all(m.move_id != move_id for m in moves):
+            raise NotFoundError(f"a planned move {move_id!r}")
+        self._check(league_id, draft)
+        edited = PlannedMove(move_id=move_id, **draft.model_dump())
+        self._store.save(where, [edited if m.move_id == move_id else m for m in moves])
+        return self.listed(league_id)
+
+    def _check(self, league_id: str, draft: PlannedMoveDraft) -> None:
         reasons = []
         if draft.drop_id and draft.drop_id in self._untouchable.of(league_id):
             reasons.append(f"{draft.drop_name or draft.drop_id} is untouchable: never a drop.")
@@ -127,10 +150,6 @@ class RosterPlans:
             reasons.append("A planned move's day has to be today or later.")
         if reasons:
             raise InvalidRequestError(reasons)
-        where = plan_scope(self._key, league_id)
-        move = PlannedMove(move_id=uuid.uuid4().hex[:12], **draft.model_dump())
-        self._store.save(where, [*self._store.moves(where), move])
-        return self.listed(league_id)
 
     def remove(self, league_id: str, move_id: str) -> RosterPlan:
         """Forget one planned move; every move planned after it.
