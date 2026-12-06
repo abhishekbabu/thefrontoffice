@@ -86,14 +86,22 @@ def test_a_keeper_already_judged_turns_streamer_only_where_his_role_is_a_returni
     assert pickups.checked(streamer, _role(back=True), TODAY) == streamer
 
 
-def test_the_wire_marks_each_free_agent_it_can_value_and_leaves_the_rest_unmarked() -> None:
+def test_the_wire_marks_each_free_agent_by_his_role_then_the_competitions_test_leaving_the_unread() -> None:
     cards = [
         PlayerCard(player_id="kept", columns={}),
         PlayerCard(player_id="borrowed", columns={}, dependence=_role(back=True)),
         PlayerCard(player_id="short", columns={}),
         PlayerCard(player_id="unread", columns={}),
     ]
+    held = {"kept": True, "borrowed": True, "short": False}
 
-    marked = pickups.on_wire(cards, {"kept": 20.0, "borrowed": 25.0, "short": 10.0}, 15.0, TODAY)
+    marked = pickups.on_wire(cards, held.get, TODAY)
 
     assert [c.pickup for c in marked] == ["keeper", "streamer", "streamer", None]
+
+
+def test_value_holds_at_or_over_the_player_an_add_costs_and_anywhere_he_costs_nobody() -> None:
+    holds = pickups.holds_value({"over": 15.0, "under": 14.0}, 15.0)
+
+    assert [holds(pid) for pid in ("over", "under", "unread")] == [True, False, None]
+    assert pickups.holds_value({"under": 14.0}, None)("under") is True

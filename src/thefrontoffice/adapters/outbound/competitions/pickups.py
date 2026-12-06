@@ -7,7 +7,7 @@ return (`RoleDependence` read as 'boosted', with the teammate's
 he costs. Anything less is a streamer: worth this week's games, then let go.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -65,24 +65,25 @@ def term(
     return Term("keeper", f"Keeper: {ahead:.1f} {measure} a game for the rest of the season{beside}, his own role.")
 
 
-def on_wire(
-    cards: Sequence[PlayerCard], ahead: Mapping[str, float], against: float | None, today: date
-) -> list[PlayerCard]:
-    """Each free agent marked streamer or keeper as an add of him would be (`term`): his own role
-    (`PlayerCard.dependence`), and his rest-of-season value a game (`ahead`) against `against`, the bar the player
-    an add would cost sets — None where he would cost nobody. A row whose value is unread is left unmarked."""
-    return [
-        card.model_copy(
-            update={
-                "pickup": term(
-                    dependence=card.dependence, ahead=ahead[card.player_id], against=against, measure="", today=today
-                ).pickup
-            }
-        )
-        if card.player_id in ahead
-        else card
-        for card in cards
-    ]
+def on_wire(cards: Sequence[PlayerCard], holds: Callable[[str], bool | None], today: date) -> list[PlayerCard]:
+    """Each free agent marked streamer or keeper by the rule the to-do list's pickups follow: a streamer where his
+    role is a returning starter's (`returning`), else a keeper where `holds` — the competition's own keeper test of
+    his value and form, by player id — says he holds his spot, a streamer where it says not. A row `holds` cannot
+    read (None) is left unmarked."""
+    marked = []
+    for card in cards:
+        held = holds(card.player_id)
+        pickup: Pickup | None = None
+        if held is not None:
+            pickup = "streamer" if returning(card.dependence, today) is not None or not held else "keeper"
+        marked.append(card.model_copy(update={"pickup": pickup}) if pickup else card)
+    return marked
+
+
+def holds_value(ahead: Mapping[str, float], against: float | None) -> Callable[[str], bool | None]:
+    """The value half of `term` as a wire row's test: his rest-of-season value a game at least `against`'s, the
+    player an add would cost (any where he costs nobody); None where his value is unread."""
+    return lambda pid: None if pid not in ahead else against is None or ahead[pid] >= against
 
 
 def labelled(action: Action, found: Term) -> Action:
