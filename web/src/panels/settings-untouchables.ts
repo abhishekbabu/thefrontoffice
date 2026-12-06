@@ -15,6 +15,7 @@ import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { CardNote } from "@/components/ui/state";
 import { ListCompetitions, ListLeagues } from "@/lib/queries/app";
 import { GetRoster, GetUntouchables } from "@/lib/queries/teams";
+import { playerName } from "@/components/league/rosters/roster-table";
 import type { Competition, League, PlayerCard } from "@/lib/types";
 
 /** The leagues whose untouchables are listed: each league, or a squad's first where one squad plays them all. */
@@ -71,12 +72,6 @@ export const Untouchables = Html.component({
   },
 });
 
-/** The name a roster card goes by: its player column. */
-function nameOf(card: PlayerCard): string {
-  const column = Object.keys(card.roles).find((key) => card.roles[key] === "player");
-
-  return (column && card.columns[column]) || card.player_id;
-}
 
 /**
  * One league's untouchables, each with the lock that clears him, and the rest
@@ -108,7 +103,7 @@ const LeagueUntouchables = Html.component({
       ListRow(h, { class: "items-center py-1.5" })
         .key(card.player_id)
         .children(
-          h.span.class("min-w-0 flex-1 truncate font-medium").children(nameOf(card)),
+          h.span.class("min-w-0 flex-1 truncate font-medium").children(playerName(card)),
           UntouchableToggle(h, { key: card.player_id, props: { competition, league, player: card.player_id } }),
         );
 

@@ -107,6 +107,14 @@ def plan_move(key: str, league_id: str, draft: PlannedMoveDraft, wiring: Current
     return wiring.plan(entry, entry.open()).plan(league_id, draft)
 
 
+@router.put("/plans/{move_id}", response_model=RosterPlan)
+def replan_move(key: str, league_id: str, move_id: str, draft: PlannedMoveDraft, wiring: CurrentWiring) -> RosterPlan:
+    """Change one planned move, keeping its id; every move planned after it. A drop of an untouchable is refused."""
+    # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
+    entry = wiring.registry.by_key(key)
+    return wiring.plan(entry, entry.open()).edit(league_id, move_id, draft)
+
+
 @router.delete("/plans/{move_id}", response_model=RosterPlan)
 def unplan_move(
     key: str, league_id: str, move_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider

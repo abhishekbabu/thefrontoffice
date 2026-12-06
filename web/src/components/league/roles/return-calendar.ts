@@ -8,6 +8,7 @@
 import type { Html } from "@effect/ui/html";
 import { PlanDrop } from "@/components/league/roles/plans";
 import { surname, type RoleDependence } from "@/components/league/roles/role-chip";
+import { playerName } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { ListCard, ListHeading, ListRow } from "@/components/ui/list";
@@ -45,13 +46,6 @@ type Mate = {
 /** A player of yours and every teammate out whom his role hangs on, soonest back first. */
 type Hanging = { readonly player: Moved; readonly mates: readonly Mate[] };
 
-/** His name, from whichever column the row says holds it. */
-function nameOf(row: PlayerCard): string {
-  const column = Object.keys(row.roles).find((c) => row.roles[c] === "player");
-
-  return (column && row.columns[column]) || row.player_id;
-}
-
 /** Soonest first, undated last. */
 function order(a: string | null, b: string | null): number {
   if (a === null) return b === null ? 0 : 1;
@@ -71,12 +65,12 @@ export function returnCalendar(players: readonly PlayerCard[]): ReturnDay[] {
 
     if (!back) continue;
 
-    found.set(row.player_id, { name: nameOf(row), open: row.player_id, firm: back.firm, day: back.day, loses: [], gains: [] });
+    found.set(row.player_id, { name: playerName(row), open: row.player_id, firm: back.firm, day: back.day, loses: [], gains: [] });
   }
 
   // A teammate a role hangs on who is yours too is one entry, on his own row.
   for (const row of players) {
-    const mine = { id: row.player_id, name: nameOf(row) };
+    const mine = { id: row.player_id, name: playerName(row) };
 
     for (const role of row.dependences.filter(moving)) {
       for (const mate of role.teammates) {
@@ -131,7 +125,7 @@ export function hangingOn(players: readonly PlayerCard[]): Hanging[] {
 
     if (mates.length === 0) return [];
 
-    return [{ player: { id: row.player_id, name: nameOf(row) }, mates: mates.sort((a, b) => order(a.day, b.day)) }];
+    return [{ player: { id: row.player_id, name: playerName(row) }, mates: mates.sort((a, b) => order(a.day, b.day)) }];
   });
 }
 

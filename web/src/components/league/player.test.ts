@@ -52,6 +52,7 @@ function answering(detail: PlayerDetail, tabs: Record<string, PlayerDetail> = {}
     http.get("*/players/:id", () => HttpResponse.json(detail)),
     http.get("*/roster", () => HttpResponse.json(roster)),
     http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
+    http.get("*/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
   );
 }
 
@@ -328,6 +329,66 @@ describe("the player drawer", () => {
         assert.deepStrictEqual(sent, [{ player_id: ALLEN.player_id, untouchable: true }]);
 
         yield* play.expect(HtmlLocator.role("button", { name: "Untouchable: clear" })).toHaveAttribute("aria-pressed", "true");
+      }),
+    );
+  });
+
+  it.layer(page(), { buildPerTest: true })("planning", (it) => {
+    it.effect("plans dropping one of yours on a day, and lists his planned moves to forget", () =>
+      Effect.gen(function* () {
+        const sent: unknown[] = [];
+
+        const move = {
+          move_id: "p1",
+          day: "2027-01-05",
+          drop_id: ALLEN.player_id,
+          drop_name: ALLEN.name,
+          add_id: "",
+          add_name: "",
+          returning: "",
+          void: "",
+        };
+
+        answering({ ...ALLEN, owner: "Me" }, {}, [ALLEN_CARD]);
+
+        server.use(
+          http.post("*/plans", async ({ request }) => {
+            sent.push(await request.json());
+
+            return HttpResponse.json({ moves: [move], move: "waiver" });
+          }),
+          http.delete("*/plans/:move", () => HttpResponse.json({ moves: [], move: "waiver" })),
+        );
+
+        const play = yield* opened();
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plan a move with Josh Allen" }));
+
+        yield* play.type(HtmlLocator.label("Day to make the move"), "2027-01-05");
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plan move" }));
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Forget: Drop Josh Allen" })).toExist();
+
+        assert.deepStrictEqual(sent, [
+          { day: "2027-01-05", drop_id: ALLEN.player_id, drop_name: ALLEN.name, add_id: "", add_name: "", returning: "" },
+        ]);
+
+        yield* play.click(HtmlLocator.role("button", { name: "Forget: Drop Josh Allen" }));
+
+        yield* play.expect(Locator.text("None planned")).toExist();
+      }),
+    );
+
+    it.effect("offers no plan for a player somebody else holds", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, owner: "Rival" });
+
+        const play = yield* opened();
+
+        yield* play.expect(drawer).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Plan a move with Josh Allen" })).toBeAbsent();
       }),
     );
   });
