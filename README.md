@@ -216,7 +216,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
   and every recent move in full. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
-  and, in the NFL and FPL, each player's points since.
+  and each player's games since in the league's scoring (an NBA category league's in value a game).
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.
