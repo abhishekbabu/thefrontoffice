@@ -5,13 +5,16 @@ from datetime import UTC, datetime
 
 import pytest
 from support.fpl import (
+    ENTRY_ID,
     LEAGUE_ID,
     MARKET,
     SQUAD_PLAYERS,
+    FakeFPL,
     game,
     player,
     provider,
 )
+from support.stores import FakeProjectionLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.premier_league.fpl import FPLProvider
 from thefrontoffice.adapters.outbound.platforms.fpl.errors import FPLAPIError
@@ -335,3 +338,14 @@ def test_season_rows_say_which_way_they_improve_so_a_comparison_can_star_the_bes
     assert rows["Conceded"].better == "lower"
     assert rows["Price"].better is None
     assert "Def. contribution" in rows
+
+
+def test_his_header_sets_fpls_xp_record_on_him_from_each_gameweek_kept_at_the_deadline() -> None:
+    """Twelve and two against seven kept for each: five off a gameweek, even overall."""
+    kept = FakeProjectionLog({("2026", 1): {"8": 7.0}, ("2026", 2): {"8": 7.0}})
+    fake = FakeFPL(finished=2, games={8: [game(1, 12), game(2, 2)]})
+
+    detail = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=kept).player(LEAGUE_ID, "8")
+
+    [record] = detail.track_record
+    assert (record.source, record.games, record.miss, record.lean) == ("FPL xP", 2, 5.0, 0.0)

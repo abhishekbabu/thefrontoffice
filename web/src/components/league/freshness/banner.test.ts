@@ -18,6 +18,7 @@ const fresh = (extra: Partial<Freshness> & Pick<Freshness, "session">): Freshnes
   stale: 0,
   renews: false,
   sync_due: false,
+  syncs: false,
   ...extra,
 });
 
@@ -83,6 +84,46 @@ describe("FreshnessBanner", () => {
         yield* play.click(HtmlLocator.role("button", { name: /^Sync now/ }));
 
         assert.deepStrictEqual(asked, ["/api/competitions/nba-yahoo/leagues/478.l.1/refresh"]);
+      }),
+    );
+
+    it.effect("where the server syncs itself, runs that sync for the league and asks the banner again once it is done", () =>
+      Effect.gen(function* () {
+        const started: string[] = [];
+        let synced = false;
+        let polled = 0;
+
+        server.use(
+          // Five stale until the sync has run, one after: the banner reads the second only if asked again.
+          http.get("*/freshness", () =>
+            HttpResponse.json(fresh({ session: "ok", as_of: new Date().toISOString(), stale: synced ? 1 : 5, syncs: true })),
+          ),
+          http.post("*/api/platforms/yahoo/sync", ({ request }) => {
+            started.push(new URL(request.url).searchParams.get("league") ?? "");
+
+            return HttpResponse.json({ status: "running", league: "478.l.1", stored: 0, started_at: null, finished_at: null, detail: "" });
+          }),
+          http.get("*/api/platforms/yahoo/sync", () => {
+            polled += 1;
+
+            synced = true;
+
+            return HttpResponse.json({ status: "done", league: "478.l.1", stored: 5, started_at: null, finished_at: null, detail: "" });
+          }),
+          http.post("*/refresh", () => HttpResponse.error()),
+        );
+
+        const play = yield* HtmlPlay.make(banner, {});
+
+        yield* play.expect(HtmlLocator.role("status")).toHaveText(/5 stale/);
+
+        yield* play.click(HtmlLocator.role("button", { name: /^Sync now/ }));
+
+        yield* play.expect(HtmlLocator.role("status")).toHaveText(/1 stale/);
+
+        assert.deepStrictEqual(started, ["478.l.1"]);
+
+        assert.isAbove(polled, 0);
       }),
     );
 

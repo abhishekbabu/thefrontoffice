@@ -121,6 +121,7 @@ def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS,
 
     app.add_middleware(CaptureGate)
     app.state.wiring = wiring
+    app.state.syncing = syncing
     app.state.chats = Chats(max_chats)
     app.state.logins = {platform: Login(platform, account) for platform, account in wiring.logins.items()}
     for router in ROUTERS:

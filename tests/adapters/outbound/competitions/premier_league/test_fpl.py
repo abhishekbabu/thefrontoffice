@@ -22,7 +22,7 @@ from support.fpl import (
     player,
     provider,
 )
-from support.stores import FakeUntouchable
+from support.stores import FakeProjectionLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.premier_league.fpl import FPLProvider
 from thefrontoffice.adapters.outbound.platforms.fpl.errors import FPLAPIError
@@ -58,12 +58,22 @@ def test_only_invitational_leagues_are_listed() -> None:
 def test_a_refresh_drops_the_league_it_names() -> None:
     fake = FakeFPL()
 
-    assert FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).refresh(LEAGUE_ID) == 5
+    assert (
+        FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()).refresh(
+            LEAGUE_ID
+        )
+        == 5
+    )
     assert fake.forgotten == [int(LEAGUE_ID)]
 
 
 def test_a_league_read_live_from_fpl_is_current() -> None:
-    assert FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable()).freshness(LEAGUE_ID).session == "live"
+    assert (
+        FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable(), pregame=FakeProjectionLog())
+        .freshness(LEAGUE_ID)
+        .session
+        == "live"
+    )
 
 
 def test_what_a_player_scored_since_a_gameweek_counts_each_one_he_played_the_live_one_included() -> None:
@@ -74,7 +84,9 @@ def test_what_a_player_scored_since_a_gameweek_counts_each_one_he_played_the_liv
         live={10: LiveStat(points=6, minutes=70)},
     )
 
-    found = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).scored_since(LEAGUE_ID, ["10", "x"], 3)
+    found = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()).scored_since(
+        LEAGUE_ID, ["10", "x"], 3
+    )
 
     assert {pid: stat.value for pid, stat in found.items()} == {"10": "6.0 pts in 1 gameweek"}
     assert fake.results_requests == [[3]]
@@ -82,7 +94,9 @@ def test_what_a_player_scored_since_a_gameweek_counts_each_one_he_played_the_liv
 
 def test_a_league_that_is_no_number_is_none_of_yours_to_refresh() -> None:
     with pytest.raises(LeagueNotFoundError):
-        FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable()).refresh("work")
+        FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=FakeUntouchable(), pregame=FakeProjectionLog()).refresh(
+            "work"
+        )
 
 
 def test_a_manager_in_no_private_league_still_has_something_to_scout() -> None:
@@ -97,7 +111,7 @@ def test_a_manager_in_no_private_league_still_has_something_to_scout() -> None:
 def test_the_squad_read_is_the_last_completed_gameweek() -> None:
     """Picks are published only once a deadline passes."""
     client = FakeFPL()
-    FPLProvider(ENTRY_ID, client=client, untouchable=FakeUntouchable()).roster(LEAGUE_ID)
+    FPLProvider(ENTRY_ID, client=client, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()).roster(LEAGUE_ID)
     assert client.squad_requests == [4]
 
 
@@ -195,7 +209,7 @@ def test_a_transfer_is_priced_at_the_outgoing_players_selling_price() -> None:
 
 def test_an_untouchable_player_is_never_sold_and_the_model_is_told_who_is() -> None:
     untouchable = FakeUntouchable("7")
-    fpl = FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=untouchable)
+    fpl = FPLProvider(ENTRY_ID, client=FakeFPL(), untouchable=untouchable, pregame=FakeProjectionLog())
 
     context = fpl.build_context(LEAGUE_ID)
     actions = fpl.summary(LEAGUE_ID).actions or []
@@ -367,7 +381,10 @@ def test_an_optimal_eleven_leaves_nothing_on_the_bench_to_report() -> None:
     squad = Squad(gameweek=4, picks=picks, bank=30, value=1004)
 
     context = FPLProvider(
-        ENTRY_ID, client=FakeFPL(squad=squad, fixtures=WITH_CITY), untouchable=FakeUntouchable()
+        ENTRY_ID,
+        client=FakeFPL(squad=squad, fixtures=WITH_CITY),
+        untouchable=FakeUntouchable(),
+        pregame=FakeProjectionLog(),
     ).build_context(LEAGUE_ID)
     lineup = next(stat for stat in context.headline if stat.label == "Lineup")
     assert lineup.tone == "neutral"
@@ -425,7 +442,9 @@ def test_a_finished_gameweek_has_its_result_and_the_next_is_now() -> None:
     )
     season = {
         row.label: row
-        for row in FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).schedule(H2H_LEAGUE).season
+        for row in FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog())
+        .schedule(H2H_LEAGUE)
+        .season
     }
 
     assert (season["Gameweek 4"].result, season["Gameweek 4"].outcome) == ("40-61", "lost")
@@ -591,7 +610,9 @@ def test_a_gameweeks_matches_carry_their_score_once_kicked_off() -> None:
     )
     games = {
         (m.home, m.away): (m.home_score, m.away_score)
-        for m in FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).games_of("900", 3).games
+        for m in FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog())
+        .games_of("900", 3)
+        .games
     }
 
     assert games == {("ARS", "LIV"): (2, 1), ("TOT", "CHE"): (None, None)}
@@ -603,12 +624,17 @@ def test_a_gameweeks_blanks_are_the_clubs_with_no_match_in_it() -> None:
         fixtures=[Fixture(event=3, home="ARS", away="LIV", home_difficulty=2, away_difficulty=4)],
     )
 
-    assert FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).games_of("900", 3).byes == ["CHE", "TOT"]
+    assert FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()).games_of(
+        "900", 3
+    ).byes == ["CHE", "TOT"]
 
 
 def test_a_gameweek_with_no_matches_listed_has_no_blanks_either() -> None:
     assert (
-        FPLProvider(ENTRY_ID, client=FakeFPL(fixtures=[]), untouchable=FakeUntouchable()).games_of("900", 3).byes == []
+        FPLProvider(ENTRY_ID, client=FakeFPL(fixtures=[]), untouchable=FakeUntouchable(), pregame=FakeProjectionLog())
+        .games_of("900", 3)
+        .byes
+        == []
     )
 
 
@@ -732,7 +758,9 @@ def test_the_weeks_ahead_read_five_gameweeks_from_the_next_deadline() -> None:
 
 def test_another_managers_weeks_ahead_are_his_own_squad() -> None:
     fake = FakeFPL()
-    FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).weeks_ahead(LEAGUE_ID, "99")
+    FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()).weeks_ahead(
+        LEAGUE_ID, "99"
+    )
     assert fake.squad_requests  # read a squad, not refused
 
 
@@ -750,7 +778,9 @@ def test_nothing_is_ahead_once_every_gameweek_is_finished() -> None:
 
 def test_a_head_to_head_tie_is_simulated_from_both_squads() -> None:
     fake = FakeFPL(games={8: [game(3, 10), game(4, 2)]})
-    found = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).matchup_input(H2H_LEAGUE_ID)
+    found = FPLProvider(
+        ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()
+    ).matchup_input(H2H_LEAGUE_ID)
 
     assert found is not None
     assert [o.player_id for o in found.mine].count("8") == 2  # the captain, twice
@@ -832,7 +862,9 @@ def test_a_tie_still_to_come_is_simulated_around_each_players_worth() -> None:
 
     def captain(log: list[int]) -> tuple[float, ...]:
         fake = FakeFPL(finished=4, live={}, games={8: [game(3 + i, p) for i, p in enumerate(log)]})
-        found = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable()).matchup_input(H2H_LEAGUE_ID)
+        found = FPLProvider(
+            ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()
+        ).matchup_input(H2H_LEAGUE_ID)
         assert found is not None
         return next(o for o in found.mine if o.player_id == "8").samples
 

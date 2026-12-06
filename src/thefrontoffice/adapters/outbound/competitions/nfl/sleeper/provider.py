@@ -33,6 +33,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     pickups,
     scored,
 )
+from thefrontoffice.adapters.outbound.competitions.accuracy import ProjectionLog
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
@@ -66,7 +67,6 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     kicked_off,
     open_spots,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.pregame import ProjectionLog
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
     FANTASY_POSITIONS,
     SEASON_WEEKS,

@@ -1,5 +1,5 @@
-"""Pre-game projections on disk: each week's figure a player (`nfl/pregame.py`), and each day's projected line a
-game (`nba/pregame.py`).
+"""Pre-game projections on disk: each period's figure a player (`accuracy.ProjectionLog`: NFL weeks, FPL
+gameweeks), and each day's projected line a game (`nba/pregame.py`).
 
 Beside the to-do decisions and the depth chart's starters, since like them it is
 the app's own record rather than a platform's response. Kept for a season.
@@ -16,19 +16,24 @@ KEEP_FOR = timedelta(days=200)
 
 PREFIX = "nfl-pregame:"
 
+FPL_PREFIX = "fpl-xp:"
+
 NBA_PREFIX = "nba-projected:"
 
 
 class DiskProjectionLog:
-    def __init__(self, cache: DiskCache) -> None:
+    """One competition's, under its own `prefix`."""
+
+    def __init__(self, cache: DiskCache, prefix: str = PREFIX) -> None:
         self._cache = cache
+        self._prefix = prefix
 
     def week(self, season: str, week: int) -> dict[str, float] | None:
-        stored = self._cache.get(f"{PREFIX}{season}:{week}", KEEP_FOR)
+        stored = self._cache.get(f"{self._prefix}{season}:{week}", KEEP_FOR)
         return {str(pid): float(points) for pid, points in stored.items()} if isinstance(stored, dict) else None
 
     def keep(self, season: str, week: int, projections: dict[str, float]) -> None:
-        self._cache.set(f"{PREFIX}{season}:{week}", projections)
+        self._cache.set(f"{self._prefix}{season}:{week}", projections)
 
 
 class DiskGameProjectionLog:
