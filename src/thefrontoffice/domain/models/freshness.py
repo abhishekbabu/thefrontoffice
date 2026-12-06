@@ -35,3 +35,10 @@ class Freshness(BaseModel):
     renews: bool = Field(
         default=False, description="Whether the session cookie can be refreshed from the person's browser here."
     )
+    syncs: bool = Field(
+        default=False,
+        description=(
+            "Whether the server can fetch what is stale now, on request (`POST /api/platforms/{platform}/sync`), "
+            "rather than only drop what it keeps."
+        ),
+    )

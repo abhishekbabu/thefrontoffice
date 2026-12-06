@@ -279,4 +279,10 @@ export const api = {
   /** When a platform's browser sync last stored anything, and which leagues it holds. */
   captureStatus: (platform: string) =>
     settle(client.GET("/api/platforms/{platform}/capture", { params: { path: { platform } } })),
+  /** Fetch again what a platform holds stale, of one league or every one where `league` is empty; answers at once. */
+  startSync: (platform: string, league = "") =>
+    settle(client.POST("/api/platforms/{platform}/sync", { params: { path: { platform }, query: { league } } })),
+  /** How the last sync asked of a platform went: running, done, or failed and why. */
+  syncRun: (platform: string) =>
+    settle(client.GET("/api/platforms/{platform}/sync", { params: { path: { platform } } })),
 };

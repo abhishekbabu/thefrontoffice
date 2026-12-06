@@ -7,6 +7,7 @@ copy while it refreshes behind it.
 """
 
 import logging
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Protocol
 
@@ -39,8 +40,9 @@ class SessionSync:
     def every(self) -> timedelta:
         return self._every
 
-    def sync(self) -> int:
-        """Fetch what is due, round after round until nothing new is, each read once; how many were stored.
+    def sync(self, leagues: Sequence[str] = ()) -> int:
+        """Fetch what is due of `leagues` (every one, where empty), round after round until nothing new is, each
+        read once; how many were stored.
 
         A read Yahoo fails is skipped and said in the log: one bad page should not keep the rest stale.
 
@@ -50,7 +52,7 @@ class SessionSync:
         fetched: set[str] = set()
         stored = 0
         for _ in range(ROUNDS):
-            due = [read for read in self._capture.due() if read.path not in fetched]
+            due = [read for read in self._capture.due(leagues) if read.path not in fetched]
             if not due:
                 break
             for read in due:

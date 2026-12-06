@@ -1,0 +1,89 @@
+/**
+ * The freshness banner's "Sync now" where the server can fetch what is stale
+ * itself: it starts the platform's sync for the league, watches it run, and
+ * asks every answer about the league again once it is done, the banner's own
+ * included.
+ */
+import { Command, Component, UiSchema } from "@effect/ui";
+import { Html } from "@effect/ui/html";
+import { Effect, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { IconButton } from "@/components/ui/controls/icon-button";
+import { ApiError, api } from "@/lib/api";
+import { ListLeagues } from "@/lib/queries/app";
+import { fetching, tags } from "@/lib/queries/cache";
+import { GetSyncRun } from "@/lib/queries/freshness";
+
+const SyncNowMessage = UiSchema.TaggedEnum({
+  ClickedSync: {},
+  StartedSync: {},
+  FailedStartSync: { message: Schema.String },
+  /** What the run query holds now: its status, or null while it has none. */
+  ChangedRun: { status: Schema.NullOr(Schema.String) },
+});
+
+/** Starts the platform's sync of one league; it runs on the server, which reports progress separately. */
+class StartSync extends Command.Service<StartSync>()("freshness/StartSync", {
+  args: { platform: Schema.String, league: Schema.String },
+  success: SyncNowMessage,
+  invalidates: () => [GetSyncRun],
+}) {
+  static readonly layer = this.toLayer(({ platform, league }) =>
+    fetching(() => api.startSync(platform, league)).pipe(
+      Effect.match({
+        onSuccess: () => SyncNowMessage.StartedSync(),
+        onFailure: (error: ApiError) => SyncNowMessage.FailedStartSync({ message: error.message }),
+      }),
+    ),
+  );
+}
+
+/** Every answer about the league asked again, and the league list, which carries the week: what the sync refreshed. */
+class AskLeagueAgain extends Command.Service<AskLeagueAgain>()("freshness/AskLeagueAgain", {
+  invalidates: () => [tags.league, ListLeagues],
+}) {
+  static readonly layer = this.toLayer(() => Effect.void);
+}
+
+const SyncNowNoDeps = Html.component({
+  name: "SyncNow",
+  props: Schema.Struct({ platform: Schema.String, league: Schema.String }),
+  model: Schema.Struct({ watching: Schema.Boolean, failed: Schema.NullOr(Schema.String) }),
+  message: SyncNowMessage,
+  queries: {
+    run: {
+      query: GetSyncRun,
+      args: ({ props, model }) => (model.watching ? { platform: props.platform } : undefined),
+      onChange: (result) => SyncNowMessage.ChangedRun({ status: AsyncResult.isSuccess(result) ? result.value.status : null }),
+    },
+  },
+  restore: false,
+}).make({
+  init: () => ({ watching: false, failed: null }),
+  update: {
+    ClickedSync: ($) => $.evolve({ failed: null }).run(StartSync.make({ platform: $.props.platform, league: $.props.league })),
+    StartedSync: ($) => $.evolve({ watching: true }),
+    FailedStartSync: ($, { message }) => $.evolve({ failed: message }),
+    // Polling stops on its own once the run is no longer running.
+    ChangedRun: ($, { status }) => (status === "done" ? $.evolve({ watching: false }).run(AskLeagueAgain.make({})) : $.model),
+  },
+  view: (h, model) => {
+    const run = AsyncResult.isSuccess(h.queries.run) ? h.queries.run.value : null;
+    const running = h.isRunning(StartSync) || (model.watching && run?.status === "running");
+    const failed = model.failed ?? (model.watching && run?.status === "failed" ? run.detail : null);
+
+    return IconButton(h, {
+      key: "sync-now",
+      props: {
+        label: running ? "Syncing…" : failed === null ? "Sync now" : `Sync failed: ${failed}`,
+        icon: "rotate-cw",
+        iconClass: running ? "motion-safe:animate-spin" : undefined,
+        disabled: running,
+      },
+      onEmit: { Clicked: () => SyncNowMessage.ClickedSync() },
+    });
+  },
+});
+
+/** Fetches what the platform holds stale for one league now, and asks the league again once it is done. */
+export const SyncNow = SyncNowNoDeps.pipe(Component.provide([StartSync.layer, AskLeagueAgain.layer]));

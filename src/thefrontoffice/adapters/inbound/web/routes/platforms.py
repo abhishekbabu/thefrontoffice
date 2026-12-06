@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter
 
-from thefrontoffice.adapters.inbound.web.routes.deps import CurrentWiring, PlatformLogins
+from thefrontoffice.adapters.inbound.web.routes.deps import CurrentWiring, PlatformLogins, PlatformSyncs
 from thefrontoffice.adapters.inbound.web.routes.state import Login, Logins, LoginState
+from thefrontoffice.adapters.inbound.web.syncing import SyncRun
 from thefrontoffice.domain.errors import NotFoundError
 from thefrontoffice.domain.models import Capture, CapturePlan, CaptureReceipt, CaptureStatus, RenewedSession
 from thefrontoffice.domain.ports import BrowserCapture, SessionRenewal
@@ -69,6 +70,23 @@ def renew_session(platform: str, wiring: CurrentWiring) -> RenewedSession:
     the cookie goes from the browser to `.env` and nowhere else.
     """
     return _renewal(wiring, platform).renew()
+
+
+@router.post(f"{PLATFORM}/sync", response_model=SyncRun)
+def start_sync(platform: str, syncing: PlatformSyncs, league: str = "") -> SyncRun:
+    """Fetch again what the platform holds stale, of `league` or of every league where empty, and return at once.
+
+    The background sync does the same when due; this is it asked for now. It
+    runs on a thread, so progress is reported through the companion GET, and a
+    second request while one runs is answered with that one.
+    """
+    return syncing.request(platform, league)
+
+
+@router.get(f"{PLATFORM}/sync", response_model=SyncRun)
+def sync_run(platform: str, syncing: PlatformSyncs) -> SyncRun:
+    """The last sync asked of the platform: running, done with how many reads it stored, or failed and why."""
+    return syncing.run(platform)
 
 
 @router.get(f"{PLATFORM}/capture/plan", response_model=CapturePlan)
