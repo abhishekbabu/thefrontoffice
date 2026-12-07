@@ -334,7 +334,7 @@ def test_an_injured_player_is_kept_out_of_the_market_page() -> None:
 
 
 def test_each_market_row_says_his_gameweek_fixtures_and_xp() -> None:
-    """LIV play twice: a double, toned good, with his xP beside it."""
+    """LIV play twice: a double, toned good, with his xP and the app's worth beside it."""
     doubled = [
         Fixture(event=5, home="ARS", away="LIV", home_difficulty=2, away_difficulty=4),
         Fixture(event=5, home="LIV", away="MCI", home_difficulty=3, away_difficulty=5),
@@ -343,7 +343,8 @@ def test_each_market_row_says_his_gameweek_fixtures_and_xp() -> None:
     week = next(card for card in market if card.player_id == "101").this_week
 
     assert week is not None
-    assert (week.label, week.tone, week.value) == ("Double", "good", "9.5 xP")
+    assert (week.label, week.tone) == ("Double", "good")
+    assert week.value.startswith("9.5 xP · worth ")
 
 
 def test_a_list_of_the_market_fpl_does_not_offer_is_refused() -> None:

@@ -22,6 +22,8 @@ function answering() {
       HttpResponse.json(REED_WHITE.players.find((p) => p.player_id === String(params["id"]))),
     ),
     http.get("*/roster", () => HttpResponse.json([])),
+    // His drawer reads the moves planned for him.
+    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
   );
 }
 

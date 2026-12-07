@@ -299,13 +299,14 @@ def test_a_category_row_carries_every_category_the_league_scores_as_yahoo_prints
     assert "FT%" not in card.values
 
 
-def test_a_points_row_carries_fantasy_points_and_the_three_counts_a_row_has_room_for() -> None:
+def test_a_points_row_carries_fantasy_points_the_three_counts_a_row_has_room_for_and_its_games_left() -> None:
     yahoo = FakeYahoo(roster=[make_player("A B", key="ab")], weights={"12": 1.0})
     yahoo.lines = {Average.LAST_MONTH: {"ab": YahooLine(stats={"12": "17.7", "15": "8.7", "16": "4.0"}, points="30.4")}}
 
     card = nba_provider(yahoo, league=yahoo_league(scoring_type="headpoint")).roster()[0]
 
-    assert card.values == {"FPTS": 30.4, "PTS": 17.7, "REB": 8.7, "AST": 4.0}
+    assert card.values == {"FPTS": 30.4, "PTS": 17.7, "REB": 8.7, "AST": 4.0, GAMES_LEFT: 0.0}
+    assert card.roles[GAMES_LEFT] == "games"
     assert "Value" not in card.columns
 
 

@@ -98,6 +98,22 @@ describe("LeagueHeader", () => {
 
     it.effect("leaves the refresh to the freshness banner where the league has one, so a page has one", () =>
       Effect.gen(function* () {
+        // The league dates its reads, so the header shows how fresh they are.
+        server.use(
+          http.get("*/freshness", () =>
+            HttpResponse.json({
+              session: "ok",
+              as_of: null,
+              synced_at: null,
+              stale: 0,
+              stale_reads: [],
+              renews: false,
+              sync_due: false,
+              syncs: false,
+            }),
+          ),
+        );
+
         const play = yield* HtmlPlay.make(
           showing((h) => LeagueHeader(h, { competition: { ...competition, dates_reads: true }, league })),
           {},

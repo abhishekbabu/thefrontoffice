@@ -136,6 +136,8 @@ function scheduled(matches: Match[]) {
     http.get("*/season", () => HttpResponse.json(schedule)),
     http.get("*/players/:id", () => HttpResponse.json(LAMB)),
     http.get("*/roster", () => HttpResponse.json([])),
+    // His drawer reads the moves planned for him.
+    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
     http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
   );
 
@@ -238,6 +240,8 @@ describe("the Fixtures page", () => {
         http.get("*/weeks/:week/games", () => HttpResponse.json(slate)),
         http.get("*/players/:id", () => HttpResponse.json(LAMB)),
         http.get("*/roster", () => HttpResponse.json([])),
+        // His drawer reads the moves planned for him.
+        http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
         http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
       );
 

@@ -185,6 +185,8 @@ describe("a week a day at a time", () => {
           http.get("*/week", () =>
             HttpResponse.json(summary({ mine: side("Mine", "Week Row"), opponent: side("Theirs", "Their Week Row") })),
           ),
+          // The week just played, read for its one-line result above the week being played.
+          http.get("*/weeks/5", () => HttpResponse.json(summary({ window: "Week 5" }))),
           http.get("*/weeks/6/day", ({ request }) => {
             const on = new URL(request.url).searchParams.get("day") ?? "2026-11-24";
 

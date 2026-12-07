@@ -49,6 +49,16 @@ describe("a compact roster", () => {
     expect(folds([card("b")])).toEqual({});
   });
 
+  it("keeps a points row's games left in view with its counts folded", () => {
+    const row = card("a", {
+      columns: { Player: "a", FPTS: "30.4", PTS: "17.7", "G left": "3" },
+      roles: { Player: "player", "G left": "games" },
+      folded: ["PTS"],
+    });
+
+    expect(Object.keys(shownColumns([row], false)[0]!.columns)).toEqual(["Player", "FPTS", "G left"]);
+  });
+
   it("puts the ruled out and the reserve slots out, the bench on the bench, and the rest starting", () => {
     const groups = grouped([
       card("start", { lineup: "starter" }),

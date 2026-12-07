@@ -73,7 +73,7 @@ def test_a_flagged_players_row_carries_fpls_expected_return_and_a_fit_one_none()
 def test_a_gameweek_reads_a_blank_as_a_warning_and_a_double_as_good() -> None:
     liv = MARKET[101]
 
-    assert [(w.label, w.tone) for w in (gameweek(liv, 0), gameweek(liv, 1), gameweek(liv, 2), gameweek(liv, 3))] == [
+    assert [(w.label, w.tone) for w in (gameweek(liv, n, 1.0) for n in range(4))] == [
         ("Blank", "warning"),
         ("1 fixture", "neutral"),
         ("Double", "good"),
@@ -84,3 +84,7 @@ def test_a_gameweek_reads_a_blank_as_a_warning_and_a_double_as_good() -> None:
 def test_a_market_row_without_its_clubs_fixtures_says_nothing_of_its_week() -> None:
     assert market_card(MARKET[101], lambda p: 1.0, {}).this_week is None
     assert market_card(MARKET[101], lambda p: 1.0).this_week is None
+
+
+def test_a_gameweek_sets_the_apps_own_worth_beside_fpls_xp() -> None:
+    assert gameweek(MARKET[101], 1, 6.4).value == "9.5 xP · worth 6.4"
