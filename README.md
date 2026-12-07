@@ -73,7 +73,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   with your record and this week's win chance, beside Settings and light/dark.
   Old addresses (`/matchup`, `/rosters`, `/free-agents`, `/league`) open the page each became.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
-  season 5,000, each player's range centred on his projection. The week's chance
+  season 5,000 (each team's strength off its projection all season, a category team's drifting further each
+  week ahead), each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
   undoing it would cost. Each player it draws gets a floor–ceiling mark (10th–90th
   percentile of his simulated weeks, tagged "3g" where it sums games; a category league's on the
