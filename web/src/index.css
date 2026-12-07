@@ -211,6 +211,38 @@ html, body, #root { height: 100%; }
     display: block;
     @apply font-mono text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase;
   }
+  /* A stacked row shows every figure, so there is nothing folded to note. */
+  table[data-stack] [data-fold-note] { display: none; }
+}
+
+/* A data table fitted to its card (`components/ui/fit/columns.ts`). Compact is
+   narrow padding, and headings that no longer widen their column: cut, their
+   tooltip saying them whole. A sortable heading's padding is its button's. */
+@variant md {
+  table[data-compact] :is(th, td) { padding-inline: --spacing(1.5); }
+  table[data-compact] th:has(button) { padding-inline: 0; }
+  table[data-compact] th button { padding-inline: --spacing(1.5); }
+  table[data-compact] [data-heading] { flex: 1 1 0; width: 0; min-width: 3.5ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A heading's words sit over its column's: a button would centre them. */
+  table[data-compact] th [data-heading] { text-align: left; }
+  table[data-compact] th[data-numeric] [data-heading] { text-align: right; }
+  /* Room kept beside the name for the note on what folded. */
+  table[data-folding] td:has(> [data-fold-note]) { padding-right: --spacing(6); }
+  /* The widths are held once fitted, so a sort's arrow takes from its heading's words, not a space kept on every one. */
+  table[data-compact] th button > [aria-hidden]:empty { display: none; }
+}
+table:not([data-folding]) [data-fold-note] { display: none; }
+
+/* A table's own sideways scroller (`components/ui/table.ts`): a shade at
+   whichever edge has more past it, so a cut-off column reads as more to scroll
+   to rather than as the table's end. The card-coloured covers scroll with the
+   content and hide each shade once its edge is reached. */
+[data-scroll-x] {
+  background:
+    linear-gradient(to right, var(--color-card) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--color-card) 40%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklab, var(--color-foreground) 14%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklab, var(--color-foreground) 14%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
 }
 
 body {

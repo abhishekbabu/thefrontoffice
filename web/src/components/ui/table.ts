@@ -12,7 +12,7 @@ import { LABEL } from "@/components/ui/label";
 export function Table<M>(h: Html.H<M>, extra?: string) {
   return h.table
     .attr("class", cn("w-full border-collapse text-[13px]", extra))
-    .forward((table) => h.div.class("w-full overflow-x-auto overflow-y-hidden").children(table));
+    .forward((table) => h.div.attrs({ class: "w-full overflow-x-auto overflow-y-hidden", "data-scroll-x": "" }).children(table));
 }
 
 export function Th<M>(h: Html.H<M>, extra?: string) {

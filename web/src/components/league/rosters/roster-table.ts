@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, type SortState } from "@/components/ui/data-table";
 import { Meta } from "@/components/ui/label";
 import { Hint } from "@/components/ui/overlays/hint";
+import { WhereRoom } from "@/components/ui/fit/where-room";
 import { Empty } from "@/components/ui/state";
 import { dayMonth } from "@/lib/days";
 import { toneText } from "@/lib/tone";
@@ -86,14 +87,12 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
   return DataTable(h, {
     rows: players,
     numeric,
+    priority: foldOrder(players[0]!, numeric),
     sort,
     onSort,
     onSelect: onOpen && ((row: PlayerCard) => onOpen(row.player_id)),
     detail,
     hints,
-    // A roster sits beside the rail on a laptop: its padding is a table's narrow one.
-    dense: roster ? true : undefined,
-    fit: roster ? true : undefined,
     render: (column, value, row) => {
       const role = row.roles[column];
       // A cell that abbreviates something says it in full on hover and focus.
@@ -154,10 +153,11 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
           .children(
             name,
             lock,
-            // The status cell's few words, as Roster and Trends say it; the whole reading is its hint.
-            chip && RoleChip(h, { id: row.player_id, role: chip, short: true }),
-            row.as_of && AsOf(h, row.as_of),
             beside,
+            // The status cell's few words, as Roster and Trends say it, and the day a stale line was printed:
+            // shown where the name leaves room for them whole, its drawer saying both either way.
+            (chip || row.as_of) &&
+              WhereRoom(h, [chip && RoleChip(h, { id: row.player_id, role: chip, short: true }), row.as_of && AsOf(h, row.as_of)]),
           );
       }
 
@@ -165,21 +165,29 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
 
       // A toned cell, an Opponent against a soft defense, says so in its text too.
       const tone = row.tones[column];
-      const shown = tone ? h.span.class(toneText(tone)).children(value) : value;
+      // Words that give way only where the table would not fit otherwise (`ui/fit/columns.ts`), the reading in its hint.
+      const shown = h.span.class(cn("block max-w-full truncate", tone && toneText(tone))).children(value);
 
-      // On a roster a cell with a fuller reading truncates only where its column runs out: the reading is its hint.
-      if (note && roster)
-        return Hint(h, {
-          key,
-          props: { label: note, name: `${value}: ${note}`, dotted: true, class: "min-w-0 max-w-full" },
-          slots: { content: h.span.class(cn("block max-w-full truncate", tone && toneText(tone))).children(value) },
-        });
-
-      if (note) return Hint(h, { key, props: { label: note, name: `${value}: ${note}`, dotted: true }, slots: { content: shown } });
+      if (note)
+        return Hint(h, { key, props: { label: note, name: `${value}: ${note}`, dotted: true, class: "block min-w-0 max-w-full" }, slots: { content: shown } });
 
       return tone ? shown : undefined;
     },
   });
+}
+
+/**
+ * Which columns may fold away on a laptop, the first to go first: the words
+ * that describe a player (his team, his slot, his schedule) rather than a
+ * figure, a status or a call, from the right, so what he plays goes last —
+ * never his name. Folded, they are said beside his name.
+ */
+export function foldOrder(row: PlayerCard, numeric: ReadonlySet<string>): Record<string, number> {
+  const words = Object.keys(row.columns)
+    .slice(1)
+    .filter((column) => !numeric.has(column) && (row.roles[column] === undefined || row.roles[column] === "slot"));
+
+  return Object.fromEntries(words.reverse().map((column, i) => [column, i + 1]));
 }
 
 /** The name a row goes by: its player column, or its id where it has none. */
