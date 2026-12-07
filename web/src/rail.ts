@@ -1,76 +1,53 @@
-/** The rail's items: one look for everything in it, whether it navigates or not. */
-import { Component, Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { Effect, Schema } from "effect";
-import { Tip } from "@/components/ui/overlays/tooltip";
+/** The navigation's items: the rail beside the page, and the phone's bar under it. */
+import type { Html } from "@effect/ui/html";
 import { pressable } from "@/lib/motion/press";
+import { href } from "@/lib/route";
+import { SECTION, SECTION_OF, SECTIONS } from "@/lib/nav/sections";
 import { cn } from "@/lib/utils";
+import { offers, type View } from "@/lib/views";
 
-export function railItem(active: boolean, disabled: boolean, extra?: string) {
+export function railItem(active: boolean, extra?: string) {
   return cn(
     // A finger's height on a phone, where the rail is a menu over the page.
     "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13.5px] max-md:min-h-11",
     pressable,
     active ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted",
-    disabled && "cursor-not-allowed opacity-40 hover:bg-transparent",
     extra,
   );
 }
 
 /**
- * A view in the phone's bottom bar: a finger's size, and the one on screen
- * marked by a bar along its top edge and heavier type, not by color alone.
+ * A section in the phone's bottom bar: a finger's size, an equal share of the
+ * width so all five fit with no scrolling, and the one on screen marked by a
+ * bar along its top edge and heavier type, not by color alone.
  */
-export function barItem(active: boolean) {
+function barItem(active: boolean) {
   return cn(
-    "flex min-h-11 min-w-16 shrink-0 grow items-center justify-center px-3 text-[12.5px] whitespace-nowrap",
+    "flex min-h-11 min-w-0 flex-1 items-center justify-center px-1 text-[12.5px] whitespace-nowrap",
     pressable,
     active ? "font-semibold text-foreground shadow-[inset_0_2px_0_var(--color-foreground)]" : "text-muted-foreground",
   );
 }
 
 /**
- * The view on screen scrolled into the bar's sight when the bar first shows:
- * arriving on the seventh of nine views, it would otherwise sit past the edge.
+ * The five sections of a league as links, the one holding the page on screen
+ * marked: in the rail, or as the phone's bar. A section the competition does
+ * not offer — Trades, where nothing finds trades — is left out.
  */
-export const RevealInBar = Mount.make("RevealInBar", {}, (bar: HTMLElement) =>
-  Effect.sync(() => bar.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "nearest", block: "nearest" })).pipe(
-    Effect.as(Component.noop),
-  ),
-);
+export function SectionLinks<M>(
+  h: Html.H<M>,
+  { competition, league, view, bar }: { competition: { key: string; finds_trades: boolean }; league: string; view: View; bar: boolean },
+) {
+  return SECTIONS.filter((s) => offers(competition, SECTION[s].opens)).map((s) => {
+    const active = SECTION_OF[view] === s;
 
-const RailBlockedMessage = UiSchema.TaggedEnum({ RequestedOpenTip: {}, RequestedCloseTip: {} });
-
-/**
- * A rail item that goes nowhere — a competition you cannot play — and why, on
- * hover and on focus. Disabled by `aria-disabled` rather than `disabled`: a
- * disabled control cannot be hovered in every browser, nor reached by
- * keyboard, and the reason is the point of it. What it says is its slot.
- */
-export const RailBlocked = Html.component({
-  name: "RailBlocked",
-  props: Schema.Struct({ reason: Schema.String }),
-  model: Schema.Struct({ tip: Schema.Boolean }),
-  message: RailBlockedMessage,
-  slots: ["content"],
-  restore: false,
-}).make({
-  init: () => ({ tip: false }),
-  update: {
-    RequestedOpenTip: ($) => $.evolve({ tip: true }),
-    RequestedCloseTip: ($) => $.evolve({ tip: false }),
-  },
-  view: (h, model) =>
-    Tip(h, {
-      key: "tip",
-      open: model.tip,
-      label: h.props.reason,
-      side: "right",
-      onOpen: RailBlockedMessage.RequestedOpenTip(),
-      onClose: RailBlockedMessage.RequestedCloseTip(),
-      trigger: (tooltip) =>
-        tooltip
-          .trigger(h.button.attrs({ type: "button", "aria-disabled": "true", class: railItem(false, true) }))
-          .children(h.slots.content),
-    }),
-});
+    return h.a
+      .key(s)
+      .attrs({
+        href: href(competition.key, league, SECTION[s].opens),
+        class: bar ? barItem(active) : railItem(active),
+        "aria-current": active ? "page" : undefined,
+      })
+      .children(SECTION[s].label);
+  });
+}

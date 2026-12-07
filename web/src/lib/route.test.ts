@@ -28,6 +28,20 @@ describe("parse", () => {
     expect(parse("/nfl-sleeper/123/nonsense")).toMatchObject({ view: DEFAULT_VIEW });
   });
 
+  // Bookmarks, and links kept from before the five sections.
+  it.each([
+    ["matchup", "today"],
+    ["rosters", "roster"],
+    ["free-agents", "players"],
+    ["league", "standings"],
+    ["activity", "activity"],
+    ["schedule", "schedule"],
+    ["fixtures", "fixtures"],
+    ["compare", "compare"],
+  ])("reads /%s, a word an older version wrote, as the page it became", (word, view) => {
+    expect(parse(`/nfl-sleeper/123/${word}`)).toMatchObject({ view });
+  });
+
   it("treats a path too deep to be a page as the landing page", () => {
     expect(parse("/a/b/c/d")).toEqual({ page: "landing" });
   });

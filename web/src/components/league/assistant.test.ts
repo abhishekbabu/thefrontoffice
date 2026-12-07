@@ -17,7 +17,7 @@ import { server } from "@/test/server";
 const competition = competitionOf({ key: "nfl-sleeper" });
 const league: League = { league_id: "900", name: "Dynasty", detail: "", url: "", public: false };
 
-const MATCHUP: Route = { page: "competition", competition: "nfl-sleeper", leagueId: "900", view: "matchup" };
+const MATCHUP: Route = { page: "competition", competition: "nfl-sleeper", leagueId: "900", view: "today" };
 
 /** A server holding one conversation per assistant opened, answering each question with every turn so far. */
 function conversations() {
@@ -155,13 +155,13 @@ it.layer(page(), { buildPerTest: true })("the assistant", (it) => {
 
       yield* play.click(openButton);
 
-      yield* play.expect(Locator.text("Matchup")).toExist();
+      yield* play.expect(Locator.text("Today")).toExist();
 
       yield* play.type(box, "Who starts?");
 
       yield* play.submit(box);
 
-      assert.deepStrictEqual(state.screens, [[{ kind: "page", key: "matchup" }]]);
+      assert.deepStrictEqual(state.screens, [[{ kind: "page", key: "today" }]]);
     }),
   );
 
@@ -183,7 +183,7 @@ it.layer(page(), { buildPerTest: true })("the assistant", (it) => {
 
       assert.deepStrictEqual(state.screens, [
         [
-          { kind: "page", key: "matchup" },
+          { kind: "page", key: "today" },
           { kind: "task", key: "swap:a:b" },
         ],
       ]);

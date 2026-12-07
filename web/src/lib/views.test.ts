@@ -11,9 +11,3 @@ describe("offers", () => {
     }
   });
 });
-
-describe("the rail", () => {
-  it("lists what moved in the league right after the week it changes", () => {
-    expect(VIEWS.indexOf("activity")).toBe(VIEWS.indexOf("matchup") + 1);
-  });
-});

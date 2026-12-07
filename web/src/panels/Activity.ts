@@ -91,7 +91,7 @@ export const ActivityPanel = Html.component({
       });
 
     return h.div.class("contents").children(
-      LeagueHeader(h, { competition, league }),
+      LeagueHeader(h, { competition, league, tab: "activity" }),
       made.length > 0 &&
         h.div.class("p-5 pb-0").children(
           ListCard(h, {

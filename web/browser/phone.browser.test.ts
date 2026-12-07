@@ -60,11 +60,11 @@ const PAGES = {
   "/nfl-sleeper/L1": "Pick up Wide Nine",
   "/nfl-sleeper/L1/schedule": "Nov 30",
   "/nfl-sleeper/L1/fixtures": "Star QB",
-  "/nfl-sleeper/L1/rosters": "Wide Eight",
+  "/nfl-sleeper/L1/roster": "Wide Eight",
   "/nfl-sleeper/L1/trades": "Bad RB",
-  "/nfl-sleeper/L1/free-agents": "Clears Wed 9 Dec",
+  "/nfl-sleeper/L1/players": "Clears Wed 9 Dec",
   "/nfl-sleeper/L1/activity": "Rival ↔ Me",
-  "/nfl-sleeper/L1/league": "1,312.6",
+  "/nfl-sleeper/L1/standings": "1,312.6",
   "/nfl-sleeper/L1/compare": "Coby White",
 };
 
@@ -83,12 +83,12 @@ for (const [path, shown] of Object.entries(PAGES))
     expect(await smallTargets(page, "main")).toEqual([]);
   });
 
-test("a league's views are a bottom bar of full-size targets, the one on screen marked", async ({ page }) => {
+test("a league's five sections are a bottom bar that fits, the one on screen marked", async ({ page }) => {
   await serveApi(page);
 
   await page.goto("/nfl-sleeper/L1/activity");
 
-  const bar = page.getByRole("navigation", { name: "Views" });
+  const bar = page.locator("nav[aria-label=Sections]:visible");
 
   await expect(bar).toBeVisible();
 
@@ -96,24 +96,50 @@ test("a league's views are a bottom bar of full-size targets, the one on screen 
 
   expect(box && box.y + box.height).toBe(page.viewportSize()?.height);
 
-  const current = bar.getByRole("link", { name: "Activity" });
+  // Activity is a tab of League, so League is the section marked.
+  await expect(bar.getByRole("link")).toHaveText(["Today", "Roster", "Players", "Trades", "League"]);
 
-  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(bar.getByRole("link", { name: "League" })).toHaveAttribute("aria-current", "page");
 
-  // Scrolled into sight, though it comes after more views than fit across.
-  await expect(current).toBeInViewport({ ratio: 0.9 });
+
+  // Every one on screen, with nothing to scroll.
+  for (const link of await bar.getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 1 });
+
+  expect(await bar.evaluate((nav) => nav.scrollWidth - nav.clientWidth)).toBe(0);
 
   expect(await smallTargets(page, "nav")).toEqual([]);
+});
 
-  await page.getByRole("button", { name: "Menu" }).click();
+test("a league's page opens on one compact header: the switcher, the dot, the page's own controls", async ({ page }) => {
+  await serveApi(page);
 
-  expect(await smallTargets(page, "#rail")).toEqual([]);
+  await page.goto("/nfl-sleeper/L1");
+
+  // No app bar above it: the league's name is the heading, and the way to another league.
+  await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+
+  const header = page.locator("main header").first();
+  const switcher = header.getByRole("button", { name: /switch league/ });
+
+  await expect(switcher).toBeVisible();
+
+  const height = (await header.boundingBox())?.height ?? Infinity;
+
+  expect(height).toBeLessThan(120);
+
+  await switcher.click();
+
+  const leagues = page.getByRole("dialog", { name: "Leagues" });
+
+  await expect(leagues.getByRole("link", { name: /Settings/ })).toBeVisible();
+
+  expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
 });
 
 test("a free agent's drawer, its watchlist star included, has no target under 44px", async ({ page }) => {
   await serveApi(page);
 
-  await page.goto("/nfl-sleeper/L1/free-agents");
+  await page.goto("/nfl-sleeper/L1/players");
 
   await page.locator("main").getByText("Wide Nine").click();
 

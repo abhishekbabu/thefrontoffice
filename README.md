@@ -66,7 +66,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
   gained. Pinned leagues come first, then private ones; public leagues fold into one
   card. The next lock counts down at the top, and a lock under a day away counts down
-  on its row and on Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
+  on its row and on Today ("Kickoff in 2h 15m"). A league that fails shows its own error.
+- **Navigation**: five sections — Today, Roster, Players, Trades (where offered),
+  League — in the rail, or a bottom bar on a phone. A league's name heads each page
+  and switches league, listing every league with your record and this week's win chance.
+  Old addresses (`/matchup`, `/rosters`, `/free-agents`, `/league`) open the page each became.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
@@ -136,7 +140,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was
   evaluated as an offer first (calls kept a year, 40 a league).
-- **Free agents**: best fit first, so a 1QB league's list does not open on
+- **Players** (free agents): best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
   lineup he could replace, who on hover, both valued as the to-do list values a
   pickup and its drop (recent form and projection, fill-in work, snaps) and then
@@ -190,7 +194,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   link to it, and it can be carried over to this page. A measure over each
   player's latest games shares one row whatever his window ("82% (last 3)"
   beside "46% (last 2)").
-- **Rosters**: any team's squad, yours by default (a team picker), the table first: status carries the return day
+- **Roster**: any team's squad, yours by default (a team picker), the table first: status carries the return day
   and role, a chip only for a strong call or a drop the to-do list makes, per-stat columns behind Stats, and the lock
   toggled on your own rows; on a phone, Act on then Starting / Bench / Out. Plans, Returns and the weeks ahead
   follow, Plans and Returns folded to a line. Each player with his Playoffs run as on the wire
@@ -227,7 +231,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   over the next 5 gameweeks: opponent, H/A and FPL's 1-5 difficulty, for only
   the players with a blank, a double, 3+ fixtures rated 4+, or a doubt; each
   gameweek a blank or double lands on the squad names who.
-- **Schedule and Fixtures**: weeks played as W/L chips, then each future opponent with
+- **League** (tabs Standings, Schedule, Activity, Fixtures): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
   how many of your players and your opponent's play each day (daily lineups) or each starter's fixture difficulty
   (FPL). A week's real games grouped by kickoff, each naming your
@@ -235,7 +239,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
-- **League and Activity**: the table with PF, PA, FAAB left and waiver order,
+- **Standings and Activity**: the table with PF, PA, FAAB left and waiver order,
   and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
   and each player's games since in the league's scoring (an NBA category league's in value a game).

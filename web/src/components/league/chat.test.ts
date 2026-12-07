@@ -61,7 +61,7 @@ function server(said: Turn[] = [], expired?: string) {
 /** Every element the conversation asked the browser to scroll into view. */
 const scrolled: Element[] = [];
 
-const WEEK: Subject = { kind: "page", key: "matchup" };
+const WEEK: Subject = { kind: "page", key: "today" };
 const ITEM: Subject = { kind: "task", key: "swap:a:b" };
 
 const props = (asked: Asked | null = null) => ({

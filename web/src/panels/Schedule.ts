@@ -40,7 +40,7 @@ export const SchedulePanel = Html.component({
     const season = Option.getOrUndefined(AsyncResult.value(h.queries.schedule))?.season;
 
     return h.div.class("contents").children(
-      LeagueHeader(h, { competition, league }),
+      LeagueHeader(h, { competition, league, tab: "schedule" }),
       QueryState(h, h.queries.schedule, { lines: 6 }),
       season !== undefined && season.length === 0 && Empty(h, { title: "No head-to-head schedule" }),
       season !== undefined && season.length > 0 && h.div.class("p-5").children(Season(h, { rows: season })),

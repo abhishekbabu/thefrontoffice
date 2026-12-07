@@ -101,6 +101,10 @@ describe("the address", () => {
   for (const [from, settled] of [
     ["/nba-yahoo/478.l.1/matchup?week=5&day=2026-11-16", "/nba-yahoo/478.l.1?week=5&day=2026-11-16"],
     ["/nba-yahoo/478.l.1/?week=5", "/nba-yahoo/478.l.1?week=5"],
+    // Bookmarks from before the five sections, rewritten to the page each became.
+    ["/nba-yahoo/478.l.1/free-agents", "/nba-yahoo/478.l.1/players"],
+    ["/nba-yahoo/478.l.1/rosters?team=4", "/nba-yahoo/478.l.1/roster?team=4"],
+    ["/nba-yahoo/478.l.1/league", "/nba-yahoo/478.l.1/standings"],
   ] as const) {
     it.layer(page(from), { buildPerTest: true })(from, (it) => {
       it.effect(`keeps its query when ${from} is settled to the page's own address`, () =>

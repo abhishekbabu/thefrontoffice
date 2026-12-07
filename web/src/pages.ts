@@ -11,14 +11,14 @@ import type { View } from "@/lib/views";
  * The shell indexes it by `View`, so a view added without a page fails to compile.
  */
 export const PANELS = {
-  matchup: Component.lazy("MatchupPanel", () => import("@/panels/Matchup").then((m) => m.MatchupPanel)),
-  schedule: Component.lazy("SchedulePanel", () => import("@/panels/Schedule").then((m) => m.SchedulePanel)),
-  fixtures: Component.lazy("FixturesPanel", () => import("@/panels/Fixtures").then((m) => m.FixturesPanel)),
-  rosters: Component.lazy("RostersPanel", () => import("@/panels/Rosters").then((m) => m.RostersPanel)),
+  today: Component.lazy("MatchupPanel", () => import("@/panels/Matchup").then((m) => m.MatchupPanel)),
+  roster: Component.lazy("RostersPanel", () => import("@/panels/Rosters").then((m) => m.RostersPanel)),
+  players: Component.lazy("FreeAgentsPanel", () => import("@/panels/FreeAgents").then((m) => m.FreeAgentsPanel)),
   trades: Component.lazy("TradesPanel", () => import("@/panels/Trades").then((m) => m.TradesPanel)),
-  "free-agents": Component.lazy("FreeAgentsPanel", () => import("@/panels/FreeAgents").then((m) => m.FreeAgentsPanel)),
+  standings: Component.lazy("LeaguePanel", () => import("@/panels/LeaguePanel").then((m) => m.LeaguePanel)),
+  schedule: Component.lazy("SchedulePanel", () => import("@/panels/Schedule").then((m) => m.SchedulePanel)),
   activity: Component.lazy("ActivityPanel", () => import("@/panels/Activity").then((m) => m.ActivityPanel)),
-  league: Component.lazy("LeaguePanel", () => import("@/panels/LeaguePanel").then((m) => m.LeaguePanel)),
+  fixtures: Component.lazy("FixturesPanel", () => import("@/panels/Fixtures").then((m) => m.FixturesPanel)),
   compare: Component.lazy("ComparePanel", () => import("@/panels/Compare").then((m) => m.ComparePanel)),
 };
 
@@ -31,20 +31,20 @@ export const Landing = Component.lazy("Landing", () => import("@/panels/Landing"
 /**
  * How wide each view runs (`--page-max` in index.css), by what its content
  * needs: a list or a few-column table keeps a reading width, so a row's
- * figures stay near its name; free agents, fifteen-odd columns that truncate
- * even at full width, take the whole column; the rest run wide, and the
- * matchup goes two-across once there is room. `Record<View, …>` makes a view
+ * figures stay near its name; Players, fifteen-odd columns that truncate
+ * even at full width, take the whole column; the rest run wide, and
+ * Today goes two-across once there is room. `Record<View, …>` makes a view
  * added without a width fail to compile.
  */
 export const WIDTH: Record<View, "reading" | "full" | "wide"> = {
-  matchup: "full",
-  fixtures: "reading",
-  schedule: "reading",
-  rosters: "full",
-  "free-agents": "wide",
+  today: "full",
+  roster: "full",
+  players: "wide",
   trades: "full",
+  standings: "reading",
+  schedule: "reading",
   activity: "reading",
-  league: "reading",
+  fixtures: "reading",
   compare: "reading",
 };
 

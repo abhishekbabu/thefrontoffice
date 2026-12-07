@@ -30,7 +30,7 @@ class ScoutReport(BaseModel):
     )
 
 
-PAGES = ("matchup", "schedule", "fixtures", "team", "trades", "free-agents", "league")
+PAGES = ("today", "roster", "players", "trades", "standings", "schedule", "activity", "fixtures", "compare")
 """The pages of a league, by the name each has in its address."""
 
 
