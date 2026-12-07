@@ -121,7 +121,7 @@ export const GridPanel = Html.component({
       h.div
         .class("px-5 pt-4")
         .children(
-          PlayersModes(h, { competition: competition.key, league: league.league_id, current: "grid", grid: competition.draws_grid, planner: competition.plans_moves, trends: competition.reads_trends }),
+          PlayersModes(h, { competition, league: league.league_id, current: "grid" }),
         ),
       QueryState(h, h.queries.grid, { lines: 8 }),
       grid !== undefined && board === null && Empty(h, { title: `No schedule to grid this ${competition.week_word}` }),
