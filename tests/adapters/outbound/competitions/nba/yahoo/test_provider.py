@@ -1062,6 +1062,7 @@ def test_a_week_played_shows_both_rosters_as_they_ended_it_with_each_line() -> N
     assert "no games" in week.mine.reserve[0].detail
     assert [s.player for s in week.opponent.lineup] == ["t.2 One"]
     assert {s.label: s.value for s in week.headline}["Result"] == "Won"
+    assert week.result is not None and (week.result.outcome, week.result.won, week.result.margin) == ("won", 1, None)
     assert week.weeks is not None and (week.weeks.week, week.weeks.current) == (3, 5)
 
 
@@ -1093,6 +1094,11 @@ def test_a_week_settled_says_how_it_ended(winner: str, said: str) -> None:
     week = nba_provider(yahoo).week_of("", 4)
 
     assert {s.label: s.value for s in week.headline}["Result"] == said
+    assert week.result is not None and week.result.outcome == {"Lost": "lost", "Tied": "drawn"}[said]
+
+
+def test_the_week_being_played_has_no_result() -> None:
+    assert nba_provider(FakeYahoo()).summary("").result is None
 
 
 def test_a_week_to_come_shows_both_rosters_as_they_stand() -> None:

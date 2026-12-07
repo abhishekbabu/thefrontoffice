@@ -669,6 +669,7 @@ class SleeperNFLProvider:
                 open_spots=open_spots(state.league, state.roster),
             ),
             opponent=self._opponent(state, live),
+            result=prompt.settled(state, over=self.scoreboard.over(state.season, state.week)),
             actions=to_do,
             window=self._window(state, self.scoreboard.games(state)),
             weeks=WeekRange(

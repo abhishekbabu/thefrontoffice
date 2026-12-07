@@ -116,6 +116,9 @@ it.layer(page(), { buildPerTest: true })("Scoreboard", (it) => {
       assert.match(text, /Margin\+4\.2−12\.5 to \+20\.0/);
 
       assert.include(text, "↳ Start X over Y");
+
+      // A points week has no categories to flip or cost: its moves say only what they do to the chance.
+      assert.notMatch(text, /flips|costs/);
     }),
   );
 });

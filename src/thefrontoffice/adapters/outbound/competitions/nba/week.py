@@ -56,6 +56,7 @@ from thefrontoffice.domain.models import (
     Summary,
     Tone,
     WeekRange,
+    WeekResult,
 )
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,22 @@ def score(lines: Sequence[CategoryLine]) -> tuple[int, int, int] | None:
     if not leads:
         return None
     return leads.count("mine"), leads.count("theirs"), leads.count("even")
+
+
+def settled(found: HeadToHead, tally: tuple[int, int, int] | None) -> WeekResult | None:
+    """How a settled week ended for you: by its categories where `tally` counts them, else by its points; None
+    before it is settled, or where the points do not read as numbers."""
+    outcome = ended(found)
+    if outcome is None:
+        return None
+    if tally is not None:
+        won, lost, tied = tally
+        return WeekResult(outcome=outcome, won=won, lost=lost, tied=tied)
+    try:
+        margin = round(float(found.mine.points) - float(found.opponent.points), 2)
+    except ValueError:
+        return None
+    return WeekResult(outcome=outcome, margin=margin)
 
 
 def headline(score: tuple[int, int, int]) -> Stat:
@@ -533,6 +550,7 @@ def board(
         when = stage(weeks.week, weeks.current)
         return Summary(
             headline=[*result(found), *points(found.mine, found.opponent, when), *pending],
+            result=settled(found, None),
             mine=side(
                 found.mine.name,
                 records.get(found.mine.team_key, ""),
@@ -558,6 +576,7 @@ def board(
     tally = score(lines)
     return Summary(
         headline=[*result(found), *([headline(tally)] if tally else []), *pending],
+        result=settled(found, tally),
         mine=side(
             found.mine.name,
             records.get(found.mine.team_key, ""),
