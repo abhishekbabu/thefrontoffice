@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field, computed_field
 MarketCall = Literal["sell_high", "hold", "buy_low"]
 """What to do with a player's price: sell while it is high, hold, or buy while it is low."""
 
+Trend = Literal["up", "down", "flat"]
+"""Which way his last few games run against his season: over it, under it, or level."""
+
 MARKET_WORDS: dict[MarketCall, str] = {"sell_high": "Sell high", "hold": "Hold", "buy_low": "Buy low"}
 """Each call as a page says it."""
 
@@ -26,6 +29,14 @@ class MarketRead(BaseModel):
         default=False, description="Whether his role is one he has only while a teammate is out, with a return dated."
     )
     measure: str = Field(description="What the figures count, a game: 'pts', 'value'.")
+    trend: Trend = Field(
+        default="flat", description="Which way his last few games run against his season, by the call's own margin."
+    )
+    strong: bool = Field(
+        default=False,
+        description="Whether the call is one to act on rather than a lean: a run twice the margin a call needs, or a "
+        "dated role and a hot run agreeing. A roster flags only these.",
+    )
 
     @computed_field
     @property

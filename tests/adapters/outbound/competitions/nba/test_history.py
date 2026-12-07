@@ -81,6 +81,16 @@ def test_the_leagues_activity_is_its_moves_lately_newest_first() -> None:
     ]
 
 
+def test_the_opponents_moves_are_marked_both_sides_of_a_trade_included() -> None:
+    rows = recent([TRADE, CLAIM, DROP], NOW, mine="Kalshi", opponent="Giddey")
+
+    assert [(r.what, r.is_opponent) for r in rows] == [("Waiver", False), ("Trade", True)]
+
+
+def test_no_move_is_the_opponents_in_a_week_without_one() -> None:
+    assert not any(r.is_opponent for r in recent([TRADE, CLAIM, DROP], NOW, mine="Kalshi"))
+
+
 def test_a_move_older_than_the_window_is_left_out() -> None:
     stale = NOW - timedelta(days=ACTIVITY_DAYS, seconds=1)
     old = YahooTransaction(kind="drop", timestamp=int(stale.timestamp()), players=DROP.players)

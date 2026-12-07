@@ -27,6 +27,8 @@ class ActivityRow(BaseModel):
     detail: str = Field(default="", description="The players involved.")
     is_mine: bool = False
     """Your own move, so it can be found among everyone else's."""
+    is_opponent: bool = False
+    """A move of the team you play this week: what they did to the roster you face."""
     moves: list[ActivityMove] = Field(
         default_factory=list, description="Each player it moved, for the move's own page. Empty where unknown."
     )

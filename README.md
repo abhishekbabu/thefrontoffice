@@ -190,7 +190,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   position, against the median club's; also in his drawer), a Trade call (Sell high, Hold, Buy low;
   NBA, NFL) — his last few games (NBA 5, NFL 3) 20%+ over his season and last season (NBA 10+ games,
   NFL 4+), or a role he has only until a teammate's dated return, sells; 20%+ under a season he held
-  last year (within 10%) buys; a category league reads its value a game by a one-category margin; also in his drawer —
+  last year (within 10%) buys; a category league reads its value a game by a one-category margin; also in his drawer.
+  The column shows only strong calls: twice the margin (40%+, or two categories), or a dated role with a hot run.
+  Lately is his last few games a game beside the headline figure, ↑/↓ where they run a margin off his season.
+  NBA category rosters add G left (games left this week) and fold the categories behind a toggle —
   and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
@@ -224,7 +227,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
 - **League and Activity**: the table with PF, PA, FAAB left and waiver order,
-  and every recent move in full. Activity also lists the to-do moves you made (a
+  and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
   and each player's games since in the league's scoring (an NBA category league's in value a game).
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an

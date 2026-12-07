@@ -14,6 +14,8 @@ const card = (id: string, without: string, notes: Record<string, string> = {}): 
   pickup: null,
   claim: null,
   ruled_out: false,
+  lineup: null,
+  folded: [],
   expected_return: null,
   dependence: null,
   dependences: [],

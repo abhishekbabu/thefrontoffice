@@ -88,6 +88,7 @@ from thefrontoffice.domain.models.needs import TeamNeeds
 from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
     FIT_COLUMN,
+    MARKET_COLUMN,
     MAX_COMPARED,
     MAX_PAGE,
     NOT_APPLICABLE,
@@ -98,6 +99,7 @@ from thefrontoffice.domain.models.players import (
     SLOT_COLUMN,
     STATUS_COLUMN,
     ColumnRole,
+    Lineup,
     PlayerCard,
     PlayerComparison,
     PlayerDetail,
@@ -143,7 +145,7 @@ from thefrontoffice.domain.models.season import (
     WeekAhead,
 )
 from thefrontoffice.domain.models.trade_log import KeptVerdict, LoggedTrade, LogMeasure, TradedSide, TradeLog
-from thefrontoffice.domain.models.trade_value import MarketCall, MarketRead
+from thefrontoffice.domain.models.trade_value import MarketCall, MarketRead, Trend
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 from thefrontoffice.domain.models.watch import Watchlist, WatchMark
 from thefrontoffice.domain.models.week import (
@@ -242,8 +244,10 @@ __all__ = [
     "LOCKED",
     "SWING",
     "LeagueSchedule",
+    "Lineup",
     "LineupMove",
     "LoggedMove",
+    "MARKET_COLUMN",
     "MAX_COMPARED",
     "MAX_PAGE",
     "MOVE_WORDS",
@@ -331,6 +335,7 @@ __all__ = [
     "TradeRank",
     "TradeVerdict",
     "Trades",
+    "Trend",
     "UntouchableMark",
     "Untouchables",
     "Urgency",
