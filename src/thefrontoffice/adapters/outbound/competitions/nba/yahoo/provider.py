@@ -60,6 +60,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSourc
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading, kept_value
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import (
     drawn,
+    played,
     reads,
     results,
     scouting,
@@ -1032,14 +1033,68 @@ class YahooNBAProvider:
             return None
 
     def played_weeks(self, league_id: str) -> list[int]:
-        """None: a basketball week is not yet rebuilt as it stood before it began, so it is not backtested."""
-        return []
+        """Every week finished but the season's first, which has no games before it to draw a player from; none
+        between seasons, or where the league's week cannot be forecast (`_matchup`)."""
+        league = self._league(league_id)
+        current = league.current_week
+        if not current:
+            return []
+        rules = self._yahoo_for(league).settings()
+        if rules.best_game or (league.by_points and not rules.weights):
+            return []
+        return list(range(league.first_week + 1, current))
 
     def played_matchups(
         self, league_id: str, week: int, settings: Mapping[str, float] | None = None
     ) -> list[PlayedMatchup]:
-        """None, for the reason `played_weeks` names none."""
-        return []
+        """Every head-to-head of `week` settled, rebuilt as it stood before it began (`played`), with how it
+        ended; yours from your side. A consolation game is left out. `settings` is not read: basketball's ranges
+        are fitted on the season's box scores (`tuning.py`), not on a league's weeks.
+
+        Raises:
+            UnsupportedError: the league scores something a box score here cannot build.
+            PlatformError: the scoreboard, the rosters, the schedule or the season's games would not load.
+        """
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        rules = yahoo.settings()
+        mine = yahoo.get_user_team().team_key
+        pairings = [
+            played.yours_first(p, mine) for p in yahoo.matchups([week]).get(week, []) if p.settled and not p.consolation
+        ]
+        if not pairings:
+            return []
+        start, end = pairings[0].start, pairings[0].end
+        rosters = yahoo.day_rosters([key for p in pairings for key in (p.mine.team_key, p.opponent.team_key)], start)
+        before = nba_forecast.Week(
+            games=lambda p: self.form.games_before(p.name, start),
+            left=self.games.games_between(start, end),
+            returns={},
+            statuses=nba_day.recorded(self.days, start),
+            weekly=rules.weekly_lineups,
+            lineup=nba_lineup.slots(rules.slots),
+        )
+        found = []
+        for pairing in pairings:
+            sides = rosters.get(pairing.mine.team_key, []), rosters.get(pairing.opponent.team_key, [])
+            empty = played.unplayed(pairing)
+            matchup = (
+                nba_forecast.points(empty, *sides, before, rules.weights)
+                if league.by_points
+                else nba_forecast.categories(empty, *sides, before, rules.categories)
+            )
+            ours, theirs, categories = played.ended(pairing, rules.categories, league.by_points)
+            found.append(
+                PlayedMatchup(
+                    week=week,
+                    matchup=replace(matchup, seed=seed(league.league_key, week, pairing.mine.team_key)),
+                    mine=ours,
+                    theirs=theirs,
+                    yours=pairing.mine.team_key == mine,
+                    categories=categories,
+                )
+            )
+        return found
 
     def season_results(self, league_id: str) -> SeasonResults:
         """Every regular-season week settled, each team's score in it, and your lineup on each of its days against

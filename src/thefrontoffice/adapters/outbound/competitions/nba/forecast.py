@@ -88,6 +88,14 @@ class Week:
     """The league's scoring slots, one per place (`lineup.slots`); none where its settings list none, and a night
     then starts as many as either roster fills today."""
 
+    statuses: Mapping[str, str] | None = None
+    """Each player's status as the week stood, by Yahoo key, read in place of the one his roster carries — which
+    is today's — for a week rebuilt after the fact; nobody kept is ruled out. None reads the roster's own."""
+
+    def status(self, player: Player) -> str:
+        """His status as this week reads it (`statuses`)."""
+        return player.status if self.statuses is None else self.statuses.get(player.player_key, "")
+
 
 def points(
     found: HeadToHead,
@@ -227,7 +235,7 @@ def games_left(week: Week) -> Callable[[Player], int]:
         if day is not None:
             for club in (game.home, game.away):
                 nights.setdefault(club.upper(), []).append(day)
-    return lambda p: sum(1 for day in nights.get(p.team.upper(), []) if _available(p, day, week.returns))
+    return lambda p: sum(1 for day in nights.get(p.team.upper(), []) if _available(p, day, week))
 
 
 def _values(logs: Sequence[NBAGameLog], valued: Valuer) -> tuple[float, ...]:
@@ -382,18 +390,18 @@ def starts(roster: Sequence[Player], week: Week, slots: int, worth: Mapping[str,
     able = [p for p in roster if _active(p)] if week.weekly else [p for p in roster if p.slot not in INJURED_SLOTS]
     cap = 0 if week.weekly else slots
     for day, clubs in sorted(nights.items()):
-        playing = [p for p in able if p.team.upper() in clubs and _available(p, day, week.returns)]
+        playing = [p for p in able if p.team.upper() in clubs and _available(p, day, week)]
         playing.sort(key=lambda p: worth.get(p.player_key, 0.0), reverse=True)
         for player in chosen(playing, week.lineup) if cap and week.lineup else playing[: cap or len(playing)]:
             counts[player.player_key] = counts.get(player.player_key, 0) + 1
     return counts
 
 
-def _available(player: Player, day: date, returns: Mapping[str, date]) -> bool:
-    """Whether he can play on `day`: not ruled out, or ruled out with ESPN expecting him back by then."""
-    if not ruled_out(player.status):
+def _available(player: Player, day: date, week: Week) -> bool:
+    """Whether he can play on `day`: not ruled out (`Week.status`), or ruled out with ESPN expecting him back by then."""
+    if not ruled_out(week.status(player)):
         return True
-    back = returns.get(player.player_key)
+    back = week.returns.get(player.player_key)
     return back is not None and back <= day
 
 
