@@ -27,6 +27,7 @@ const ACCURACY: Accuracy = {
   categories: null,
   projections: null,
   replayed: null,
+  history: [],
   pooled: null,
   pooled_leagues: 0,
   grades: [{ kind: "streamer", made: 12, graded: 10, hits: 7 }],
@@ -100,6 +101,17 @@ describe("the accuracy page", () => {
         assert.include(text, "Replayed after the fact: 72 matchups, chances too high");
 
         assert.isBelow(text.indexOf("Win chances are well calibrated"), text.indexOf("Replayed after the fact"));
+      }),
+    );
+
+    it.effect("counts the weeks replayed apart from those called, and marks each in the weeks behind an expand", () =>
+      Effect.gen(function* () {
+        const week = (n: number, replayed: boolean) => ({ week: n, win: 0.6, at: "2026-12-01T18:00:00Z", result: 1, categories: {}, category_results: {}, begun: false, replayed });
+        const play = yield* opened({ ...ACCURACY, history: [week(3, false), week(2, true), week(1, true)] });
+
+        assert.include(play.root.text(), "35 weeks settled · 2 replayed");
+
+        yield* play.expect(Locator.text("All weeks (3)")).toExist();
       }),
     );
 

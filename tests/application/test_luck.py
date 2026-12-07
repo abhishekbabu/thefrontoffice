@@ -273,6 +273,18 @@ def test_a_points_week_the_best_lineups_would_have_won_is_a_cost() -> None:
     assert luck.lineup is not None and luck.lineup.categories is None
 
 
+def test_a_cost_from_an_inferred_lineup_says_so() -> None:
+    weeks = (points_week(1, a=95, b=100, c=1, d=2), points_week(2, a=95, b=100, c=1, d=2))
+    lineups = (
+        LineupPeriod(week=1, scored=95, best=110, inferred=True),
+        LineupPeriod(week=2, scored=95, best=110),
+    )
+
+    luck = season_luck(SeasonResults(mine="a", names=NAMES, weeks=weeks, lineups=lineups))
+
+    assert [(c.week, c.inferred) for c in luck.costs] == [(1, True), (2, False)]
+
+
 def test_a_category_week_counts_the_categories_the_best_lineups_would_have_won() -> None:
     mine = TeamScore("a", "b", categories=cats(400, 200, 50))
     theirs = TeamScore("b", "a", categories=cats(450, 210, 60))

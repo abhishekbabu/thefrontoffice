@@ -28,6 +28,7 @@ from thefrontoffice.domain.models.accuracy import (
     grades,
     miss_and_lean,
     projection_errors,
+    week_history,
 )
 from thefrontoffice.domain.models.activity import ActivityMove, ActivityRow
 from thefrontoffice.domain.models.answers import (
@@ -326,6 +327,7 @@ __all__ = [
     "THIN",
     "ReplayedWeek",
     "calibrate_replay",
+    "week_history",
     "grade_market",
     "ProjectedGame",
     "ProjectionErrors",

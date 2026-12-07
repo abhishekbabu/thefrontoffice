@@ -522,8 +522,31 @@ def test_a_week_with_no_opponent_has_nothing_to_simulate() -> None:
 def test_a_played_week_is_rebuilt_from_its_starters_and_its_result() -> None:
     [played] = nfl_provider(_paired()).played_matchups("L1", 3)
 
-    assert (played.week, played.mine, played.theirs) == (3, 101.5, 88.0)
+    assert (played.week, played.mine, played.theirs, played.yours) == (3, 101.5, 88.0, True)
     assert [o.player_id for o in played.matchup.mine] == ["qb1"]
+
+
+def test_your_played_week_is_read_from_your_side_and_a_rivals_tie_is_not_yours() -> None:
+    client = _paired()
+    client.rosters = [
+        SleeperRoster(roster_id=1, owner_id="them", player_ids=["rb2"], starter_ids=["rb2"]),
+        SleeperRoster(roster_id=2, owner_id=SLEEPER_USER_ID, player_ids=["qb1"], starter_ids=["qb1"]),
+        SleeperRoster(roster_id=3, owner_id="other", player_ids=[], starter_ids=[]),
+        SleeperRoster(roster_id=4, owner_id="another", player_ids=[], starter_ids=[]),
+    ]
+    client.matchups = [
+        SleeperMatchup(roster_id=1, matchup_id=7, starters=["rb2"], points=88.0),
+        SleeperMatchup(roster_id=2, matchup_id=7, starters=["qb1"], points=101.5),
+        SleeperMatchup(roster_id=3, matchup_id=8, starters=[], points=70.0),
+        SleeperMatchup(roster_id=4, matchup_id=8, starters=[], points=60.0),
+    ]
+
+    played = nfl_provider(client).played_matchups("L1", 3)
+
+    [yours] = [p for p in played if p.yours]
+    assert (yours.mine, yours.theirs) == (101.5, 88.0)
+    assert [o.player_id for o in yours.matchup.mine] == ["qb1"]
+    assert sum(p.yours for p in played) == 1
 
 
 def _line(pid: str, week: int, points: float) -> NFLGameLine:

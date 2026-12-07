@@ -4,6 +4,7 @@
  */
 import type { Html } from "@effect/ui/html";
 import type { SeasonLuck } from "@/components/league/season/figures";
+import { estimated } from "@/components/league/season/benched";
 import { ListCard, ListRow } from "@/components/ui/list";
 
 type Cost = SeasonLuck["costs"][number];
@@ -28,7 +29,7 @@ export function CostCard<M>(h: Html.H<M>, { luck }: { luck: SeasonLuck }) {
       ListRow(h)
         .key(`${cost.week}`)
         .children(
-          h.span.class("w-28 shrink-0 font-mono text-[12px] text-muted-foreground").children(`Wk ${cost.week}`),
+          h.span.class("w-28 shrink-0 font-mono text-[12px] text-muted-foreground").children(`Wk ${cost.week}${estimated(cost)}`),
           h.span.class("min-w-0 flex-1 truncate text-[13.5px]").children(cost.categories.join(", ") || "—"),
           h.span.class("shrink-0 font-mono text-[12.5px] tabular-nums text-warn").children(turned(cost)),
         ),

@@ -1291,6 +1291,11 @@ export interface components {
             pooled_leagues: number;
             /** @description Every finished week's matchups replayed after the fact, not the calls as made: what the live chances cannot yet show early on. None where the league's weeks cannot be rebuilt. */
             replayed: components["schemas"]["Calibration"] | null;
+            /**
+             * History
+             * @description Each week `weeks` and `categories` read, newest first: the call as kept, or the week `replayed` where no call was kept before it began.
+             */
+            history: components["schemas"]["KeptForecast"][];
         };
         /**
          * Action
@@ -1549,6 +1554,12 @@ export interface components {
              * @default false
              */
             armband: boolean;
+            /**
+             * Inferred
+             * @description Who could start that week was inferred, not read: the platform kept no slots for it, and reading one the other way changes the best lineup.
+             * @default false
+             */
+            inferred: boolean;
         };
         /**
          * Build
@@ -2812,6 +2823,56 @@ export interface components {
             stale: boolean;
         };
         /**
+         * KeptForecast
+         * @description One week's chance as first forecast, kept so the week's result can be read against it — or, `replayed`,
+         *     the week rebuilt as it stood before it began and simulated after the fact.
+         */
+        KeptForecast: {
+            /** Week */
+            week: number;
+            /**
+             * Win
+             * @description The chance of winning the week, a tie counting half.
+             */
+            win: number;
+            /**
+             * Categories
+             * @description Each category's chance, in a week won on categories; empty otherwise.
+             */
+            categories: {
+                [key: string]: number;
+            };
+            /**
+             * At
+             * Format: date-time
+             * @description When it was forecast, aware UTC.
+             */
+            at: string;
+            /**
+             * Result
+             * @description 1 won, 0 lost, a half drawn; None until settled.
+             */
+            result: number | null;
+            /**
+             * Category Results
+             * @description Each category's result the same way, once settled; empty otherwise.
+             */
+            category_results: {
+                [key: string]: number;
+            };
+            /**
+             * Begun
+             * @description Whether any of the week had been played when it was forecast: a chance priced on part of the week already in. None where that was not noted.
+             */
+            begun: boolean | null;
+            /**
+             * Replayed
+             * @description A hindcast, not the call as made: the week rebuilt as it stood before it began, from what was known then, and simulated after the fact.
+             * @default false
+             */
+            replayed: boolean;
+        };
+        /**
          * KeptVerdict
          * @description The call on an offer when it was evaluated, kept so the trade it became can be read against it.
          */
@@ -3018,6 +3079,12 @@ export interface components {
              * @description The categories the best lineups would have won that yours did not.
              */
             categories: string[];
+            /**
+             * Inferred
+             * @description Whether any of the week's best lineups is inferred (`BenchedStart.inferred`).
+             * @default false
+             */
+            inferred: boolean;
         };
         /**
          * LineupDay

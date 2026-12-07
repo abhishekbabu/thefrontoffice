@@ -3,7 +3,8 @@
 Each week's matchups carry every team's points, whom it played, the lineup it set
 and what each of its players scored, so one read a week gives both the all-play
 record and your lineup against the best one: the same solver that sets this
-week's lineup (`lineup.optimal_lineup`), weighing each player by what he scored.
+week's lineup (`lineup.optimal_lineup`), weighing each player by what he scored,
+from those who could have started that week (`reserves.could_start`).
 """
 
 from collections.abc import Mapping, Sequence
@@ -12,6 +13,7 @@ from dataclasses import dataclass, field
 from thefrontoffice.adapters.outbound.competitions.bench import Placed, period
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import optimal_lineup
 from thefrontoffice.adapters.outbound.competitions.nfl.model import Matchup, NFLSource
+from thefrontoffice.adapters.outbound.competitions.nfl.reserves import ReserveLog, could_start
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week, pairings, weeks_played
 from thefrontoffice.domain.models import LineupPeriod, PlayedWeek, SeasonResults, TeamScore
 
@@ -30,7 +32,7 @@ class _Scored:
     stats: Mapping[str, float] = field(default_factory=dict)
 
 
-def season_results(client: NFLSource, state: Week) -> SeasonResults:
+def season_results(client: NFLSource, state: Week, reserves: ReserveLog) -> SeasonResults:
     """Every regular-season week finished before the one being played, and your lineup in each.
 
     Raises:
@@ -43,7 +45,7 @@ def season_results(client: NFLSource, state: Week) -> SeasonResults:
     played = {week: batch.value(week) for week in weeks} if batch is not None else {}
     mine = str(state.roster.roster_id)
     lineups = tuple(
-        _lineup(state, week, entry)
+        _lineup(state, week, entry, reserves.week(league.league_id, week))
         for week, entries in played.items()
         for entry in entries
         if str(entry.roster_id) == mine and entry.players_points
@@ -68,14 +70,11 @@ def _scores(entries: Sequence[Matchup]) -> tuple[TeamScore, ...]:
     )
 
 
-def _lineup(state: Week, week: int, entry: Matchup) -> LineupPeriod:
-    """The lineup you set in `week` against the best one from the players you held, by what each scored.
-
-    Nobody in a reserve or taxi slot could have started: Sleeper keeps no week's
-    slots, so those are the roster's today, less anyone you did start that week.
-    """
+def _lineup(state: Week, week: int, entry: Matchup, kept: Mapping[str, bool] | None) -> LineupPeriod:
+    """The lineup you set in `week` against the best one from the players who could have started it, by what each
+    scored: inferred where a player's slot that week was not kept and reading it the other way changes the best."""
     started = set(entry.starters) - {""}
-    reserved = set(state.roster.reserve_ids) - started
+    could = could_start(entry.players_points, started, kept, state.roster)
     players = [
         _Scored(
             player_id=pid,
@@ -84,11 +83,21 @@ def _lineup(state: Week, week: int, entry: Matchup) -> LineupPeriod:
             points=points,
         )
         for pid, points in entry.players_points.items()
-        if pid not in reserved
     ]
-    best = optimal_lineup(state.league.starting_slots, players, rank=lambda p: p.points)
-    chosen = {slot.player.player_id for slot in best if slot.player is not None}
+
+    def best(among: frozenset[str]) -> tuple[set[str], float]:
+        lineup = optimal_lineup(
+            state.league.starting_slots, [p for p in players if p.player_id in among], rank=lambda p: p.points
+        )
+        return {slot.player.player_id for slot in lineup if slot.player is not None}, round(
+            sum(slot.points for slot in lineup), 2
+        )
+
+    chosen, _ = best(could.active | could.assumed)
+    inferred = bool(could.doubted) and best(could.active)[1] != best(could.active | could.doubted)[1]
     placed = [
-        Placed(player_id=p.player_id, name=p.name, value=p.points, started=p.player_id in started) for p in players
+        Placed(player_id=p.player_id, name=p.name, value=p.points, started=p.player_id in started)
+        for p in players
+        if p.player_id in could.active | could.assumed
     ]
-    return period(week, placed, chosen)
+    return period(week, placed, chosen, inferred=inferred)

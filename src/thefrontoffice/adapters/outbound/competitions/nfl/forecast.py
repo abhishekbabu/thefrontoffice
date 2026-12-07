@@ -162,9 +162,15 @@ class Forecasts:
         return before, last, played
 
     def played_matchups(
-        self, league: LeagueRules, week: int, settings: outcomes.RangeSettings, seeded: Callable[[object], int]
+        self,
+        league: LeagueRules,
+        week: int,
+        settings: outcomes.RangeSettings,
+        seeded: Callable[[object], int],
+        mine: int | None = None,
     ) -> list[PlayedMatchup]:
-        """Every matchup of `week`, rebuilt as it stood before kickoff, with how it ended.
+        """Every matchup of `week`, rebuilt as it stood before kickoff, with how it ended; the one roster `mine`
+        played in marked yours, from its side.
 
         As it stood: that week's projections and starters, and only the games
         played before it — a range shaped by the week being predicted would
@@ -193,15 +199,20 @@ class Forecasts:
                 for p in projections_for(entry.starters, projections, players)
             )
 
-        return [
-            PlayedMatchup(
-                week=week,
-                matchup=MatchupInput(mine=side(first), theirs=side(second), seed=seeded(first.matchup_id)),
-                mine=first.points,
-                theirs=second.points,
+        played = []
+        for first, second in pairings(self.client.get_matchups(league.league_id, week)):
+            seeded_as = seeded(first.matchup_id)
+            ours, other = (second, first) if second.roster_id == mine else (first, second)
+            played.append(
+                PlayedMatchup(
+                    week=week,
+                    matchup=MatchupInput(mine=side(ours), theirs=side(other), seed=seeded_as),
+                    mine=ours.points,
+                    theirs=other.points,
+                    yours=ours.roster_id == mine,
+                )
             )
-            for first, second in pairings(self.client.get_matchups(league.league_id, week))
-        ]
+        return played
 
 
 def _side(players: Sequence[Projection], outcome: Callable[[Projection], Outcomes]) -> tuple[Outcomes, ...]:

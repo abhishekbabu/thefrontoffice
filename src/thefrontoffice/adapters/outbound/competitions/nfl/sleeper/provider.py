@@ -51,6 +51,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     playoff_stash,
     pregame,
     prompt,
+    reserves,
     results,
     stash,
     trends,
@@ -71,6 +72,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     kicked_off,
     open_spots,
 )
+from thefrontoffice.adapters.outbound.competitions.nfl.reserves import ReserveLog
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
     FANTASY_POSITIONS,
     SEASON_WEEKS,
@@ -192,6 +194,7 @@ class SleeperNFLProvider:
         untouchable: UntouchableSource,
         starters: StarterLog,
         pregame: ProjectionLog,
+        reserves: ReserveLog,
     ):
         """Every collaborator from bootstrap, which is the one place a real client is built.
 
@@ -204,6 +207,7 @@ class SleeperNFLProvider:
         self.untouchable = untouchable
         self.starters = starters
         self.pregame = pregame
+        self.reserves = reserves
         self.scoreboard = Scoreboard(client, espn)
         self.forecasts = Forecasts(client)
         self._user_id: str | None = None
@@ -620,7 +624,10 @@ class SleeperNFLProvider:
             return week_state
         past = gather.past_projections(self.client, season, week, league, phase.is_regular_season)
         # This week's, as first read before each game: what a slump reads his game against once it is played.
-        pregame.record(self.pregame, season, week, projections, self.scoreboard.started(week_state))
+        started = self.scoreboard.started(week_state)
+        pregame.record(self.pregame, season, week, projections, started)
+        # Your slots, as each player locks: Sleeper keeps only today's, and a week judged later needs that week's.
+        reserves.record(self.reserves, league_id, week, roster, players, started)
         ahead = outlook.weeks_left(self.client, week_state) or {}
         return replace(
             week_state,
@@ -825,11 +832,14 @@ class SleeperNFLProvider:
         Args:
             settings: searched settings to range players with in place of the app's own.
         """
+        user_id = self._resolve_user_id()
+        mine = next((r.roster_id for r in self.client.get_rosters(league_id) if r.owner_id == user_id), None)
         return self.forecasts.played_matchups(
             self._this_season(league_id),
             week,
             tuning.settings(settings or {}),
             lambda matchup_id: seed(league_id, week, matchup_id),
+            mine,
         )
 
     # ── the season ──────────────────────────────────────────────────
@@ -852,7 +862,7 @@ class SleeperNFLProvider:
         Raises:
             PlatformError: a week's matchups would not load.
         """
-        return results.season_results(self.client, self._week(league_id))
+        return results.season_results(self.client, self._week(league_id), self.reserves)
 
     def weeks_ahead(self, league_id: str, team_id: str = "") -> Outlook:
         """The next few weeks as a roster stands, yours by default, with a pickup for any that byes and injuries leave short."""

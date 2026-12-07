@@ -19,6 +19,7 @@ export const bench = (
   times = 1,
   day: string | null = null,
   armband = false,
+  inferred = false,
 ): SeasonLuck["benched"][number] => ({
   week,
   player_id: player.toLowerCase(),
@@ -27,6 +28,7 @@ export const bench = (
   times,
   day,
   armband,
+  inferred,
 });
 
 export const luck = (over: Partial<SeasonLuck> = {}): SeasonLuck => ({
@@ -45,8 +47,8 @@ export const luck = (over: Partial<SeasonLuck> = {}): SeasonLuck => ({
     bench(1, "Kuminga", 1),
   ],
   costs: [
-    { week: 5, was: "loss", could: "win", categories: ["PTS", "REB"] },
-    { week: 2, was: "loss", could: "loss", categories: ["AST"] },
+    { week: 5, was: "loss", could: "win", categories: ["PTS", "REB"], inferred: false },
+    { week: 2, was: "loss", could: "loss", categories: ["AST"], inferred: true },
   ],
   ...over,
 });
