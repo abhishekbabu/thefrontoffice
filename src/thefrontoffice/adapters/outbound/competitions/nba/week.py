@@ -334,25 +334,29 @@ STATUS = {"in_game": "live", "complete": "final"}
 """Sleeper's game status, in the word a fixture row shows; a game still to come shows none."""
 
 
-def match(game: ScheduledGame, roster: Sequence[Player]) -> Match:
-    """One real game, with your players in it.
+def match(game: ScheduledGame, roster: Sequence[Player], theirs: Sequence[Player] = ()) -> Match:
+    """One real game, with your players in it and your opponent's.
 
     Sleeper publishes the day and a status, and no score.
     """
     day = parse_day(game.date)
     clubs = {game.home.upper(), game.away.upper()}
-    yours = [
-        PlayerRef(player_id=p.player_key, name=p.name, detail=f"{p.position} · {p.slot or 'bench'}")
-        for p in roster
-        if p.team.upper() in clubs
-    ]
+
+    def playing(side: Sequence[Player]) -> list[PlayerRef]:
+        return [
+            PlayerRef(player_id=p.player_key, name=p.name, detail=f"{p.position} · {p.slot or 'bench'}")
+            for p in side
+            if p.team.upper() in clubs
+        ]
+
     return Match(
         label=weekday_day_month(day) if day else game.date,
         home=game.home,
         away=game.away,
-        # Who has players in it is said by name, from `yours`.
+        # Who has players in it is said by name, from `yours` and `theirs`.
         detail=STATUS.get(game.status, ""),
-        yours=yours,
+        yours=playing(roster),
+        theirs=playing(theirs),
     )
 
 

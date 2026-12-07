@@ -223,7 +223,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   the players with a blank, a double, 3+ fixtures rated 4+, or a doubt; each
   gameweek a blank or double lands on the squad names who.
 - **Schedule and Fixtures**: weeks played as W/L chips, then each future opponent with
-  their record now and, where the season is simulated, your chance of winning that week. A week's real games grouped by kickoff, each naming your
+  their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
+  how many of your players and your opponent's play each day (daily lineups) or each starter's fixture difficulty
+  (FPL). A week's real games grouped by kickoff, each naming your
   players and your opponent's in it, with the week's byes (FPL: blanks) on one
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the

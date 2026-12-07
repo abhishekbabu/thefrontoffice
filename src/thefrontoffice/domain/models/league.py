@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from thefrontoffice.domain.models.activity import ActivityRow
 from thefrontoffice.domain.models.players import PlayerRef
+from thefrontoffice.domain.models.season import FixtureRun
 from thefrontoffice.domain.models.values import Stat, Tone
 
 Outcome = Literal["won", "lost", "drawn"]
@@ -123,6 +124,13 @@ class Slate(BaseModel):
     note: str = Field(
         default="",
         description="One line on the slate as a whole, where it is not to be read as complete; empty for most.",
+    )
+    lineup: list[FixtureRun] = Field(
+        default_factory=list,
+        description=(
+            "Your starters' matches that week, one week each, hardest first, where the competition rates its "
+            "fixtures; empty elsewhere."
+        ),
     )
 
 

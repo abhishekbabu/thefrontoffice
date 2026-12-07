@@ -402,7 +402,7 @@ class YahooNBAProvider:
         return self._board(yahoo, league, my_team, week, roster, read)
 
     def games_of(self, league_id: str, week: int) -> Slate:
-        """The real games inside a matchup week, from Sleeper's schedule, marked where you have players.
+        """The real games inside a matchup week, from Sleeper's schedule, with your players and your opponent's in each.
 
         Yahoo publishes no NBA schedule through this SDK, but it does date each
         matchup week, and Sleeper's schedule fills those dates. A week your
@@ -421,8 +421,9 @@ class YahooNBAProvider:
         if found is None:
             return Slate()
         roster = yahoo.roster(team.team_key)
+        theirs = yahoo.roster(found.opponent.team_key)
         return Slate(
-            games=[nba_week.match(game, roster) for game in self.games.games_between(found.start, found.end)],
+            games=[nba_week.match(game, roster, theirs) for game in self.games.games_between(found.start, found.end)],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
         )
 
