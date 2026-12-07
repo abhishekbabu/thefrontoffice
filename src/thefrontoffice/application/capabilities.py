@@ -21,6 +21,7 @@ from thefrontoffice.domain.ports import (
     OutlookProvider,
     PlayerSearchProvider,
     PlayerTabProvider,
+    ProjectionHistoryProvider,
     RangeTuningProvider,
     ScheduleGridProvider,
     SeasonResultsProvider,
@@ -71,3 +72,8 @@ CAPABILITIES: Mapping[type[object], Capability] = {
     RangeTuningProvider: Capability("tuning player ranges"),
 }
 """Every port a caller may ask a competition for beyond `CompetitionProvider`, by the port."""
+
+GRADED: tuple[type[object], ...] = (ForecastProvider, ProjectionHistoryProvider, TradeLogProvider)
+"""The ports the accuracy page grades a call from: each week's chances and the streamers added for one, each
+projection's miss, each trade made. A competition implementing any has the page (`grades_calls`); one with none
+has nothing on it to grade."""

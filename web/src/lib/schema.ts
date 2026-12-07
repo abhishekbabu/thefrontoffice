@@ -2042,6 +2042,8 @@ export interface components {
             logs_trades: boolean;
             /** Forecasts */
             forecasts: boolean;
+            /** Grades Calls */
+            grades_calls: boolean;
             /** Reads Luck */
             reads_luck: boolean;
             /** Reads Needs */
