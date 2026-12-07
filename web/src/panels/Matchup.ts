@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ActionList } from "@/components/league/actions";
 import { Categories } from "@/components/league/matchup/categories";
+import { FinishedWeek } from "@/components/league/matchup/finished";
 import { DayStepper, dayAsked, stepDay } from "@/components/league/day-stepper";
 import { DrawerState, Drawers, comparisonDrawer, playerDrawer } from "@/components/league/drawers";
 import { LineupCard, SideCard, rowsOf } from "@/components/league/lineup";
@@ -100,6 +101,13 @@ function weekOf(props: MatchupPanelProps, week: WeekResult) {
   return weekShown(range, props.route);
 }
 
+/** The week played before the one being played, while that one is shown; null where there is none or another is. */
+function lastWeek(props: MatchupPanelProps, week: WeekResult): number | null {
+  const { browsing, shown } = weekOf(props, week);
+
+  return browsing === null && shown !== undefined && shown.current > shown.first ? shown.current - 1 : null;
+}
+
 /**
  * The matchup: where you stand, what you are fielding, and who against — this week, or any other.
  *
@@ -162,6 +170,15 @@ const MatchupPanelNoDeps = Html.component({
         return props.competition.browses_days && shown !== undefined
           ? { ...at(props), week: shown.week, day: dayAsked(props.route) }
           : undefined;
+      },
+    },
+    // The week before the one being played, for its one line: only while that one is shown, and where there is one.
+    finished: {
+      query: GetWeekOf,
+      args: ({ props, queries }) => {
+        const finished = lastWeek(props, queries.week);
+
+        return finished === null ? undefined : { ...at(props), week: finished };
       },
     },
     untouchables: { query: GetUntouchables, args: ({ props }) => at(props) },
@@ -231,6 +248,8 @@ const MatchupPanelNoDeps = Html.component({
     const marked = valueOf(h.queries.untouchables)?.player_ids ?? [];
     const untouchable = (id: string) => marked.includes(id);
     const judgment = valueOf(h.queries.judgment);
+    const finished = lastWeek(h.props, h.queries.week);
+    const finishedWeek = valueOf(h.queries.finished);
     const onOpen = (id: string) => MatchupMessage.ClickedPlayer({ id });
 
     return h.div.class("contents").children(
@@ -356,6 +375,14 @@ const MatchupPanelNoDeps = Html.component({
               // Back in the first column under the to-do on a wide page; after the
               // lineups, as before, on a narrow one.
               h.div.class("flex min-w-0 flex-col gap-4 empty:hidden @min-[96rem]:col-start-1").children(
+                finished !== null &&
+                  finishedWeek &&
+                  FinishedWeek(h, {
+                    week: finished,
+                    word: competition.week_word ?? "week",
+                    summary: finishedWeek,
+                    onOpen: MatchupMessage.RequestedStepperWeek({ week: finished }),
+                  }),
                 shown.boosts &&
                   shown.boosts.stats.length > 0 &&
                   Card(h).children(

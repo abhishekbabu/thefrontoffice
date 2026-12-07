@@ -225,3 +225,42 @@ describe("a week a day at a time", () => {
     );
   });
 });
+
+describe("the week just played", () => {
+  const competition = competitionOf({ key: "fpl", browses_weeks: true, week_word: "gameweek" });
+
+  it.layer(page("/fpl/L1"), { buildPerTest: true })("under the week being played", (it) => {
+    it.effect("is one line of its result, which opens it", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/api/capabilities", () => HttpResponse.json({ ai: false })),
+          http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
+          http.get("*/week", () => HttpResponse.json(summary({ window: "GW 6" }))),
+          http.get("*/weeks/5", () =>
+            HttpResponse.json(
+              summary({
+                window: "GW 5",
+                weeks: { week: 5, current: 6, first: 1, last: 38 },
+                headline: [{ label: "Final", value: "42 – 30", tone: "good", url: "", better: null, hint: "" }],
+              }),
+            ),
+          ),
+        );
+
+        const props = Effect.map(Router.props(AppRoute), ({ route }) => ({ competition, league: leagueOf("L1"), route }));
+
+        const play = yield* HtmlPlay.make(MatchupPanel, props);
+
+        const name = "Open Gameweek 5";
+
+        assert.include(play.root.text(), "Final 42 – 30");
+
+        yield* play.click(HtmlLocator.role("button", { name }));
+
+        const { route } = yield* Router.props(AppRoute);
+
+        assert.include(JSON.stringify(route), '"week":5');
+      }),
+    );
+  });
+});
