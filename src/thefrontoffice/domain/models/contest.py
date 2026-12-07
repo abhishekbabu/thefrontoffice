@@ -78,6 +78,10 @@ class ContestMove(BaseModel):
             "where the one margin it moves is `win_change`."
         ),
     )
+    costs: list[str] = Field(
+        default_factory=list,
+        description="The categories it pushes the other way (`Action.costs`), by the league's name.",
+    )
     win_change: float | None = Field(default=None, description="What it does to the chance of winning the week.")
     day: date | None = Field(default=None, description="The day it is made for (`Action.day`); None for any.")
 
