@@ -151,7 +151,7 @@ def _market_yahoo(**kwargs: Any) -> FakeYahoo:
     yahoo = FakeYahoo(
         roster=[
             make_player("Mine One", team="LAL", key="m1", selected_position="PF"),
-            make_player("Mine Two", team="LAL", key="m2", selected_position="C"),
+            make_player("Mine Two", position="C", team="LAL", key="m2", selected_position="C"),
             make_player("Mine Three", team="LAL", key="m3", selected_position="BN"),
         ],
         **kwargs,
@@ -522,7 +522,7 @@ def _needy_yahoo() -> FakeYahoo:
     yahoo = FakeYahoo(
         roster=[
             make_player("Mine One", team="LAL", key="m1", selected_position="PF"),
-            make_player("Mine Two", team="LAL", key="m2", selected_position="C"),
+            make_player("Mine Two", position="C", team="LAL", key="m2", selected_position="C"),
             make_player("Mine Three", team="LAL", key="m3", selected_position="IL", status="O"),
         ],
         teams=[

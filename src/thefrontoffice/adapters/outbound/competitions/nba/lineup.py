@@ -90,6 +90,46 @@ def slot_count(roster: Sequence[Player]) -> int:
     return sum(1 for p in active if p.slot and p.slot != "BN") or len(active)
 
 
+def started(
+    order: Sequence[str],
+    days: Mapping[str, frozenset[date]],
+    slots: int,
+    *,
+    weekly: bool = False,
+    lineup: Sequence[str] = (),
+    positions: Mapping[str, str] | None = None,
+) -> dict[str, int]:
+    """How many games each player starts in a week, by key: each night, those of `order` who play that the
+    lineup seats best first — as `forecast.starts` and the planner seat a night (`chosen`).
+
+    `order` is the roster best first; `days` the nights each can play. With the league's scoring slots
+    (`lineup`) and each player's eligibility by key (`positions`), a player starts where the slots still seat
+    him beside those before, so a third centre on a night with one C slot and the Util taken sits however good
+    he is; without them, the first `slots` who play. Where lineups are set for the week, those the lineup seats
+    of everyone who plays at all that week play every game they have. No slots at all starts everybody who
+    plays.
+    """
+    positioned = positions is not None and bool(lineup) and bool(slots)
+
+    def seat(playing: Sequence[str]) -> Sequence[str]:
+        if positioned and positions is not None:
+            kept = _seat([positions.get(key, "") for key in playing], lineup, range(len(playing)))
+            return [key for index, key in enumerate(playing) if index in kept]
+        return playing[:slots] if slots else playing
+
+    if weekly:
+        return {key: n for key in seat([key for key in order if days.get(key)]) if (n := len(days[key]))}
+    nightly: dict[date, list[str]] = {}
+    for key in order:
+        for night in days.get(key, ()):
+            nightly.setdefault(night, []).append(key)
+    counts: dict[str, int] = {}
+    for playing in nightly.values():
+        for key in seat(playing):
+            counts[key] = counts.get(key, 0) + 1
+    return {key: counts[key] for key in order if key in counts}
+
+
 def _seat(eligibilities: Sequence[str], lineup: Sequence[str], order: Iterable[int]) -> set[int]:
     """The players of `order`, by index, a lineup seats when each is offered in turn and kept wherever he still fits:
     an augmenting path moves those already seated to free a slot he can take, and never unseats one."""
