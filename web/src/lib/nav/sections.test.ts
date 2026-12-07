@@ -15,17 +15,21 @@ describe("the sections", () => {
   });
 
   it("carry a page to another league, Compare as Players, and fall back to Today where it is not offered", () => {
-    expect(carried("schedule", { finds_trades: false })).toBe("schedule");
-    expect(carried("compare", { finds_trades: false })).toBe("players");
-    expect(carried("trades", { finds_trades: true })).toBe("trades");
-    expect(carried("trades", { finds_trades: false })).toBe("today");
+    expect(carried("schedule", { finds_trades: false, browses_days: false })).toBe("schedule");
+    expect(carried("compare", { finds_trades: false, browses_days: false })).toBe("players");
+    expect(carried("trades", { finds_trades: true, browses_days: false })).toBe("trades");
+    expect(carried("trades", { finds_trades: false, browses_days: false })).toBe("today");
+    expect(carried("grid", { finds_trades: false, browses_days: true })).toBe("grid");
+    expect(carried("grid", { finds_trades: false, browses_days: false })).toBe("players");
   });
 
-  it("list Compare under Players, rather than a section of its own", () => {
+  it("list Compare and the schedule grid under Players, rather than sections of their own", () => {
     expect(SECTION_OF.compare).toBe("players");
+    expect(SECTION_OF.grid).toBe("players");
 
     expect(VIEWS.filter((view) => !Object.values(SECTION).some((s) => s.opens === view) && !LEAGUE_TABS.some((t) => t === view))).toEqual([
       "compare",
+      "grid",
     ]);
   });
 });

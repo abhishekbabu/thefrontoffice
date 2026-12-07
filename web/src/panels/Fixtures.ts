@@ -117,7 +117,7 @@ export const FixturesPanel = Html.component({
     const { competition, league, route } = h.props;
     const browses = competition.browses_weeks;
     const range = browses ? (Option.getOrUndefined(AsyncResult.value(h.queries.summary))?.weeks ?? undefined) : undefined;
-    const { shown } = weekShown(range, route);
+    const { browsing, shown } = weekShown(range, route);
     const slate = browses ? Option.getOrUndefined(AsyncResult.value(h.queries.games)) : undefined;
     const rows = browses ? slate?.games : Option.getOrUndefined(AsyncResult.value(h.queries.schedule))?.matches;
     const byes = (browses && slate?.byes) || [];
@@ -160,6 +160,18 @@ export const FixturesPanel = Html.component({
           },
           slots: {
             content: h.div.class("flex flex-col gap-4").children(
+              daily.length > 0 &&
+                h.a
+                  .attrs({
+                    href: AppRoute.print(
+                      AppRoute.View({
+                        params: { competition: competition.key, league: league.league_id, view: "grid" },
+                        search: browsing === null ? {} : { week: browsing },
+                      }),
+                    ),
+                    class: "self-end text-[13px] font-medium text-muted-foreground hover:text-foreground hover:underline max-md:flex max-md:min-h-11 max-md:items-center",
+                  })
+                  .children("Schedule grid →"),
               daily.length > 0 && DayGrid(h, { lineup: daily }),
               lineup.length > 0 &&
                 LineupFixtures(h, { runs: lineup, onOpen: (id) => FixturesPanelMessage.ClickedLineupPlayer({ id }) }),

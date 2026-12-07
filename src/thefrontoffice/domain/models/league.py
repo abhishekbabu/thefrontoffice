@@ -1,6 +1,6 @@
 """The league's season: the schedule, standings, the week's matches and recent moves."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -117,6 +117,7 @@ class LineupDay(BaseModel):
     """One day of a week where lineups are set a day at a time: how many games each side's lineup can start on it."""
 
     label: str = Field(description="The day, already formatted, as the games' own labels give it.")
+    day: date = Field(description="The day itself, so two days can be told apart as consecutive.")
     yours: int = Field(
         description=(
             "Your players who can play that day — none in an injured slot or ruled out for it — as many as your "
@@ -124,6 +125,29 @@ class LineupDay(BaseModel):
         )
     )
     theirs: int = Field(description="Your opponent's, counted the same way.")
+    open: int = Field(
+        default=0,
+        description=(
+            "Scoring slots your lineup leaves empty that day, where a pickup's game would start; none on a day "
+            "already played."
+        ),
+    )
+
+
+class ClubWeek(BaseModel):
+    """One club in a week where lineups are set a day at a time: whose players it carries, and how soft it plays."""
+
+    club: str = Field(description="As the week's games abbreviate it.")
+    yours: int = Field(default=0, description="Your rostered players on it.")
+    theirs: int = Field(default=0, description="Your opponent's rostered players on it.")
+    defense: str = Field(
+        default="",
+        description="How much it gives up, against the rest, in words: '4th-softest of 30'. Empty where unread.",
+    )
+    tone: Tone = Field(
+        default="neutral",
+        description="Good for a defense in the softest quarter to play against, a warning in the toughest.",
+    )
 
 
 class Slate(BaseModel):
@@ -151,6 +175,10 @@ class Slate(BaseModel):
             "Each day of the week with games, in order, and the games each side's lineup can start on it, where "
             "lineups are set a day at a time; empty elsewhere."
         ),
+    )
+    clubs: list[ClubWeek] = Field(
+        default_factory=list,
+        description="Every club playing that week, alphabetical, where lineups are set a day at a time; empty elsewhere.",
     )
 
 

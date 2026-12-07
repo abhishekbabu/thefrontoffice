@@ -1,29 +1,38 @@
 /**
- * The Players page's two modes: the wire, and players side by side.
+ * The Players page's modes: the wire, players side by side, and — where
+ * lineups are set a day at a time — the week's schedule grid.
  *
  * Compare is a mode of Players rather than a page of its own: you bring it
  * players from the wire, a drawer or the to-do list. Each mode keeps its own
- * address, so a link to either still opens it.
+ * address, so a link to any still opens it.
  */
 import type { Html } from "@effect/ui/html";
 import { pressable } from "@/lib/motion/press";
 import { href } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
-export type PlayersMode = "players" | "compare";
+export type PlayersMode = "players" | "compare" | "grid";
 
 const MODES: { id: PlayersMode; label: string }[] = [
   { id: "players", label: "Free agents" },
   { id: "compare", label: "Compare" },
+  { id: "grid", label: "Schedule grid" },
 ];
 
-/** A link to each mode, the current one marked by its ground and by `aria-current`. */
+/** A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`. */
 export function PlayersModes<M>(
   h: Html.H<M>,
-  { competition, league, current }: { competition: string; league: string; current: PlayersMode },
+  {
+    competition,
+    league,
+    current,
+    grid = false,
+  }: { competition: string; league: string; current: PlayersMode; grid?: boolean | undefined },
 ) {
-  return h.nav.attrs({ "aria-label": "Players", class: "flex items-center gap-1" }).children(
-    MODES.map((mode) =>
+  const offered = MODES.filter((mode) => grid || mode.id !== "grid");
+
+  return h.nav.attrs({ "aria-label": "Players", class: "flex flex-wrap items-center gap-1" }).children(
+    offered.map((mode) =>
       h.a
         .key(mode.id)
         .attrs({

@@ -44,6 +44,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.week import (
 from thefrontoffice.adapters.outbound.competitions.nfl.worth import plays, weekly
 from thefrontoffice.adapters.outbound.competitions.places import ordinal
 from thefrontoffice.domain.models import (
+    CLUB_COLUMN,
     FIT_COLUMN,
     OPPONENT_COLUMN,
     PLAYER_COLUMN,
@@ -245,7 +246,7 @@ def cards(
         rest = ahead.get(player_id, 0.0) if ahead is not None else None
         # Every teammate whose absence matters, the one he would gain most from first: his chip.
         roles = [split.dependence(state.injuries.expected) for split in state.teammates.splits(meta)]
-        identity = {PLAYER_COLUMN: meta.name, POSITION_COLUMN: meta.position, "Team": meta.team}
+        identity = {PLAYER_COLUMN: meta.name, POSITION_COLUMN: meta.position, CLUB_COLUMN: meta.team}
         proj = f"{projection.points:.2f}" if projection else "0.00"
         ros = {ROS_COLUMN: f"{rest:.1f}"} if rest is not None else {}
         # Through the zero-point fallback, which carries his ruling

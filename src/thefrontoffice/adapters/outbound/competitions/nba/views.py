@@ -43,6 +43,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     scales,
 )
 from thefrontoffice.domain.models import (
+    CLUB_COLUMN,
     GAMES_COLUMN,
     PLAYER_COLUMN,
     POSITION_COLUMN,
@@ -201,7 +202,7 @@ def cards(
                 columns={
                     PLAYER_COLUMN: player.name,
                     POSITION_COLUMN: player.position,
-                    "Team": player.team,
+                    CLUB_COLUMN: player.team,
                     **({SLOT_COLUMN: player.slot} if slotted else {}),
                     **cells,
                     STATUS_COLUMN: status(player),

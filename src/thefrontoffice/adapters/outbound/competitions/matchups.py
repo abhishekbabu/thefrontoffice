@@ -83,11 +83,7 @@ class Matchup:
     @property
     def tone(self) -> Tone:
         """Good in the softest quarter, a warning in the toughest, by its `standing`."""
-        if self.standing <= self.defenses // 4:
-            return "good"
-        if self.standing > self.defenses - self.defenses // 4:
-            return "warning"
-        return "neutral"
+        return _quartile(self.standing, self.defenses)
 
     def describe(self) -> str:
         """'vs MIA, 4th-most to RBs (24.10 a game) · 13th over last 5 (18.20)'."""
@@ -110,6 +106,48 @@ class Matchup:
 
     def _figure(self, allowed: float) -> str:
         return f"{allowed:.1f} {self.unit}" if self.unit else f"{allowed:.2f}"
+
+
+def _quartile(standing: float, defenses: int) -> Tone:
+    """Good in the softest quarter of `defenses`, a warning in the toughest, neutral between."""
+    if standing <= defenses // 4:
+        return "good"
+    if standing > defenses - defenses // 4:
+        return "warning"
+    return "neutral"
+
+
+@dataclass(frozen=True)
+class Defense:
+    """One defense against every position at once: where it ranks among the rest, 1 the softest."""
+
+    club: str
+    rank: int
+    defenses: int
+
+    @property
+    def tone(self) -> Tone:
+        """Good in the softest quarter, a warning in the toughest."""
+        return _quartile(self.rank, self.defenses)
+
+    def describe(self) -> str:
+        """'4th-softest of 30', 'softest of 30', 'toughest of 30'."""
+        if self.rank == 1:
+            return f"softest of {self.defenses}"
+        if self.rank == self.defenses:
+            return f"toughest of {self.defenses}"
+        return f"{ordinal(self.rank)}-softest of {self.defenses}"
+
+
+def defenses(found: Mapping[tuple[str, str], Matchup]) -> dict[str, Defense]:
+    """Every defense in `found` ranked against every position at once, by club: by its mean `standing` across them,
+    so a club soft on guards and tough on centres reads as middling rather than as either."""
+    standings: dict[str, list[float]] = defaultdict(list)
+    for (club, _), matchup in found.items():
+        standings[club].append(matchup.standing)
+    mean = {club: sum(ranks) / len(ranks) for club, ranks in standings.items()}
+    ordered = sorted(mean, key=lambda club: (mean[club], club))
+    return {club: Defense(club, rank, len(ordered)) for rank, club in enumerate(ordered, start=1)}
 
 
 def matchup_factor(matchup: Matchup | None) -> float:

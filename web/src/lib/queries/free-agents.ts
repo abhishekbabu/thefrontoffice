@@ -14,6 +14,8 @@ export class GetFreeAgents extends Query.Service<GetFreeAgents>()("api/FreeAgent
     offset: Schema.Number,
     search: Schema.String,
     position: Schema.String,
+    /** One club's players alone; empty keeps every club. */
+    club: Schema.String,
     view: Schema.String,
     /** "streamer" or "keeper" to keep only those; empty keeps both. */
     pickup: Schema.String,
