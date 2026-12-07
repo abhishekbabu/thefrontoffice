@@ -890,10 +890,35 @@ def test_the_market_is_not_priced_against_one_tie() -> None:
     assert provider().matchup_input(H2H_LEAGUE_ID, candidates=["100"]) is None
 
 
-def test_no_played_gameweek_is_rebuilt_for_a_backtest() -> None:
-    fpl = provider()
-    assert fpl.played_weeks(H2H_LEAGUE_ID) == []
-    assert fpl.played_matchups(H2H_LEAGUE_ID, 3) == []
+def test_every_gameweek_over_but_the_first_is_rebuilt_in_a_head_to_head_league_alone() -> None:
+    assert provider().played_weeks(H2H_LEAGUE_ID) == [2, 3]
+    assert provider(finished=4).played_weeks(H2H_LEAGUE_ID) == [2, 3, 4]
+    assert provider().played_weeks(LEAGUE_ID) == []
+
+
+def test_your_played_tie_is_rebuilt_at_its_deadline_from_the_matches_before_it() -> None:
+    """P8, your captain, scored 10 and 2 before gameweek 3 and 30 in it; Arsenal's one match is long over."""
+    doubted = {**SQUAD_PLAYERS, 8: player(8, "MID", 8.0, status="i", chance_of_playing=0), **MARKET}
+    fake = FakeFPL(
+        games={8: [game(1, 10), game(2, 2), game(3, 30)]},
+        players=doubted,
+        fixtures_by_week={3: [Fixture(3, "ARS", "LIV", 2, 4, started=True, finished=True)]},
+    )
+
+    [played] = FPLProvider(
+        ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()
+    ).played_matchups(H2H_LEAGUE_ID, 3)
+
+    assert (played.week, played.mine, played.theirs, played.yours) == (3, 40, 52, True)
+    captain = [o for o in played.matchup.mine if o.player_id == "8"]
+    assert len(captain) == 2
+    # Today's injury is not that gameweek's: he played both matches before it, so he plays.
+    assert {(o.samples, o.plays, o.games, o.floor) for o in captain} == {((10.0, 2.0), 1.0, 1, 0.0)}
+    assert fake.summaries_through == [3]
+
+
+def test_a_gameweek_without_a_tie_rebuilds_nothing() -> None:
+    assert provider(h2h_match_error=FPLAPIError("down")).played_matchups(H2H_LEAGUE_ID, 3) == []
 
 
 # ── the to-do list in the prompt ────────────────────────────────────────

@@ -24,8 +24,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from statistics import fmean
 
-from thefrontoffice.adapters.outbound.competitions.premier_league.rules import Roster, plays, substitution_chances
-from thefrontoffice.adapters.outbound.platforms.fpl.types import LiveStat, Opponent, Pick, Player, PlayerGame
+from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
+    Roster,
+    fixtures_by_club,
+    plays,
+    substitution_chances,
+)
+from thefrontoffice.adapters.outbound.platforms.fpl.types import Fixture, LiveStat, Opponent, Pick, Player, PlayerGame
 from thefrontoffice.domain.models import MatchupInput, Outcomes
 
 RECENT_GAMEWEEKS = 8
@@ -56,6 +61,37 @@ class Gameweek:
 
     expected: Mapping[int, float] = field(default_factory=dict)
     """Each player's worth a match he plays, for a gameweek to come; empty for one under way."""
+
+    published: bool = True
+    """Whether each player's status, chance of playing and points a match as FPL publishes them are this
+    gameweek's: false for one rebuilt after the fact (`played`), whose published ones are today's."""
+
+
+def played(
+    mine: Roster,
+    theirs: Roster,
+    fixtures: list[Fixture],
+    games: Mapping[int, list[PlayerGame]],
+    gameweek: int,
+    seed: int,
+) -> MatchupInput:
+    """A gameweek already played, as it stood at its deadline: both sides as picked for it — captain, chip and
+    bench order as set — each player drawn from his matches before it alone, over every match of it, with nothing
+    yet scored. How often he played lately stands in for his status and chance of playing, which FPL publishes
+    only as they are now."""
+    clubs = (p.team for p in (*mine.players, *theirs.players))
+    week = Gameweek(
+        fixtures={
+            club: [replace(o, started=False, finished=False) for o in found]
+            for club, found in fixtures_by_club(fixtures, clubs).items()
+        },
+        games={pid: [g for g in logs if g.event < gameweek] for pid, logs in games.items()},
+        live={},
+        recent_from=recent_from(gameweek),
+        to_come=False,
+        published=False,
+    )
+    return matchup(mine, theirs, week, seed)
 
 
 def matchup(mine: Roster, theirs: Roster, week: Gameweek, seed: int) -> MatchupInput:
@@ -146,7 +182,7 @@ def recent_points(player: Player, week: Gameweek) -> tuple[float, ...]:
     """Points from each match he played in the recent gameweeks; his season's points a match where there are none."""
     played = [g for g in week.games.get(player.id, []) if g.event >= week.recent_from and g.played]
     samples = tuple(float(g.points) for g in played) or (
-        (player.points_per_game,) if player.points_per_game > 0 else ()
+        (player.points_per_game,) if player.points_per_game > 0 and week.published else ()
     )
     return centred(samples, week.expected.get(player.id))
 
@@ -162,10 +198,11 @@ def centred(samples: tuple[float, ...], expected: float | None) -> tuple[float, 
 
 
 def playing_chance(player: Player, week: Gameweek) -> float:
-    """FPL's own chance where it publishes one, nought where it rules him out, else how often he played lately."""
-    if not plays(player):
+    """FPL's own chance where it publishes one for this gameweek, nought where it rules him out, else how often he
+    played lately."""
+    if week.published and not plays(player):
         return 0.0
-    if player.chance_of_playing is not None:
+    if week.published and player.chance_of_playing is not None:
         return player.chance_of_playing / 100
     recent = [g for g in week.games.get(player.id, []) if g.event >= week.recent_from]
     return sum(g.played for g in recent) / len(recent) if recent else 1.0
