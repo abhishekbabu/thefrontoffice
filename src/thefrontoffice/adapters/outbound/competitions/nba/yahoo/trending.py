@@ -1,7 +1,7 @@
 """The usage-trend board for a Yahoo basketball league: who holds whom, read off Yahoo; minutes and usage off Sleeper."""
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 
 from thefrontoffice.adapters.outbound.competitions import trends
 from thefrontoffice.adapters.outbound.competitions.nba import trends as nba_trends
@@ -31,14 +31,15 @@ def board(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> UsageTrends:
     held.extend((p, "free") for p in reads.wire(yahoo))
     players = {p.player_key: p for p, _ in held}
     found = nba_trends.read(held, feeds.form.box_scores(), _season(feeds))
-    splits = _splits(feeds, yahoo, league, list(players.values()))
 
-    def reason(row: UsageTrend) -> RoleDependence | None:
-        if splits is None or not row.rising:
-            return None
-        return trends.boosted([s.dependence() for s in splits(players[row.player_id])])
+    def reasons(rows: Sequence[UsageTrend]) -> dict[str, RoleDependence]:
+        splits = _splits(feeds, yahoo, league, list(players.values())) if rows else None
+        if splits is None:
+            return {}
+        found = {t.player_id: trends.boosted([s.dependence() for s in splits(players[t.player_id])]) for t in rows}
+        return {pid: role for pid, role in found.items() if role is not None}
 
-    return trends.board(found, recent=nba_trends.RECENT, season=nba_trends.SEASON, reason=reason, watchable=True)
+    return trends.board(found, recent=nba_trends.RECENT, season=nba_trends.SEASON, reasons=reasons, watchable=True)
 
 
 def _season(feeds: Feeds) -> Mapping[str, NBASeason]:

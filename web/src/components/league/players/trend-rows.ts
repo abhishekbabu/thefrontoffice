@@ -40,13 +40,19 @@ const TONE = { up: "good", down: "warning", flat: "neutral" } as const;
 
 const ARROWS = { good: "↑", warning: "↓", neutral: "" } as const;
 
-/** A row's key moves, one after the other, each arrow saying which way so the colour need not; a phone shows the first. */
+/**
+ * A row's key moves in his own order, so every row reads its shares alike, each arrow saying which way so the colour
+ * need not; a phone shows only the one that moved most.
+ */
 export function Moves<M>(h: Html.H<M>, trend: UsageTrend, extra?: string) {
+  const kept = keyMoves(trend);
+  const most = kept[0];
+
   return h.span.class(cn("flex min-w-0 items-baseline gap-3 font-mono text-[12px] tabular-nums", extra)).children(
-    ...keyMoves(trend).map((m, i) =>
+    ...trend.measures.filter((m) => kept.includes(m)).map((m) =>
       h.span
         .key(m.label)
-        .class(cn("whitespace-nowrap", i > 0 && "max-sm:hidden"))
+        .class(cn("whitespace-nowrap", m !== most && "max-sm:hidden"))
         .children(
           ToneMark(h, {
             value: moveText(m),

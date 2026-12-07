@@ -34,9 +34,11 @@ const BOARD: UsageTrends = {
   recent: "last 5 games",
   season: "season",
   watchable: true,
+  wire_rising: 23,
+  wire_breakouts: 4,
   trends: [
     trendOf("ware", { name: "Kel'el Ware", reason: ROLE }),
-    trendOf("jovic", { name: "Nikola Jovic", breakout: false }),
+    trendOf("jovic", { name: "Nikola Jovic", breakout: false, new_starter: true }),
     trendOf("mine", { name: "Your Guard", held: "mine", breakout: false, rising: false }),
   ],
 };
@@ -56,7 +58,9 @@ describe("usage trends", () => {
       Effect.gen(function* () {
         const play = yield* open();
 
-        assert.include(play.root.text(), "2 rising roles on your wire, 1 breaking out");
+        assert.include(play.root.text(), "23 rising roles on your wire, 4 breaking out");
+
+        assert.include(play.root.text(), "New starter");
 
         yield* play.expect(HtmlLocator.role("button", { name: "Add Kel'el Ware: open him" })).toExist();
 
@@ -94,7 +98,7 @@ describe("usage trends", () => {
 
     it.effect("says once where the wire has no rising role", () =>
       Effect.gen(function* () {
-        const play = yield* open({ ...BOARD, trends: [] });
+        const play = yield* open({ ...BOARD, trends: [], wire_rising: 0, wire_breakouts: 0 });
 
         assert.include(play.root.text(), "No rising roles on your wire");
 

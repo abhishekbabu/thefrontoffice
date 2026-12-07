@@ -25,6 +25,7 @@ export function trendOf(player_id: string, extra: Partial<UsageTrend> = {}): Usa
     breakout: true,
     lift: 0.4,
     reason: null,
+    new_starter: false,
     ...extra,
   };
 }
