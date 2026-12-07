@@ -4,8 +4,18 @@ import { Effect } from "effect";
 import { PlayersModes } from "@/components/league/players/modes";
 import { page, showing } from "@/test/play";
 
-const modes = (extra: { grid?: boolean; planner?: boolean; trends?: boolean; position?: string }) =>
-  HtmlPlay.make(showing((h) => PlayersModes(h, { competition: "nba-yahoo", league: "L1", current: "players", ...extra })), {});
+const modes = ({ grid = false, planner = false, trends = false, position }: { grid?: boolean; planner?: boolean; trends?: boolean; position?: string }) =>
+  HtmlPlay.make(
+    showing((h) =>
+      PlayersModes(h, {
+        competition: { key: "nba-yahoo", finds_trades: false, draws_grid: grid, plans_moves: planner, reads_trends: trends },
+        league: "L1",
+        current: "players",
+        position,
+      }),
+    ),
+    {},
+  );
 
 describe("PlayersModes", () => {
   it.layer(page(), { buildPerTest: true })("the links", (it) => {
