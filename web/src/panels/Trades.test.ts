@@ -117,6 +117,21 @@ describe("Trades", () => {
       }),
     );
 
+    it.effect("says the build the trades were priced under, once", () =>
+      Effect.gen(function* () {
+        const play = yield* shown({
+          punted: ["FG%", "AST"],
+          ideas: [idea(0.4, 1.4)],
+          ranked_by: "playoffs_change",
+          measure: "categories",
+          deadline: null,
+          pickup: "",
+        });
+
+        assert.lengthOf(play.root.text().split("Ranked under punt FG% + AST"), 2);
+      }),
+    );
+
     it.effect("puts each trade on a row, with the regular season's cost beside the playoff gain it buys", () =>
       Effect.gen(function* () {
         const play = yield* shown({

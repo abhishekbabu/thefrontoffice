@@ -7,6 +7,7 @@ import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers"
 import { WatchToggle } from "@/components/league/moves/watch";
 import { LeagueHeader } from "@/components/league/page-header";
 import { PlayersModes } from "@/components/league/players/modes";
+import { BuildApplied } from "@/components/league/builds/applied";
 import { NeedsPicks, picksOf } from "@/components/league/players/picks";
 import { asked, clubOf, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
 import { wireRow } from "@/components/league/players/wire-rows";
@@ -231,6 +232,8 @@ const FreeAgentsPanelNoDeps = Html.component({
     const calls = new Map((AsyncResult.isSuccess(h.queries.calls) ? h.queries.calls.value : []).map((c) => [c.player_id, c]));
     const needs = short(h.queries.needs);
     const offered = AsyncResult.isSuccess(h.queries.picks) ? h.queries.picks.value : null;
+    // The needs your build keeps: one it punts is not ranked by, so it is not offered as a chip either.
+    const kept = (needs?.weak ?? []).filter((need) => !offered?.punted.includes(need));
     const watchIds = watched(h.queries.watchlist);
     const club = clubOf(h.props.route);
     const filtered = Boolean(model.search || model.position || model.need || club);
@@ -251,13 +254,14 @@ const FreeAgentsPanelNoDeps = Html.component({
           PlayersModes(h, { competition: competition.key, league: league.league_id, current: "players", grid: competition.draws_grid, planner: competition.plans_moves, position: model.position }),
           offered && Budget(h, { budget: offered.budget }),
         ),
+      offered && BuildApplied(h, { punted: offered.punted, class: "px-5 pt-2" }),
     ];
 
     const picks =
       offered &&
       NeedsPicks(h, {
         picks: picksOf(offered),
-        short: needs?.weak ?? [],
+        short: kept,
         onOpen: (id) => FreeAgentsPanelMessage.ClickedPlayer({ id }),
       });
 
@@ -340,11 +344,10 @@ const FreeAgentsPanelNoDeps = Html.component({
               .value(model.search)
               .on("input", ({ value }) => FreeAgentsPanelMessage.UpdatedSearch({ text: value })),
             // Each of your needs, to rank by that one alone.
-            needs !== null &&
-              needs.weak.length > 0 &&
+            kept.length > 0 &&
               h.span.class("flex flex-wrap items-center gap-2").children(
                 Meta(h).children("Need"),
-                ...needs.weak.map((need) =>
+                ...kept.map((need) =>
                   ToggleChip(h, {
                     pressed: model.need === need,
                     onClick: FreeAgentsPanelMessage.ClickedNeed({ need }),
