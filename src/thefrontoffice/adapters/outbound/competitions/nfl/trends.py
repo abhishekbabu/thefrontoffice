@@ -56,13 +56,15 @@ def board(state: Week) -> UsageTrends:
         if (row := read(state, player_id, games, held(player_id))) is not None
     ]
 
-    def reason(row: UsageTrend) -> RoleDependence | None:
-        meta = state.players.get(row.player_id)
-        if meta is None or not row.rising:
-            return None
-        return trends.boosted([s.dependence(state.injuries.expected) for s in state.teammates.splits(meta)])
+    def reasons(rows: Sequence[UsageTrend]) -> dict[str, RoleDependence]:
+        found = {
+            t.player_id: trends.boosted([s.dependence(state.injuries.expected) for s in state.teammates.splits(meta)])
+            for t in rows
+            if (meta := state.players.get(t.player_id)) is not None
+        }
+        return {pid: role for pid, role in found.items() if role is not None}
 
-    return trends.board(found, recent=RECENT, season=SEASON, reason=reason, watchable=True)
+    return trends.board(found, recent=RECENT, season=SEASON, reasons=reasons, watchable=True)
 
 
 def read(state: Week, player_id: str, games: Sequence[Appearance], held: Holder) -> UsageTrend | None:
@@ -80,6 +82,7 @@ def read(state: Week, player_id: str, games: Sequence[Appearance], held: Holder)
         held=held,
         games=len(recent),
         measures=measures(games, meta.position),
+        starts=[g.snap_share is not None and g.snap_share >= REGULAR for g in games],
     )
 
 

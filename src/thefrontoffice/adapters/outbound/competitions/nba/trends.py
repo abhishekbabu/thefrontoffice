@@ -34,6 +34,25 @@ call-up's."""
 FEWEST = 2
 """Games he must have in the window to be read at all: one game is a night."""
 
+STARTERS = 5
+"""A lineup's starters: the five of a club's players who played the most of a game's first quarter."""
+
+
+def starters(scores: BoxScores) -> dict[tuple[str, str], float]:
+    """The least first-quarter seconds a starter played in each club's game, by (club, date): its fifth-most. A game
+    nobody's first quarter was counted in has none, and nobody started it as far as the box score says."""
+    played: dict[tuple[str, str], list[float]] = {}
+    for logs in scores.logs.values():
+        for g in logs:
+            if g.opening > 0:
+                played.setdefault((g.team, g.date), []).append(g.opening)
+    return {game: sorted(seconds, reverse=True)[:STARTERS][-1] for game, seconds in played.items()}
+
+
+def started(games: Sequence[NBAGameLog], cutoff: Mapping[tuple[str, str], float]) -> list[bool]:
+    """Whether he started each of `games` (newest first), oldest first: among his club's five longest first quarters."""
+    return [g.opening > 0 and g.opening >= cutoff.get((g.team, g.date), float("inf")) for g in reversed(games)]
+
 
 def read(
     players: Iterable[tuple[Player, Holder]], scores: BoxScores, season: Mapping[str, NBASeason]
@@ -42,6 +61,7 @@ def read(
 
     `season` is this season's totals by Sleeper's id; a player it lacks is set beside every game of the window."""
     found = []
+    cutoff = starters(scores)
     for player, held in players:
         sleeper_id = scores.index.lookup(player.name)
         games = scores.logs.get(sleeper_id, ()) if sleeper_id else ()
@@ -58,6 +78,7 @@ def read(
                 held=held,
                 games=len(recent),
                 measures=measures(games, season.get(sleeper_id or "")),
+                starts=started(games, cutoff),
             )
         )
     return found

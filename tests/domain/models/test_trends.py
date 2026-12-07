@@ -1,4 +1,4 @@
-from thefrontoffice.domain.models.trends import LIFT_CAP, breakout, lift, opportunity, rising, trend
+from thefrontoffice.domain.models.trends import LIFT_CAP, breakout, gated, lift, new_starter, opportunity, rising, trend
 
 
 def test_a_share_moves_once_it_clears_both_its_step_and_a_sixth_of_the_season() -> None:
@@ -57,3 +57,34 @@ def test_a_role_with_any_share_down_is_not_rising() -> None:
     assert not rising([fewer, sharper])
     assert rising([steady, sharper])
     assert not trend(player_id="p", name="P", held="free", games=4, measures=[fewer, sharper]).rising
+
+
+def test_playing_time_gates_a_rise_on_any_other_share() -> None:
+    fewer = opportunity("Min", 38.0, 51.0, step=15.0)  # down a quarter, though short of its step
+    slipped = opportunity("Min", 88.0, 88.4, step=15.0)  # a blowout's worth
+    sharper = opportunity("xGI/90", 1.27, 0.38, step=0.1)
+
+    assert fewer.way == "flat"
+    assert not gated([fewer, sharper])
+    assert not rising([fewer, sharper])
+    assert not breakout([fewer, sharper, sharper], games=4)
+    assert rising([slipped, sharper])
+    assert gated([])
+
+
+def test_a_new_starter_started_every_recent_game_after_mostly_coming_off_the_bench() -> None:
+    assert new_starter([False, False, False, True, True, True], 3)
+    assert new_starter([True, False, False, True, True], 2)
+    assert not new_starter([True, True, False, True, True], 2)  # he started before
+    assert not new_starter([False, True, True], 3)  # too few games before to call it a change
+    assert not new_starter([False, False, True, False], 2)  # missed a start
+    assert not new_starter([False, False], 0)
+
+
+def test_a_trend_reads_whether_he_is_a_new_starter_off_his_starts() -> None:
+    minutes = [opportunity("Min", 30.0, 20.0, step=1.0)]
+
+    promoted = trend(player_id="p", name="P", held="free", games=2, measures=minutes, starts=[False, False, True, True])
+
+    assert promoted.new_starter
+    assert not trend(player_id="p", name="P", held="free", games=2, measures=minutes).new_starter

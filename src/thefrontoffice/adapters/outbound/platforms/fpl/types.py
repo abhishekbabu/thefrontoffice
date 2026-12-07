@@ -436,6 +436,8 @@ class LiveStat:
     bonus: int = 0
     involvements: float = 0.0
     """His expected goal involvements (xGI): the chances he had and made, whether or not they went in."""
+    starts: int = 0
+    """The matches of the gameweek he started."""
     defending: int = 0
     """Points from defensive contributions: the 2025/26 award for enough clearances, blocks,
     interceptions and tackles (and recoveries, beyond defenders) in a match."""

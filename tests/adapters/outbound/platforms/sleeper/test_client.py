@@ -598,7 +598,7 @@ NBA_LOGS = [
         "date": "2026-01-02",
         "opponent": "LAL",
         "team": "DEN",
-        "stats": {"pts": 30.0, "stl": 2.0, "min": 34.5},
+        "stats": {"pts": 30.0, "stl": 2.0, "min": 34.5, "q1_sp": 540.0},
     },
     {"player_id": "p1", "date": "2026-01-01", "opponent": "GSW", "stats": {"pts": 20.0}},
     # A game he was scheduled for and did not play.
@@ -651,13 +651,14 @@ def test_an_absent_category_is_left_out_rather_than_stored_as_zero(tmp_path: Pat
     assert "stl" not in older.stats
 
 
-def test_a_game_log_keeps_the_club_he_played_for_and_his_minutes(tmp_path: Path) -> None:
-    """A teammate split reads who else played for his club that night, and whether he left early."""
+def test_a_game_log_keeps_the_club_he_played_for_his_minutes_and_his_first_quarter(tmp_path: Path) -> None:
+    """A teammate split reads who else played for his club that night, and whether he left early; a starter is read
+    off the first quarter's seconds."""
     client, _ = _client({"/stats/nba/2026/1": NBA_LOGS}, tmp_path)
 
     newest, older = client.get_nba_game_logs("2026", [1])["p1"]
-    assert (newest.team, newest.minutes) == ("DEN", 34.5)
-    assert (older.team, older.minutes) == ("", 0.0)
+    assert (newest.team, newest.minutes, newest.opening) == ("DEN", 34.5, 540.0)
+    assert (older.team, older.minutes, older.opening) == ("", 0.0, 0.0)
 
 
 NBA_SCHEDULE = [

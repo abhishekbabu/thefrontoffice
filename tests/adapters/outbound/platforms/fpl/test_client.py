@@ -633,6 +633,7 @@ LIVE_GW1 = {
                 "bonus": 1,
                 "influence": "40.2",
                 "expected_goal_involvements": "0.62",
+                "starts": 1,
             },
             "explain": [
                 {
@@ -656,12 +657,14 @@ def _live_client(tmp_path: Path) -> tuple[FPLClient, FakeSession]:
     return FPLClient(cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT, session=session), session
 
 
-def test_results_read_each_players_points_minutes_matches_xgi_and_defensive_contributions(tmp_path: Path) -> None:
+def test_results_read_each_players_points_minutes_matches_xgi_starts_and_defensive_contributions(
+    tmp_path: Path,
+) -> None:
     client, _ = _live_client(tmp_path)
 
     week = client.get_results([1])[1]
 
-    assert week[10] == LiveStat(points=8, minutes=90, matches=2, bonus=1, involvements=0.62, defending=2)
+    assert week[10] == LiveStat(points=8, minutes=90, matches=2, bonus=1, involvements=0.62, starts=1, defending=2)
     assert week[11] == LiveStat(points=0, minutes=0, matches=0)
     assert len(week) == 2  # a row without an id is nobody
 

@@ -6,7 +6,7 @@ Each competition reads its own shares of the game — minutes and usage, snaps a
 and says why a role grew where a teammate's absence explains it.
 """
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 
 from thefrontoffice.domain.models import RoleDependence, UsageTrend, UsageTrends
 
@@ -15,31 +15,40 @@ LIMIT = 15
 small enough that the board is a list of everyone."""
 
 
+Reasons = Callable[[Sequence[UsageTrend]], Mapping[str, RoleDependence]]
+"""Each rising row's reason by player id, read for the rows shown at once: a teammate split is the costliest thing a
+row carries, and one batch of reads is cheaper than one per row."""
+
+
 def board(
     trends: Iterable[UsageTrend],
     *,
     recent: str,
     season: str,
-    reason: Callable[[UsageTrend], RoleDependence | None] = lambda _: None,
+    reasons: Reasons = lambda _: {},
     limit: int = LIMIT,
     watchable: bool = False,
 ) -> UsageTrends:
     """Every one of yours, rising or not, and the `limit` biggest rising roles held by nobody and by rivals; the
-    biggest lift first, breakouts ahead of the rest. `reason` is read for the rows shown alone, since a teammate
-    split is the costliest thing a row carries. `watchable` where a free agent can be starred."""
+    biggest lift first, breakouts ahead of the rest. `reasons` is read once, for the rising rows shown alone. Every
+    rising role on the wire is counted, the cap aside. `watchable` where a free agent can be starred."""
     found = list(trends)
     mine = [t for t in found if t.held == "mine"]
+    wire = [t for t in found if t.held == "free" and t.rising]
     others = [
         t
         for held in ("free", "rival")
         for t in sorted((t for t in found if t.held == held and t.rising), key=lambda t: -t.lift)[:limit]
     ]
     shown = sorted([*mine, *others], key=lambda t: (not t.breakout, -t.lift, t.name))
+    why = reasons([t for t in shown if t.rising and t.reason is None])
     return UsageTrends(
         recent=recent,
         season=season,
-        trends=[t.model_copy(update={"reason": t.reason or reason(t)}) for t in shown],
+        trends=[t.model_copy(update={"reason": t.reason or why.get(t.player_id)}) for t in shown],
         watchable=watchable,
+        wire_rising=len(wire),
+        wire_breakouts=sum(t.breakout for t in wire),
     )
 
 

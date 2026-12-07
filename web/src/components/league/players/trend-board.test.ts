@@ -21,9 +21,9 @@ describe("the trend board", () => {
     expect(risingFree(BOARD).map((t) => t.player_id)).toEqual(["breaking", "rising"]);
   });
 
-  it("opens on how many rising roles the wire has, and how many break out", () => {
-    expect(answer(BOARD)).toBe("2 rising roles on your wire, 1 breaking out");
-    expect(answer([trendOf("one", { breakout: false })])).toBe("1 rising role on your wire");
-    expect(answer([])).toBe("No rising roles on your wire");
+  it("opens on every rising role the wire has, past the rows listed, and how many break out", () => {
+    expect(answer({ wire_rising: 23, wire_breakouts: 4 })).toBe("23 rising roles on your wire, 4 breaking out");
+    expect(answer({ wire_rising: 1, wire_breakouts: 0 })).toBe("1 rising role on your wire");
+    expect(answer({ wire_rising: 0, wire_breakouts: 0 })).toBe("No rising roles on your wire");
   });
 });

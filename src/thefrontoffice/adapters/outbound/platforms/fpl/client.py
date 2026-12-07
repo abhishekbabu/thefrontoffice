@@ -72,9 +72,9 @@ SETTLED_SUMMARY_TTL = timedelta(days=7)
 SEASON_FIXTURES_TTL = timedelta(hours=1)
 # A gameweek over is over, bar a bonus point confirmed a day late.
 RESULTS_TTL = timedelta(hours=12)
-RESULTS_KEY = "results_xgi_"
-"""A finished gameweek's results are kept under this, by gameweek: named for the xGI they first kept, so a copy
-trimmed before it is read again rather than read as nought."""
+RESULTS_KEY = "results_v3_"
+"""A finished gameweek's results are kept under this, by gameweek: renamed whenever the trim keeps a new stat (xGI,
+then starts), so a copy trimmed before it is read again rather than read as nought."""
 
 
 def _order(value: Any) -> int | None:
@@ -154,7 +154,7 @@ def _trim_live(data: Any) -> dict[str, Any]:
 
 
 def _kept_stats(stats: dict[str, Any]) -> dict[str, Any]:
-    return {key: stats.get(key) for key in ("total_points", "minutes", "bonus", "expected_goal_involvements")}
+    return {key: stats.get(key) for key in ("total_points", "minutes", "bonus", "expected_goal_involvements", "starts")}
 
 
 def _kept_explain(element: dict[str, Any]) -> list[dict[str, Any]]:
@@ -182,6 +182,7 @@ def _live(data: Any) -> dict[int, LiveStat]:
             matches=len(explain),
             bonus=int(stats.get("bonus") or 0),
             involvements=_number(stats.get("expected_goal_involvements")),
+            starts=int(stats.get("starts") or 0),
             defending=sum(
                 int(s.get("points") or 0)
                 for match in explain
