@@ -9,6 +9,7 @@ public, so the league's activity is each member's, read one entry at a time.
 """
 
 import logging
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal
 
@@ -65,11 +66,13 @@ def build(
     if league is None:
         return LeagueSchedule(matches=games)
     table = client.get_standings(league.id, league.is_h2h)
+    ties = _ties(client, league, entry_id)
+    facing = ties.get(playing)
     return LeagueSchedule(
-        season=_season_rows(client, league, entry_id, playing),
+        season=_season_rows(client, league, playing, ties),
         standings=_standings(table, league, entry_id),
         matches=games,
-        activity=activity(client, table, entry_id, playing),
+        activity=activity(client, table, entry_id, playing, opponent=facing.opponent_entry if facing else None),
     )
 
 
@@ -106,7 +109,21 @@ def tie_score(tie: H2HMatch | None, played: bool) -> tuple[int, int] | None:
     return (tie.my_points, tie.opponent_points) if tie is not None and played else None
 
 
-def _season_rows(client: FPLSource, league: MiniLeague, entry_id: int, playing: int) -> list[ScheduleRow]:
+def _ties(client: FPLSource, league: MiniLeague, entry_id: int) -> dict[int, H2HMatch]:
+    """Your tie in each gameweek, by gameweek, in a head-to-head league; none in a classic one, or where FPL
+    would not give them, which costs the season its opponents rather than the page."""
+    if not league.is_h2h:
+        return {}
+    try:
+        return client.get_h2h_season(league.id, entry_id)
+    except FPLAPIError as e:
+        logger.warning(f"Continuing without the h2h season: {e}")
+        return {}
+
+
+def _season_rows(
+    client: FPLSource, league: MiniLeague, playing: int, ties: Mapping[int, H2HMatch]
+) -> list[ScheduleRow]:
     """Your gameweeks, with the tie in each where the league has one.
 
     A classic league has no season in this sense — it is a running table,
@@ -115,13 +132,6 @@ def _season_rows(client: FPLSource, league: MiniLeague, entry_id: int, playing: 
     gameweek has a result once FPL calls it finished, and not before.
     """
     gameweeks = client.get_gameweeks()
-    ties = {}
-    if league.is_h2h:
-        try:
-            ties = client.get_h2h_season(league.id, entry_id)
-        except FPLAPIError as e:
-            logger.warning(f"Continuing without the h2h season: {e}")
-
     rows = []
     for gw in gameweeks:
         tie = ties.get(gw.id)
@@ -207,7 +217,9 @@ def blanks(client: FPLSource, games: list[Match]) -> list[str]:
     return sorted(set(client.get_clubs()) - playing)
 
 
-def activity(client: FPLSource, table: list[TableRow], entry_id: int, playing: int) -> list[ActivityRow]:
+def activity(
+    client: FPLSource, table: list[TableRow], entry_id: int, playing: int, *, opponent: int | None = None
+) -> list[ActivityRow]:
     """Every member's transfers over the last few gameweeks, newest first: one row per manager per gameweek.
 
     FPL transfers are made against a deadline rather than one at a time, so a
@@ -229,7 +241,15 @@ def activity(client: FPLSource, table: list[TableRow], entry_id: int, playing: i
         for transfer in transfers:
             by_week.setdefault(transfer.event, []).append(transfer)
         for event, moves in by_week.items():
-            row = _activity_row(member, event, moves, chips.get(event, ""), catalog, is_mine=member.entry == entry_id)
+            row = _activity_row(
+                member,
+                event,
+                moves,
+                chips.get(event, ""),
+                catalog,
+                is_mine=member.entry == entry_id,
+                is_opponent=member.entry == opponent,
+            )
             dated.append((max(t.time for t in moves), row))
     return [row for _, row in sorted(dated, key=lambda pair: pair[0], reverse=True)]
 
@@ -242,6 +262,7 @@ def _activity_row(
     catalog: dict[int, Player],
     *,
     is_mine: bool,
+    is_opponent: bool = False,
 ) -> ActivityRow:
     """One manager's transfers for one deadline, each player in before each player out."""
     if chip in TRANSFER_CHIPS:
@@ -258,6 +279,7 @@ def _activity_row(
         what=f"GW{event} · {label}",
         detail=", ".join(("+" if m.change == "added" else "-") + m.player for m in players),
         is_mine=is_mine,
+        is_opponent=is_opponent,
         moves=players,
     )
 

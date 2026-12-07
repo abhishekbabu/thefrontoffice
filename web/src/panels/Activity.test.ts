@@ -28,6 +28,7 @@ const schedule: LeagueSchedule = {
       what: "Trade",
       detail: "+Star QB, $5 FAAB · +Bad RB",
       is_mine: false,
+      is_opponent: false,
       bid: "",
       moves: [
         { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "added", manager: "Rival" },
@@ -82,6 +83,80 @@ describe("League activity", () => {
         yield* play.click(Locator.inside(star, HtmlLocator.role("button", { name: "Trade · Rival ↔ Me" })));
 
         yield* play.expect(trade).toExist();
+      }),
+    );
+  });
+});
+
+const drop = (who: string, player: string, flags: { is_mine?: boolean; is_opponent?: boolean } = {}) => ({
+  when: "15 Nov",
+  who,
+  what: "Add/drop",
+  detail: `-${player}`,
+  is_mine: flags.is_mine ?? false,
+  is_opponent: flags.is_opponent ?? false,
+  bid: "",
+  moves: [{ player_id: player, player, position: "WR", team: "KC", change: "dropped" as const, manager: who }],
+});
+
+const week = { label: "Week 11", date: "", detail: "", result: "", outcome: null, marks: [], playoffs: false };
+
+const busy: LeagueSchedule = {
+  ...schedule,
+  season: [{ ...week, opponent: "Lizzo", is_current: true }],
+  activity: [...schedule.activity, drop("Lizzo", "Their WR", { is_opponent: true }), drop("Me", "My WR", { is_mine: true }), drop("Other", "Other WR")],
+};
+
+const ROWS = HtmlLocator.role("button", { name: /WR|Star QB/ });
+
+describe("Filtering the league's moves", () => {
+  it.layer(page(AT), { buildPerTest: true })("by whose they are", (it) => {
+    it.effect("narrows to this week's opponent, your own, or the trades", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/season", () => HttpResponse.json(busy)),
+          http.get("*/moves", () => HttpResponse.json([])),
+        );
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const play = yield* HtmlPlay.make(ActivityPanel, { competition, league, route });
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Their WR/ })).toExist();
+
+        assert.lengthOf(play.root.all(ROWS).map(Locator.textOf), 4);
+
+        yield* play.click(HtmlLocator.role("button", { name: "Opponent · Lizzo" }));
+
+        assert.deepEqual(
+          play.root.all(ROWS).map(Locator.textOf).map((t) => t.includes("Their WR")),
+          [true],
+        );
+
+        yield* play.click(HtmlLocator.role("button", { name: "Mine" }));
+
+        assert.isTrue(play.root.all(ROWS).map(Locator.textOf).every((t) => t.includes("My WR")));
+
+        yield* play.click(HtmlLocator.role("button", { name: "Trades" }));
+
+        assert.isTrue(play.root.all(ROWS).map(Locator.textOf).every((t) => t.includes("Star QB")));
+      }),
+    );
+  });
+
+  it.layer(page(AT), { buildPerTest: true })("in a league with nothing to filter by", (it) => {
+    it.effect("offers no filters", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/season", () => HttpResponse.json({ ...schedule, activity: [drop("Other", "Other WR")] })),
+          http.get("*/moves", () => HttpResponse.json([])),
+        );
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const play = yield* HtmlPlay.make(ActivityPanel, { competition, league, route });
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Other WR/ })).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "All" })).toBeAbsent();
       }),
     );
   });

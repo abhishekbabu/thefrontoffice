@@ -10,6 +10,7 @@ describe("sections", () => {
       what: "Waiver",
       detail: "",
       is_mine: true,
+      is_opponent: false,
       bid: "$14",
       moves: [
         { player_id: "wr9", player: "Waiver WR", position: "WR", team: "NYJ", change: "added", manager: "Me" },

@@ -613,15 +613,17 @@ class YahooNBAProvider:
         row = next((row for row in standings if row.is_mine), None)
         headline = places.season(row.record, row.rank, len(standings)) if row else []
         season = []
+        opponent = ""
         current = league.current_week
         if current:
             weeks = list(range(league.first_week, league.last_week(current) + 1))
             records = {row.team_id: row.record for row in standings}
-            season = nba_league.season(
-                yahoo.season(mine, weeks), yahoo.settings(), current, records, points=league.by_points
-            )
+            pairings = yahoo.season(mine, weeks)
+            season = nba_league.season(pairings, yahoo.settings(), current, records, points=league.by_points)
+            playing = pairings.get(current)
+            opponent = playing.opponent.name if playing else ""
         return LeagueSchedule(
-            headline=headline, season=season, standings=standings, activity=reads.activity(yahoo, team)
+            headline=headline, season=season, standings=standings, activity=reads.activity(yahoo, team, opponent)
         )
 
     def build_context(self, league_id: str = "") -> CompetitionContext:

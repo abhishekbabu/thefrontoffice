@@ -24,6 +24,7 @@ const SEASON: LeagueSchedule = {
       what: "Trade",
       detail: "+Star QB · +Bad RB",
       is_mine: false,
+      is_opponent: false,
       bid: "",
       moves: [
         { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "added", manager: "Rival" },
