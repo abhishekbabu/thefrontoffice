@@ -300,7 +300,8 @@ const MatchupPanelNoDeps = Html.component({
             content: [
               h.div.class("flex min-w-0 flex-col gap-4 empty:hidden").children(
                 model.failed !== null && ErrorNote(h, { error: model.failed, class: "m-0", key: "judge" }),
-                shown.contest
+                // A points week's chance and margin are the strip's: its card earns a place only with moves to turn them.
+                shown.contest && (shown.contest.lines.length > 0 || shown.contest.moves.length > 0)
                   ? Scoreboard(h, {
                       contest: shown.contest,
                       // A day stepped to shows that day's margins; otherwise the whole week's.

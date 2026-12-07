@@ -394,3 +394,64 @@ describe("the wire's rising role", () => {
     );
   });
 });
+
+describe("a points week's score card", () => {
+  const competition = competitionOf({ key: "nfl" });
+
+  type Contest = NonNullable<Summary["contest"]>;
+
+  const contest = (moves: Contest["moves"]): Contest => ({
+    format: "points",
+    win: 0.61,
+    margin: { low: -12, median: 3.3, high: 18 },
+    lines: [],
+    moves,
+    games_mine: 11,
+    games_theirs: 11,
+  });
+
+  function serving(moves: Contest["moves"]) {
+    server.use(
+      http.get("*/api/capabilities", () => HttpResponse.json({ ai: false })),
+      http.get("*/week", () =>
+        HttpResponse.json(
+          summary({
+            headline: [{ label: "Win chance", value: "61% · margin -12 to +18", tone: "good", url: "", better: null, hint: "" }],
+            contest: contest(moves),
+          }),
+        ),
+      ),
+      http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
+    );
+  }
+
+  const props = Effect.map(Router.props(AppRoute), ({ route }) => ({ competition, league: leagueOf("L1"), route }));
+
+  it.layer(page("/nfl/L1"), { buildPerTest: true })("with the chance in the strip", (it) => {
+    it.effect("is left out with no move to turn the margin: the strip already says it", () =>
+      Effect.gen(function* () {
+        serving([]);
+
+        const play = yield* HtmlPlay.make(MatchupPanel, props);
+
+        yield* TestHost.settle;
+
+        assert.include(play.root.text(), "61% · margin -12 to +18");
+
+        assert.notInclude(play.root.text(), "61% to win");
+      }),
+    );
+
+    it.effect("shows the moves that raise the chance", () =>
+      Effect.gen(function* () {
+        serving([{ key: "s", title: "Start X over Y", flips: [], costs: [], win_change: 0.03, day: null }]);
+
+        const play = yield* HtmlPlay.make(MatchupPanel, props);
+
+        yield* TestHost.settle;
+
+        assert.include(play.root.text(), "↳ Start X over Y");
+      }),
+    );
+  });
+});
