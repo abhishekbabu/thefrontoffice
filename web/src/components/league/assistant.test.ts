@@ -216,19 +216,21 @@ it.layer(page(), { buildPerTest: true })("the assistant", (it) => {
     }),
   );
 
-  it.effect("asks for a league before there has been one", () =>
+  it.effect("is not offered before any league has been open, and is once one is", () =>
     Effect.gen(function* () {
+      conversations();
+
       const play = yield* HtmlPlay.make(Shell, {
         route: { page: "landing" },
         competition: null,
         league: null,
       });
 
-      yield* play.click(openButton);
+      yield* play.expect(openButton).toBeAbsent();
 
-      yield* play.expect(Locator.text("Open a league to ask about it.")).toExist();
+      play.root.setProps({ route: MATCHUP, competition, league });
 
-      yield* play.expect(HtmlLocator.role("button", { name: "New conversation" })).toHaveAttribute("disabled", "");
+      yield* play.expect(openButton).toExist();
     }),
   );
 });
