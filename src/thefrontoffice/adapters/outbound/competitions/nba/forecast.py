@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
-from thefrontoffice.adapters.outbound.competitions.nba.lineup import seated
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import chosen
 from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, Player, WeekSide
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     CATEGORIES,
@@ -384,18 +384,9 @@ def starts(roster: Sequence[Player], week: Week, slots: int, worth: Mapping[str,
     for day, clubs in sorted(nights.items()):
         playing = [p for p in able if p.team.upper() in clubs and _available(p, day, week.returns)]
         playing.sort(key=lambda p: worth.get(p.player_key, 0.0), reverse=True)
-        for player in _seated(playing, week.lineup) if cap and week.lineup else playing[: cap or len(playing)]:
+        for player in chosen(playing, week.lineup) if cap and week.lineup else playing[: cap or len(playing)]:
             counts[player.player_key] = counts.get(player.player_key, 0) + 1
     return counts
-
-
-def _seated(playing: Sequence[Player], lineup: Sequence[str]) -> list[Player]:
-    """The players of `playing`, best first, the lineup starts: each in where it seats him beside those before."""
-    chosen: list[Player] = []
-    for player in playing:
-        if seated([*chosen, player], lineup) > len(chosen):
-            chosen.append(player)
-    return chosen
 
 
 def _available(player: Player, day: date, returns: Mapping[str, date]) -> bool:

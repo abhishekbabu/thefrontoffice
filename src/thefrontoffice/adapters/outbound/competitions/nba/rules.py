@@ -9,7 +9,7 @@ Beside them, the other facts every basketball reader shares: the clock the
 league keeps, the injured slots and the statuses that rule a player out.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from zoneinfo import ZoneInfo
@@ -93,6 +93,16 @@ TURNOVERS = Category("TO", "19", "to", "to", better="lower")
 
 CATEGORIES = (POINTS, REBOUNDS, ASSISTS, STEALS, BLOCKS, THREES, FIELD_GOALS, FREE_THROWS, TURNOVERS)
 """What a nine-category league is scored on, in the order it is read."""
+
+FREE_THROW_TRIP = 0.44
+"""A free throw attempt's share of a play: and-ones and three-shot trips make a trip fewer than two attempts."""
+
+
+def plays_ended(stat: Callable[[str], float]) -> float:
+    """The plays that ended with him — shots, trips to the line, turnovers: the box-score half of usage rate,
+    from `stat`, his figure by stat key (a game's `get`, or a season's totals)."""
+    return stat(FIELD_GOALS.attempts) + FREE_THROW_TRIP * stat(FREE_THROWS.attempts) + stat(TURNOVERS.made)
+
 
 SCOUTED = tuple(category for category in CATEGORIES if category is not TURNOVERS)
 """The categories worth finding a free agent for: leading the league in

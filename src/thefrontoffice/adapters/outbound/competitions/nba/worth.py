@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from typing import NamedTuple
 
+from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
 from thefrontoffice.adapters.outbound.competitions import worth as shared
 from thefrontoffice.adapters.outbound.competitions.availability import expected_games
 from thefrontoffice.adapters.outbound.competitions.nba.form import (
@@ -333,25 +334,19 @@ def pool_standing(found: Mapping[str, Scale], roster: Iterable[Line | None]) -> 
     }
 
 
-MIN_TEAMS = 4
-"""The fewest teams with season totals a category is ranked across: fewer is no table to stand in."""
-
-
 def league_standing(
     found: Mapping[str, Scale], mine: Mapping[str, float], others: Sequence[Mapping[str, float]]
 ) -> dict[str, float]:
     """Where your season stands in each category against the league's teams, by label: how far from their
-    average, in their spread, more being better — a count a game (`team_rates`), a percentage's rate. A category
-    fewer than `MIN_TEAMS` teams carry, or with no spread among them, is left out.
+    average, in their spread, more being better — a count a game (`team_rates`), a percentage's rate. Read as
+    every competition reads a team's needs (`needs.standing`), so a category too few teams carry, or with no
+    spread among them, is left out alike.
     """
-    standing: dict[str, float] = {}
-    for label, scale in found.items():
-        stat = scale.scored.stat_id
-        figures = [team[stat] for team in [mine, *others] if stat in team]
-        if stat not in mine or len(figures) < MIN_TEAMS or not (spread := statistics.pstdev(figures)):
-            continue
-        standing[label] = scale.sign * (mine[stat] - statistics.fmean(figures)) / spread
-    return standing
+    stats = {scale.scored.stat_id for scale in found.values()}
+    teams = [{stat: figure for stat, figure in team.items() if stat in stats} for team in [mine, *others]]
+    fewer = {scale.scored.stat_id for scale in found.values() if scale.sign < 0}
+    stands = shared_needs.standing({str(i): team for i, team in enumerate(teams)}, fewer)["0"]
+    return {label: stands[scale.scored.stat_id] for label, scale in found.items() if scale.scored.stat_id in stands}
 
 
 def team_rates(season: Mapping[str, str], games: int) -> dict[str, float]:

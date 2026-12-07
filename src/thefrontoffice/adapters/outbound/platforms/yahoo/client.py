@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from threading import Lock
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from yahoofantasy.api.parse import as_list, parse_response
 
@@ -352,13 +352,23 @@ class YahooClient:
         """A league's players response, read; a league listing none is an empty answer."""
         return readable("player list", lambda: player_list(parse(raw)["fantasy_content"]["league"]))[:count]
 
-    def _listed(self, read: YahooRead, raw: str, count: int | None = None) -> list[YahooPlayer]:
-        """`read`'s players response, read once per copy stored (`PARSED`): a page asks for the same wire half a
-        dozen times, and parsing its XML is most of what each costs. A copy kept nowhere is read every time."""
+    def _read[T](self, read: YahooRead, raw: str, what: str, build: Callable[[Any], T], given: str = "") -> T:
+        """`build` over `read`'s response, as `what` (`readable`), once per copy stored (`PARSED`): a page asks
+        for the same wire, rosters and scoreboard many times over, and parsing the XML is most of what each read
+        costs. `given` names anything else `build` turns on — the team a scoreboard is read for — so two readings
+        of one copy are kept apart. A copy kept nowhere is read every time."""
+
+        def run() -> T:
+            return readable(what, lambda: build(parse(raw)))
+
         stored = self._responses.stored_at(read)
         if stored is None:
-            return self._players(raw, count)
-        return PARSED.get((read.path, stored, hash(raw)), lambda: self._players(raw))[:count]
+            return run()
+        return PARSED.get((what, given, read.path, stored, hash(raw)), run)
+
+    def _listed(self, read: YahooRead, raw: str, count: int | None = None) -> list[YahooPlayer]:
+        """`read`'s players response, read once per copy stored (`_read`)."""
+        return self._read(read, raw, "player list", lambda tree: player_list(tree["fantasy_content"]["league"]))[:count]
 
     def fetch_top_by_stat(
         self,
@@ -436,14 +446,20 @@ class YahooClient:
     def roster_averages(self, team_key: str, average: Average) -> dict[str, YahooLine]:
         """The averages over `average` of every player a team holds, by key: one read."""
         read = paths.roster_averages(team_key, average)
-        raw = self._responses.raw(read)
-        players = readable("roster", lambda: player_list(parse(raw)["fantasy_content"]["team"]["roster"]))
+        players = self._read(
+            read,
+            self._responses.raw(read),
+            "roster",
+            lambda tree: player_list(tree["fantasy_content"]["team"]["roster"]),
+        )
         return {p.player_key: p.line for p in self._dated(players, read) if p.coverage}
 
     def teams(self) -> list[YahooTeam]:
         """Every team in the league."""
-        raw = self._responses.raw(paths.teams(self.league.league_key))
-        return readable("team list", lambda: team_list(parse(raw)["fantasy_content"]["league"]))
+        read = paths.teams(self.league.league_key)
+        return self._read(
+            read, self._responses.raw(read), "team list", lambda tree: team_list(tree["fantasy_content"]["league"])
+        )
 
     def standings(self) -> list[YahooTeam]:
         """Every team in the league, each with its place in the table: the teams list carries none.
@@ -452,32 +468,42 @@ class YahooClient:
             YahooCaptureMissingError: read from a browser sync that has not carried the table yet.
             YahooAPIError: Yahoo could not be reached, or answered unreadably.
         """
-        raw = self._responses.raw(paths.standings(self.league.league_key))
-        return readable("standings", lambda: team_list(parse(raw)["fantasy_content"]["league"]["standings"]))
+        read = paths.standings(self.league.league_key)
+        return self._read(
+            read,
+            self._responses.raw(read),
+            "standings",
+            lambda tree: team_list(tree["fantasy_content"]["league"]["standings"]),
+        )
 
     def season(self, team_key: str, weeks: list[int]) -> dict[int, Pairing | None]:
         """The team's head-to-head in each of `weeks`, None where it plays nobody.
 
         Every week's scoreboard in one batch, fetched concurrently where they are fetched at all.
         """
-        raws = self._responses.many({str(week): self._scoreboard(week) for week in weeks})
+        reads = {str(week): self._scoreboard(week) for week in weeks}
+        raws = self._responses.many(reads)
         return {
-            int(week): readable("scoreboard", lambda raw=raw: find_matchup(parse(raw), team_key))
+            int(week): self._read(
+                reads[week], raw, "scoreboard", lambda tree: find_matchup(tree, team_key), given=team_key
+            )
             for week, raw in raws.items()
         }
 
     def matchups(self, weeks: list[int]) -> dict[int, list[Pairing]]:
         """Every head-to-head in each of `weeks`, each from its first team's side: the scoreboards `season` reads."""
-        raws = self._responses.many({str(week): self._scoreboard(week) for week in weeks})
-        return {
-            int(week): readable("scoreboard", lambda raw=raw: every_matchup(parse(raw))) for week, raw in raws.items()
-        }
+        reads = {str(week): self._scoreboard(week) for week in weeks}
+        raws = self._responses.many(reads)
+        return {int(week): self._read(reads[week], raw, "scoreboards", every_matchup) for week, raw in raws.items()}
 
     def rosters(self, team_keys: list[str]) -> dict[str, list[YahooPlayer]]:
         """Each team's roster today, by team key: the reads `roster` makes, fetched together."""
-        raws = self._responses.many({key: paths.roster(key) for key in team_keys})
+        reads = {key: paths.roster(key) for key in team_keys}
+        raws = self._responses.many(reads)
         return {
-            key: readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"]))
+            key: self._read(
+                reads[key], raw, "roster", lambda tree: player_list(tree["fantasy_content"]["team"]["roster"])
+            )
             for key, raw in raws.items()
         }
 
@@ -490,16 +516,26 @@ class YahooClient:
             YahooAuthError: the app is not authorized for Fantasy Sports.
             YahooAPIError: Yahoo could not be reached, or answered unreadably.
         """
-        raw = self._responses.raw(paths.settings(self.league.league_key))
-        return readable("league settings", lambda: league_settings(parse(raw)["fantasy_content"]["league"]))
+        read = paths.settings(self.league.league_key)
+        return self._read(
+            read,
+            self._responses.raw(read),
+            "league settings",
+            lambda tree: league_settings(tree["fantasy_content"]["league"]),
+        )
 
     def transactions(self) -> list[YahooTransaction]:
         """Every move the league has made this season that went through, newest first: one read for all of them.
 
         A vetoed trade, or a commissioner's edit moving nobody, is no move.
         """
-        raw = self._responses.raw(paths.transactions(self.league.league_key))
-        return readable("transactions", lambda: transaction_list(parse(raw)["fantasy_content"]["league"]))
+        read = paths.transactions(self.league.league_key)
+        return self._read(
+            read,
+            self._responses.raw(read),
+            "transactions",
+            lambda tree: transaction_list(tree["fantasy_content"]["league"]),
+        )
 
     def pending(self, team_key: str) -> list[YahooTransaction]:
         """The team's waiver claims waiting to process and its trades waiting on an answer, each kind a read."""
@@ -508,8 +544,8 @@ class YahooClient:
         return [
             move
             for read in reads
-            for move in readable(
-                "transactions", lambda raw=raws[read.path]: pending_list(parse(raw)["fantasy_content"]["league"])
+            for move in self._read(
+                read, raws[read.path], "pending", lambda tree: pending_list(tree["fantasy_content"]["league"])
             )
         ]
 
@@ -526,8 +562,13 @@ class YahooClient:
 
     def roster(self, team_key: str) -> list[YahooPlayer]:
         """The players a team holds today, each in the slot their manager has them in."""
-        raw = self._responses.raw(paths.roster(team_key))
-        return readable("roster", lambda: player_list(parse(raw)["fantasy_content"]["team"]["roster"]))
+        read = paths.roster(team_key)
+        return self._read(
+            read,
+            self._responses.raw(read),
+            "roster",
+            lambda tree: player_list(tree["fantasy_content"]["team"]["roster"]),
+        )
 
     def played_rosters(self, team_keys: list[str], week: int) -> dict[str, list[YahooPlayer]]:
         """Each team's roster as it ended a week already played, each player with his line over it, by team key.
@@ -539,7 +580,9 @@ class YahooClient:
         raws = self._responses.many(reads)
         return {
             key: self._dated(
-                readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"])),
+                self._read(
+                    reads[key], raw, "roster", lambda tree: player_list(tree["fantasy_content"]["team"]["roster"])
+                ),
                 reads[key],
             )
             for key, raw in raws.items()
@@ -556,7 +599,9 @@ class YahooClient:
         raws = self._responses.many(reads)
         return {
             key: self._dated(
-                readable("roster", lambda raw=raw: player_list(parse(raw)["fantasy_content"]["team"]["roster"])),
+                self._read(
+                    reads[key], raw, "roster", lambda tree: player_list(tree["fantasy_content"]["team"]["roster"])
+                ),
                 reads[key],
             )
             for key, raw in raws.items()
@@ -590,45 +635,58 @@ class YahooClient:
             YahooAuthError: the app is not authorized for Fantasy Sports.
             YahooAPIError: Yahoo could not be reached, or answered unreadably.
         """
-        raw = self._responses.raw(self._scoreboard(week))
-        return readable("scoreboard", lambda: find_matchup(parse(raw), team_key))
+        read = self._scoreboard(week)
+        return self._read(
+            read, self._responses.raw(read), "scoreboard", lambda tree: find_matchup(tree, team_key), given=team_key
+        )
 
 
-PARSED_KEPT = 256
-"""Players responses kept read: every page of each wire ranking, every leaders list and every averages batch of a
-few leagues — a few megabytes of players at most."""
+PARSED_KEPT = 512
+"""Responses kept read: every page of each wire ranking, leaders list and averages batch, and every roster,
+scoreboard, settings and transactions read of a few leagues — a few megabytes of frozen records at most."""
+
+
+ParsedKey = tuple[str, str, str, datetime, int]
+"""What a reading is kept by: what it reads, anything else it turns on, the read's path, when its copy was stored,
+and the copy's text (hashed)."""
 
 
 class Parsed:
-    """Players responses already read, by the copy they were read from — its path, when it was stored, and the
-    text itself, so a copy refreshed under the same path is read again rather than served from an older one.
+    """Yahoo responses already read, by the copy they were read from — its path, when it was stored, and the text
+    itself, so a copy refreshed under the same path is read again rather than served from an older one.
 
-    Shared by every reader in the process, as the stored copies are: the wire a page asks for half a dozen times
-    is parsed once, and again only once a refresh stores a new copy. Bounded, oldest out first. A reader's
-    players are frozen, and each caller is handed a list of its own.
+    Shared by every reader in the process, as the stored copies are: a response a page asks for many times is
+    parsed once, and again only once a refresh stores a new copy. Bounded, the least recently asked for out
+    first. What is kept is frozen — the readers' types are frozen dataclasses — and a list is handed to each
+    caller as a list of its own.
     """
 
     def __init__(self, size: int = PARSED_KEPT) -> None:
         self._size = size
-        self._kept: OrderedDict[tuple[str, datetime, int], tuple[YahooPlayer, ...]] = OrderedDict()
+        self._kept: OrderedDict[ParsedKey, object] = OrderedDict()
         self._lock = Lock()
 
-    def get(self, key: tuple[str, datetime, int], read: Callable[[], list[YahooPlayer]]) -> list[YahooPlayer]:
-        """The players `key`'s copy holds, read with `read` the first time it is asked for."""
+    def get[T](self, key: ParsedKey, read: Callable[[], T]) -> T:
+        """What `key`'s copy reads as, read with `read` the first time it is asked for."""
         with self._lock:
             if key in self._kept:
                 self._kept.move_to_end(key)
-                return list(self._kept[key])
-        found = tuple(read())
+                return _own(cast("T", self._kept[key]))
+        found = read()
         with self._lock:
             self._kept[key] = found
             while len(self._kept) > self._size:
                 self._kept.popitem(last=False)
-        return list(found)
+        return _own(found)
+
+
+def _own[T](found: T) -> T:
+    """`found` as a caller may keep: a list copied, so no caller's changes reach another's."""
+    return cast("T", list(found)) if isinstance(found, list) else found
 
 
 PARSED = Parsed()
-"""The process's players responses, read once per copy stored."""
+"""The process's Yahoo responses, read once per copy stored."""
 
 
 def once(players: Iterable[YahooPlayer]) -> list[YahooPlayer]:
