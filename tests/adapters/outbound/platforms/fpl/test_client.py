@@ -98,6 +98,7 @@ PICKS = {
         {"element": 11, "position": 12, "multiplier": 0, "is_vice_captain": True},
     ],
     "entry_history": {"bank": 25, "value": 1004, "event_transfers": 1, "event_transfers_cost": 0, "points_on_bench": 7},
+    "automatic_subs": [{"element_in": 11, "element_out": 10, "event": 2}],
 }
 
 HISTORY = {
@@ -274,6 +275,7 @@ def test_a_squad_reads_its_picks_and_its_money(client: FPLClient) -> None:
     assert squad.points_on_bench == 7
     starting = [p for p in squad.picks if p.is_starting]
     assert [p.element for p in starting] == [10]
+    assert squad.automatic_subs == ((11, 10),)
 
 
 def test_a_missing_squad_raises(tmp_path: Path) -> None:

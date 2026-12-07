@@ -13,13 +13,14 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Protocol
 
+from thefrontoffice.adapters.outbound.competitions.bench import Placed, period
 from thefrontoffice.adapters.outbound.competitions.dates import weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.competitions.nba import views
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
-from thefrontoffice.adapters.outbound.competitions.nba.lineup import seated
-from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, Player
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import best, seated
+from thefrontoffice.adapters.outbound.competitions.nba.model import UNSTARTED_SLOTS, HeadToHead, LeagueCategory, Player
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     CATEGORIES,
     INJURED_SLOTS,
@@ -31,7 +32,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
 )
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
 from thefrontoffice.domain.errors import NotFoundError
-from thefrontoffice.domain.models import DayRange, Side, Spot, Stat, Summary, Tone, WeekRange
+from thefrontoffice.domain.models import DayRange, LineupPeriod, Side, Spot, Stat, Summary, Tone, WeekRange
 
 START = "Start"
 """The mark on a bench player with a game who would add a start where he sits: what to fix."""
@@ -547,3 +548,31 @@ def rest_of(history: Sequence[Hurt], statuses: Mapping[date, str]) -> Callable[[
         return back_to_back and well and not covering
 
     return rest
+
+
+def lineup_period(
+    week: int, on: date, roster: Sequence[Player], slots: Sequence[str], by_points: bool, minutes: Mapping[str, float]
+) -> LineupPeriod:
+    """Your lineup on a day played against the best one from the same players (`bench.period`).
+
+    Counted in fantasy points where the week is won on them, else in starts: a
+    player who played (`played`) is one, whoever sat or had no game nought.
+    Nobody in an injured slot could have started; the best is `lineup.best`,
+    your own starters offered first so a tie keeps them.
+    """
+    scoring = [p for p in roster if p.slot not in INJURED_SLOTS]
+    scoring.sort(key=lambda p: p.slot in UNSTARTED_SLOTS)
+
+    def value(player: Player) -> float:
+        took_floor = played(player) or minutes.get(player.player_key, 0.0) > 0
+        if not took_floor:
+            return 0.0
+        return amount(player.points) if by_points else 1.0
+
+    values = [value(p) for p in scoring]
+    chosen = best([p.position for p in scoring], values, slots)
+    placed = [
+        Placed(player_id=p.player_key, name=p.name, value=v, started=p.slot not in UNSTARTED_SLOTS)
+        for p, v in zip(scoring, values, strict=True)
+    ]
+    return period(week, placed, {scoring[i].player_key for i in chosen}, day=on)

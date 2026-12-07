@@ -255,6 +255,12 @@ class FakeFPL:
         history_error: Exception | None = None,
     ) -> None:
         self.h2h_match_error = h2h_match_error
+        self.h2h_seasons: dict[int, dict[int, H2HMatch]] = {}
+        """Each entry's ties by gameweek, where a test needs them to differ; `h2h_season` otherwise."""
+        self.histories: dict[int, list[GameweekResult]] = {}
+        """Each entry's gameweeks, where a test needs them to differ; `history` otherwise."""
+        self.squads: dict[int, Squad] = {}
+        """Your squad in particular gameweeks, where a test needs them to differ; `squad` otherwise."""
         self.squad_error = squad_error
         self.history_error = history_error
         self.players = players
@@ -352,7 +358,7 @@ class FakeFPL:
         self.squad_requests.append(gameweek)
         if self.squad_error:
             raise self.squad_error
-        return self.squad
+        return self.squads.get(gameweek, self.squad)
 
     def get_players(self) -> dict[int, Player]:
         return self.players if self.players is not None else {**SQUAD_PLAYERS, **MARKET}
@@ -378,7 +384,7 @@ class FakeFPL:
     def get_history(self, entry_id: int) -> list[GameweekResult]:
         if self.history_error:
             raise self.history_error
-        return self.history
+        return self.histories.get(entry_id, self.history)
 
     def get_h2h_match(self, league_id: int, entry_id: int, gameweek: int) -> H2HMatch | None:
         if self.h2h_match_error:
@@ -446,7 +452,7 @@ class FakeFPL:
     def get_h2h_season(self, league_id: int, entry_id: int) -> dict[int, H2HMatch]:
         if self.h2h_season_error:
             raise self.h2h_season_error
-        return self.h2h_season
+        return self.h2h_seasons.get(entry_id, self.h2h_season)
 
     def get_standings(self, league_id: int, is_h2h: bool) -> list[TableRow]:
         if self.standings_error:

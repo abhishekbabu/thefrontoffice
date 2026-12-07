@@ -17,6 +17,7 @@ export const VIEWS = [
   "trades",
   "standings",
   "schedule",
+  "season",
   "activity",
   "fixtures",
   "accuracy",
@@ -41,6 +42,7 @@ export const VIEW_LABELS: Record<View, string> = {
   trades: "Trades",
   standings: "Standings",
   schedule: "Schedule",
+  season: "Season",
   activity: "Activity",
   fixtures: "Fixtures",
   accuracy: "Accuracy",
@@ -64,10 +66,10 @@ export const RENAMED: ReadonlyMap<string, View> = new Map([
 
 /**
  * Whether a competition offers a page at all: only one that finds trades has a
- * Trades page, and only one that draws a schedule grid a schedule
- * grid, only one whose moves can be planned over periods a Planner, only one whose weeks are forecast an
- * accuracy page, and only one that reads its players' shares of the game usage trends. The rest every
- * competition has, if only to say it is empty.
+ * Trades page, only one that draws a schedule grid one, only one whose moves can be planned over
+ * periods a Planner, only one whose weeks are forecast an accuracy page, only one that reads its
+ * players' shares of the game usage trends, and only one whose season played can be read for luck a
+ * Season tab. The rest every competition has, if only to say it is empty.
  */
 export function offers(
   competition: {
@@ -76,6 +78,7 @@ export function offers(
     plans_moves?: boolean | undefined;
     forecasts?: boolean | undefined;
     reads_trends?: boolean | undefined;
+    reads_luck?: boolean | undefined;
   },
   view: View,
 ): boolean {
@@ -86,6 +89,8 @@ export function offers(
   if (view === "accuracy") return competition.forecasts ?? false;
 
   if (view === "trends") return competition.reads_trends ?? false;
+
+  if (view === "season") return competition.reads_luck ?? false;
 
   return view !== "grid" || competition.draws_grid;
 }

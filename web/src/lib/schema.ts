@@ -998,6 +998,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/luck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Luck
+         * @description The season played: your record against your all-play one, every team's luck, and your lineups against the
+         *     best ones. Its own route: it reads every week played, which no other page waits on.
+         */
+        get: operations["luck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades": {
         parameters: {
             query?: never;
@@ -1472,6 +1493,34 @@ export interface components {
              * @description When it happened, aware UTC, to measure time between moves; null where unknown.
              */
             at: string | null;
+        };
+        /**
+         * BenchedStart
+         * @description Starts or points your lineups left on the bench in one week, by one player.
+         */
+        BenchedStart: {
+            /** Week */
+            week: number;
+            /** Player Id */
+            player_id: string;
+            /** Player */
+            player: string;
+            /**
+             * Lost
+             * @description What starting him would have added, counted in the season's `LineupEfficiency.unit`.
+             */
+            lost: number;
+            /**
+             * Times
+             * @description How many of the week's lineups left him out when he would have added: nights, or one.
+             * @default 1
+             */
+            times: number;
+            /**
+             * Day
+             * @description The day it happened, where the lineup is set by day and it was one day.
+             */
+            day: string | null;
         };
         /**
          * Build
@@ -1959,6 +2008,8 @@ export interface components {
             logs_trades: boolean;
             /** Forecasts */
             forecasts: boolean;
+            /** Reads Luck */
+            reads_luck: boolean;
             /** Reads Needs */
             reads_needs: boolean;
             /** Profiles Managers */
@@ -2940,6 +2991,26 @@ export interface components {
              * @description Your opponent's, counted the same way.
              */
             theirs: number;
+        };
+        /**
+         * LineupEfficiency
+         * @description What your lineups got against the best they could have been.
+         */
+        LineupEfficiency: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "starts" | "pts";
+            /** Scored */
+            scored: number;
+            /** Best */
+            best: number;
+            /**
+             * Share
+             * @description `scored` over `best`, 0 to 1; None where the best scored nothing.
+             */
+            share: number | null;
         };
         /**
          * LoggedMove
@@ -4733,6 +4804,39 @@ export interface components {
             headline: components["schemas"]["Stat"][];
         };
         /**
+         * SeasonLuck
+         * @description Luck and lineup efficiency over the regular season played so far.
+         */
+        SeasonLuck: {
+            /**
+             * Weeks
+             * @description How many weeks it counts.
+             */
+            weeks: number;
+            /**
+             * Through
+             * @description The last week counted; None before any is settled.
+             */
+            through: number | null;
+            /**
+             * Fortune
+             * @description What your luck adds up to; None where there is no head-to-head record to judge.
+             */
+            fortune: ("lucky" | "unlucky" | "even") | null;
+            /**
+             * Teams
+             * @description Every team, luckiest first; yours is `mine`.
+             */
+            teams: components["schemas"]["TeamLuck"][];
+            /** @description Your lineups against the best ones; None where they cannot be read. */
+            lineup: components["schemas"]["LineupEfficiency"] | null;
+            /**
+             * Benched
+             * @description What your lineups left on the bench, by week and player, the most first.
+             */
+            benched: components["schemas"]["BenchedStart"][];
+        };
+        /**
          * SessionStatus
          * @description How the server's last read of a platform with the person's session cookie went.
          */
@@ -5468,6 +5572,35 @@ export interface components {
             reason: string;
         };
         /**
+         * TeamLuck
+         * @description One team's season against its schedule and against everyone.
+         */
+        TeamLuck: {
+            /** Team Id */
+            team_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+            /** @description Its head-to-head record over the weeks counted; None where it plays no head-to-heads. */
+            record: components["schemas"]["WinLoss"] | null;
+            /** @description Its record had it played every other team every week counted. */
+            all_play: components["schemas"]["WinLoss"];
+            /**
+             * Expected Wins
+             * @description The wins its all-play rate earns over the weeks it played somebody, a tie half one.
+             */
+            expected_wins: number | null;
+            /**
+             * Luck
+             * @description Wins over `expected_wins`, a tie half one: above nought the schedule helped.
+             */
+            luck: number | null;
+        };
+        /**
          * TeamNeeds
          * @description One team's needs, read against the rest of the league.
          *
@@ -5957,6 +6090,27 @@ export interface components {
              * @description Categories level, the same way.
              */
             tied: number | null;
+        };
+        /**
+         * WinLoss
+         * @description Wins, losses and ties.
+         */
+        WinLoss: {
+            /**
+             * Wins
+             * @default 0
+             */
+            wins: number;
+            /**
+             * Losses
+             * @default 0
+             */
+            losses: number;
+            /**
+             * Ties
+             * @default 0
+             */
+            ties: number;
         };
     };
     responses: never;
@@ -10130,6 +10284,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Accuracy"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    luck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonLuck"];
                 };
             };
             /** @description Bad Request */

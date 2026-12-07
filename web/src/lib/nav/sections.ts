@@ -24,10 +24,10 @@ export const SECTION: Record<Section, { label: string; opens: View }> = {
 };
 
 /**
- * The League page's tabs, in their order: the table, then the season, the moves made, the real games, and how
+ * The League page's tabs, in their order: the table, then the season ahead and the season played, the moves made, the real games, and how
  * good the app's calls have been.
  */
-export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures", "accuracy"] as const satisfies readonly View[];
+export const LEAGUE_TABS = ["standings", "schedule", "season", "activity", "fixtures", "accuracy"] as const satisfies readonly View[];
 
 /**
  * The page to open in another league, from `view` in this one: the same page
@@ -53,6 +53,7 @@ export const SECTION_OF: Record<View, Section> = {
   trades: "trades",
   standings: "league",
   schedule: "league",
+  season: "league",
   activity: "league",
   fixtures: "league",
   accuracy: "league",

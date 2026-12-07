@@ -11,7 +11,7 @@ from the day he clears waivers (`strength.nights`); nobody in an
 injured slot plays.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -52,6 +52,24 @@ def seated(players: Sequence[Player], lineup: Sequence[str]) -> int:
 def placed(eligibilities: Sequence[str], lineup: Sequence[str]) -> int:
     """The most players eligible at `eligibilities` ('PG,SG' each) one lineup of `lineup`'s slots can start at once:
     a maximum matching, each slot taking whoever `rules.fits` lets it."""
+    return len(_seat(eligibilities, lineup, range(len(eligibilities))))
+
+
+def best(eligibilities: Sequence[str], values: Sequence[float], lineup: Sequence[str]) -> set[int]:
+    """Which of the players eligible at `eligibilities` the best lineup of `lineup`'s slots starts, by index: as many
+    as `placed` seats, and of those the most `values` — what each adds started — in all.
+
+    The same matching as `placed`, offered players the most valuable first: the sets of players
+    one lineup can seat form a matroid, so taking each in that order whenever he still fits is exact.
+    Ties go to the earlier index, so a caller lists the players it would rather keep first.
+    """
+    order = sorted(range(len(eligibilities)), key=lambda i: (-values[i], i))
+    return _seat(eligibilities, lineup, order)
+
+
+def _seat(eligibilities: Sequence[str], lineup: Sequence[str], order: Iterable[int]) -> set[int]:
+    """The players of `order`, by index, a lineup seats when each is offered in turn and kept wherever he still fits:
+    an augmenting path moves those already seated to free a slot he can take, and never unseats one."""
     held: dict[int, int] = {}
 
     def place(index: int, tried: set[int]) -> bool:
@@ -64,7 +82,9 @@ def placed(eligibilities: Sequence[str], lineup: Sequence[str]) -> int:
                 return True
         return False
 
-    return sum(1 for index in range(len(eligibilities)) if place(index, set()))
+    for index in order:
+        place(index, set())
+    return set(held.values())
 
 
 Backs = Mapping[str, date | None]

@@ -6,7 +6,7 @@ describe("offers", () => {
     expect(offers({ finds_trades: false, draws_grid: true, forecasts: false }, "trades")).toBe(false);
     expect(offers({ finds_trades: true, draws_grid: true, forecasts: false }, "trades")).toBe(true);
 
-    for (const view of VIEWS.filter((v) => v !== "trades" && v !== "planner" && v !== "accuracy" && v !== "trends")) {
+    for (const view of VIEWS.filter((v) => v !== "trades" && v !== "planner" && v !== "accuracy" && v !== "trends" && v !== "season")) {
       expect(offers({ finds_trades: false, draws_grid: true }, view)).toBe(true);
     }
   });
@@ -24,6 +24,11 @@ describe("offers", () => {
   it("offers usage trends only where players' shares of the game are read", () => {
     expect(offers({ finds_trades: true, draws_grid: true }, "trends")).toBe(false);
     expect(offers({ finds_trades: false, draws_grid: false, reads_trends: true }, "trends")).toBe(true);
+  });
+
+  it("offers the Season tab only where the season played can be read for luck", () => {
+    expect(offers({ finds_trades: true, draws_grid: true, reads_luck: false }, "season")).toBe(false);
+    expect(offers({ finds_trades: false, draws_grid: false, reads_luck: true }, "season")).toBe(true);
   });
 
   it("offers the planner only where moves are planned over periods", () => {

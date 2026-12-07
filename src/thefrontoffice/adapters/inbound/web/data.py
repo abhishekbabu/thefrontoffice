@@ -69,6 +69,9 @@ class Competition(BaseModel):
     forecasts: bool
     """Whether its weeks are forecast: what the accuracy page grades its chances on."""
 
+    reads_luck: bool
+    """Whether the season played can be read for luck, all-play records and lineup efficiency."""
+
     reads_needs: bool
     """Whether each team can be read for what it is short of, has to spare, and has coming back."""
 

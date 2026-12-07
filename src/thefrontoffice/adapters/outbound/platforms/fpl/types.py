@@ -214,6 +214,9 @@ class Squad:
     transfers_cost: int = 0
     points_on_bench: int = 0
     active_chip: str = ""
+    automatic_subs: tuple[tuple[int, int], ...] = ()
+    """The substitutions the game made once the gameweek was played, each the element brought on and the one taken
+    off; none before it is played, or where every starter played."""
 
     @property
     def budget(self) -> int:
