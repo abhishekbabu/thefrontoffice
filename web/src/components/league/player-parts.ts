@@ -248,16 +248,12 @@ export function Chips<M>(h: Html.H<M>, { detail, class: extra }: { detail: Playe
         props: { label: RANK, name: `${RANK} ${detail.rank}` },
         slots: { content: Badge(h, { variant: "info", appearance: "label", class: "tabular-nums" }).children(detail.rank) },
       }),
-    // Truncated rather than overflowing: a manager's team name is as long as he likes.
+    // A manager's team name is as long as he likes: plain text that gives way, not a chip cut mid-word.
     detail.owner &&
       Hint(h, {
         key: `owner-${detail.player_id}`,
-        props: { label: OWNER, name: `${OWNER} ${detail.owner}`, class: "min-w-0 max-w-full" },
-        slots: {
-          content: Badge(h, { variant: "muted", appearance: "label", class: "block max-w-full truncate leading-5" }).children(
-            detail.owner,
-          ),
-        },
+        props: { label: `${OWNER}: ${detail.owner}`, name: `${OWNER} ${detail.owner}`, class: "block min-w-0 max-w-full truncate text-[12px] text-muted-foreground" },
+        slots: { content: detail.owner },
       }),
   );
 }

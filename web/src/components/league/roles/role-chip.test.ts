@@ -42,4 +42,11 @@ describe("a role in a status cell", () => {
     expect(roleShort(role("leans"))).toContain("Bowers");
     expect(roleShort(role("behind"))).toContain("Bowers");
   });
+
+  it("names the first of several teammates and counts the rest, so the chip stays short", () => {
+    const [bowers] = role("behind").teammates;
+    const three = role("behind", { teammates: [bowers!, { ...bowers!, name: "Draymond Green" }, { ...bowers!, name: "Jalen Green" }] });
+
+    expect(roleShort(three)).toBe("behind Bowers +2");
+  });
 });

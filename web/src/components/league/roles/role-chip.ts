@@ -50,7 +50,9 @@ export function roleText(role: RoleDependence): string {
  * teammate is out, "needs Hart", "behind Fears".
  */
 export function roleShort(role: RoleDependence): string {
-  const names = role.teammates.map((mate) => surname(mate.name)).join(", ");
+  // One surname and a count, however many: a chip sizes to its words and is never cut, so they stay few.
+  const [first, ...rest] = role.teammates.map((mate) => surname(mate.name));
+  const names = rest.length ? `${first} +${rest.length}` : (first ?? "");
 
   if (role.direction === "behind") return `behind ${names}`;
 
@@ -71,20 +73,10 @@ const VARIANTS: Record<RoleDependence["direction"], BadgeVariants["variant"]> = 
 /** `short`: the status column's few words ("boost until 21 Dec") rather than the whole reading. */
 export function RoleChip<M>(h: Html.H<M>, { id, role, short = false }: { id: string; role: RoleDependence; short?: boolean }) {
   const text = short ? roleShort(role) : roleText(role);
-  // Short, it truncates to fit a status cell, and its hint says it whole.
+  // Short, it is a status cell's few words, and its hint says it whole.
   const note = short ? `${roleText(role)}. ${role.label}: ${role.figures}` : `${role.label}: ${role.figures}`;
 
-  const badge = Badge(h, {
-    variant: VARIANTS[role.direction],
-    appearance: "label",
-    // In full, truncating only where its cell runs out of room. Block to truncate, which drops the
-    // badge's flex centring: a line as tall as the badge puts the words back in its middle.
-    class: short ? "block max-w-full truncate px-1.5 leading-5" : undefined,
-  }).children(text);
+  const badge = Badge(h, { variant: VARIANTS[role.direction], appearance: "label", class: short ? "px-1.5" : undefined }).children(text);
 
-  return Hint(h, {
-    key: `role-${id}`,
-    props: { label: note, name: `${text}. ${note}`, class: short ? "min-w-0 max-w-full" : undefined },
-    slots: { content: badge },
-  });
+  return Hint(h, { key: `role-${id}`, props: { label: note, name: `${text}. ${note}`, class: "shrink-0" }, slots: { content: badge } });
 }

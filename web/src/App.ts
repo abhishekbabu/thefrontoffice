@@ -16,6 +16,7 @@ import { Freshness } from "@/components/league/freshness/lazy";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Icon } from "@/components/ui/icon";
+import { ClipTips } from "@/components/ui/overlays/clip-tip";
 import { TipGroup } from "@/components/ui/overlays/tooltip";
 import { Loading } from "@/components/ui/state";
 import { ARRIVING, AtTop } from "@/lib/motion/arrival";
@@ -428,6 +429,8 @@ const AppNoDeps = AppDef.make({
                       class: "row-start-3 flex border-t border-border bg-card md:hidden",
                     })
                     .children(SectionLinks(h, { competition: active, league: league.league_id, view, bar: true })),
+                // Any text cut short anywhere says itself whole on hover and focus.
+                ClipTips(h),
               ),
           }),
       }),

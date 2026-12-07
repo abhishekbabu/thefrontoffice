@@ -33,8 +33,8 @@ const TrendsPanelMessage = UiSchema.TaggedEnum({
   RequestedCloseDrawers: {},
 });
 
-/** A row's reason: a fixed sliver of a phone's row, truncated with its tooltip in full; up to 10rem beyond. */
-const WHY = "w-16 shrink-0 overflow-hidden md:w-auto md:max-w-40 md:shrink";
+/** A row's reason: a chip in its short form, whole; the name beside it gives way first. */
+const WHY = "flex shrink-0";
 
 /** What a new starter's tag says in full, and whether his starts were named or read off his playing time. */
 const starterNote = (trend: UsageTrend) =>
@@ -115,8 +115,13 @@ export const TrendsPanel = Html.component({
               h.span.class(WHY).children(
                 Hint(h, {
                   key: `starter-${trend.player_id}`,
-                  props: { label: starterNote(trend), name: `New starter. ${starterNote(trend)}`, class: "min-w-0 max-w-full" },
-                  slots: { content: Badge(h, { variant: "info", class: "block max-w-full truncate px-1.5" }).children("New starter") },
+                  props: { label: starterNote(trend), name: `New starter. ${starterNote(trend)}`, class: "shrink-0" },
+                  slots: {
+                    content: Badge(h, { variant: "info", class: "px-1.5" }).children(
+                      h.span.class("max-sm:sr-only").children("New starter"),
+                      h.span.attrs({ class: "sm:hidden", "aria-hidden": "true" }).children("New"),
+                    ),
+                  },
                 }),
               ),
           trend.held === "free" &&
