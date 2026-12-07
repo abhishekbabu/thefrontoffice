@@ -37,6 +37,7 @@ from thefrontoffice.config.settings import AppSettings, env_var
 from thefrontoffice.domain.errors import PlatformError, PlatformUnavailableError, PortInUseError
 from thefrontoffice.domain.models import (
     Action,
+    Build,
     CandidateMove,
     CompetitionContext,
     Freshness,
@@ -60,6 +61,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     Remembered,
     ScheduleGrid,
+    ScheduleRow,
     SeasonInput,
     Slate,
     Stat,
@@ -1208,7 +1210,7 @@ class _SeasonProvider(_SummaryProvider):
         teams = (TeamRecord("1", "Me", 6, 0, 0, 900.0), TeamRecord("2", "Them", 0, 6, 0, 500.0))
         return SeasonInput(teams=teams, fixtures=(), scoring=(), spots=1, mine="1", week=7)
 
-    def trade_market(self, league_id: str) -> TradeMarket:
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket:
         from thefrontoffice.domain.models import (
             Fixture,
             SeasonInput,
@@ -1235,14 +1237,16 @@ class _SeasonProvider(_SummaryProvider):
         )
         return TradeMarket(season=season, options=(option,), regular_weeks=1, playoff_weeks=0)
 
-    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket:
+    def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket:
         self.offered = offer
         return self.trade_market(league_id)
 
-    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket:
+    def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket:
         return self.trade_market(league_id)
 
-    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket:
+    def shop_market(
+        self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
+    ) -> TradeMarket:
         self.shopped = (player_id, team_id)
         return self.trade_market(league_id)
 
@@ -1633,3 +1637,51 @@ def test_a_star_answers_with_the_watchlist_and_is_read_back(client: TestClient) 
 
     assert starred == {"player_ids": ["4881"]}
     assert client.get(watchlist).json() == starred
+
+
+# ── the build ───────────────────────────────────────────────────────────
+
+BUILD = "/api/competitions/nba-yahoo/leagues/L1/build"
+
+
+class _CategorySeason(FakeCompetition):
+    """A category league two weeks in: FG% lost both, AST split, PTS won both."""
+
+    def schedule(self, league_id: str) -> LeagueSchedule:
+        return LeagueSchedule(
+            season=[
+                ScheduleRow(label="Week 1", week=1, categories={"FG%": "lost", "PTS": "won", "AST": "won"}),
+                ScheduleRow(label="Week 2", week=2, categories={"FG%": "lost", "PTS": "won", "AST": "lost"}),
+            ]
+        )
+
+
+def test_the_category_profile_counts_each_category_over_the_settled_weeks() -> None:
+    body = _client(_CategorySeason()).get("/api/competitions/nba-yahoo/leagues/L1/season/profile").json()
+
+    assert [week["week"] for week in body["weeks"]] == [1, 2]
+    assert [(t["name"], t["won"], t["lost"]) for t in body["totals"]] == [("FG%", 0, 2), ("PTS", 2, 0), ("AST", 1, 1)]
+
+
+def test_a_build_is_fitted_chosen_and_kept_for_the_league() -> None:
+    client = _client(_CategorySeason())
+
+    plan = client.get(BUILD).json()
+    assert (plan["categories"], plan["source"], plan["build"]["punted"]) == (["FG%", "PTS", "AST"], "season", [])
+    assert plan["fits"][0]["punted"] == ["FG%"]
+
+    chosen = client.put(BUILD, json={"punted": ["FG%"]}).json()
+    assert chosen["build"]["punted"] == ["FG%"]
+    assert client.get(BUILD).json()["build"]["punted"] == ["FG%"]
+
+
+def test_a_build_the_league_cannot_take_is_refused(client: TestClient) -> None:
+    assert _client(_CategorySeason()).put(BUILD, json={"punted": ["DD"]}).status_code == 422
+    assert client.put("/api/competitions/nfl-sleeper/leagues/L1/build", json={"punted": ["RB"]}).status_code == 422
+
+
+def test_a_points_league_has_no_build_and_an_empty_profile(client: TestClient) -> None:
+    league = "/api/competitions/nfl-sleeper/leagues/L1"
+
+    assert client.get(f"{league}/build").json()["categories"] == []
+    assert client.get(f"{league}/season/profile").json() == {"weeks": [], "totals": []}

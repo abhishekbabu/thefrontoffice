@@ -69,6 +69,7 @@ const verdict = (over: Partial<OfferVerdict> = {}): OfferVerdict => ({
   decided_by: "playoffs_change",
   fit: [{ name: "REB", before: 0.3, standing: "close", change: 0.08 }],
   untouchable: ["Reaves"],
+  punted: [],
   ...over,
 });
 

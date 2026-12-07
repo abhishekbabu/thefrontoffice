@@ -81,6 +81,7 @@ from thefrontoffice.domain.errors import (
 )
 from thefrontoffice.domain.models import (
     Action,
+    Build,
     ClaimWindow,
     CompetitionContext,
     DayRange,
@@ -928,8 +929,9 @@ class YahooNBAProvider:
             self.feeds, self._yahoo_for(league), league, proposal, self.untouchable.of(league.league_key)
         )
 
-    def trade_market(self, league_id: str) -> TradeMarket | None:
-        """The rest of the season, and every trade near even in worth that improves your weeks (`market.build`).
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
+        """The rest of the season, and every trade near even in worth that improves your weeks (`market.build`),
+        yours counted on the categories `build` keeps.
 
         Raises:
             UnsupportedError: a league whose table counts every category, scores only a best game, or whose points
@@ -938,8 +940,23 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.market(
-            self.feeds, self._yahoo_for(league), league, self.untouchable.of(league.league_key), days=self.days
+            self.feeds,
+            self._yahoo_for(league),
+            league,
+            self.untouchable.of(league.league_key),
+            days=self.days,
+            build=build,
         )
+
+    def category_odds(self, league_id: str) -> dict[str, float]:
+        """Your chance of taking each category a regular-season week left, by the league's name (`market.odds`);
+        none in a points league, or once the league takes no trade.
+
+        Raises:
+            UnsupportedError, PlatformError: as `trade_market` raises them.
+        """
+        league = self._league(league_id)
+        return trading.odds(self.feeds, self._yahoo_for(league), league, days=self.days)
 
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
         """Every team's needs: weak and strong categories on its season rates, or positions on fantasy points a game
@@ -947,7 +964,7 @@ class YahooNBAProvider:
         league = self._league(league_id)
         return trading.team_needs(self.feeds, self._yahoo_for(league), league)
 
-    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+    def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with the counters to one offer both sides gain on (`market.counter`).
 
         Raises:
@@ -956,9 +973,9 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         marked = self.untouchable.of(league.league_key)
-        return trading.counter(self.feeds, self._yahoo_for(league), league, offer, marked, days=self.days)
+        return trading.counter(self.feeds, self._yahoo_for(league), league, offer, marked, days=self.days, build=build)
 
-    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+    def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Yahoo keys.
 
         Raises:
@@ -966,9 +983,11 @@ class YahooNBAProvider:
             UnsupportedError, PlatformError: as `trade_market` raises them.
         """
         league = self._league(league_id)
-        return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days)
+        return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days, build=build)
 
-    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+    def shop_market(
+        self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
+    ) -> TradeMarket | None:
         """The rest of the season with the trades giving one of your players (`market.shop`), by Yahoo keys.
 
         Raises:
@@ -976,7 +995,9 @@ class YahooNBAProvider:
             UnsupportedError, PlatformError: as `trade_market` raises them.
         """
         league = self._league(league_id)
-        return trading.shop(self.feeds, self._yahoo_for(league), league, player_id, team_id, days=self.days)
+        return trading.shop(
+            self.feeds, self._yahoo_for(league), league, player_id, team_id, days=self.days, build=build
+        )
 
     def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
         """Each player's games from the start of `week` on, in the league's scoring: fantasy points, or a

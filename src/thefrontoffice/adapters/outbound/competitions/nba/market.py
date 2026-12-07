@@ -129,6 +129,8 @@ class League:
     talk: Mapping[str, str] = field(default_factory=dict)
     """Each player his news puts in trade talk, by key: the story (`news.talked`). One you would receive is said on
     the idea; one you would give is fine to move."""
+    punted: frozenset[str] = frozenset()
+    """The categories your build gives up, by label: your weeks count the rest. Theirs count every one."""
 
     @property
     def measure(self) -> TradeMeasure:
@@ -148,6 +150,16 @@ def build(league: League) -> TradeMarket | None:
             options += _Search(model, team, regular, playoffs).options()
     logger.info(f"Found {len(options)} basketball trades near even in worth that help your weeks")
     return _market(model, options, regular, playoffs)
+
+
+def odds(league: League) -> list[float]:
+    """Your chance of taking each category a regular-season week left, in `League.categories` order, on average
+    over those weeks — the week being played where it is the last; none once the regular season is over."""
+    if not _open(league) or not league.categories:
+        return []
+    model = _Model(league)
+    regular, _ = _after(league)
+    return model.taken(league.mine, model.base, regular or [league.weeks[0]])
 
 
 def offer(league: League, offered: Offer) -> TradeMarket | None:
@@ -300,6 +312,9 @@ class _Model:
             w.week: {team: other for home, away in w.pairs for team, other in ((home, away), (away, home))}
             for w in league.weeks
         }
+        self.every = tuple(True for _ in league.categories)
+        self.kept = tuple(category.label not in league.punted for category in league.categories)
+        """Which categories count toward a week: every one for any team, those your build keeps for yours."""
         self.together = loadings(league.categories, league.uncertainty)
         """How each category's margin moves with the swing a week's categories share (`strength.week_chances`)."""
         self._totals: dict[tuple[Lineup, int], Totals] = {}
@@ -326,13 +341,26 @@ class _Model:
 
     def worth(self, team: str, rosters: Mapping[str, Lineup], week: Week) -> float:
         """A team's week in the league's measure: its fantasy points, or the categories it expects to take from
-        the team it plays — from each of the others in turn where nobody is drawn yet."""
+        the team it plays — from each of the others in turn where nobody is drawn yet. Yours counts only the
+        categories your build keeps (`League.punted`)."""
         mine = rosters[team]
         if not self.league.categories:
             return self.totals(mine, week).mean.get(POINTS, 0.0)
         opponent = self.opponents[week.week].get(team)
         faced = [opponent] if opponent else [other for other in rosters if other != team]
-        return statistics.fmean(sum(self.chances(mine, rosters[other], week)) for other in faced) if faced else 0.0
+        counted = self.kept if team == self.league.mine else self.every
+        return (
+            statistics.fmean(
+                sum(
+                    chance
+                    for chance, kept in zip(self.chances(mine, rosters[other], week), counted, strict=True)
+                    if kept
+                )
+                for other in faced
+            )
+            if faced
+            else 0.0
+        )
 
     def per_week(self, team: str, rosters: Mapping[str, Lineup], weeks: Sequence[Week]) -> float:
         return statistics.fmean(self.worth(team, rosters, w) for w in weeks) if weeks else 0.0

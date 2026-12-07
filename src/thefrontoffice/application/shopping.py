@@ -9,6 +9,7 @@ as the offer it becomes. Each is pitched from the other side's needs, as a count
 import logging
 from collections.abc import Callable
 
+from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.counters import pitch
 from thefrontoffice.application.offers import offer_call, weakest_first
 from thefrontoffice.application.season import (
@@ -36,13 +37,20 @@ class ShopEngine:
     """Turns any ShopProvider into the targets for one of your players."""
 
     def __init__(
-        self, provider: ShopProvider, *, marks: UntouchableSource, needs: Callable[[str], list[TeamNeeds]]
+        self,
+        provider: ShopProvider,
+        *,
+        marks: UntouchableSource,
+        needs: Callable[[str], list[TeamNeeds]],
+        builds: Builds | None = None,
     ) -> None:
         """
         Args:
             marks: the manager's untouchables, which are never shopped.
             needs: every team's needs in a league, which each target is pitched on; none where none are read.
+            builds: each league's build, which your weeks are measured under; None measures every category.
         """
+        self.builds = builds
         self.provider = provider
         self.marks = marks
         self.needs = needs
@@ -56,7 +64,8 @@ class ShopEngine:
         """
         if player_id in self.marks.of(league_id):
             return Shopping(player_id=player_id, untouchable=True)
-        market = self.provider.shop_market(league_id, player_id, team_id)
+        build = applied(self.builds, league_id)
+        market = self.provider.shop_market(league_id, player_id, team_id, build=build)
         if market is None:
             raise TradingClosedError()
         before = simulate_season(market.season)
@@ -93,6 +102,7 @@ class ShopEngine:
             targets=shown,
             measure=market.measure,
             ranked_by=ranked_by,
+            punted=build.punted,
         )
 
 

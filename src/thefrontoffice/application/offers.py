@@ -8,6 +8,7 @@ not searched, so nothing is filtered: a bad offer is priced, and called bad.
 
 import logging
 
+from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.season import (
     MIN_TOTAL_GAIN,
     MIN_TRADE_CHANGE,
@@ -27,12 +28,21 @@ logger = logging.getLogger(__name__)
 class EvaluateOfferEngine:
     """Turns any OfferProvider into a call on an offer received."""
 
-    def __init__(self, provider: OfferProvider, *, marks: UntouchableSource, verdicts: KeptVerdicts):
+    def __init__(
+        self,
+        provider: OfferProvider,
+        *,
+        marks: UntouchableSource,
+        verdicts: KeptVerdicts,
+        builds: Builds | None = None,
+    ):
         """
         Args:
             marks: the manager's untouchables, which an offer asking for one is flagged on, never refused.
             verdicts: where each call is kept, for the trade log to read the trade it becomes against.
+            builds: each league's build, which your weeks are measured under; None measures every category.
         """
+        self.builds = builds
         self.provider = provider
         self.marks = marks
         self.verdicts = verdicts
@@ -46,7 +56,8 @@ class EvaluateOfferEngine:
             TeamNotFoundError, PlayerNotFoundError: as the provider raises them.
         """
         check(offer)
-        market = self.provider.offer_market(league_id, offer)
+        build = applied(self.builds, league_id)
+        market = self.provider.offer_market(league_id, offer, build=build)
         if market is None or not market.options:
             raise TradingClosedError()
         option = market.options[0]
@@ -67,6 +78,7 @@ class EvaluateOfferEngine:
             decided_by=decided_by,
             fit=weakest_first(option.fit),
             untouchable=given,
+            punted=build.punted,
         )
         self.verdicts.keep(league_id, offer, verdict)
         return verdict

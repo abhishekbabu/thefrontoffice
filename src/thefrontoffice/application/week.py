@@ -13,6 +13,7 @@ import logging
 from dataclasses import dataclass, field
 
 from thefrontoffice.application.answers import Answers
+from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.contest import contest
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.fitting import ranked as by_needs
@@ -94,7 +95,8 @@ class WeekEngine:
     `forecast` and `season` are None for a competition that cannot be
     simulated; the week is then the provider's alone. `budget` is None for
     one that rations no moves, or cannot say what is left of them; `claims` for
-    one without waivers; `needs` for one that cannot say what a team is short of.
+    one without waivers; `needs` for one that cannot say what a team is short of. `builds` is each league's build,
+    whose punted categories a wire ranked by your needs leaves out; None keeps every category.
     """
 
     def __init__(
@@ -112,8 +114,10 @@ class WeekEngine:
         watching: WatchedPlayers | None,
         log: DecisionLog | None = None,
         needs: TeamNeedsProvider | None = None,
+        builds: Builds | None = None,
     ):
         self.provider = provider
+        self.builds = builds
         self.log = log
         self.key = key
         self.decisions = decisions
@@ -252,7 +256,9 @@ class WeekEngine:
             if missing
             else []
         )
-        ordered = by_needs([*head.players, *extra], self._mine(league_id), wanted)
+        build = applied(self.builds, league_id)
+        mine = self._mine(league_id)
+        ordered = by_needs([*head.players, *extra], build.needs(mine) if mine is not None else None, wanted)
         rows = ordered[query.offset : query.offset + query.limit]
         short = query.limit - len(rows)
         if short > 0 and head.total > NEEDS_POOL:
@@ -267,6 +273,7 @@ class WeekEngine:
                 "offset": query.offset,
                 "limit": query.limit,
                 "picks": [a for a in picks if a.player_id in shown],
+                "punted": build.punted if mine is not None else [],
             }
         )
 

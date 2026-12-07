@@ -22,6 +22,7 @@ def trades(
     key: str,
     league_id: str,
     wiring: CurrentWiring,
+    entry: Entry,
     provider: Annotated[TradeMarketProvider, Capability(TradeMarketProvider)],
 ) -> Trades:
     """The trades that would most raise your playoff chance and that the other side gains from too.
@@ -29,7 +30,7 @@ def trades(
     Its own route because it plays the season out once per trade tried —
     seconds, not the instant a table should take to appear.
     """
-    return wiring.market(provider).trades(league_id)
+    return wiring.market(entry, provider).trades(league_id)
 
 
 @router.get("/trades/offer", response_model=OfferVerdict)
@@ -55,6 +56,7 @@ def counters(
     league_id: str,
     offered: Annotated[Offer, Query()],
     wiring: CurrentWiring,
+    entry: Entry,
     provider: Annotated[CounterProvider, Capability(CounterProvider)],
 ) -> Counters:
     """The counters to an offer received worth sending back, best first, each pitched on the partner's needs.
@@ -62,7 +64,7 @@ def counters(
     Its own request beside the offer's: it plays the season out once per counter tried, seconds the verdict
     should not wait on.
     """
-    return wiring.counters(provider).counters(league_id, offered)
+    return wiring.counters(entry, provider).counters(league_id, offered)
 
 
 @router.get("/trades/shop", response_model=Shopping)

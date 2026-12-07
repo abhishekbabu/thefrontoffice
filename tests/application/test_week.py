@@ -8,8 +8,9 @@ from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 
 from support.simulation import FakeForecast, outcome
-from support.stores import FakeAnswers, FakeItemStates, FakeMoveStore, FakePlanStore, FakeUntouchable
+from support.stores import FakeAnswers, FakeBuildStore, FakeItemStates, FakeMoveStore, FakePlanStore, FakeUntouchable
 
+from thefrontoffice.application.builds import Builds
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.items import ItemDecisions, item_scope
@@ -22,6 +23,7 @@ from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
     NEEDS_SORT,
     Action,
+    Build,
     CategoryLine,
     CategoryMatchup,
     ClaimWindow,
@@ -596,3 +598,25 @@ def test_a_wire_filtered_to_players_who_are_not_the_add_never_shows_it() -> None
 
     assert [c.player_id for c in page.players] == ["p001", "p002"]
     assert page.picks == []
+
+
+def test_a_wire_by_your_needs_under_a_build_leaves_the_punted_need_out() -> None:
+    """Punting AST, the only need: nobody is ranked up for assists, and the page says what was left out."""
+    store = FakeBuildStore()
+    Builds(store, "nfl-sleeper").save("L1", Build(punted=["AST"]))
+    engine = _by_needs(_NoWeek())
+    engine.builds = Builds(store, "nfl-sleeper")
+
+    page = engine.wire("L1", PlayerQuery(sort=NEEDS_SORT, limit=2)).page
+
+    assert [c.player_id for c in page.players] == ["p000", "p001"]
+    assert page.punted == ["AST"]
+
+
+def test_a_wire_in_the_competitions_order_says_no_build() -> None:
+    store = FakeBuildStore()
+    Builds(store, "nfl-sleeper").save("L1", Build(punted=["AST"]))
+    engine = _by_needs(_Pooled())
+    engine.builds = Builds(store, "nfl-sleeper")
+
+    assert engine.wire("L1", PlayerQuery(limit=2)).page.punted == []

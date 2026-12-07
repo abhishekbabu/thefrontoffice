@@ -36,7 +36,7 @@ def _fit(cards: Sequence[PlayerCard], needs: TeamNeeds) -> dict[str, tuple[float
     if needs.format == "points":
         return {card.player_id: _at(card, needs.weak) for card in cards}
     read = {margin for card in cards for margin in card.standing}
-    spreads = {margin: _spread(cards, margin) for margin in needs.weak if margin not in read}
+    spreads = {margin: spread(cards, margin) for margin in needs.weak if margin not in read}
     found: dict[str, tuple[float, list[str]]] = {}
     for card in cards:
         above: dict[str, float] = {}
@@ -45,10 +45,10 @@ def _fit(cards: Sequence[PlayerCard], needs: TeamNeeds) -> dict[str, tuple[float
                 if margin in card.standing:
                     above[margin] = card.standing[margin]
                 continue
-            spread = spreads.get(margin)
-            if spread is None or margin not in card.values:
+            pool = spreads.get(margin)
+            if pool is None or margin not in card.values:
                 continue
-            mean, deviation = spread
+            mean, deviation = pool
             sign = -1.0 if margin in needs.fewer_wins else 1.0
             above[margin] = sign * (card.values[margin] - mean) / deviation
         helped = sorted((m for m, z in above.items() if z > 0), key=lambda m: -above[m])
@@ -63,7 +63,7 @@ def _at(card: PlayerCard, weak: Sequence[str]) -> tuple[float, list[str]]:
     return float(len(helped)), helped
 
 
-def _spread(cards: Sequence[PlayerCard], margin: str) -> tuple[float, float] | None:
+def spread(cards: Sequence[PlayerCard], margin: str) -> tuple[float, float] | None:
     """The pool's mean and spread in `margin`; None where too few carry it to have one."""
     values = [card.values[margin] for card in cards if margin in card.values]
     if len(values) < 2 or not (deviation := statistics.pstdev(values)):

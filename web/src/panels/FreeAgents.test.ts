@@ -64,6 +64,7 @@ const card = (id: string): PlayerCard => ({
 
 /** A page of the wire: `players` of `total`, fifty to a page. */
 const wire = (players: PlayerCard[], total = players.length): PlayerPage => ({
+  punted: [],
   players,
   picks: [],
   total,

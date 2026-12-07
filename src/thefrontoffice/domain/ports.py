@@ -14,6 +14,7 @@ from typing import Protocol, TypedDict, TypeVar, runtime_checkable
 from pydantic import BaseModel
 
 from thefrontoffice.domain.models import (
+    Build,
     Capture,
     CapturePlan,
     CaptureReceipt,
@@ -154,6 +155,16 @@ class LeaguePinStore(Protocol):
         ...
 
     def save(self, leagues: list[PinnedLeague]) -> None: ...
+
+
+class BuildStore(Protocol):
+    """The build chosen for each league, by scope."""
+
+    def build(self, scope: str) -> Build | None:
+        """The build kept under `scope`; None where none is."""
+        ...
+
+    def save(self, scope: str, build: Build) -> None: ...
 
 
 class RosterPlanStore(Protocol):
@@ -705,8 +716,9 @@ class TradeMarketProvider(Protocol):
     make sense, which is a question of its lineups and positions.
     """
 
-    def trade_market(self, league_id: str) -> TradeMarket | None:
-        """The season with the trades worth trying; None past the deadline or where there is no season to play."""
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
+        """The season with the trades worth trying, your weeks measured without the categories `build` punts; None
+        past the deadline or where there is no season to play."""
         ...
 
 
@@ -718,8 +730,8 @@ class OfferProvider(Protocol):
     gain to clear — the other manager already chose the players.
     """
 
-    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
-        """The season, with `offer` priced as its only option; None past the deadline or with no season to play.
+    def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
+        """The season, with `offer` priced as its only option, your weeks measured as `trade_market` measures them; None past the deadline or with no season to play.
 
         Raises:
             TeamNotFoundError: no team in the league has the offer's team id.
@@ -746,8 +758,9 @@ class CounterProvider(Protocol):
     rosters — where an offer is only priced.
     """
 
-    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
-        """The season, with the counters to `offer` both sides gain on as its options, none giving an untouchable;
+    def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
+        """The season, with the counters to `offer` both sides gain on as its options, none giving an untouchable,
+        your weeks measured as `trade_market` measures them;
         None past the deadline or with no season to play.
 
         Raises:
@@ -765,8 +778,11 @@ class ShopProvider(Protocol):
     prices each as an offer is — with what it does to each category — where the market searches every trade.
     """
 
-    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
-        """The season, with the trades giving `player_id` as its options, best for you first, each saying how it
+    def shop_market(
+        self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
+    ) -> TradeMarket | None:
+        """The season, with the trades giving `player_id` as its options, best for you first, your weeks measured as
+        `trade_market` measures them, each saying how it
         moves the other side's margins; with `team_id`, only that team's. None past the deadline or with no season
         to play.
 
@@ -774,6 +790,20 @@ class ShopProvider(Protocol):
             TeamNotFoundError: `team_id` names no other team in the league.
             PlayerNotFoundError: `player_id` is not on your roster.
         """
+        ...
+
+
+@runtime_checkable
+class CategoryOddsProvider(Protocol):
+    """A category league whose weeks left can be projected category by category: what a build's fit is read from.
+
+    Where a competition lacks it, or a league has no weeks left to project, a build's fit is read from the season
+    so far instead (`CategoryProfile.chances`).
+    """
+
+    def category_odds(self, league_id: str) -> dict[str, float]:
+        """Your chance of taking each category in a regular-season week left, by the league's name, in its order;
+        empty in a points league, and with no regular-season week left to project."""
         ...
 
 

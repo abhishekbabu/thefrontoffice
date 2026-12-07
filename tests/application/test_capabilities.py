@@ -16,6 +16,7 @@ from support.wiring import FakeCompetition
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.domain import ports
 from thefrontoffice.domain.ports import (
+    CategoryOddsProvider,
     ClaimWindowProvider,
     CompetitionProvider,
     DayForecastProvider,
@@ -32,6 +33,7 @@ ENRICHMENTS: dict[type[object], str] = {
     ClaimWindowProvider: "fills `Action.claim` on a waiver add, shown only where present",
     OutcomeProvider: "fills `LoggedMove.outcome`, which Activity's moves show only where present",
     DayForecastProvider: "fills `Summary.contest` on a day of the week being played, shown only where present",
+    CategoryOddsProvider: "fits `BuildPlan.fits` on the weeks left; without it they are read off the season so far",
 }
 """Optional ports nothing offers or refuses: a provider lacking one leaves a field empty, and the page shows less."""
 

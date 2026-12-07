@@ -8,6 +8,7 @@ import pytest
 from thefrontoffice.application.counters import CounterOfferEngine, pitch
 from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError
 from thefrontoffice.domain.models import (
+    Build,
     Counters,
     Fixture,
     Offer,
@@ -55,7 +56,7 @@ class _Counters:
         self.options = options
         self.closed = closed
 
-    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+    def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         if self.closed:
             return None
         return TradeMarket(season=RACE, options=self.options, regular_weeks=3, playoff_weeks=0, measure="categories")

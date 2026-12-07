@@ -34,6 +34,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource,
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
+    Build,
     CompetitionContext,
     Offer,
     TeamNeeds,
@@ -98,8 +99,10 @@ def market(
     league: YahooLeague,
     untouchable: frozenset[str] = frozenset(),
     days: nba_day.DayLog | None = None,
+    build: Build | None = None,
 ) -> TradeMarket | None:
-    """The rest of the season, and every trade near even in worth that improves your weeks (`market.build`).
+    """The rest of the season, and every trade near even in worth that improves your weeks (`market.build`), yours
+    counted on the categories `build` keeps.
 
     None between seasons, once the regular season is over, and past the
     trade deadline the league's settings name. A category league is
@@ -111,12 +114,32 @@ def market(
             settings carry no weights.
         PlatformError: the schedule would not load.
     """
-    found = _league(feeds, yahoo, league, untouchable, days)
+    found = _league(feeds, yahoo, league, untouchable, days, build)
     return nba_market.build(found) if found is not None else None
 
 
+def odds(feeds: Feeds, yahoo: YahooSource, league: YahooLeague, days: nba_day.DayLog | None = None) -> dict[str, float]:
+    """Your chance of taking each category a regular-season week left, by the league's name (`market.odds`); none
+    in a points league, or where `market` is None.
+
+    Raises:
+        UnsupportedError, PlatformError: as `market` raises them.
+    """
+    found = _league(feeds, yahoo, league, frozenset(), days)
+    if found is None:
+        return {}
+    names = [category.name for category in yahoo.settings().categories]
+    chances = nba_market.odds(found)
+    return dict(zip(names, chances, strict=True)) if chances else {}
+
+
 def offer(
-    feeds: Feeds, yahoo: YahooSource, league: YahooLeague, offered: Offer, days: nba_day.DayLog | None = None
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    offered: Offer,
+    days: nba_day.DayLog | None = None,
+    build: Build | None = None,
 ) -> TradeMarket | None:
     """The rest of the season with one trade offered priced (`market.offer`); None when `market` is.
 
@@ -124,7 +147,7 @@ def offer(
         TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days)
+    found = _league(feeds, yahoo, league, frozenset(), days, build)
     return nba_market.offer(found, offered) if found is not None else None
 
 
@@ -135,6 +158,7 @@ def counter(
     offered: Offer,
     untouchable: frozenset[str],
     days: nba_day.DayLog | None = None,
+    build: Build | None = None,
 ) -> TradeMarket | None:
     """The rest of the season with the counters to one offer (`market.counter`), none giving an untouchable; None
     when `market` is.
@@ -143,7 +167,7 @@ def counter(
         TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, untouchable, days)
+    found = _league(feeds, yahoo, league, untouchable, days, build)
     return nba_market.counter(found, offered) if found is not None else None
 
 
@@ -154,6 +178,7 @@ def shop(
     player_id: str,
     team_id: str | None,
     days: nba_day.DayLog | None = None,
+    build: Build | None = None,
 ) -> TradeMarket | None:
     """The rest of the season with the trades giving one of your players (`market.shop`); None when `market` is.
 
@@ -161,7 +186,7 @@ def shop(
         TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days)
+    found = _league(feeds, yahoo, league, frozenset(), days, build)
     return nba_market.shop(found, player_id, team_id) if found is not None else None
 
 
@@ -171,8 +196,10 @@ def _league(
     league: YahooLeague,
     untouchable: frozenset[str],
     days: nba_day.DayLog | None,
+    build: Build | None = None,
 ) -> nba_market.League | None:
-    """Everything a trade is measured against, read once; None where the league takes no trade now."""
+    """Everything a trade is measured against, read once, your weeks on the categories `build` keeps; None where
+    the league takes no trade now."""
     current = league.current_week
     if not current:
         return None
@@ -242,6 +269,11 @@ def _league(
         untouchable=untouchable,
         form={key: found for key, reading in readings.items() if (found := views.priced(reading, weights is not None))},
         talk=talk,
+        punted=frozenset(
+            scored.label
+            for category, scored in zip(rules.categories, categories, strict=False)
+            if build is not None and category.name in build.punted
+        ),
     )
 
 

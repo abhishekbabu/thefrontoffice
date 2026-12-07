@@ -868,6 +868,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/season/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Category Profile
+         * @description Every settled week against every category, with each category's record; empty in a points league.
+         */
+        get: operations["category_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{key}/leagues/{league_id}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Build
+         * @description The categories punted, the builds the roster fits best, and what the chosen one changes; empty in a points
+         *     league.
+         *
+         *     Its own request: fitting reads the weeks left as the trades do, seconds the season page should not wait on.
+         */
+        get: operations["build"];
+        /**
+         * Choose Build
+         * @description Keep a build for the league, which the wire ranked by your needs and the trades are then priced under.
+         */
+        put: operations["choose_build"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades": {
         parameters: {
             query?: never;
@@ -1291,6 +1338,101 @@ export interface components {
             bid: string;
         };
         /**
+         * Build
+         * @description The categories given up: weighed at nought by every ranking that reads categories, the rest at one.
+         */
+        Build: {
+            /**
+             * Punted
+             * @description The categories given up, by the league's name for each, in its order.
+             */
+            punted?: string[];
+        };
+        /**
+         * BuildChange
+         * @description One player a build moves: a free agent who climbs the wire under it, or one of yours whose value it drops.
+         */
+        BuildChange: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "add" | "sell";
+            /** Player Id */
+            player_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Places
+             * @description For an add, the places he climbs on the wire ranked by your needs.
+             * @default 0
+             */
+            places: number;
+            /**
+             * Categories
+             * @description For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on.
+             */
+            categories: string[];
+        };
+        /**
+         * BuildFit
+         * @description How well the roster as it stands fits one build: the categories it takes a week among those it keeps.
+         */
+        BuildFit: {
+            /**
+             * Punted
+             * @description The categories the build gives up; none for no punt.
+             */
+            punted: string[];
+            /**
+             * Wins
+             * @description Categories you expect to take a week among those kept.
+             */
+            wins: number;
+            /**
+             * Kept
+             * @description The categories the build keeps: what `wins` is out of.
+             */
+            kept: number;
+            /**
+             * Rate
+             * @description `wins` over `kept`: the share of the kept categories you take a week.
+             */
+            rate: number;
+        };
+        /**
+         * BuildPlan
+         * @description A category league's build: the one chosen, the builds the roster fits best, and what the chosen one changes.
+         *
+         *     Empty in a points league: no categories, no build.
+         */
+        BuildPlan: {
+            /**
+             * Categories
+             * @description The league's categories, in its order: what a build can punt.
+             */
+            categories: string[];
+            /** @description The build chosen for the league; none punted by default. */
+            build: components["schemas"]["Build"];
+            /**
+             * Fits
+             * @description The builds the roster fits best, best first.
+             */
+            fits: components["schemas"]["BuildFit"][];
+            /**
+             * Source
+             * @description What the fits are read from.
+             * @default forecast
+             * @enum {string}
+             */
+            source: "forecast" | "season";
+            /**
+             * Changes
+             * @description What the chosen build moves: adds first, then sells; none for no punt.
+             */
+            changes: components["schemas"]["BuildChange"][];
+        };
+        /**
          * Capabilities
          * @description What the app can do here, as opposed to what it knows how to do.
          */
@@ -1471,6 +1613,39 @@ export interface components {
              * @description Your chance of winning the category by the week's end; None where the week is not forecast.
              */
             win: number | null;
+        };
+        /**
+         * CategoryProfile
+         * @description Every settled week of your season against every category, and each category's record over them.
+         *
+         *     The evidence for a build: losing FG% five weeks in six is punting it by accident. Empty in a points league,
+         *     and before any week is settled.
+         */
+        CategoryProfile: {
+            /**
+             * Weeks
+             * @description Each settled week, in order.
+             */
+            weeks: components["schemas"]["ProfileWeek"][];
+            /**
+             * Totals
+             * @description Each category over those weeks, in the league's order.
+             */
+            totals: components["schemas"]["CategoryRecord"][];
+        };
+        /**
+         * CategoryRecord
+         * @description One category over the season so far: the weeks you took it, lost it, and split it.
+         */
+        CategoryRecord: {
+            /** Name */
+            name: string;
+            /** Won */
+            won: number;
+            /** Lost */
+            lost: number;
+            /** Tied */
+            tied: number;
         };
         /**
          * ChatRequest
@@ -1730,6 +1905,11 @@ export interface components {
              * @enum {string}
              */
             ranked_by: "playoffs_change" | "total";
+            /**
+             * Punted
+             * @description The categories the league's build punts, which your side was measured without; none for no build.
+             */
+            punted: string[];
         };
         /**
          * DayRange
@@ -2930,6 +3110,11 @@ export interface components {
              * @description Players it asks for whom you marked untouchable, by name.
              */
             untouchable: string[];
+            /**
+             * Punted
+             * @description The categories the league's build punts, which your side was measured without; none for no build.
+             */
+            punted: string[];
         };
         /**
          * Opposition
@@ -3543,6 +3728,11 @@ export interface components {
              * @description On a wire ranked by your needs ('needs'): the to-do list's adds, in its order, whose players lead the page — each with the drop it makes. Empty otherwise.
              */
             picks: components["schemas"]["Action"][];
+            /**
+             * Punted
+             * @description The categories the league's build punts, which a wire ranked by your needs leaves out of them.
+             */
+            punted: string[];
         };
         /**
          * PlayerRef
@@ -3623,6 +3813,26 @@ export interface components {
              * @description The positions it takes, in the order a filter offers them.
              */
             positions: string[];
+        };
+        /**
+         * ProfileWeek
+         * @description One settled week of your season, category by category.
+         */
+        ProfileWeek: {
+            /** Week */
+            week: number;
+            /**
+             * Label
+             * @description What the league calls the week: 'Week 3'.
+             */
+            label: string;
+            /**
+             * Results
+             * @description How each category ended for you, by name, in the league's order.
+             */
+            results: {
+                [key: string]: "won" | "lost" | "drawn";
+            };
         };
         /**
          * ProjectionRecord
@@ -3950,6 +4160,13 @@ export interface components {
              * @description Your chance of winning it, for a week not yet decided in a simulated season: the week's own forecast for the week being played, the season's simulation for those after it. None otherwise.
              */
             win: number | null;
+            /**
+             * Categories
+             * @description How each category ended for you, by the league's name, in its order, once a week won on categories is settled; empty before then, and in a points league.
+             */
+            categories: {
+                [key: string]: "won" | "lost" | "drawn";
+            };
         };
         /**
          * ScoreRange
@@ -4167,6 +4384,11 @@ export interface components {
              * @default false
              */
             untouchable: boolean;
+            /**
+             * Punted
+             * @description The categories the league's build punts, which your side was measured without; none for no build.
+             */
+            punted: string[];
         };
         /**
          * Side
@@ -4953,6 +5175,11 @@ export interface components {
              * @default
              */
             pickup: string;
+            /**
+             * Punted
+             * @description The categories the league's build punts, which your side was measured without; none for no build.
+             */
+            punted: string[];
         };
         /**
          * Turn
@@ -8744,6 +8971,241 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoggedMove"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    category_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryProfile"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    build: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    choose_build: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Build"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildPlan"];
                 };
             };
             /** @description Bad Request */

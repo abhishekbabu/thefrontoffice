@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from thefrontoffice.application.asking import AskEngine
+from thefrontoffice.application.builds import BuildEngine, Builds
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.application.counters import CounterOfferEngine
 from thefrontoffice.application.decisions import DecisionLog
@@ -35,6 +36,8 @@ from thefrontoffice.domain.ports import (
     AnalysisModel,
     AnswerStore,
     BrowserCapture,
+    BuildStore,
+    CategoryOddsProvider,
     ClaimWindowProvider,
     CompetitionProvider,
     ContextProvider,
@@ -306,6 +309,9 @@ class Wiring:
     plans: RosterPlanStore
     """The moves each league's manager planned for a later day, which the to-do list brings back on it."""
 
+    builds: BuildStore
+    """The build each league's manager chose, which every ranking reading categories takes."""
+
     logins: Mapping[str, Callable[[], AccountLogin]]
     """Each platform that logs in through a browser, by the platform's name in its entries."""
 
@@ -370,23 +376,42 @@ class Wiring:
         """A trade engine wired to the model."""
         return TradeEngine(provider, ai=self.model())
 
-    def market(self, provider: TradeMarketProvider) -> MarketEngine:
-        """The trades worth offering, priced in playoff chance. Needs no model."""
-        return MarketEngine(provider)
+    def build_choices(self, entry: CompetitionEntry) -> Builds:
+        """One competition's builds, per league."""
+        return Builds(self.builds, entry.key)
+
+    def build(self, entry: CompetitionEntry, provider: CompetitionProvider) -> BuildEngine:
+        """A league's category profile and build: fitted on the weeks left where the competition projects them."""
+        return BuildEngine(
+            provider,
+            builds=self.build_choices(entry),
+            marks=self.untouchable(entry),
+            odds=provider if isinstance(provider, CategoryOddsProvider) else None,
+            needs=provider if isinstance(provider, TeamNeedsProvider) else None,
+        )
+
+    def market(self, entry: CompetitionEntry, provider: TradeMarketProvider) -> MarketEngine:
+        """The trades worth offering, priced in playoff chance under the league's build. Needs no model."""
+        return MarketEngine(provider, builds=self.build_choices(entry))
 
     def offers(self, entry: CompetitionEntry, provider: OfferProvider) -> EvaluateOfferEngine:
         """An offer received, priced like the trades worth offering, read against the league's untouchables."""
-        return EvaluateOfferEngine(provider, marks=self.untouchable(entry), verdicts=self.kept_verdicts(entry))
+        return EvaluateOfferEngine(
+            provider,
+            marks=self.untouchable(entry),
+            verdicts=self.kept_verdicts(entry),
+            builds=self.build_choices(entry),
+        )
 
-    def counters(self, provider: CounterProvider) -> CounterOfferEngine:
+    def counters(self, entry: CompetitionEntry, provider: CounterProvider) -> CounterOfferEngine:
         """The counters to an offer, each pitched on its partner's needs where the competition reads them."""
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
-        return CounterOfferEngine(provider, needs=needs)
+        return CounterOfferEngine(provider, needs=needs, builds=self.build_choices(entry))
 
     def shop(self, entry: CompetitionEntry, provider: ShopProvider) -> ShopEngine:
         """One of your players shopped, each target pitched on its team's needs where the competition reads them."""
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
-        return ShopEngine(provider, marks=self.untouchable(entry), needs=needs)
+        return ShopEngine(provider, marks=self.untouchable(entry), needs=needs, builds=self.build_choices(entry))
 
     def kept_verdicts(self, entry: CompetitionEntry) -> KeptVerdicts:
         """One competition's calls on offers, per league, as the trade log reads them back."""
@@ -411,6 +436,7 @@ class Wiring:
             watching=WatchedPlayers(self.watchlists, entry.key, provider, move=provider.roster_move()),
             log=self.log,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
+            builds=self.build_choices(entry),
         )
 
     def inbox(self) -> InboxEngine:

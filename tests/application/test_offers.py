@@ -11,6 +11,7 @@ from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.trade_log import KeptVerdicts
 from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError
 from thefrontoffice.domain.models import (
+    Build,
     CategoryFit,
     Fixture,
     Offer,
@@ -76,7 +77,7 @@ class _Offers:
         self.season = season
         self.asked: list[Offer] = []
 
-    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+    def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         self.asked.append(offer)
         if self.option is None:
             return None

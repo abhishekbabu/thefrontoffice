@@ -17,6 +17,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     LeagueSettings,
     MatchupSide,
     Pairing,
+    StatCategory,
     TeamStanding,
     YahooTeam,
 )
@@ -99,6 +100,36 @@ def test_a_settled_category_week_reads_won_lost_tied_and_who_won() -> None:
 
     assert (row.label, row.date, row.opponent, row.detail) == ("Week 3", "16-22 Nov", "Theirs", "3-1")
     assert (row.result, row.outcome, row.playoffs) == ("5-3-1", "won", False)
+
+
+def test_a_settled_category_week_carries_each_category_won_lost_or_level() -> None:
+    rules = replace(
+        RULES,
+        categories=[StatCategory("12", "PTS"), StatCategory("19", "TO", fewer_wins=True), StatCategory("5", "FG%")],
+    )
+    week = _week("1", "1", status="postevent", tied=True, tied_categories=1)
+    week = replace(
+        week,
+        mine=replace(week.mine, stats={"12": "510", "19": "40", "5": ".480"}),
+        opponent=replace(week.opponent, stats={"12": "480", "19": "35", "5": ".480"}),
+    )
+
+    (row,) = season({3: week}, rules, 5, RECORDS, points=False)
+
+    # Fewer turnovers wins: 40 against 35 is a loss.
+    assert row.categories == {"PTS": "won", "TO": "lost", "FG%": "drawn"}
+
+
+def test_only_a_settled_category_week_carries_its_categories() -> None:
+    rules = replace(RULES, categories=[StatCategory("12", "PTS")])
+    playing = _week("1", "0", status="midevent")
+    playing = replace(
+        playing, mine=replace(playing.mine, stats={"12": "90"}), opponent=replace(playing.opponent, stats={"12": "80"})
+    )
+    settled = replace(playing, status="postevent", winner="t.1")
+
+    assert season({5: playing}, rules, 5, RECORDS, points=False)[0].categories == {}
+    assert season({3: settled}, rules, 5, RECORDS, points=True)[0].categories == {}
 
 
 def test_a_points_week_reads_the_points() -> None:
