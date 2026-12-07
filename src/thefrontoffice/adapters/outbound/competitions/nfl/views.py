@@ -286,6 +286,7 @@ def cards(
         rows.append(
             PlayerCard(
                 player_id=player_id,
+                club=meta.team,
                 ruled_out=ruled_out(injury),
                 lineup=None if wire else _lineup(player_id, starters, reserve),
                 expected_return=state.injuries.expected(player_id),

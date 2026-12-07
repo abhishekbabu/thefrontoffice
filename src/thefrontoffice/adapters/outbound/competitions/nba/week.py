@@ -36,6 +36,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     INJURED_SLOTS,
     PACIFIC,
     POSITIONS,
+    fits,
     ruled_out,
     stranded,
 )
@@ -46,10 +47,12 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGa
 from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
+    ClubDefense,
     ClubWeek,
     LineupDay,
     Match,
     PlayerRef,
+    PositionGroup,
     Side,
     Spot,
     Stat,
@@ -412,28 +415,36 @@ def started(slotted: Sequence[Player], minutes: Mapping[str, float], clubs: Coll
 
 
 def lineup_days(
-    week: lineup.Week, roster: Sequence[Player], theirs: Sequence[Player], backs: lineup.Backs, made: Made | None = None
+    week: lineup.Week,
+    roster: Sequence[Player],
+    theirs: Sequence[Player],
+    backs: lineup.Backs,
+    start: date,
+    made: Made | None = None,
 ) -> list[LineupDay]:
-    """Each day of `week`'s games, in order, with the games each side's lineup can start on it (`lineup.nightly`):
-    the same count as the games left the header races (`Side.starts_left`), so nobody in an injured slot or ruled
-    out that day, and no more than the slots seat. A day already played that `made` holds says the starts each
-    side did make instead: today's statuses say nothing of a night gone."""
+    """Every day from `start` to the week's end, in order, with its games and the games each side's lineup can start
+    on it (`lineup.nightly`): the same count as the games left the header races (`Side.starts_left`), so nobody in an
+    injured slot or ruled out that day, and no more than the slots seat. A day already played that `made` holds says
+    the starts each side did make instead: today's statuses say nothing of a night gone. A day with no games (the
+    All-Star break) is kept, with nothing on it, so the week keeps its shape."""
     made = made or {}
     projected = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
     mine = {**projected[0], **{day: counts[0] for day, counts in made.items()}}
     others = {**projected[1], **{day: counts[1] for day, counts in made.items()}}
     fitting = lineup.open_positions(roster, week, backs, POSITIONS)
-    played = sorted({day for g in week.games if (day := parse_day(g.date)) is not None})
+    games = Counter(day for g in week.games if (day := parse_day(g.date)) is not None)
+    days = [start + timedelta(days=n) for n in range((week.end - start).days + 1)]
     return [
         LineupDay(
             label=weekday_day_month(day),
             day=day,
+            games=games[day],
             yours=mine.get(day, 0),
             theirs=others.get(day, 0),
-            open=max(0, len(week.slots) - mine.get(day, 0)) if day >= week.today else 0,
+            open=max(0, len(week.slots) - mine.get(day, 0)) if day >= week.today and games[day] else 0,
             fits=fitting.get(day, []),
         )
-        for day in played
+        for day in days
     ]
 
 
@@ -441,12 +452,14 @@ def club_weeks(
     games: Sequence[ScheduledGame],
     roster: Sequence[Player],
     theirs: Sequence[Player],
-    defenses: Mapping[str, matchups.Defense],
+    allowed: Mapping[tuple[str, str], matchups.Matchup],
 ) -> list[ClubWeek]:
     """Every club with a game among `games`, alphabetical, with how many of each side's rostered players it carries
-    and, where `defenses` ranks it, how soft a defense it is to play against."""
+    and, where `allowed` ranks it, how soft a defense it is to play against: against every position at once
+    (`matchups.defenses`), and against each of the five on its own."""
     clubs = sorted({club.upper() for g in games for club in (g.home, g.away)})
     mine, others = Counter(p.team.upper() for p in roster), Counter(p.team.upper() for p in theirs)
+    defenses = matchups.defenses(allowed)
     found = []
     for club in clubs:
         ranked = defenses.get(club)
@@ -457,9 +470,25 @@ def club_weeks(
                 theirs=others[club],
                 defense=ranked.describe() if ranked else "",
                 tone=ranked.tone if ranked else "neutral",
+                by_position=[
+                    ClubDefense(position=position, defense=m.allowed_to(), tone=m.tone)
+                    for position in POSITIONS
+                    if (m := allowed.get((club, position))) is not None
+                ],
             )
         )
     return found
+
+
+def position_groups(slots: Sequence[str]) -> list[PositionGroup]:
+    """The league's lineup slots that take more than one position but not every one, in lineup order: G for PG and
+    SG, F for SF and PF, as `rules.fits` lets each slot take them. A filter by one of them means its positions."""
+    found: dict[str, list[str]] = {}
+    for slot in slots:
+        takes = [position for position in POSITIONS if fits(slot, position)]
+        if 1 < len(takes) < len(POSITIONS):
+            found.setdefault(slot, takes)
+    return [PositionGroup(label=slot, positions=takes) for slot, takes in found.items()]
 
 
 NOT_FINAL = Stat(label="Schedule", value="not final", tone="warning")

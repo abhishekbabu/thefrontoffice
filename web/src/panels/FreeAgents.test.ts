@@ -39,6 +39,7 @@ const league: League = { league_id: "R1", name: "Sunday Money", detail: "", url:
 
 const card = (id: string): PlayerCard => ({
   player_id: id,
+  club: "",
   helps: [],
   standing: {},
   this_week: null,

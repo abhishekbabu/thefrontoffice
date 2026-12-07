@@ -15,7 +15,7 @@ it back would mean teaching this module every sport's units.
 from collections.abc import Mapping, Sequence
 
 from thefrontoffice.domain.errors import InvalidRequestError
-from thefrontoffice.domain.models import CLUB_COLUMN, POSITION_COLUMN, PlayerCard, PlayerPage, PlayerQuery
+from thefrontoffice.domain.models import POSITION_COLUMN, PlayerCard, PlayerPage, PlayerQuery
 
 
 def page(
@@ -48,7 +48,7 @@ def _matches(card: PlayerCard, query: PlayerQuery, filters: Mapping[str, frozens
         return False
     if query.position and not _plays(card.columns.get(POSITION_COLUMN, ""), query.position, filters):
         return False
-    if query.club and card.columns.get(CLUB_COLUMN, "").casefold() != query.club.casefold():
+    if query.club and card.club.casefold() != query.club.casefold():
         return False
     if not query.search:
         return True

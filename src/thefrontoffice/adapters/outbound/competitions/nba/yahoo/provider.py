@@ -86,7 +86,6 @@ from thefrontoffice.domain.models import (
     Forecast,
     Freshness,
     LeagueSchedule,
-    LineupDay,
     MatchupInput,
     MoveBudget,
     Offer,
@@ -429,41 +428,36 @@ class YahooNBAProvider:
         roster = yahoo.roster(team.team_key)
         theirs = yahoo.roster(found.opponent.team_key)
         games = self.games.games_between(found.start, found.end)
-        days = self._lineup_days(yahoo, games, found, (roster, theirs))
-        return Slate(
+        slate = Slate(
             games=[nba_week.match(game, roster, theirs) for game in games],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
-            days=days,
-            positions=list(POSITIONS) if days else [],
-            clubs=nba_week.club_weeks(games, roster, theirs, self._defenses(league, yahoo)) if days else [],
+        )
+        rules = yahoo.settings()
+        slots = nba_lineup.slots(rules.slots)
+        # Lineups set for the week, or no slots listed: no day to count, and no grid.
+        if not slots or rules.weekly_lineups:
+            return slate
+        played = nba_lineup.Week(games, slots, self.feeds.day(), found.end)
+        backs = reads.returns([*roster, *theirs], self.feeds.reports())
+        return slate.model_copy(
+            update={
+                "days": nba_week.lineup_days(
+                    played, roster, theirs, backs, found.start, self._made(yahoo, found, played)
+                ),
+                "positions": list(POSITIONS),
+                "groups": nba_week.position_groups(slots),
+                "clubs": nba_week.club_weeks(games, roster, theirs, self._allowed(league, yahoo)),
+            }
         )
 
-    def _defenses(self, league: YahooLeague, yahoo: YahooSource) -> dict[str, matchups.Defense]:
-        """Every club's defense ranked against every position at once (`matchups.defenses`), in the league's scoring;
-        none where the box scores would not load, which leaves the grid without its shading rather than failing it."""
+    def _allowed(self, league: YahooLeague, yahoo: YahooSource) -> dict[tuple[str, str], matchups.Matchup]:
+        """What every club's defense gives up to every position (`defense.allowed`), in the league's scoring; none
+        where the box scores would not load, which leaves the grid without its shading rather than failing it."""
         try:
-            allowed = defense.allowed(self.feeds.form.box_scores(), reads.weights(league, yahoo))
+            return defense.allowed(self.feeds.form.box_scores(), reads.weights(league, yahoo))
         except FrontOfficeError as e:
             logger.warning(f"Showing the week's clubs without their defenses, which would not load: {e}")
             return {}
-        return matchups.defenses(allowed)
-
-    def _lineup_days(
-        self,
-        yahoo: YahooSource,
-        games: Sequence[ScheduledGame],
-        found: Pairing,
-        sides: tuple[Sequence[Player], Sequence[Player]],
-    ) -> list[LineupDay]:
-        """Each day's games each side's lineup can start (`nba_week.lineup_days`), with ESPN's return dates for who is
-        ruled out. None where the settings list no lineup slots or lineups are set for the week: no day to count."""
-        rules = yahoo.settings()
-        slots = nba_lineup.slots(rules.slots)
-        if not slots or rules.weekly_lineups:
-            return []
-        week = nba_lineup.Week(games, slots, self.feeds.day(), found.end)
-        backs = reads.returns([*sides[0], *sides[1]], self.feeds.reports())
-        return nba_week.lineup_days(week, *sides, backs, self._made(yahoo, found, week))
 
     def _made(self, yahoo: YahooSource, found: Pairing, week: nba_lineup.Week) -> nba_week.Made:
         """The starts each side made on each day of `week` before today (`nba_week.started`): Yahoo's lineup as it

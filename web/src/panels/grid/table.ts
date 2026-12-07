@@ -82,7 +82,7 @@ function ClubLink<M>(h: Html.H<M>, row: GridRow, href: string) {
 /**
  * The grid: headings that sort, the week's summary rows under them (teams
  * playing each day, then your starts, your opponent's and your open slots),
- * then a row per club. An off-night says so in its Teams cell as well as by
+ * then a row per club. An off-night, or a day with no games at all, says so in its Teams cell as well as by
  * its column's ground.
  */
 export function GridTable<M>(
@@ -116,7 +116,15 @@ export function GridTable<M>(
       onEmit: { Clicked: () => onSort(nextSort(sort, column)) },
     });
 
-  const offGround = (i: number) => (grid.days[i]?.off ? "bg-muted/60" : "");
+  const offGround = (i: number) => (grid.days[i]?.off || grid.days[i]?.games === 0 ? "bg-muted/60" : "");
+
+  const teams = (i: number) => {
+    const day = grid.days[i];
+
+    if (day === undefined) return "";
+
+    return day.games === 0 ? "no games" : `${day.teams}${day.off ? " off" : ""}`;
+  };
 
   const summary = (label: string, figure: (i: number) => string) =>
     h.tr.key(label).children(
@@ -148,7 +156,7 @@ export function GridTable<M>(
               .children(heading(day.label, short(day.label))),
           ),
         ),
-        summary("Teams", (i) => `${grid.days[i]?.teams ?? 0}${grid.days[i]?.off ? " off" : ""}`),
+        summary("Teams", teams),
         summary("You", (i) => String(grid.days[i]?.yours ?? 0)),
         summary("Opp", (i) => String(grid.days[i]?.theirs ?? 0)),
         summary("Open", (i) => String(grid.days[i]?.open ?? 0)),

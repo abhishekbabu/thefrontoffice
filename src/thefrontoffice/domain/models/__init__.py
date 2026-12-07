@@ -69,11 +69,13 @@ from thefrontoffice.domain.models.inbox import (
     pressing,
 )
 from thefrontoffice.domain.models.league import (
+    ClubDefense,
     ClubWeek,
     LeagueSchedule,
     LineupDay,
     Match,
     Outcome,
+    PositionGroup,
     ScheduleRow,
     Slate,
     StandingRow,
@@ -266,7 +268,9 @@ __all__ = [
     "Judgment",
     "LOCKED",
     "SWING",
+    "ClubDefense",
     "ClubWeek",
+    "PositionGroup",
     "LeagueSchedule",
     "Lineup",
     "LineupDay",

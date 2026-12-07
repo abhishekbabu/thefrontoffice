@@ -26,7 +26,7 @@ export interface Cell {
 export interface GridDay extends LineupDay {
   /** Clubs with a game that day. */
   teams: number;
-  /** Fewer clubs play than on the week's usual day (`offNight`). */
+  /** Fewer clubs play than on the week's usual day (`offNight`); never a day with no games. */
   off: boolean;
 }
 
@@ -69,17 +69,36 @@ export function median(counts: readonly number[]): number {
  * fewer, so a week of even days has none, and a typical NBA week's eight- and
  * ten-team nights count while its sixteen-team ones do not.
  */
-const offNight = (teams: number, usual: number) => teams < usual;
+const offNight = (teams: number, usual: number) => teams > 0 && teams < usual;
+
+/**
+ * How soft `club` is to play against: for the `positions` picked, its defense
+ * against each — the shared tone where they agree, neutral where they
+ * differ, each said in full — and with none picked, against every position
+ * at once.
+ */
+function defenseOf(club: ClubWeek | undefined, positions: readonly string[]): Pick<Cell, "defense" | "tone"> {
+  if (club === undefined) return { defense: "", tone: "neutral" };
+
+  if (positions.length === 0) return { defense: club.defense, tone: club.tone };
+
+  const picked = club.by_position.filter((each) => positions.includes(each.position));
+  const tones = new Set(picked.map((each) => each.tone));
+  const [tone = "neutral"] = tones.size === 1 ? tones : [];
+
+  return { defense: picked.map((each) => each.defense).join("; "), tone };
+}
 
 /** Whether ISO day `later` is the day after `earlier`. */
 const nextDay = (earlier: string, later: string) => Date.parse(`${later}T00:00:00Z`) - Date.parse(`${earlier}T00:00:00Z`) === DAY_MS;
 
 /**
- * The grid for `slate`: one row per club with a game in the week, alphabetical, and the week's days with games.
- * With a `position`, a club's games fit only on a day a slot that position can fill is open (`LineupDay.fits`,
- * the server's reading of the league's slots); without one, on any day with a slot open.
+ * The grid for `slate`: one row per club with a game in the week, alphabetical, and every day of the week, one
+ * with no games included. With `positions` picked, a club's games fit only on a day a slot one of them can fill is
+ * open (`LineupDay.fits`, the server's reading of the league's slots), and its opponents are shaded by their
+ * defense against them; with none, any open slot fits and the shading is against every position.
  */
-export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">, position = ""): Grid {
+export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">, positions: readonly string[] = []): Grid {
   const index = new Map(slate.days.map((day, i) => [day.label, i]));
   const clubs = new Map<string, ClubWeek>(slate.clubs.map((club) => [club.club, club]));
   const cells = new Map<string, (Cell | null)[]>();
@@ -95,8 +114,7 @@ export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">, position 
   const cellOf = (opponent: string, away: boolean): Cell => ({
     opponent,
     away,
-    defense: clubs.get(opponent)?.defense ?? "",
-    tone: clubs.get(opponent)?.tone ?? "neutral",
+    ...defenseOf(clubs.get(opponent), positions),
   });
 
   for (const game of slate.games) {
@@ -124,7 +142,9 @@ export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">, position 
         club,
         cells: found,
         games: played.length,
-        fits: played.filter((day) => (position ? day.fits.includes(position) : day.open > 0)).length,
+        fits: played.filter((day) =>
+          positions.length > 0 ? day.fits.some((each) => positions.includes(each)) : day.open > 0,
+        ).length,
         offNights: played.filter((day) => day.off).length,
         backToBacks: played.filter((day, i) => i > 0 && nextDay(played[i - 1]?.day ?? "", day.day)).length,
         yours: clubs.get(club)?.yours ?? 0,

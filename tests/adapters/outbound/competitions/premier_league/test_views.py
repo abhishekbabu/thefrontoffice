@@ -88,3 +88,9 @@ def test_a_market_row_without_its_clubs_fixtures_says_nothing_of_its_week() -> N
 
 def test_a_gameweek_sets_the_apps_own_worth_beside_fpls_xp() -> None:
     assert gameweek(MARKET[101], 1, 6.4).value == "9.5 xP · worth 6.4"
+
+
+def test_a_market_row_carries_its_club_for_a_club_filter_whatever_its_column_is_called() -> None:
+    card = market_card(MARKET[101], lambda p: 1.0)
+
+    assert card.club == MARKET[101].team == card.columns["Club"]
