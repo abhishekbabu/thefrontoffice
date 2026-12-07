@@ -31,10 +31,16 @@ export function risingFree(trends: readonly UsageTrend[]): UsageTrend[] {
 
 /**
  * The answer the page opens on: how many rising roles are on the wire, and how many are breaking out — every one
- * the server counted, past the rows it lists.
+ * the server counted — and, where it listed fewer, how many of them are below, so the count and the list agree.
  */
-export function answer({ wire_rising: rising, wire_breakouts: breaking }: Pick<UsageTrends, "wire_rising" | "wire_breakouts">): string {
+export function answer({
+  wire_rising: rising,
+  wire_breakouts: breaking,
+  trends,
+}: Pick<UsageTrends, "wire_rising" | "wire_breakouts" | "trends">): string {
   const roles = `${rising || "No"} rising role${rising === 1 ? "" : "s"} on your wire`;
+  const listed = risingFree(trends).length;
+  const said = breaking > 0 ? `${roles}, ${breaking} breaking out` : roles;
 
-  return breaking > 0 ? `${roles}, ${breaking} breaking out` : roles;
+  return listed < rising ? `${said} · top ${listed} below` : said;
 }

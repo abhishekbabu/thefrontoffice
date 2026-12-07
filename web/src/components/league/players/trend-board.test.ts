@@ -10,6 +10,9 @@ const BOARD = [
   trendOf("theirs", { held: "rival" }),
 ];
 
+/** A rising role on the wire, by number. */
+const free = (i: number) => trendOf(`free-${i}`);
+
 describe("the trend board", () => {
   it("keeps the wire's rows, your own, or every row", () => {
     expect(filtered(BOARD, "wire").map((t) => t.player_id)).toEqual(["breaking", "rising", "flat"]);
@@ -21,9 +24,15 @@ describe("the trend board", () => {
     expect(risingFree(BOARD).map((t) => t.player_id)).toEqual(["breaking", "rising"]);
   });
 
-  it("opens on every rising role the wire has, past the rows listed, and how many break out", () => {
-    expect(answer({ wire_rising: 23, wire_breakouts: 4 })).toBe("23 rising roles on your wire, 4 breaking out");
-    expect(answer({ wire_rising: 1, wire_breakouts: 0 })).toBe("1 rising role on your wire");
-    expect(answer({ wire_rising: 0, wire_breakouts: 0 })).toBe("No rising roles on your wire");
+  it("opens on every rising role the wire has, and how many break out", () => {
+    expect(answer({ wire_rising: 23, wire_breakouts: 4, trends: Array.from({ length: 23 }, (_, i) => free(i)) })).toBe("23 rising roles on your wire, 4 breaking out");
+    expect(answer({ wire_rising: 1, wire_breakouts: 0, trends: [free(0)] })).toBe("1 rising role on your wire");
+    expect(answer({ wire_rising: 0, wire_breakouts: 0, trends: [] })).toBe("No rising roles on your wire");
+  });
+
+  it("says how many of them are listed where the board lists fewer, so the count and the rows agree", () => {
+    const listed = Array.from({ length: 15 }, (_, i) => free(i));
+
+    expect(answer({ wire_rising: 21, wire_breakouts: 10, trends: listed })).toBe("21 rising roles on your wire, 10 breaking out · top 15 below");
   });
 });
