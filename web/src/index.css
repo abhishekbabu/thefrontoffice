@@ -203,7 +203,10 @@ html, body, #root { height: 100%; }
     padding: --spacing(1) --spacing(4);
     border-bottom: 1px solid var(--color-border);
   }
-  table[data-stack] > tbody > tr > td { display: block; border: 0; padding: --spacing(0.5) 0; text-align: left; }
+  /* `!important` outranks a foldable column's inline `display` (`ui/fit/columns.ts`). Words wrap inside their cell rather
+     than run into the next, and a cell holding a chip takes two tracks, so the chip is never cut. */
+  table[data-stack] > tbody > tr > td { display: block !important; border: 0; padding: --spacing(0.5) 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  table[data-stack] > tbody > tr > td:has(.rounded-full, .rounded-sm) { grid-column: span 2; }
   table[data-stack] > tbody > tr > td:first-child,
   table[data-stack] > tbody > tr > td[colspan] { grid-column: 1 / -1; }
   table[data-stack] td[data-label]::before {
@@ -223,6 +226,8 @@ html, body, #root { height: 100%; }
   table[data-compact] th:has(button) { padding-inline: 0; }
   table[data-compact] th button { padding-inline: --spacing(1.5); }
   table[data-compact] [data-heading] { flex: 1 1 0; width: 0; min-width: 3.5ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Measured whole once, for the room a column asks back before its heading is cut. */
+  table[data-compact][data-heads-whole] [data-heading] { flex: none; width: auto; }
   /* A heading's words sit over its column's: a button would centre them. */
   table[data-compact] th [data-heading] { text-align: left; }
   table[data-compact] th[data-numeric] [data-heading] { text-align: right; }

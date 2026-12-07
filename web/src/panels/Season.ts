@@ -8,7 +8,8 @@ import { BenchCard } from "@/components/league/season/benched";
 import { CostCard } from "@/components/league/season/costs";
 import { LeagueLuck } from "@/components/league/season/league-luck";
 import { LuckSummary } from "@/components/league/season/luck";
-import { Empty, QueryState } from "@/components/ui/state";
+import { Empty, Loading, QueryState } from "@/components/ui/state";
+import { GetBuild, GetProfile } from "@/lib/queries/builds";
 import { GetLuck } from "@/lib/queries/luck";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League } from "@/lib/types";
@@ -33,6 +34,10 @@ export const SeasonPanel = Html.component({
       query: GetLuck,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
     },
+    // The build's and the weeks' own reads, the cards' own: watched here only to hold the cards back until all three
+    // have answered, so a card answering first is not pushed down the page by the one above it arriving.
+    build: { query: GetBuild, args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }) },
+    profile: { query: GetProfile, args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }) },
   },
 }).make({
   init: () => null,
@@ -40,19 +45,22 @@ export const SeasonPanel = Html.component({
   view: (h) => {
     const { competition, league } = h.props;
     const luck = Option.getOrUndefined(AsyncResult.value(h.queries.luck));
+    const settled = !AsyncResult.isInitial(h.queries.luck) && !AsyncResult.isInitial(h.queries.build) && !AsyncResult.isInitial(h.queries.profile);
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league, tab: "season" }),
-      QueryState(h, h.queries.luck, { lines: 4 }),
-      luck !== undefined && luck.weeks === 0 && Empty(h, { title: "No week settled yet" }),
-      luck !== undefined &&
+      settled ? QueryState(h, h.queries.luck, { lines: 4 }) : Loading(h, { lines: 4 }),
+      settled && luck !== undefined && luck.weeks === 0 && Empty(h, { title: "No week settled yet" }),
+      settled &&
+        luck !== undefined &&
         luck.weeks > 0 &&
         h.div
           .class("flex flex-col gap-4 p-5 max-md:p-4")
           .children(LuckSummary(h, { luck }), BenchCard(h, { luck }), CostCard(h, { luck }), LeagueLuck(h, { luck })),
       // A category league's build, then the weeks behind it: each shows nothing in a points league, and the build
       // needs no settled week to fit, so both sit outside the luck block.
-      h.div
+      settled &&
+        h.div
         .class("flex flex-col gap-4 px-5 pb-5 empty:hidden max-md:px-4")
         .children(
           BuildCard(h, { key: "build", props: { competition: competition.key, league: league.league_id } }),

@@ -165,11 +165,17 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
 
       // A toned cell, an Opponent against a soft defense, says so in its text too.
       const tone = row.tones[column];
-      // Words that give way only where the table would not fit otherwise (`ui/fit/columns.ts`), the reading in its hint.
-      const shown = h.span.class(cn("block max-w-full truncate", tone && toneText(tone))).children(value);
+      // Words give way only where the table would not fit otherwise (`ui/fit/columns.ts`), the reading in its hint.
+      // A figure never does, and keeps to its column's right edge with its heading: inline, as a number reads.
+      const figure = numeric.has(column);
+      const shown = h.span.class(cn(!figure && "block max-w-full truncate", tone && toneText(tone))).children(value);
 
       if (note)
-        return Hint(h, { key, props: { label: note, name: `${value}: ${note}`, dotted: true, class: "block min-w-0 max-w-full" }, slots: { content: shown } });
+        return Hint(h, {
+          key,
+          props: { label: note, name: `${value}: ${note}`, dotted: true, class: figure ? undefined : "block min-w-0 max-w-full" },
+          slots: { content: shown },
+        });
 
       return tone ? shown : undefined;
     },

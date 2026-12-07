@@ -270,7 +270,11 @@ export const PAGE_ANSWERS = {
   "/api/competitions/nba-yahoo/leagues/D1/roster": ROSTER,
   "/api/competitions/nba-yahoo/leagues/D1/teams": TEAMS,
   "/api/competitions/nba-yahoo/leagues/D1/plans": { moves: [], move: "waiver" },
-  "/api/competitions/nba-yahoo/leagues/D1/free-agents": FREE_AGENTS,
+  // Every position, view and need a category wire offers: the most a phone's header and filters must hold.
+  "/api/competitions/nba-yahoo/leagues/D1/free-agents": { ...FREE_AGENTS, positions: ["PG", "SG", "SF", "PF", "C", "G", "F"], views: ["Trending", "IR"] },
+  "/api/competitions/nba-yahoo/leagues/D1/teams/needs": [
+    { team_id: "1", team: "GM 3", is_mine: true, format: "categories", weak: ["AST", "FG%", "REB"], spare: ["TO"], fewer_wins: [], crunch: [] },
+  ],
   "/api/competitions/nba-yahoo/leagues/D1/watchlist": { player_ids: [] },
   "/api/competitions/nba-yahoo/leagues/D1/weeks/7/games": { games: [match("Mon", "BOS", "MIA")], byes: [], note: "" },
 };

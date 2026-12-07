@@ -29,6 +29,8 @@ import { Effect } from "effect";
 export type Measured = {
   /** Its width at the compact padding, its heading not counted. */
   readonly width: number;
+  /** Its width at the compact padding with its heading whole: what it takes back first where there is room. */
+  readonly head: number;
   /** Whether its cells can give way: words that truncate, not figures or chips. */
   readonly shrinkable: boolean;
   /** The narrowest a shrinkable column goes before the table scrolls instead. */
@@ -58,6 +60,22 @@ function shrink(columns: readonly Measured[], widths: readonly number[], room: n
   return widths.map((width, i) => width - (give[i]! / slack) * need);
 }
 
+/**
+ * Room left once the columns fit goes first to the headings it cut, so a
+ * heading is shortened only where the table has no room for it at all.
+ */
+function headsWhole(columns: readonly Measured[], widths: readonly number[], room: number): number[] {
+  const slack = room - total(widths);
+  const short = columns.map((column, i) => (widths[i]! > 0 ? Math.max(column.head - widths[i]!, 0) : 0));
+  const owed = total(short);
+
+  if (slack <= 0 || owed === 0) return [...widths];
+
+  const share = Math.min(1, slack / owed);
+
+  return widths.map((width, i) => width + short[i]! * share);
+}
+
 /** Steps 3 to 5 for columns already compact: shrink, then fold one at a time, then scroll at the floors. */
 export function planColumns(columns: readonly Measured[], room: number): Plan {
   const order = columns
@@ -69,9 +87,19 @@ export function planColumns(columns: readonly Measured[], room: number): Plan {
 
   for (;;) {
     const widths = columns.map((column, i) => (folded.includes(i) ? 0 : column.width));
+
+    // Every heading whole while words can give way for it; a heading cut only once they cannot.
+    const headed = shrink(
+      columns,
+      columns.map((column, i) => (folded.includes(i) ? 0 : column.head)),
+      room,
+    );
+
+    if (headed) return { widths: headed, folded, scrolls: false };
+
     const fitted = shrink(columns, widths, room);
 
-    if (fitted) return { widths: fitted, folded, scrolls: false };
+    if (fitted) return { widths: headsWhole(columns, fitted, room), folded, scrolls: false };
 
     const next = order[folded.length];
 
@@ -111,6 +139,13 @@ function measure(table: HTMLTableElement): Measures {
 
   const compact = cells.map((cell) => Math.ceil(cell.getBoundingClientRect().width) + 1);
 
+  // And compact with each heading whole: what a column asks back before any heading is cut.
+  table.dataset.headsWhole = "";
+
+  const heads = cells.map((cell) => Math.ceil(cell.getBoundingClientRect().width) + 1);
+
+  delete table.dataset.headsWhole;
+
   delete table.dataset.compact;
 
   const rows = [...(table.tBodies[0]?.rows ?? [])].filter((row) => row.cells.length === cells.length);
@@ -119,7 +154,7 @@ function measure(table: HTMLTableElement): Measures {
     const shrinkable = !cell.hasAttribute("data-numeric") && rows.length > 0 && rows.every((row) => gives(row.cells[i]!));
     const priority = cell.dataset.priority === undefined ? null : Number(cell.dataset.priority);
 
-    return { width: compact[i]!, shrinkable, floor: Math.min(compact[i]!, i === 0 ? FLOORS.name : FLOORS.text), priority };
+    return { width: compact[i]!, head: Math.max(heads[i]!, compact[i]!), shrinkable, floor: Math.min(compact[i]!, i === 0 ? FLOORS.name : FLOORS.text), priority };
   });
 
   return { natural, columns };
@@ -162,6 +197,24 @@ function layOut(table: HTMLTableElement, natural: readonly number[], columns: re
  * cell's padding — so a plan that fits on paper fits on screen.
  */
 function apply(table: HTMLTableElement, natural: readonly number[], columns: readonly Measured[], room: number) {
+  // Stacked on a phone (`data-stack`, index.css), every row shows every figure under its label: nothing to fit
+  // or fold, and a fold left over from a wider screen would hide a figure the stack has room for.
+  if (getComputedStyle(table).display !== "table") {
+    delete table.dataset.compact;
+
+    delete table.dataset.folding;
+
+    for (const [i, cell] of headings(table).entries()) {
+      cell.style.width = "";
+
+      table.style.removeProperty(`--fold-${i}`);
+    }
+
+    table.style.minWidth = "";
+
+    return;
+  }
+
   let target = room;
 
   for (let i = 0; i < 3; i++) {
