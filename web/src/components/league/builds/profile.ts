@@ -12,7 +12,7 @@ import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PINNED, Table, Td, Th, pinStyle } from "@/components/ui/table";
-import { ToneMark } from "@/components/ui/tone-mark";
+import { ToneMark, UNMARKED } from "@/components/ui/tone-mark";
 import { GetProfile } from "@/lib/queries/builds";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { Stat } from "@/lib/types";
@@ -105,7 +105,7 @@ export const CategoryProfile = Html.component({
                         ToneMark(h, {
                           value: LETTER[result],
                           tone: TONE[result],
-                          marks: { good: "", warning: "", neutral: "" },
+                          marks: UNMARKED,
                           label: `${week.label} ${total.name}: ${WORD[result]}`,
                         }),
                     );
