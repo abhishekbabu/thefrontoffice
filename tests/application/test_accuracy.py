@@ -59,16 +59,24 @@ def _forecast(win: float, provisional: bool = False, **categories: float) -> For
 def test_a_weeks_first_forecast_is_kept_and_later_ones_are_not() -> None:
     log = ForecastLog(FakeForecastStore(), clock=lambda: AT)
 
-    log.observe(KEY, "L1", 5, _forecast(0.4, BLK=0.3))
-    log.observe(KEY, "L1", 5, _forecast(0.9, BLK=0.8))
+    log.observe(KEY, "L1", 5, _forecast(0.4, BLK=0.3), begun=False)
+    log.observe(KEY, "L1", 5, _forecast(0.9, BLK=0.8), begun=False)
 
-    assert log.kept(KEY, "L1") == [KeptForecast(week=5, win=0.4, categories={"BLK": 0.3}, at=AT)]
+    assert log.kept(KEY, "L1") == [KeptForecast(week=5, win=0.4, categories={"BLK": 0.3}, at=AT, begun=False)]
+
+
+def test_a_forecast_first_read_mid_week_is_kept_noted_as_begun() -> None:
+    log = ForecastLog(FakeForecastStore(), clock=lambda: AT)
+
+    log.observe(KEY, "L1", 5, _forecast(0.4), begun=True)
+
+    assert [f.begun for f in log.kept(KEY, "L1")] == [True]
 
 
 def test_a_forecast_over_a_schedule_not_yet_final_is_not_kept() -> None:
     log = ForecastLog(FakeForecastStore())
 
-    log.observe(KEY, "L1", 5, _forecast(0.4, provisional=True))
+    log.observe(KEY, "L1", 5, _forecast(0.4, provisional=True), begun=False)
 
     assert log.kept(KEY, "L1") == []
 
@@ -77,7 +85,7 @@ def test_only_the_latest_weeks_are_kept() -> None:
     log = ForecastLog(FakeForecastStore())
 
     for week in range(KEPT + 3):
-        log.observe(KEY, "L1", week, _forecast(0.5))
+        log.observe(KEY, "L1", week, _forecast(0.5), begun=False)
 
     assert [f.week for f in log.kept(KEY, "L1")][:1] == [3]
 
@@ -90,7 +98,7 @@ class _Failing(FakeForecastStore):
 def test_a_forecast_that_cannot_be_kept_is_dropped_and_the_week_read_either_way() -> None:
     log = ForecastLog(_Failing())
 
-    log.observe(KEY, "L1", 5, _forecast(0.4))
+    log.observe(KEY, "L1", 5, _forecast(0.4), begun=False)
 
     assert log.kept(KEY, "L1") == []
 
@@ -121,7 +129,7 @@ class _Weeks:
 def _kept(store: FakeForecastStore, *weeks: int) -> ForecastLog:
     log = ForecastLog(store, clock=lambda: AT)
     for week in weeks:
-        log.observe(KEY, "L1", week, _forecast(0.25, BLK=0.35))
+        log.observe(KEY, "L1", week, _forecast(0.25, BLK=0.35), begun=False)
     return log
 
 
@@ -301,6 +309,41 @@ def test_the_replay_sits_apart_from_the_live_chances_and_a_failed_one_is_left_ou
     assert found.weeks is None
     assert found.replayed is not None and found.replayed.matchups == 1
     assert engine(FrontOfficeError("down")).accuracy("L1").replayed is None
+
+
+class _Hindcast(_Replays):
+    """Weeks 2 to 4 rebuilt; yours won each, well ahead."""
+
+    def played_weeks(self, league_id: str) -> list[int]:
+        return [2, 3, 4]
+
+    def played_matchups(
+        self, league_id: str, week: int, settings: Mapping[str, float] | None = None
+    ) -> list[PlayedMatchup]:
+        matchup = MatchupInput(mine=(outcome("a", 20, 30, 40),), theirs=(outcome("b", 0, 5, 10),), seed=week)
+        return [PlayedMatchup(week=week, matchup=matchup, mine=31.0, theirs=6.0, yours=True)]
+
+
+def test_weeks_before_keeping_began_and_one_first_read_mid_week_are_filled_by_their_replay() -> None:
+    store = FakeForecastStore()
+    store.save(
+        forecast_scope(KEY, "L1"),
+        [
+            KeptForecast(week=3, win=0.2, at=AT, result=1.0, begun=True),
+            KeptForecast(week=4, win=0.3, at=AT, result=1.0, begun=False),
+            KeptForecast(week=5, win=0.4, at=AT, result=0.0, begun=True),
+        ],
+    )
+    replays = Replays(FakeReplayStore(), _Hindcast(), KEY, clock=lambda: AT + timedelta(days=30))
+
+    found = AccuracyEngine(
+        key=KEY, forecasts=ForecastLog(store), weeks=None, log=None, trades=None, replays=replays
+    ).accuracy("L1")
+
+    assert [(f.week, f.replayed) for f in found.history] == [(5, False), (4, False), (3, True), (2, True)]
+    assert found.weeks is not None and found.weeks.matchups == 4
+    # When the record began is the first call kept, not when a week was replayed.
+    assert found.since == AT
 
 
 def _settled_weeks(store: FakeForecastStore, league: str, weeks: int) -> None:

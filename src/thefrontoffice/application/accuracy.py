@@ -8,6 +8,10 @@ yet final is not kept: its chance is priced over games still to be added.
 The week's result is read once it is settled, from the week as the league
 shows it (`WeekBrowsingProvider.week_of`), and kept beside the chance, so a
 settled week is read from the league only once.
+
+A week no call was kept for before it began — before keeping started, or
+first read mid-week — is filled by its replay where the competition can rebuild
+it (`Replays`), marked as one (`KeptForecast.replayed`): a hindcast, not a call.
 """
 
 import logging
@@ -31,13 +35,16 @@ from thefrontoffice.domain.models import (
     MatchupInput,
     PlayerDetail,
     ProjectionErrors,
+    ReplayedWeek,
     calibrate_categories,
+    calibrate_replay,
     calibrate_weeks,
     grade_market,
     grade_streamers,
     grade_trades,
     grades,
     projection_errors,
+    week_history,
 )
 from thefrontoffice.domain.ports import (
     ForecastStore,
@@ -63,8 +70,9 @@ class ForecastLog:
         self._store = store
         self._clock = clock
 
-    def observe(self, key: str, league_id: str, week: int, forecast: Forecast) -> None:
-        """Keep `forecast` as `week`'s where none is kept for it yet and its schedule is final.
+    def observe(self, key: str, league_id: str, week: int, forecast: Forecast, begun: bool) -> None:
+        """Keep `forecast` as `week`'s where none is kept for it yet and its schedule is final, noting whether
+        any of the week had been played (`begun`): a replay of it then stands in for the call.
 
         A failure to keep it is logged and dropped: the week is read either way.
         """
@@ -75,7 +83,9 @@ class ForecastLog:
             kept = self._store.forecasts(where)
             if any(f.week == week for f in kept):
                 return
-            found = KeptForecast(week=week, win=forecast.win, categories=forecast.categories, at=self._clock())
+            found = KeptForecast(
+                week=week, win=forecast.win, categories=forecast.categories, at=self._clock(), begun=begun
+            )
             self._store.save(where, [*kept, found][-KEPT:])
         except FrontOfficeError as e:
             logger.warning(f"Not keeping week {week}'s forecast: {e}")
@@ -131,26 +141,29 @@ class AccuracyEngine:
     def accuracy(self, league_id: str) -> Accuracy:
         """Every record kept for the league, settled where it can be, and graded."""
         kept = self._settled(league_id)
+        replays = self._replays(league_id)
+        history = week_history(kept, [w.yours for w in replays or [] if w.yours is not None])
         moves = self.log.made(self.key, league_id) if self.log is not None else []
         priced = self._priced(league_id)
         calls = sorted(
-            [*grade_streamers(moves, kept), *self._trades(league_id), *grade_market(priced)],
+            [*grade_streamers(moves, history), *self._trades(league_id), *grade_market(priced)],
             key=lambda call: call.at,
             reverse=True,
         )
         starts = [f.at for f in kept] + [m.suggested_at for m in moves] + [c.at for c in priced]
-        weeks = self._weeks(league_id, kept)
+        weeks = self._weeks(league_id, history)
         leagues, pooled = self._pooled(weeks)
         return Accuracy(
             since=min(starts) if starts else None,
             weeks=weeks,
             pooled=pooled,
             pooled_leagues=leagues,
-            categories=calibrate_categories(kept),
+            categories=calibrate_categories(history),
             grades=grades(calls),
             calls=calls,
             projections=self._projections(league_id),
-            replayed=self._replayed(league_id),
+            replayed=calibrate_replay(replays) if replays else None,
+            history=history[::-1] if weeks is not None else [],
         )
 
     def _weeks(self, league_id: str, kept: list[KeptForecast]) -> Calibration | None:
@@ -182,11 +195,11 @@ class AccuracyEngine:
         read = (lambda player_id: players(league_id, player_id).market) if players is not None else None
         return self.markets.graded(self.key, league_id, read)
 
-    def _replayed(self, league_id: str) -> Calibration | None:
+    def _replays(self, league_id: str) -> list[ReplayedWeek] | None:
         if self.replays is None:
             return None
         try:
-            return self.replays.calibration(league_id)
+            return self.replays.weeks(league_id)
         except FrontOfficeError as e:
             logger.warning(f"Showing no replay: {e}")
             return None

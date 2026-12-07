@@ -28,7 +28,8 @@ THIN = 10
 
 
 class KeptForecast(BaseModel):
-    """One week's chance as first forecast, kept so the week's result can be read against it."""
+    """One week's chance as first forecast, kept so the week's result can be read against it — or, `replayed`,
+    the week rebuilt as it stood before it began and simulated after the fact."""
 
     week: int
     win: float = Field(description="The chance of winning the week, a tie counting half.")
@@ -39,6 +40,20 @@ class KeptForecast(BaseModel):
     result: float | None = Field(default=None, description="1 won, 0 lost, a half drawn; None until settled.")
     category_results: dict[str, float] = Field(
         default_factory=dict, description="Each category's result the same way, once settled; empty otherwise."
+    )
+    begun: bool | None = Field(
+        default=None,
+        description=(
+            "Whether any of the week had been played when it was forecast: a chance priced on part of the week "
+            "already in. None where that was not noted."
+        ),
+    )
+    replayed: bool = Field(
+        default=False,
+        description=(
+            "A hindcast, not the call as made: the week rebuilt as it stood before it began, from what was known "
+            "then, and simulated after the fact."
+        ),
     )
 
     def settled(self, result: WeekResult, lines: Sequence[CategoryLine]) -> KeptForecast:
@@ -67,6 +82,9 @@ class ReplayedWeek(BaseModel):
 
     week: int
     calls: list[tuple[float, float]] = Field(default_factory=list)
+    yours: KeptForecast | None = Field(
+        default=None, description="Your own matchup's, settled and `replayed`; None where you played nobody."
+    )
 
 
 class KeptMarketCall(BaseModel):
@@ -178,6 +196,29 @@ class Accuracy(BaseModel):
             "cannot yet show early on. None where the league's weeks cannot be rebuilt."
         ),
     )
+    history: list[KeptForecast] = Field(
+        default_factory=list,
+        description=(
+            "Each week `weeks` and `categories` read, newest first: the call as kept, or the week `replayed` where "
+            "no call was kept before it began."
+        ),
+    )
+
+
+def week_history(kept: Sequence[KeptForecast], replayed: Sequence[KeptForecast]) -> list[KeptForecast]:
+    """Each week's chance as the record reads it, oldest first: the call kept where it was made before the week
+    began, else the week replayed where it can be — before keeping began, or where the first call came mid-week —
+    else the call kept. A call whose start was not noted stands as made."""
+    calls = {f.week: f for f in kept}
+    replays = {f.week: f for f in replayed}
+    found = []
+    for week in sorted(calls.keys() | replays.keys()):
+        call, replay = calls.get(week), replays.get(week)
+        if call is not None and (call.begun is not True or replay is None):
+            found.append(call)
+        elif replay is not None:
+            found.append(replay)
+    return found
 
 
 def calibrate_weeks(kept: Sequence[KeptForecast]) -> Calibration:
