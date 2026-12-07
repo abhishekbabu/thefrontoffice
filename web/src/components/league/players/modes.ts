@@ -11,6 +11,7 @@ import type { Html } from "@effect/ui/html";
 import { pressable } from "@/lib/motion/press";
 import { AppRoute, href } from "@/lib/route";
 import { cn } from "@/lib/utils";
+import { offers } from "@/lib/views";
 
 export type PlayersMode = "players" | "compare" | "grid" | "planner" | "trends";
 
@@ -23,9 +24,8 @@ const MODES: { id: PlayersMode; label: string }[] = [
 ];
 
 /**
- * A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`, the
- * Planner only where `planner`, Trends only where `trends`,
- * counting Fits for `position` where one is filtered to (`?position=`).
+ * A link to each mode the competition offers (`offers`, as the navigation reads it), the current one marked by its
+ * ground and by `aria-current`, counting Fits for `position` where one is filtered to (`?position=`).
  */
 export function PlayersModes<M>(
   h: Html.H<M>,
@@ -33,26 +33,21 @@ export function PlayersModes<M>(
     competition,
     league,
     current,
-    grid = false,
-    planner = false,
-    trends = false,
     position = "",
   }: {
-    competition: string;
+    competition: Parameters<typeof offers>[0] & { key: string };
     league: string;
     current: PlayersMode;
-    grid?: boolean | undefined;
-    planner?: boolean | undefined;
-    trends?: boolean | undefined;
     position?: string | undefined;
   },
 ) {
-  const offered = MODES.filter((mode) => (mode.id === "grid" ? grid : mode.id === "planner" ? planner : mode.id === "trends" ? trends : true));
+  const { key } = competition;
+  const offered = MODES.filter((mode) => offers(competition, mode.id));
 
   const link = (mode: PlayersMode) =>
     mode === "grid" && position
-      ? AppRoute.print(AppRoute.View({ params: { competition, league, view: mode }, search: { position } }))
-      : href(competition, league, mode);
+      ? AppRoute.print(AppRoute.View({ params: { competition: key, league, view: mode }, search: { position } }))
+      : href(key, league, mode);
 
   return h.nav.attrs({ "aria-label": "Players", class: "flex flex-wrap items-center gap-1" }).children(
     offered.map((mode) =>
