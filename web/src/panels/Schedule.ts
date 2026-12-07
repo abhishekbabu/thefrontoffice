@@ -14,7 +14,8 @@ import type { Competition, League, ScheduleRow } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
 /**
- * Your season, week by week: who you play, how each went, and what else falls in it.
+ * Your season: the weeks played as W/L chips, then who you play next, how strong they are,
+ * your chance of winning each where the season is simulated, and the playoff path.
  *
  * Read from the league's schedule, the same answer the League page's table
  * comes from, so the two cannot disagree. The week being played shows its score so far, from the matchup
@@ -53,16 +54,67 @@ const OUTCOME: Record<NonNullable<ScheduleRow["outcome"]>, { letter: string; var
   drawn: { letter: "D", variant: "muted" },
 };
 
+/** A regular-season week already decided: one chip, since its opponent and score are history. */
+const settled = (row: ScheduleRow) => row.outcome !== null && !row.playoffs;
+
+/**
+ * Your season: the weeks played as a strip of W/L chips, then the weeks to
+ * come in full — whom you play, their record now, your chance of winning
+ * where the season is simulated — and the playoff path after them.
+ */
 export function Season<M>(h: Html.H<M>, { rows }: { rows: readonly ScheduleRow[] }) {
+  const played = rows.filter(settled);
+  const ahead = rows.filter((row) => !settled(row));
+
+  return h.div.class("flex flex-col gap-4").children(
+    played.length > 0 && Played(h, { rows: played }),
+    ahead.length > 0 && Ahead(h, { rows: ahead }),
+  );
+}
+
+/** The weeks played, a chip each: the result in a letter, the week and the score said in its name and tip. */
+function Played<M>(h: Html.H<M>, { rows }: { rows: readonly ScheduleRow[] }) {
+  const count = (outcome: ScheduleRow["outcome"]) => rows.filter((row) => row.outcome === outcome).length;
+  const drawn = count("drawn");
+
   return ListCard(h, {
-    title: "Your season",
+    title: "Played",
+    count: `${count("won")}-${count("lost")}${drawn ? `-${drawn}` : ""}`,
+    children: [
+      h.div.class("flex flex-wrap gap-1.5 px-4 py-3").children(
+        rows.map((row) => {
+          const { letter, variant } = OUTCOME[row.outcome ?? "drawn"];
+          const said = `${row.label} ${letter} ${row.result}${row.opponent ? ` vs ${row.opponent}` : ""}`;
+
+          return Hint(h, {
+            key: `played-${row.label}`,
+            props: { label: said, name: said, class: "shrink-0" },
+            slots: {
+              content: Badge(h, { variant, appearance: "pill", class: "tabular-nums" }).children(
+                letter,
+                h.span.class("font-normal opacity-80").children(short(row.label)),
+              ),
+            },
+          });
+        }),
+      ),
+    ],
+  });
+}
+
+/** "Week 12" as a chip says it: "12"; a label without a number stays as it is. */
+const short = (label: string) => label.match(/\d+$/)?.[0] ?? label;
+
+/** The weeks still to be decided, and the playoff path, a row each. */
+function Ahead<M>(h: Html.H<M>, { rows }: { rows: readonly ScheduleRow[] }) {
+  return ListCard(h, {
+    title: "Ahead",
     count: `${rows.length} weeks`,
     children: rows.flatMap((row, i) => [
       // The bracket is a different competition from the weeks before it, so it reads as one.
       row.playoffs && !rows[i - 1]?.playoffs && ListHeading(h).key("playoffs").children("Playoffs"),
-      // Read left to right as one sentence: when, against whom, how it went, what else is on.
-      // On a phone, when stacks over its dates and the rest wraps beside
-      // them: in one line the result ran 125px off the card.
+      // Read left to right as one sentence: when, against whom, how it is going or likely to go, what else is on.
+      // On a phone, when stacks over its dates and the rest wraps beside them.
       ListRow(h, { current: row.is_current })
         .key(row.label)
         .children(
@@ -78,14 +130,14 @@ export function Season<M>(h: Html.H<M>, { rows }: { rows: readonly ScheduleRow[]
                   ? [h.span.class("truncate").children(row.opponent), Standing(h, row)]
                   : [h.span.class("text-muted-foreground").children(row.detail || "—")],
               ),
-            // Won and lost are carried by the letter as well as the color: state
-            // in color alone is state a colorblind reader cannot see.
+            // Won and lost are carried by the letter as well as the color.
             row.result &&
               Badge(h, {
                 variant: row.outcome ? OUTCOME[row.outcome].variant : "muted",
                 appearance: "pill",
                 class: "shrink-0 tabular-nums",
               }).children(`${row.outcome ? OUTCOME[row.outcome].letter : row.is_current ? "live" : ""} ${row.result}`),
+            row.win !== null && row.win !== undefined && Chance(h, { win: row.win }),
             // Said, not only shaded — the tint is reinforcement.
             row.is_current && Badge(h, { variant: "muted", appearance: "label", class: "shrink-0" }).children("this week"),
             row.marks.map((mark) =>
@@ -95,6 +147,15 @@ export function Season<M>(h: Html.H<M>, { rows }: { rows: readonly ScheduleRow[]
         ),
     ]),
   });
+}
+
+/** Your chance of winning a week, as a figure: favoured, even or not, toned the same way the week's header is. */
+function Chance<M>(h: Html.H<M>, { win }: { win: number }) {
+  const variant: Variant = win >= 0.6 ? "ok" : win <= 0.4 ? "fail" : "muted";
+
+  return Badge(h, { variant, appearance: "status", class: "shrink-0 tabular-nums" }).children(
+    `${Math.round(win * 100)}% to win`,
+  );
 }
 
 /**

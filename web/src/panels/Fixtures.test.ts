@@ -194,7 +194,7 @@ describe("the Fixtures page", () => {
       Effect.gen(function* () {
         const browsing = competitionOf({ key: "nfl-sleeper", browses_weeks: true });
         const weeks = { week: 11, current: 11, first: 1, last: 17 };
-        const slate = (week: number): Slate => ({ games: [game({ label: `Week ${week}` })], byes: [], note: "" });
+        const slate = (week: number): Slate => ({ games: [game({ label: `Week ${week}` })], byes: [], note: "", lineup: [] });
 
         server.use(
           // Only the summary's week range: the page reads nothing else of it, and the rest is the Matchup page's.
@@ -215,6 +215,75 @@ describe("the Fixtures page", () => {
         const router = yield* Router.Router;
 
         assert.strictEqual(router.location().url, "/nfl-sleeper/L1/fixtures?week=12");
+      }),
+    );
+  });
+
+  it.layer(page(AT), { buildPerTest: true })("what the week means for your lineup", (it) => {
+    const weeks = { week: 7, current: 7, first: 1, last: 20 };
+    const lamb = { player_id: "1", name: "Lamb", detail: "MID · ARS" };
+
+    const open = (competition: ReturnType<typeof competitionOf>, slate: Slate) => {
+      server.use(
+        http.get("*/week", () => HttpResponse.json({ weeks })),
+        http.get("*/weeks/:week/games", () => HttpResponse.json(slate)),
+        http.get("*/players/:id", () => HttpResponse.json(LAMB)),
+        http.get("*/roster", () => HttpResponse.json([])),
+        http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
+      );
+
+      return HtmlPlay.make(FixturesPanel, { competition, league: LEAGUE, route: Option.getOrThrow(AppRoute.parse(AT)) });
+    };
+
+    it.effect("leads with each day's players, yours against your opponent's, where lineups are set by the day", () =>
+      Effect.gen(function* () {
+        const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true });
+        const slate: Slate = { games: [game({ yours: [lamb], theirs: [lamb] })], byes: [], note: "", lineup: [] };
+
+        const play = yield* open(daily, slate);
+
+        yield* play.expect(Locator.text("Players in action")).toExist();
+
+        assert.isBelow(play.root.text().indexOf("Players in action"), play.root.text().indexOf("Fixtures"));
+      }),
+    );
+
+    it.effect("shows no day grid where lineups are set for the week", () =>
+      Effect.gen(function* () {
+        const weekly = competitionOf({ key: "nfl-sleeper", browses_weeks: true });
+        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [] };
+
+        const play = yield* open(weekly, slate);
+
+        yield* play.expect(Locator.text("Fixtures")).toExist();
+
+        assert.notInclude(play.root.text(), "Players in action");
+      }),
+    );
+
+    it.effect("leads with your starters' fixture difficulty where it is rated, a starter opening in his drawer", () =>
+      Effect.gen(function* () {
+        const weekly = competitionOf({ key: "nfl-sleeper", browses_weeks: true });
+
+        const run = {
+          player_id: "1",
+          player: "Lamb",
+          detail: "MID · ARS",
+          weeks: [{ week: 7, games: [{ opponent: "MCI", home: false, difficulty: 5 }] }],
+          flags: [],
+        };
+
+        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run] };
+
+        const play = yield* open(weekly, slate);
+
+        yield* play.expect(Locator.text("Your starters")).toExist();
+
+        assert.include(play.root.text(), "MCI (A) 5");
+
+        yield* play.click(HtmlLocator.role("button", { name: /Lamb/ }));
+
+        yield* play.expect(HtmlLocator.role("dialog", { name: "Lamb" })).toExist();
       }),
     );
   });

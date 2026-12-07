@@ -137,7 +137,7 @@ const SortHeader = Html.component({
 
 type Row = { player_id: string; columns: Record<string, string> };
 
-export function DataTable<M, R extends Row, D extends View.Children<M> = [], C extends View.Input<M> = string>(
+export function DataTable<M, R extends Row, D extends View.Children<M> = [], C extends View.Input<M, any> = string>(
   h: Html.H<M>,
   {
     rows,

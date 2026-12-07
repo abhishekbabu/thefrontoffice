@@ -30,8 +30,11 @@ from thefrontoffice.adapters.outbound.platforms.fpl.types import (
 from thefrontoffice.domain.models import (
     ActivityMove,
     ActivityRow,
+    FixtureRun,
+    FixtureWeek,
     LeagueSchedule,
     Match,
+    Opposition,
     PlayerRef,
     ScheduleRow,
     StandingRow,
@@ -139,6 +142,7 @@ def _season_rows(
         rows.append(
             ScheduleRow(
                 label=gw.name,
+                week=gw.id,
                 date=at_time(gw.deadline),
                 opponent=tie.opponent_name if tie else "",
                 detail="" if tie else ("no tie" if league.is_h2h else ""),
@@ -192,6 +196,37 @@ def matches(
         )
         for f in sorted(fixtures, key=lambda f: (f.kickoff is None, f.kickoff))
     ]
+
+
+def lineup(client: FPLSource, gameweek: int, squad: Roster | None) -> list[FixtureRun]:
+    """Your starters' matches in a gameweek, as the fixture grid reads them, hardest first.
+
+    The difficulty is each player's own club's side of the match. A starter with
+    no match is a blank, and leads: nothing is harder than not playing.
+    """
+    if squad is None:
+        return []
+    fixtures = client.get_fixtures(gameweek)
+    runs = []
+    for player in squad.starters:
+        faced = [o for f in fixtures if (o := f.opponent_of(player.team)) is not None]
+        games = [Opposition(opponent=o.club, home=o.home, difficulty=o.difficulty) for o in faced]
+        runs.append(
+            FixtureRun(
+                player_id=str(player.id),
+                player=player.name,
+                detail=f"{player.position} · {player.team}",
+                weeks=[FixtureWeek(week=gameweek, games=games)],
+                flags=[] if games else [f"blank GW{gameweek}"],
+            )
+        )
+    return sorted(runs, key=_hardest)
+
+
+def _hardest(run: FixtureRun) -> float:
+    """A run's place in the lineup's list: a blank first, then by its matches' mean difficulty, hardest first."""
+    games = run.weeks[0].games
+    return -6.0 if not games else -sum(g.difficulty for g in games) / len(games)
 
 
 def _in_match(squad: Roster | None, clubs: tuple[str, str]) -> list[PlayerRef]:

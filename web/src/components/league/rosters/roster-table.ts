@@ -1,13 +1,15 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { RoleChip } from "@/components/league/roles/role-chip";
-import { UntouchableLock } from "@/components/league/untouchable";
+import { ACT_VARIANTS, ACT_WORDS, type Act } from "@/components/league/rosters/acts";
+import { UntouchableLock, UntouchableToggle } from "@/components/league/untouchable";
 import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type SortState } from "@/components/ui/data-table";
 import { Meta } from "@/components/ui/label";
 import { Hint } from "@/components/ui/overlays/hint";
 import { Empty } from "@/components/ui/state";
+import { dayMonth } from "@/lib/days";
 import { toneText } from "@/lib/tone";
 import type { PlayerCard } from "@/lib/types";
 
@@ -48,10 +50,17 @@ export function RosterTable<M, D extends View.Children<M> = []>(
     detail,
     hints,
     untouchable,
+    roster,
   }: {
     players: PlayerCard[];
     /** Whether the manager marked a player untouchable: his name carries a lock. */
     untouchable?: ((playerId: string) => boolean) | undefined;
+    /**
+     * A roster read at a glance: his role and return move into the status
+     * cell, the market cell becomes a chip — "Drop" for anyone in `drops` —
+     * and, on your own (`lock`), the lock beside each name marks or clears him.
+     */
+    roster?: { drops: ReadonlySet<string>; lock?: { competition: string; league: string } | undefined } | undefined;
     /** What a column measures, by its heading, where the heading alone would mislead. */
     hints?: Record<string, string> | undefined;
     /** A line under a row, for what a caller has to say about that player. */
@@ -86,27 +95,53 @@ export function RosterTable<M, D extends View.Children<M> = []>(
       const key = `${row.player_id}:${column}`;
 
       // The status in the platform's own words; whether it rules him out is the provider's to say.
-      if (role === "status" && value) {
-        const badge = Badge(h, { variant: row.ruled_out ? "fail" : "warn", appearance: "status" }).children(value);
+      if (role === "status") {
+        const badge = value && Badge(h, { variant: row.ruled_out ? "fail" : "warn", appearance: "status" }).children(value);
 
-        if (!note) return badge;
+        const status = badge && note ? Hint(h, { key, props: { label: note, name: `${value}: ${note}` }, slots: { content: badge } }) : badge;
 
-        return Hint(h, { key, props: { label: note, name: `${value}: ${note}` }, slots: { content: badge } });
+        if (!roster) return status || undefined;
+
+        // At a glance: when he is back, and the role a teammate's absence gives or costs him.
+        const back = value && row.expected_return?.day ? `~${dayMonth(row.expected_return.day)}` : "";
+
+        return h.span
+          .class("inline-flex items-center gap-1.5")
+          .children(status, back && Meta(h).children(back), row.dependence && RoleChip(h, { id: row.player_id, role: row.dependence, short: true }));
+      }
+
+      // A strong call on his price, or a release the week's to-do list would make; nothing for a lean.
+      if (role === "market") {
+        const act: Act | null = roster?.drops.has(row.player_id) ? "drop" : value && row.market && row.market.call !== "hold" ? row.market.call : null;
+
+        if (act === null) return "";
+
+        const chip = Badge(h, { variant: ACT_VARIANTS[act], appearance: "pill" }).children(ACT_WORDS[act]);
+
+        const said = act === "drop" ? "The week's to-do list drops him" : note;
+
+        return said ? Hint(h, { key, props: { label: said, name: `${ACT_WORDS[act]}: ${said}` }, slots: { content: chip } }) : chip;
       }
 
       // His name, a lock where he is untouchable, whose absence his role hangs on, and the day a stale line was printed.
       if (role === "player") {
         const locked = untouchable?.(row.player_id) ?? false;
 
-        if (!locked && !row.dependence && !row.as_of) return h.span.class("font-medium").children(value);
+        const chip = !roster && row.dependence;
+
+        const lock = roster?.lock
+          ? UntouchableToggle(h, { key: `lock-${row.player_id}`, props: { ...roster.lock, player: row.player_id } })
+          : locked && UntouchableLock(h, row.player_id);
+
+        if (!lock && !chip && !row.as_of) return h.span.class("font-medium").children(value);
 
         // A row read from a copy older than it stays fresh says the day its figures were printed.
         return h.span
           .class("inline-flex items-center gap-1.5")
           .children(
             h.span.class("font-medium").children(value),
-            locked && UntouchableLock(h, row.player_id),
-            row.dependence && RoleChip(h, { id: row.player_id, role: row.dependence }),
+            lock,
+            chip && RoleChip(h, { id: row.player_id, role: chip }),
             row.as_of && AsOf(h, row.as_of),
           );
       }

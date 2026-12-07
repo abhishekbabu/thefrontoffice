@@ -45,6 +45,22 @@ export function roleText(role: RoleDependence): string {
   return `Boosted: ${names} out${back ? `, back ~${dayMonth(back)}` : ""}`;
 }
 
+/**
+ * His role in a status cell's few words: "boost until 21 Dec" while a dated
+ * teammate is out, "needs Hart", "behind Fears".
+ */
+export function roleShort(role: RoleDependence): string {
+  const names = role.teammates.map((mate) => surname(mate.name)).join(", ");
+
+  if (role.direction === "behind") return `behind ${names}`;
+
+  if (role.direction === "leans") return `needs ${names}`;
+
+  const back = soonestReturn(role);
+
+  return back ? `boost until ${dayMonth(back)}` : `boost: ${names} out`;
+}
+
 /** A role that ends on a return warns; one behind a teammate is plain; one that needs him is information. */
 const VARIANTS: Record<RoleDependence["direction"], BadgeVariants["variant"]> = {
   boosted: "warn",
@@ -52,8 +68,9 @@ const VARIANTS: Record<RoleDependence["direction"], BadgeVariants["variant"]> = 
   leans: "info",
 };
 
-export function RoleChip<M>(h: Html.H<M>, { id, role }: { id: string; role: RoleDependence }) {
-  const text = roleText(role);
+/** `short`: the status column's few words ("boost until 21 Dec") rather than the whole reading. */
+export function RoleChip<M>(h: Html.H<M>, { id, role, short = false }: { id: string; role: RoleDependence; short?: boolean }) {
+  const text = short ? roleShort(role) : roleText(role);
   const note = `${role.label}: ${role.figures}`;
 
   return Hint(h, {

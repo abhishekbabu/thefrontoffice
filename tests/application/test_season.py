@@ -142,6 +142,17 @@ def test_a_week_won_on_categories_goes_to_whoever_its_chances_favour() -> None:
     assert _odds(season) == {"a": 1.0, "b": 0.0}
 
 
+def test_each_week_left_carries_your_chance_of_winning_it() -> None:
+    season = _season(
+        [_team("a", 4), _team("b", 4), _team("c", 4)],
+        [Fixture(8, "a", "b", chances=(1.0, 0.0)), Fixture(9, "b", "a", chances=(1.0, 0.0)), Fixture(10, "b", "c")],
+        {"b": 50.0, "c": 50.0},
+    )
+
+    # A week you sit out has no chance of yours to carry.
+    assert simulate_season(season, FEW).weeks == {8: 1.0, 9: 0.0}
+
+
 def test_a_week_level_on_categories_is_a_draw_for_both() -> None:
     """Neither side can win it, so the half each takes leaves them level and the tiebreak decides."""
     season = _season(

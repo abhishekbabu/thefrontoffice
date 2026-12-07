@@ -370,7 +370,7 @@ class FPLProvider:
         fpl_week.numbered(self.client, week)
         mine, theirs = self._match_rosters(league_id, week)
         games = league.matches(self.client, week, mine=mine, theirs=theirs)
-        return Slate(games=games, byes=league.blanks(self.client, games))
+        return Slate(games=games, byes=league.blanks(self.client, games), lineup=league.lineup(self.client, week, mine))
 
     def _match_rosters(self, league_id: str, week: int) -> tuple[Roster | None, Roster | None]:
         """Your squad and your opponent's for a gameweek's matches; None for either that will not load.

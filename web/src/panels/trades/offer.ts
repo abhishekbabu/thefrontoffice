@@ -1,14 +1,14 @@
 /**
- * Evaluating an offer received, on the Trades page: the team offering it, who
- * of yours it asks for and who of theirs it gives, picked from both rosters,
- * and the call on it in the same figures as a trade found.
+ * "Got an offer?", on the Trades page: one compact form — the team offering,
+ * who of theirs it gives and who of yours it asks for, each picked from a
+ * list — and the call on it in the same figures as a trade found.
  */
 import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Button } from "@/components/ui/controls/button";
-import { ToggleChip } from "@/components/ui/controls/toggle";
+import { IconButton } from "@/components/ui/controls/icon-button";
 import { Meta } from "@/components/ui/label";
 import { ListCard } from "@/components/ui/list";
 import { Verdict } from "@/components/ui/verdict";
@@ -33,15 +33,17 @@ const Asked = Schema.Struct({
 });
 
 const OfferMessage = UiSchema.TaggedEnum({
-  ClickedTeam: { team: Schema.String },
-  ToggledGive: { id: Schema.String },
-  ToggledGet: { id: Schema.String },
+  PickedTeam: { value: Schema.String },
+  PickedGive: { value: Schema.String },
+  PickedGet: { value: Schema.String },
+  ClickedRemoveGive: { id: Schema.String },
+  ClickedRemoveGet: { id: Schema.String },
   ClickedEvaluate: {},
 });
 
-/** Adds `id` where it is missing, drops it where it is there. */
-function toggled(ids: readonly string[], id: string): string[] {
-  return ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id];
+/** Adds `id` where it is missing; nothing for the empty choice a list opens on. */
+function added(ids: readonly string[], id: string): string[] {
+  return id === "" || ids.includes(id) ? [...ids] : [...ids, id];
 }
 
 export const OfferCard = Html.component({
@@ -97,9 +99,11 @@ export const OfferCard = Html.component({
   init: () => ({ team: null, give: [], get: [], asked: null }),
   update: {
     // Another team's offer is another offer: its players and its call start over.
-    ClickedTeam: ($, { team }) => $.evolve({ team, give: [], get: [], asked: null }),
-    ToggledGive: ($, { id }) => $.evolve({ give: (ids) => toggled(ids, id), asked: null }),
-    ToggledGet: ($, { id }) => $.evolve({ get: (ids) => toggled(ids, id), asked: null }),
+    PickedTeam: ($, { value }) => $.evolve({ team: value || null, give: [], get: [], asked: null }),
+    PickedGive: ($, { value }) => $.evolve({ give: (ids) => added(ids, value), asked: null }),
+    PickedGet: ($, { value }) => $.evolve({ get: (ids) => added(ids, value), asked: null }),
+    ClickedRemoveGive: ($, { id }) => $.evolve({ give: (ids) => ids.filter((i) => i !== id), asked: null }),
+    ClickedRemoveGet: ($, { id }) => $.evolve({ get: (ids) => ids.filter((i) => i !== id), asked: null }),
     ClickedEvaluate: ($) => {
       const { team, give, get } = $.model;
 
@@ -115,27 +119,42 @@ export const OfferCard = Html.component({
     const ready = model.team !== null && model.give.length > 0 && model.get.length > 0;
 
     return ListCard(h, {
-      title: "Evaluate an offer",
+      title: "Got an offer?",
       loading: AsyncResult.isInitial(h.queries.teams),
       error: AsyncResult.isFailure(h.queries.teams) ? Cause.squash(h.queries.teams.cause) : null,
       children: [
         h.div.class("flex flex-col gap-3 p-4").children(
-          h.div.class("flex flex-wrap gap-1.5").children(
-            teams.map((t) =>
-              ToggleChip(h, { pressed: t.team_id === model.team, onClick: OfferMessage.ClickedTeam({ team: t.team_id }), group: "offer-team" })
-                .key(t.team_id)
-                .children(h.span.class("max-w-[14rem] truncate").children(t.name)),
-            ),
-          ),
-          model.team !== null &&
-            h.div.class("grid gap-3 sm:grid-cols-2").children(
-              Side(h, { key: "give", title: "You give", players: mine, picked: model.give, pick: (id) => OfferMessage.ToggledGive({ id }) }),
-              Side(h, { key: "get", title: "You get", players: theirs, picked: model.get, pick: (id) => OfferMessage.ToggledGet({ id }) }),
-            ),
-          ready &&
-            Button(h, { variant: "primary", class: "self-start" })
+          h.div.class("flex flex-wrap items-start gap-2").children(
+            Pick(h, {
+              label: "Team",
+              choices: teams.map((t) => ({ id: t.team_id, name: t.name })),
+              value: model.team ?? "",
+              empty: "Team",
+              pick: (value) => OfferMessage.PickedTeam({ value }),
+            }),
+            model.team !== null &&
+              Side(h, {
+                key: "get",
+                label: "They give",
+                players: theirs,
+                picked: model.get,
+                pick: (value) => OfferMessage.PickedGet({ value }),
+                remove: (id) => OfferMessage.ClickedRemoveGet({ id }),
+              }),
+            model.team !== null &&
+              Side(h, {
+                key: "give",
+                label: "You give",
+                players: mine,
+                picked: model.give,
+                pick: (value) => OfferMessage.PickedGive({ value }),
+                remove: (id) => OfferMessage.ClickedRemoveGive({ id }),
+              }),
+            Button(h, { variant: "primary" })
+              .disabled(!ready)
               .on("click", OfferMessage.ClickedEvaluate())
-              .children("Evaluate"),
+              .children("Verdict"),
+          ),
           AsyncResult.isWaiting(result) && model.asked !== null && Meta(h).children("pricing the season…"),
           AsyncResult.isFailure(result) && Meta(h, { class: "text-warn" }).children(String(Cause.squash(result.cause))),
           verdict && Called(h, verdict),
@@ -157,29 +176,82 @@ export const OfferCard = Html.component({
   },
 });
 
-/** One side of the offer: every player on that roster, a chip each, the picked ones pressed. */
+const SELECT =
+  "h-9 min-w-0 max-w-[14rem] rounded-md border border-input bg-background px-2 text-[13px] max-md:h-11 max-md:max-w-full max-md:text-base";
+
+/** A list to pick one from, opening on its label. */
+function Pick<M>(
+  h: Html.H<M>,
+  {
+    label,
+    choices,
+    value,
+    empty,
+    pick,
+  }: {
+    label: string;
+    choices: readonly { id: string; name: string }[];
+    value: string;
+    empty: string;
+    pick: (value: string) => M;
+  },
+) {
+  return h.select
+    .class(SELECT)
+    .attrs({ "aria-label": label })
+    .value(value)
+    .on("change", ({ value }) => pick(value))
+    .children(
+      h.option.attrs({ value: "" }).children(empty),
+      choices.map((c) => h.option.key(c.id).attrs({ value: c.id }).children(c.name)),
+    );
+}
+
+/** One side of the offer: a list to add a player from, and each added one with a control to take him off. */
 function Side<M>(
   h: Html.H<M>,
   {
     key,
-    title,
+    label,
     players,
     picked,
     pick,
-  }: { key: string; title: string; players: readonly PlayerCard[]; picked: readonly string[]; pick: (id: string) => M },
+    remove,
+  }: {
+    key: string;
+    label: string;
+    players: readonly PlayerCard[];
+    picked: readonly string[];
+    pick: (value: string) => M;
+    remove: (id: string) => M;
+  },
 ) {
   return h.div
     .key(key)
-    .class("flex flex-col gap-1.5")
+    .class("flex flex-col gap-1")
     .children(
-      Meta(h).children(title),
-      h.div.class("flex flex-wrap gap-1").children(
-        players.map((p) =>
-          ToggleChip(h, { pressed: picked.includes(p.player_id), onClick: pick(p.player_id), class: "h-7 px-2 text-[12px]" })
+      Pick(h, {
+        label,
+        choices: players.filter((p) => !picked.includes(p.player_id)).map((p) => ({ id: p.player_id, name: named(p) })),
+        value: "",
+        empty: picked.length > 0 ? `${label} +` : label,
+        pick,
+      }),
+      players
+        .filter((p) => picked.includes(p.player_id))
+        .map((p) =>
+          h.span
             .key(p.player_id)
-            .children(named(p)),
+            .class("flex items-center gap-1 text-[12.5px]")
+            .children(
+              named(p),
+              IconButton(h, {
+                key: `${key}-${p.player_id}`,
+                props: { icon: "x", label: `Take ${named(p)} off` },
+                onEmit: { Clicked: () => remove(p.player_id) },
+              }),
+            ),
         ),
-      ),
     );
 }
 

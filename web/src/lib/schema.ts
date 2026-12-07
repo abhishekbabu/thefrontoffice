@@ -3396,6 +3396,12 @@ export interface components {
              */
             label: string;
             /**
+             * Week
+             * @description Its number in the season, as a simulated season numbers it.
+             * @default 0
+             */
+            week: number;
+            /**
              * Date
              * @description When it is played, in the reader's words: 'Sep 14', 'Sat 13 Sep'.
              * @default
@@ -3439,6 +3445,11 @@ export interface components {
              * @default false
              */
             playoffs: boolean;
+            /**
+             * Win
+             * @description Your chance of winning it, for a week not yet decided in a simulated season: the week's own forecast for the week being played, the season's simulation for those after it. None otherwise.
+             */
+            win: number | null;
         };
         /**
          * ScoutReport
@@ -3701,6 +3712,11 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Lineup
+             * @description Your starters' matches that week, one week each, hardest first, where the competition rates its fixtures; empty elsewhere.
+             */
+            lineup: components["schemas"]["FixtureRun"][];
         };
         /**
          * Spot

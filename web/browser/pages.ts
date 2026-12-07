@@ -137,6 +137,8 @@ export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standi
   season: [
     {
       label: "Week 12",
+      week: 12,
+      win: null,
       date: "Nov 23",
       opponent: "Rival",
       detail: "",
@@ -146,7 +148,19 @@ export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standi
       marks: [],
       playoffs: false,
     },
-    { label: "Week 13", date: "Nov 30", opponent: "Rival", detail: "", result: "", outcome: null, is_current: true, marks: [], playoffs: false },
+    {
+      label: "Week 13",
+      week: 13,
+      win: 0.55,
+      date: "Nov 30",
+      opponent: "Rival",
+      detail: "",
+      result: "",
+      outcome: null,
+      is_current: true,
+      marks: [],
+      playoffs: false,
+    },
   ],
   standings: [standing(1, "The Extraordinarily Long Team Name FC", "1", true), standing(2, "Rival", "2", false)],
   matches: [match("Week 13", "The Extraordinarily Long Team Name FC", "Rival")],
@@ -154,11 +168,30 @@ export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standi
 
 /** The rest of the league's routes, by path. */
 export const PAGE_ANSWERS = {
-  "/api/inbox": { items: [{ key: "L1:add-wr9", league_id: "L1", league: "Sunday Money", action: TODO }], leagues: [], failures: [] },
+  "/api/inbox": {
+    items: [{ key: "nfl-sleeper", league_id: "L1", league: "Sunday Money", action: TODO }],
+    leagues: [
+      {
+        key: "nfl-sleeper",
+        league_id: "L1",
+        league: "Sunday Money",
+        record: "7-5",
+        win: 0.62,
+        detail: "",
+        url: "",
+        public: false,
+        pinned: false,
+        window: "Week 13",
+        opponent: "Rival",
+        budget: [],
+      },
+    ],
+    failures: [],
+  },
   "/api/competitions/nfl-sleeper/leagues/L1/roster": PLAYERS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams": TEAMS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams/2/roster": PLAYERS,
-  "/api/competitions/nfl-sleeper/leagues/L1/plans": [],
+  "/api/competitions/nfl-sleeper/leagues/L1/plans": { moves: [], move: "waiver" },
   "/api/competitions/nfl-sleeper/leagues/L1/free-agents": FREE_AGENTS,
   "/api/competitions/nfl-sleeper/leagues/L1/watchlist": { player_ids: [] },
   "/api/competitions/nfl-sleeper/leagues/L1/players/wr9": FREE_AGENT,

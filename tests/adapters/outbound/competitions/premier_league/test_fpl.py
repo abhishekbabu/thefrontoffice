@@ -431,6 +431,7 @@ def test_the_row_marked_now_is_the_one_being_played() -> None:
     current = [row.label for row in season.values() if row.is_current]
 
     assert current == ["Gameweek 4"]
+    assert season["Gameweek 4"].week == 4
     assert season["Gameweek 4"].result == ""  # in progress is not a result
 
 
@@ -648,6 +649,23 @@ def test_a_match_names_your_players_in_it_starters_first() -> None:
     assert yours[:2] == ["P1", "P3"]  # the keeper and the first defender, as picked
     assert "P15" not in yours  # MCI, not in this match
     assert game.theirs  # the opponent fields the same fake fifteen
+
+
+def test_the_gameweek_leads_with_each_starters_fixture_hardest_first() -> None:
+    slate = provider().games_of(H2H_LEAGUE, 4)
+    lineup = slate.lineup
+
+    assert lineup and all(len(run.weeks) == 1 and run.weeks[0].week == 4 for run in lineup)
+    difficulties = [run.weeks[0].games[0].difficulty for run in lineup if run.weeks[0].games]
+    assert difficulties == sorted(difficulties, reverse=True)
+    # A starter whose club has no match this gameweek is a blank, and leads.
+    blanks = [run for run in lineup if not run.weeks[0].games]
+    assert all(run.flags == ["blank GW4"] for run in blanks)
+    assert lineup[: len(blanks)] == blanks
+
+
+def test_a_gameweek_without_your_squad_has_no_lineup_to_lead_with() -> None:
+    assert provider(squad_error=FPLAPIError("down")).games_of(H2H_LEAGUE, 4).lineup == []
 
 
 def test_a_classic_league_match_names_only_your_players() -> None:

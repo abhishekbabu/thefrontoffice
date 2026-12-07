@@ -488,6 +488,7 @@ def test_the_season_runs_every_week_from_the_scoreboards_with_the_bracket_named(
     season = nba_provider(FakeYahoo(), league=league).schedule(league.league_key).season
 
     assert [row.label for row in season] == [f"Week {week}" for week in range(1, 22)]
+    assert [row.week for row in season] == list(range(1, 22))
     assert {row.opponent for row in season} == {"Their Team"}
     assert season[0].detail == "5-1"
     assert [row.detail for row in season[18:]] == ["Quarterfinals", "Semifinals", "Final"]
@@ -1139,7 +1140,8 @@ def test_a_weeks_real_games_are_those_inside_its_dates_marked_where_you_have_pla
     assert [(g.away, g.home) for g in games] == [("GSW", "LAL"), ("MIA", "NYK")]
     assert "final" in games[0].detail
     assert [p.name for p in games[0].yours] == ["Roster One"]  # an LAL forward
-    assert games[1].yours == []
+    assert [p.name for p in games[0].theirs] == ["Their Team One"]  # your opponent's, at the same club
+    assert games[1].yours == games[1].theirs == []
 
 
 def test_a_week_with_no_matchup_has_no_dates_to_list_games_by() -> None:
