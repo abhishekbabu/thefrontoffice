@@ -2,7 +2,6 @@
 or as each would best line up for a week to come."""
 
 import logging
-import statistics
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
@@ -22,6 +21,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     SleeperRoster,
 )
 from thefrontoffice.domain.models import (
+    median_outcomes,
     outcome,
 )
 
@@ -86,8 +86,7 @@ def _counted(
 ) -> list[SleeperRoster]:
     """Each record with one week's result added: its head-to-head, and its median game where the league plays one."""
     sides = {mine.roster_id: (mine, theirs) for a, b in pairings(matchups) for mine, theirs in ((a, b), (b, a))}
-    scores = [entry.points for entry in matchups]
-    middle = statistics.median(scores) if league.median_game and scores else None
+    medians = median_outcomes({entry.roster_id: entry.points for entry in matchups}) if league.median_game else {}
     counted: list[SleeperRoster] = []
     for roster in rosters:
         side = sides.get(roster.roster_id)
@@ -96,8 +95,8 @@ def _counted(
             continue
         mine, theirs = side
         results = [outcome(mine.points, theirs.points)]
-        if middle is not None:
-            results.append(outcome(mine.points, middle))
+        if mine.roster_id in medians:
+            results.append(medians[mine.roster_id])
         counted.append(
             replace(
                 roster,
