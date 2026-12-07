@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { PlayersModes } from "@/components/league/players/modes";
 import { page, showing } from "@/test/play";
 
-const modes = (extra: { grid?: boolean; position?: string }) =>
+const modes = (extra: { grid?: boolean; planner?: boolean; position?: string }) =>
   HtmlPlay.make(showing((h) => PlayersModes(h, { competition: "nba-yahoo", league: "L1", current: "players", ...extra })), {});
 
 describe("PlayersModes", () => {
@@ -24,6 +24,16 @@ describe("PlayersModes", () => {
         const play = yield* modes({});
 
         yield* play.expect(HtmlLocator.role("link", { name: "Schedule grid" })).toBeAbsent();
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Planner" })).toBeAbsent();
+      }),
+    );
+
+    it.effect("offers the planner only where asked", () =>
+      Effect.gen(function* () {
+        const play = yield* modes({ planner: true });
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Planner" })).toHaveAttribute("href", "/nba-yahoo/L1/planner");
       }),
     );
   });

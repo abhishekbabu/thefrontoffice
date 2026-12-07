@@ -11,6 +11,7 @@ export function competitionOf(extra: Partial<Competition> & Pick<Competition, "k
     week_word: "week",
     judges_wire: false,
     plans_weeks: false,
+    plans_moves: false,
     browses_weeks: false,
     browses_days: false,
     draws_grid: false,

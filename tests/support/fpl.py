@@ -223,6 +223,7 @@ class FakeFPL:
         history: list[GameweekResult] | None = None,
         fixtures: list[Fixture] | None = None,
         fixtures_error: Exception | None = None,
+        fixtures_by_week: dict[int, list[Fixture]] | None = None,
         active_chip: str = "",
         points_on_bench: int = 0,
         squad: Squad | None = None,
@@ -310,6 +311,8 @@ class FakeFPL:
             ]
         )
         self.fixtures_error = fixtures_error
+        self.fixtures_by_week = fixtures_by_week or {}
+        """A gameweek's own fixtures, where one differs from `fixtures`: a double or a blank ahead."""
         self.squad_requests: list[int] = []
         self.h2h_season = h2h_season if h2h_season is not None else DEFAULT_H2H_SEASON
         self.h2h_season_error = h2h_season_error
@@ -390,7 +393,7 @@ class FakeFPL:
     def get_fixtures(self, gameweek: int) -> list[Fixture]:
         if self.fixtures_error:
             raise self.fixtures_error
-        return self.fixtures
+        return self.fixtures_by_week.get(gameweek, self.fixtures)
 
     def forget_league(self, league_id: int) -> int:
         self.forgotten.append(league_id)

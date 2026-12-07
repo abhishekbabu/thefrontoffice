@@ -32,8 +32,12 @@ export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures"] as 
  * too, where that league draws none), or Today where that league
  * does not offer it — Trades, where nothing finds trades.
  */
-export function carried(view: View, competition: { finds_trades: boolean; draws_grid: boolean }): View {
-  const page = view === "compare" || (view === "grid" && !offers(competition, view)) ? SECTION.players.opens : view;
+export function carried(
+  view: View,
+  competition: { finds_trades: boolean; draws_grid: boolean; plans_moves?: boolean | undefined },
+): View {
+  const mode = view === "grid" || view === "planner";
+  const page = view === "compare" || (mode && !offers(competition, view)) ? SECTION.players.opens : view;
 
   return offers(competition, page) ? page : DEFAULT_VIEW;
 }
@@ -50,4 +54,5 @@ export const SECTION_OF: Record<View, Section> = {
   fixtures: "league",
   compare: "players",
   grid: "players",
+  planner: "players",
 };

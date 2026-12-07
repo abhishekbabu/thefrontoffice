@@ -132,6 +132,31 @@ const player = (
 });
 
 it.layer(page(), { buildPerTest: true })("ActionList", (it) => {
+  describe("the planner", () => {
+    it.effect("links each item spending a move to the plan, where the league plans moves, and nothing else", () =>
+      Effect.gen(function* () {
+        const planned = competitionOf({ key: "premier-league-fpl", plans_moves: true });
+        const items = [actionOf({ key: "t", kind: "transfer" }), actionOf({ key: "l", kind: "lineup" })];
+        const play = yield* HtmlPlay.make(Listing, { ...listOf(items), competition: planned });
+
+        const links = play.root.all(HtmlLocator.role("link", { name: "plan ›" }));
+
+        assert.deepEqual(
+          links.map((link) => link.attrs?.href ?? ""),
+          ["/premier-league-fpl/T1/planner"],
+        );
+      }),
+    );
+
+    it.effect("offers no plan where the league makes none", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Listing, listOf([actionOf({ key: "t", kind: "transfer" })]));
+
+        yield* play.expect(HtmlLocator.role("link", { name: "plan ›" })).toBeAbsent();
+      }),
+    );
+  });
+
   describe("pickups", () => {
     it.effect("says in words whether an add streams this week or is kept, and nothing for any other item", () =>
       Effect.gen(function* () {

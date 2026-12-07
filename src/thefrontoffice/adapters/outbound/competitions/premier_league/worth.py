@@ -24,7 +24,7 @@ player at once, so the whole market is read for five requests, not seven hundred
 """
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 from thefrontoffice.adapters.outbound.competitions import worth as shared
@@ -154,6 +154,9 @@ class Worth:
     usage: float
     """What his minutes multiply his worth by: 1 ± `competitions.worth.USAGE_SWING`, or 1."""
 
+    weeks: tuple[float, ...] = ()
+    """What he adds each gameweek of the horizon, the one decided first: `horizon` gameweek by gameweek."""
+
     @property
     def per_match(self) -> float | None:
         """What a match of him is worth when he plays it: the week over its matches and his chance; None with neither."""
@@ -180,6 +183,15 @@ class Valuation:
         """His worth the gameweek being decided, nought where he has none: what the eleven and the armband use."""
         found = self._worths.get(player.id)
         return found.week if found else 0.0
+
+    def in_week(self, ahead: int) -> Callable[[Player], float]:
+        """His worth `ahead` gameweeks past the one decided, nought where he has none: a gameweek of a plan."""
+
+        def value(player: Player) -> float:
+            found = self._worths.get(player.id)
+            return found.weeks[ahead] if found and ahead < len(found.weeks) else 0.0
+
+        return value
 
     def horizon(self, player: Player) -> float:
         """His worth over the next `HORIZON` gameweeks: what a transfer uses."""
@@ -306,6 +318,7 @@ def value(
         fixtures=tuple(first),
         availability=chance,
         usage=nudge,
+        weeks=tuple(round(week, 2) for week in weeks),
     )
 
 
