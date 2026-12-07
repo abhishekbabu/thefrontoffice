@@ -8,6 +8,7 @@ summarize the plan. One renderer, one chat-seeding path and one UI serve them al
 
 from thefrontoffice.domain.models.accuracy import (
     MARKET_WAIT,
+    THIN,
     Accuracy,
     CallGrade,
     CallKind,
@@ -300,6 +301,7 @@ __all__ = [
     "KeptForecast",
     "KeptMarketCall",
     "MARKET_WAIT",
+    "THIN",
     "ReplayedWeek",
     "calibrate_replay",
     "grade_market",

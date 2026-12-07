@@ -3021,3 +3021,40 @@ def test_a_past_day_is_the_week_as_it_stood_entering_it_and_today_or_later_the_w
     assert provider.day_matchup("", WEEK_DAY) == now
     assert provider.day_matchup("", date(2026, 3, 1)) is None
     assert nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).day_matchup("", WEEK_DAY - timedelta(days=1)) is None
+
+
+def _kept_games() -> tuple[FakeNBA, FakeGameProjectionLog]:
+    """Two games of Mine One's, thirty and twenty, each with a line of 25 points kept before tip-off."""
+    days = [date(2026, 11, 30), date(2026, 12, 2)]
+    at = datetime(2026, 11, 29, tzinfo=UTC)
+    logs = [
+        NBAGameLog(player_id="s1", date=day.isoformat(), opponent="BOS", stats={"pts": scored})
+        for day, scored in zip(days, (30.0, 20.0), strict=True)
+    ]
+    kept = FakeGameProjectionLog({day: {"s1": Kept({"pts": 25.0}, at)} for day in days})
+    return FakeNBA(logs={"Mine One": logs}), kept
+
+
+def test_a_points_leagues_projection_error_is_read_in_its_fantasy_points() -> None:
+    nba, projected = _kept_games()
+    yahoo = FakeYahoo(roster=[make_player("Mine One", "PG,SG", key="m1")], weights=WEIGHTS)
+
+    source, games = nba_provider(yahoo, nba=nba, projected=projected, league=POINTS_LEAGUE).projected_games("")
+
+    assert source == "Sleeper"
+    assert [(g.player_id, g.position, g.projected, g.scored) for g in games] == [
+        ("m1", "PG", 25.0, 30.0),
+        ("m1", "PG", 25.0, 20.0),
+    ]
+
+
+def test_a_category_leagues_projection_error_is_read_in_category_value_not_points() -> None:
+    nba, projected = _kept_games()
+    yahoo = FakeYahoo(roster=[make_player("Mine One", key="m1")])
+
+    _, games = nba_provider(yahoo, nba=nba, projected=projected).projected_games("")
+
+    # Valued across the spread of the games themselves: the 30 above the line, the 20 below, by as much.
+    assert [g.scored > g.projected for g in games] == [True, False]
+    assert games[0].scored - games[0].projected == pytest.approx(games[1].projected - games[1].scored)
+    assert games[0].projected != 25.0

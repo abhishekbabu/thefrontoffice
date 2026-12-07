@@ -1217,6 +1217,14 @@ export interface components {
             calls: components["schemas"]["GradedCall"][];
             /** @description How the projections fared on your players; None where the league keeps none. */
             projections: components["schemas"]["ProjectionErrors"] | null;
+            /** @description Every settled week of every league forecast, pooled: shown where this league's own buckets are too thin (`THIN`). None otherwise. */
+            pooled: components["schemas"]["Calibration"] | null;
+            /**
+             * Pooled Leagues
+             * @description The leagues `pooled` is drawn from.
+             * @default 0
+             */
+            pooled_leagues: number;
             /** @description Every finished week's matchups replayed after the fact, not the calls as made: what the live chances cannot yet show early on. None where the league's weeks cannot be rebuilt. */
             replayed: components["schemas"]["Calibration"] | null;
         };

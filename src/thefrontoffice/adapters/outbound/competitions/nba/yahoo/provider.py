@@ -48,6 +48,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
     POINTS,
     POSITIONS,
+    line,
     playable_from,
     position_filters,
 )
@@ -100,6 +101,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     PlayoffRun,
+    ProjectedGame,
     RosterMove,
     ScheduleGrid,
     Slate,
@@ -1069,6 +1071,25 @@ class YahooNBAProvider:
         players = yahoo.roster(team)
         self._seen(players)
         return self._cards(yahoo, league, players, reads.roster_averages(yahoo, team))
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        """Your players' games in the form window beside the line kept for each before tip-off: a points league's
+        valued in its fantasy points, a category league's in category value scaled across those same games
+        (`worth.category_value`). The game logs are the window's one shared read, not one a player."""
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        players = yahoo.roster(yahoo.get_user_team().team_key)
+        games = {p.player_key: self.form.games(p.name) for p in players}
+        weights = reads.weights(league, yahoo)
+        value = (
+            nba_worth.points_value(weights)
+            if weights
+            else nba_worth.category_value(
+                yahoo.settings().categories, [line(g.stats) for logs in games.values() for g in logs]
+            )
+        )
+        roster = [(p.player_key, p.name, p.position, games[p.player_key]) for p in players]
+        return pregame.SOURCE, pregame.projected_games(self.feeds.projected, roster, value)
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the league, yours first."""

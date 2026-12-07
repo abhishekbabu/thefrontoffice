@@ -15,9 +15,13 @@ from thefrontoffice.domain.ports import ForecastStore, ReplayStore
 
 KEEP_FOR = timedelta(days=365)
 
+SCOPES = "forecasts:scopes"
+"""Where the scopes anything is kept under are listed: the cache is read by key, never listed."""
+
 
 class DiskForecastStore(ForecastStore):
     def __init__(self, cache: DiskCache) -> None:
+        self._cache = cache
         self._kept = KeptList(cache, KeptForecast, KEEP_FOR)
 
     def forecasts(self, scope: str) -> list[KeptForecast]:
@@ -25,6 +29,13 @@ class DiskForecastStore(ForecastStore):
 
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None:
         self._kept.write(scope, forecasts)
+        listed = self.scopes()
+        if scope not in listed:
+            self._cache.set(SCOPES, [*listed, scope])
+
+    def scopes(self) -> list[str]:
+        stored = self._cache.get(SCOPES, KEEP_FOR)
+        return [str(scope) for scope in stored] if isinstance(stored, list) else []
 
 
 class DiskReplayStore(ReplayStore):

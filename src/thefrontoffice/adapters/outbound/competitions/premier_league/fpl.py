@@ -76,6 +76,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    ProjectedGame,
     RosterMove,
     ScheduleGrid,
     Slate,
@@ -207,6 +208,29 @@ class FPLProvider:
         return drawer.detail(
             self.client, player, self.pregame, teammates.read(self.client, [player]).dependences(player)
         )
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        """Your squad's finished gameweeks beside the xP kept for each (`pregame.weekly`), from the match logs the
+        roster's teammate splits already read: the same batch, so nothing more is asked of FPL a player."""
+        players = [player for _, player in self._roster(self.entry_id).picked]
+        gameweeks = self.client.get_gameweeks()
+        over = [g.id for g in gameweeks if g.finished]
+        if not over or not players:
+            return pregame.SOURCE, []
+        logs = self.client.get_player_summaries([p.id for p in players], through=max(over)).values
+        return pregame.SOURCE, [
+            ProjectedGame(
+                player_id=str(p.id),
+                player=p.name,
+                position=p.position,
+                week=week,
+                projected=projected,
+                scored=scored,
+            )
+            for p in players
+            if (log := logs.get(p.id)) is not None
+            for week, scored, projected in pregame.weekly(self.pregame, gameweeks, p.id, log.games)
+        ]
 
     def search_players(self, league_id: str, text: str, limit: int = 10) -> list[PlayerRef]:
         """Anyone in the game whose name holds `text`, the most worth first (`worth.py`), then the most owned.

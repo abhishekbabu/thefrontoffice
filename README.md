@@ -280,8 +280,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Accuracy** (where weeks are forecast): each week's first non-provisional chance (and each category's) is kept and
   read against the settled week, bucketed a tenth apart as said vs won; streamers are graded on winning a category
   they were added for (the week, in a points league), trades on being ahead since. History starts with the first
-  week read after the upgrade. NFL adds how Sleeper's projections missed your players by position and player (kept pre-game
-  figures where kept, else Sleeper's served ones). Below the live record, finished weeks replayed after the fact (NFL; each week once,
+  week read after the upgrade; a league with fewer than 10 settled weeks also shows every league's pooled. How the
+  projections missed your players by position and player: Sleeper's for NFL and NBA (fantasy points, or category value
+  in a category league), FPL's xP against points; a league with no tie to forecast (FPL classic) leads on that. Below the live record, finished weeks replayed after the fact (NFL; each week once,
   kept). Each sell-high/buy-low call on your roster or a drawer is kept as first made and graded four weeks later on
   the player's recent figure: a sell is right where it fell, a buy where it rose.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an

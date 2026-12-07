@@ -16,6 +16,7 @@ from typing import Protocol
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.nba.rules import Line, line
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import GameProjection, NBAGameLog
+from thefrontoffice.domain.models import ProjectedGame
 
 SOURCE = "Sleeper"
 """Whose projections are kept: what his drawer names the record by."""
@@ -77,3 +78,17 @@ def pairs(
         if scored is not None and projected is not None:
             found.append((scored, projected))
     return found
+
+
+def projected_games(
+    log: GameProjectionLog,
+    roster: Iterable[tuple[str, str, str, Sequence[NBAGameLog]]],
+    value: Callable[[Line], float | None],
+) -> list[ProjectedGame]:
+    """Every game each of `roster` — his id, name, positions as the league prints them ('PF,C') and his games —
+    played beside the line kept for it (`pairs`), filed under the first position he is listed at."""
+    return [
+        ProjectedGame(player_id=pid, player=name, position=position.split(",")[0], projected=projected, scored=scored)
+        for pid, name, position, games in roster
+        for scored, projected in pairs(log, games, value)
+    ]
