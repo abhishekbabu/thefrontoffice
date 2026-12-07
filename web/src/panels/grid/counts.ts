@@ -74,8 +74,12 @@ const offNight = (teams: number, usual: number) => teams < usual;
 /** Whether ISO day `later` is the day after `earlier`. */
 const nextDay = (earlier: string, later: string) => Date.parse(`${later}T00:00:00Z`) - Date.parse(`${earlier}T00:00:00Z`) === DAY_MS;
 
-/** The grid for `slate`: one row per club with a game in the week, alphabetical, and the week's days with games. */
-export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">): Grid {
+/**
+ * The grid for `slate`: one row per club with a game in the week, alphabetical, and the week's days with games.
+ * With a `position`, a club's games fit only on a day a slot that position can fill is open (`LineupDay.fits`,
+ * the server's reading of the league's slots); without one, on any day with a slot open.
+ */
+export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">, position = ""): Grid {
   const index = new Map(slate.days.map((day, i) => [day.label, i]));
   const clubs = new Map<string, ClubWeek>(slate.clubs.map((club) => [club.club, club]));
   const cells = new Map<string, (Cell | null)[]>();
@@ -120,7 +124,7 @@ export function gridOf(slate: Pick<Slate, "games" | "days" | "clubs">): Grid {
         club,
         cells: found,
         games: played.length,
-        fits: played.filter((day) => day.open > 0).length,
+        fits: played.filter((day) => (position ? day.fits.includes(position) : day.open > 0)).length,
         offNights: played.filter((day) => day.off).length,
         backToBacks: played.filter((day, i) => i > 0 && nextDay(played[i - 1]?.day ?? "", day.day)).length,
         yours: clubs.get(club)?.yours ?? 0,

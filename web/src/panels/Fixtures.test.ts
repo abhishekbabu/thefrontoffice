@@ -202,6 +202,7 @@ describe("the Fixtures page", () => {
           lineup: [],
           days: [],
           clubs: [],
+          positions: [],
         });
 
         server.use(
@@ -252,8 +253,9 @@ describe("the Fixtures page", () => {
           byes: [],
           note: "",
           lineup: [],
-          days: [{ label: "Mon 1 Dec", day: "2026-12-01", yours: 7, theirs: 4, open: 0 }],
+          days: [{ label: "Mon 1 Dec", day: "2026-12-01", yours: 7, theirs: 4, open: 0, fits: [] }],
           clubs: [],
+          positions: [],
         };
 
         const play = yield* open(daily, slate);
@@ -272,7 +274,7 @@ describe("the Fixtures page", () => {
     it.effect("shows no day grid where the slate counts no days", () =>
       Effect.gen(function* () {
         const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true });
-        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [], days: [], clubs: [] };
+        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [], days: [], clubs: [], positions: [] };
 
         const play = yield* open(daily, slate);
 
@@ -294,7 +296,7 @@ describe("the Fixtures page", () => {
           flags: [],
         };
 
-        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run], days: [], clubs: [] };
+        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run], days: [], clubs: [], positions: [] };
 
         const play = yield* open(weekly, slate);
 

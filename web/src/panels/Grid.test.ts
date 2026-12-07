@@ -17,13 +17,13 @@ const LEAGUE = leagueOf("L1");
 
 const DAILY = competitionOf({ key: "nba-yahoo", browses_weeks: true, browses_days: true });
 
-const open = (slate: Slate) => {
+const open = (slate: Slate, at = AT) => {
   server.use(
     http.get("*/week", () => HttpResponse.json({ weeks: { week: 7, current: 7, first: 1, last: 20 } })),
     http.get("*/weeks/:week/games", () => HttpResponse.json(slate)),
   );
 
-  return HtmlPlay.make(GridPanel, { competition: DAILY, league: LEAGUE, route: Option.getOrThrow(AppRoute.parse(AT)) });
+  return HtmlPlay.make(GridPanel, { competition: DAILY, league: LEAGUE, route: Option.getOrThrow(AppRoute.parse(at)) });
 };
 
 /** Each club's link in the table, top to bottom. */
@@ -96,9 +96,36 @@ describe("the schedule grid", () => {
       }),
     );
 
+    it.effect("counts Fits for the position picked, Any as every open slot", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+        const first = () => play.root.all(CLUBS).map((link) => link.attrs?.href ?? "").slice(0, 3);
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Any" })).toHaveAttribute("aria-pressed", "true");
+
+        yield* play.click(HtmlLocator.role("button", { name: "C" }));
+
+        yield* play.expect(HtmlLocator.role("button", { name: "C" })).toHaveAttribute("aria-pressed", "true");
+
+        // Only Friday's open slot takes a centre: BOS and DEN play it, LAL does not.
+        assert.deepEqual(
+          first(),
+          ["BOS", "DEN", "LAL"].map((club) => `/nba-yahoo/L1/players?club=${club}`),
+        );
+      }),
+    );
+
+    it.effect("opens on the position the address carries from Free agents", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK, `${AT}?position=PG`);
+
+        yield* play.expect(HtmlLocator.role("button", { name: "PG" })).toHaveAttribute("aria-pressed", "true");
+      }),
+    );
+
     it.effect("says so rather than drawing an empty grid where the slate counts no days", () =>
       Effect.gen(function* () {
-        const play = yield* open({ ...WEEK, days: [], clubs: [] });
+        const play = yield* open({ ...WEEK, days: [], clubs: [], positions: [] });
 
         yield* play.expect(Locator.text("No daily lineups this week")).toExist();
       }),

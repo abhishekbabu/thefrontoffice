@@ -8,7 +8,7 @@
  */
 import type { Html } from "@effect/ui/html";
 import { pressable } from "@/lib/motion/press";
-import { href } from "@/lib/route";
+import { AppRoute, href } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
 export type PlayersMode = "players" | "compare" | "grid";
@@ -19,7 +19,10 @@ const MODES: { id: PlayersMode; label: string }[] = [
   { id: "grid", label: "Schedule grid" },
 ];
 
-/** A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`. */
+/**
+ * A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`,
+ * counting Fits for `position` where one is filtered to (`?position=`).
+ */
 export function PlayersModes<M>(
   h: Html.H<M>,
   {
@@ -27,16 +30,28 @@ export function PlayersModes<M>(
     league,
     current,
     grid = false,
-  }: { competition: string; league: string; current: PlayersMode; grid?: boolean | undefined },
+    position = "",
+  }: {
+    competition: string;
+    league: string;
+    current: PlayersMode;
+    grid?: boolean | undefined;
+    position?: string | undefined;
+  },
 ) {
   const offered = MODES.filter((mode) => grid || mode.id !== "grid");
+
+  const link = (mode: PlayersMode) =>
+    mode === "grid" && position
+      ? AppRoute.print(AppRoute.View({ params: { competition, league, view: mode }, search: { position } }))
+      : href(competition, league, mode);
 
   return h.nav.attrs({ "aria-label": "Players", class: "flex flex-wrap items-center gap-1" }).children(
     offered.map((mode) =>
       h.a
         .key(mode.id)
         .attrs({
-          href: href(competition, league, mode.id),
+          href: link(mode.id),
           "aria-current": mode.id === current ? "page" : undefined,
           class: cn(
             "flex items-center rounded-md px-3 py-1.5 text-[13px] font-medium max-md:min-h-11",

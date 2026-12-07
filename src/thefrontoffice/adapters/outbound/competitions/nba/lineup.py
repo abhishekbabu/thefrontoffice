@@ -46,11 +46,17 @@ def slots(positions: Mapping[str, int]) -> tuple[str, ...]:
 
 def seated(players: Sequence[Player], lineup: Sequence[str]) -> int:
     """The most of `players` one lineup of `lineup`'s slots can start at once: a maximum matching."""
+    return placed([p.position for p in players], lineup)
+
+
+def placed(eligibilities: Sequence[str], lineup: Sequence[str]) -> int:
+    """The most players eligible at `eligibilities` ('PG,SG' each) one lineup of `lineup`'s slots can start at once:
+    a maximum matching, each slot taking whoever `rules.fits` lets it."""
     held: dict[int, int] = {}
 
     def place(index: int, tried: set[int]) -> bool:
         for slot, name in enumerate(lineup):
-            if slot in tried or not fits(name, players[index].position):
+            if slot in tried or not fits(name, eligibilities[index]):
                 continue
             tried.add(slot)
             if slot not in held or place(held[slot], tried):
@@ -58,7 +64,7 @@ def seated(players: Sequence[Player], lineup: Sequence[str]) -> int:
                 return True
         return False
 
-    return sum(1 for index in range(len(players)) if place(index, set()))
+    return sum(1 for index in range(len(eligibilities)) if place(index, set()))
 
 
 Backs = Mapping[str, date | None]
@@ -80,6 +86,21 @@ def nightly(roster: Sequence[Player], week: Week, backs: Backs) -> dict[date, in
     """The games `roster`'s lineup can start each night of `week`'s games: its players who can play that night
     (`_playing`), as many as its slots seat (`seated`). A night none of them plays is not in it."""
     return {night: seated(playing, week.slots) for night, playing in _playing(roster, week, backs).items()}
+
+
+def open_positions(
+    roster: Sequence[Player], week: Week, backs: Backs, positions: Sequence[str]
+) -> dict[date, list[str]]:
+    """Each night of `week`'s games from today, which of `positions` a pickup could start at: those whose player
+    would let the lineup seat one more beside everyone of `roster` playing that night (`placed`), as `nightly`
+    seats them. A Util slot open takes any position; a G slot, a guard."""
+    by_night = _playing(roster, week, backs)
+    found: dict[date, list[str]] = {}
+    for night in sorted({day for g in week.games if (day := parse_day(g.date)) is not None and day >= week.today}):
+        held = [p.position for p in by_night.get(night, [])]
+        now = placed(held, week.slots)
+        found[night] = [position for position in positions if placed([*held, position], week.slots) > now]
+    return found
 
 
 def starts(roster: Sequence[Player], week: Week, backs: Backs) -> int:

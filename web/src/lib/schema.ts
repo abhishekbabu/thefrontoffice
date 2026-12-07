@@ -2295,6 +2295,11 @@ export interface components {
              * @default 0
              */
             open: number;
+            /**
+             * Fits
+             * @description The positions a pickup could start at that day: each whose player your lineup would seat one more with, by the league's slots. None on a day already played.
+             */
+            fits: string[];
         };
         /**
          * LoggedMove
@@ -3858,6 +3863,11 @@ export interface components {
              * @description Each day of the week with games, in order, and the games each side's lineup can start on it, where lineups are set a day at a time; empty elsewhere.
              */
             days: components["schemas"]["LineupDay"][];
+            /**
+             * Positions
+             * @description The positions a day's `fits` is read for, in the order a filter offers them; empty with no days.
+             */
+            positions: string[];
             /**
              * Clubs
              * @description Every club playing that week, alphabetical, where lineups are set a day at a time; empty elsewhere.

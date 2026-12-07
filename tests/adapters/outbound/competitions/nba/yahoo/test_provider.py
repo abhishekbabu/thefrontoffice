@@ -1167,7 +1167,10 @@ def test_a_daily_weeks_clubs_carry_each_sides_players_and_none_where_lineups_are
     yahoo.slots = {"PF": 2, "BN": 2}
     scores = box_scores({"g1": [game_log("g1", 1, pts=20)]}, {"g1": "A Guard"}, positions={"g1": "PG"})
 
-    clubs = nba_provider(yahoo, nba=FakeNBA(slate=slate, scores=scores)).games_of("", 5).clubs
+    found = nba_provider(yahoo, nba=FakeNBA(slate=slate, scores=scores)).games_of("", 5)
+    clubs = found.clubs
+
+    assert found.positions == ["PG", "SG", "SF", "PF", "C"]
 
     assert [(c.club, c.yours, c.theirs, c.defense) for c in clubs] == [("BOS", 0, 0, "softest of 1"), ("LAL", 1, 1, "")]
     yahoo.weekly_lineups = True

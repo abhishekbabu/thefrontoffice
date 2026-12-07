@@ -24,6 +24,7 @@ const GridPanelMessage = UiSchema.TaggedEnum({
   ClickedSortHeader: { sort: Schema.NullOr(SortState) },
   ClickedDay: { label: Schema.String },
   ClickedClearDays: {},
+  ClickedPosition: { position: Schema.String },
   RequestedWeekStepper: { week: Schema.Number },
 });
 
@@ -45,7 +46,12 @@ const GridPanelMessage = UiSchema.TaggedEnum({
 export const GridPanel = Html.component({
   name: "GridPanel",
   props: Schema.Struct({ competition: wire<Competition>(), league: wire<League>(), route: AppRoute }),
-  model: Schema.Struct({ sort: Schema.NullOr(SortState), checked: Schema.Array(Schema.String) }),
+  model: Schema.Struct({
+    sort: Schema.NullOr(SortState),
+    checked: Schema.Array(Schema.String),
+    /** The position Fits is counted for, "" for any; null until picked, when the address's `?position=` stands. */
+    position: Schema.NullOr(Schema.String),
+  }),
   message: GridPanelMessage,
   queries: {
     summary: {
@@ -68,7 +74,7 @@ export const GridPanel = Html.component({
     },
   },
 }).make({
-  init: () => ({ sort: null, checked: [] }),
+  init: () => ({ sort: null, checked: [], position: null }),
   update: ($, message) => {
     const range = Option.getOrUndefined(AsyncResult.value($.queries.summary))?.weeks ?? undefined;
     const { shown } = weekShown(range, $.props.route);
@@ -80,6 +86,7 @@ export const GridPanel = Html.component({
           checked: (checked) => (checked.includes(label) ? checked.filter((day) => day !== label) : [...checked, label]),
         }),
       ClickedClearDays: () => $.evolve({ checked: [] }),
+      ClickedPosition: ({ position }) => $.evolve({ position }),
       // Another week has other days: what was checked in this one would keep nobody.
       RequestedWeekStepper: ({ week }) =>
         shown === undefined ? $.model : $.evolve({ checked: [] }).run(stepWeek($.props.route, shown, week)),
@@ -90,7 +97,10 @@ export const GridPanel = Html.component({
     const range = Option.getOrUndefined(AsyncResult.value(h.queries.summary))?.weeks ?? undefined;
     const { shown } = weekShown(range, route);
     const slate = Option.getOrUndefined(AsyncResult.value(h.queries.games));
-    const grid = slate && slate.days.length > 0 ? gridOf(slate) : null;
+    const asked = model.position ?? (route._tag === "View" ? (route.search.position ?? "") : "");
+    const position = slate?.positions.includes(asked) ? asked : "";
+    const grid = slate && slate.days.length > 0 ? gridOf(slate, position) : null;
+    const positions = slate?.positions ?? [];
     const checked = grid ? model.checked.filter((label) => grid.days.some((day) => day.label === label)) : [];
     const rows = grid ? sorted(playingOn(grid.rows, checked, grid.days), model.sort, grid.days) : [];
     const usual = grid ? median(grid.days.map((day) => day.teams).filter((n) => n > 0)) : 0;
@@ -121,6 +131,20 @@ export const GridPanel = Html.component({
               h.span("Schedule grid"),
               h.span(`${rows.length} of ${grid.rows.length} teams · ${grid.days.length} days`),
             ),
+            positions.length > 0 &&
+              h.div.class("flex flex-wrap items-center gap-2 border-b border-border px-4 py-3").children(
+                Meta(h).children("Fits for"),
+                ...["", ...positions].map((each) =>
+                  ToggleChip(h, {
+                    pressed: position === each,
+                    onClick: GridPanelMessage.ClickedPosition({ position: each }),
+                    group: "grid-positions",
+                    class: "font-mono text-[11px] uppercase tracking-[0.06em]",
+                  })
+                    .key(each || "any")
+                    .children(each || "Any"),
+                ),
+              ),
             h.div.class("flex flex-wrap items-center gap-2 border-b border-border px-4 py-3").children(
               Meta(h).children("Plays on"),
               ...grid.days.map((day) =>
@@ -156,7 +180,7 @@ export const GridPanel = Html.component({
                     ),
                 }),
             h.p.class(cn(META, "px-4 py-3 leading-relaxed")).children(
-              `Fits: games on a night your lineup has a slot open. Off: games on a night under ${usual} teams play (the week's median). ` +
+              `Fits: games on a night your lineup has a slot open${position ? ` that a ${position} can fill` : ""}. Off: games on a night under ${usual} teams play (the week's median). ` +
                 "B2B: second night of a back-to-back. Y/O: your and your opponent's players. " +
                 "+ soft defense, − tough (the league's quarters).",
             ),

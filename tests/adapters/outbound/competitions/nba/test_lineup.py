@@ -9,6 +9,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.lineup import (
     needed_nights,
     nightly,
     open_nights,
+    open_positions,
     seated,
     slots,
     starts,
@@ -101,6 +102,19 @@ def test_each_night_counts_who_can_play_as_many_as_the_slots_seat() -> None:
 
     assert nightly(roster, _week("SF", "C"), {"Knick": THU}) == {MON: 2, TUE: 1, WED: 1}
     assert sum(nightly(roster, _week("SF", "C"), {"Knick": THU}).values()) == starts(roster, _week("SF", "C"), {})
+
+
+def test_a_night_opens_only_the_positions_a_slot_left_empty_takes() -> None:
+    """Slots G and C, today Tuesday. Tuesday the Nugget centre fills C, so only a guard starts; Wednesday the Laker
+    guard fills G, so only a centre; Monday has passed."""
+    roster = [_player("Guard", "PG", "LAL"), _player("Centre", "C", "DEN")]
+    week = Week(games=GAMES, slots=("G", "C"), today=TUE, end=date(2026, 11, 29))
+
+    assert open_positions(roster, week, {}, ("PG", "SG", "C")) == {TUE: ["PG", "SG"], WED: ["C"]}
+
+
+def test_a_util_slot_open_takes_every_position() -> None:
+    assert open_positions([], _week("Util"), {}, ("PG", "C"))[MON] == ["PG", "C"]
 
 
 def test_the_days_without_games_before_a_return_are_the_free_adds() -> None:

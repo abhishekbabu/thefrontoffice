@@ -1,0 +1,30 @@
+import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
+import { describe, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { PlayersModes } from "@/components/league/players/modes";
+import { page, showing } from "@/test/play";
+
+const modes = (extra: { grid?: boolean; position?: string }) =>
+  HtmlPlay.make(showing((h) => PlayersModes(h, { competition: "nba-yahoo", league: "L1", current: "players", ...extra })), {});
+
+describe("PlayersModes", () => {
+  it.layer(page(), { buildPerTest: true })("the links", (it) => {
+    it.effect("offers the schedule grid only where asked, carrying the position filtered to", () =>
+      Effect.gen(function* () {
+        const play = yield* modes({ grid: true, position: "C" });
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Schedule grid" })).toHaveAttribute("href", "/nba-yahoo/L1/grid?position=C");
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Compare" })).toHaveAttribute("href", "/nba-yahoo/L1/compare");
+      }),
+    );
+
+    it.effect("leaves the grid out where lineups are not set by the day", () =>
+      Effect.gen(function* () {
+        const play = yield* modes({});
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Schedule grid" })).toBeAbsent();
+      }),
+    );
+  });
+});
