@@ -26,6 +26,7 @@ from thefrontoffice.domain.models.accuracy import (
     grade_streamers,
     grade_trades,
     grades,
+    miss_and_lean,
     projection_errors,
 )
 from thefrontoffice.domain.models.activity import ActivityMove, ActivityRow
@@ -328,6 +329,7 @@ __all__ = [
     "ProjectedGame",
     "ProjectionErrors",
     "ProjectionMiss",
+    "miss_and_lean",
     "projection_errors",
     "calibrate_categories",
     "calibrate_weeks",

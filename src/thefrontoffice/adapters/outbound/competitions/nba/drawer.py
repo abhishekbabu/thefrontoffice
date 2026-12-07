@@ -32,6 +32,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     clears,
     fantasy_points,
     line,
+    plays_ended,
     status_word,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import Teammate
@@ -296,7 +297,7 @@ def _trend(games: Sequence[NBAGameLog]) -> list[Stat]:
 
 def usage(game: NBAGameLog) -> float:
     """The plays that ended with him in a game: shots, trips to the line, turnovers (`USAGE_HINT`)."""
-    return game.get(FIELD_GOALS.attempts) + 0.44 * game.get(FREE_THROWS.attempts) + game.get(TURNOVERS.made)
+    return plays_ended(game.get)
 
 
 def _projected(projected: ProjectedTotals, weights: Mapping[str, float] | None) -> StatGroup:

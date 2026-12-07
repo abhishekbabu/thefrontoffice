@@ -63,6 +63,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     RULED_OUT,
     Line,
     fantasy_points,
+    plays_ended,
     ruled_out,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.worth import ROLE, Valuer
@@ -163,7 +164,7 @@ def espn_status(status: str) -> str:
 
 def usage(games: Sequence[NBAGameLog]) -> float:
     """Possessions he ended a game — shots, trips to the line, turnovers: the box-score half of usage rate."""
-    return sum(g.get("fga") + 0.44 * g.get("fta") + g.get("to") for g in games) / len(games)
+    return sum(plays_ended(g.get) for g in games) / len(games)
 
 
 @dataclass(frozen=True)
