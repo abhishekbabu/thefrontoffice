@@ -32,7 +32,13 @@ from support.yahoo import (
 
 from thefrontoffice.adapters.outbound.cache import DiskCache
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
-from thefrontoffice.adapters.outbound.platforms.yahoo.client import LiveResponses, YahooClient, full_size, translate
+from thefrontoffice.adapters.outbound.platforms.yahoo.client import (
+    LiveResponses,
+    Parsed,
+    YahooClient,
+    full_size,
+    translate,
+)
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import (
     YahooAPIError,
     YahooAuthError,
@@ -156,6 +162,41 @@ def test_a_ranking_that_runs_out_early_is_shorter_not_a_failure(tmp_path: Path) 
     client, _ = _client(tmp_path, answers={f"{SEASON_RANK};start=25": players_xml(), SEASON_RANK: players_xml("Only")})
 
     assert [p.name for p in client.fetch_available({Timeframe.SEASON: 50})[Timeframe.SEASON]] == ["Only"]
+
+
+def test_a_copy_of_the_wire_refreshed_under_the_same_path_is_read_again(tmp_path: Path) -> None:
+    client, _ = _client(tmp_path, answers={SEASON_RANK: players_xml("Before")})
+    first = client.fetch_available({Timeframe.SEASON: 25})[Timeframe.SEASON]
+    first.clear()  # each caller's list is its own
+
+    again = client.fetch_available({Timeframe.SEASON: 25})[Timeframe.SEASON]
+    # A sync stores a new copy under the same path; the next reader of the store reads it, not the old parse.
+    _stored(
+        tmp_path, paths.available(LEAGUE.league_key, 25, Timeframe.SEASON)[0].path, players_xml("After"), timedelta(0)
+    )
+    refreshed = _client(tmp_path)[0].fetch_available({Timeframe.SEASON: 25})[Timeframe.SEASON]
+
+    assert [p.name for p in again] == ["Before"]
+    assert [p.name for p in refreshed] == ["After"]
+
+
+def test_a_players_response_is_read_once_per_copy_and_the_oldest_copy_goes_first() -> None:
+    parsed, reads = Parsed(size=2), []
+
+    def read(name: str) -> Callable[[], list[YahooPlayer]]:
+        def run() -> list[YahooPlayer]:
+            reads.append(name)
+            return [YahooPlayer(player_key=name, name=name, position="C", team="LAL")]
+
+        return run
+
+    at = datetime(2026, 12, 7, tzinfo=UTC)
+    a, b, c = ("a", at, 1), ("b", at, 2), ("c", at, 3)
+    for key in (a, a, b, a, c, b, a):
+        parsed.get(key, read(key[0]))
+
+    # `a` read once while held; `c` pushed out `b`, the least recently asked for, then `b` pushed out `a`.
+    assert reads == ["a", "b", "c", "b", "a"]
 
 
 def test_a_refused_available_list_names_the_missing_permission(tmp_path: Path) -> None:
