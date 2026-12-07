@@ -210,6 +210,14 @@ class FormSource(Protocol):
         """Every game of a player's in the window, newest first; none where there are none."""
         ...
 
+    def games_before(self, full_name: str, day: date) -> list[NBAGameLog]:
+        """A player's last fifteen games of the season before `day`, newest first: his run as it stood then.
+
+        Raises:
+            SleeperAPIError: the season's games would not load.
+        """
+        ...
+
     def profile(self, full_name: str) -> PlayerMeta | None:
         """Who a player is in Sleeper's catalog — age, experience, position — or None where it cannot place him."""
         ...
@@ -243,6 +251,7 @@ class SleeperNBAForm:
         self.client = client
         self._season = season
         self._logs: dict[str, list[NBAGameLog]] | None = None
+        self._season_logs: dict[str, list[NBAGameLog]] | None = None
         self._by_name: NameIndex[str] | None = None
         self._catalog: dict[str, PlayerMeta] | None = None
 
@@ -298,6 +307,22 @@ class SleeperNBAForm:
             return []
         return self._game_logs().get(player_id, [])
 
+    def games_before(self, full_name: str, day: date) -> list[NBAGameLog]:
+        """A player's last fifteen games of the season before `day`, newest first: the run his form averaged then,
+        which a week replayed after the fact draws him from. The whole season's box scores are read once, when
+        first asked; none for a name the catalog cannot place.
+
+        Raises:
+            SleeperAPIError: the season's games would not load — a replay drawn from some weeks of them would
+                read a player's run as it never stood.
+        """
+        season = self._season_games()
+        player_id = self._name_index().lookup(full_name)
+        if player_id is None:
+            return []
+        cut = day.isoformat()
+        return [g for g in season.get(player_id, []) if g.date < cut][:RECENT_GAMES]
+
     def profile(self, full_name: str) -> PlayerMeta | None:
         """Who a player is in Sleeper's catalog, or None where his name places nobody, or two."""
         player_id = self._name_index().lookup(full_name)
@@ -332,6 +357,18 @@ class SleeperNBAForm:
                 logger.warning(f"Continuing without recent form: {e}")
                 self._logs = {}
         return self._logs
+
+    def _season_games(self) -> dict[str, list[NBAGameLog]]:
+        """Every game of the season so far, by player, newest first; each of its weeks read once, through the
+        client's cache."""
+        if self._season_logs is None:
+            if self._season is not None:
+                season, last = self._season, SEASON_WEEKS
+            else:
+                state = self.client.get_nba_state()
+                season, last = state.season, max(state.week, 1)
+            self._season_logs = self.client.get_nba_game_logs(season, list(range(1, last + 1)))
+        return self._season_logs
 
     def _form_window(self) -> tuple[str, list[int]]:
         """Which season and weeks the last fifteen games could be in.

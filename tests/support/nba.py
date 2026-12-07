@@ -540,6 +540,10 @@ class FakeNBA:
     def games(self, full_name: str) -> list[NBAGameLog]:
         return self.logs.get(full_name, [])
 
+    def games_before(self, full_name: str, day: date) -> list[NBAGameLog]:
+        """His games dated before `day`, newest first as the logs are kept."""
+        return [g for g in self.logs.get(full_name, []) if g.date < day.isoformat()][:15]
+
     def profile(self, full_name: str) -> PlayerMeta | None:
         return self.profiles.get(full_name)
 

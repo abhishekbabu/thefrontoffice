@@ -2192,11 +2192,112 @@ def test_a_weekly_lineup_counts_only_todays_starters() -> None:
     assert matchup.categories.mine == ()
 
 
-def test_basketball_weeks_already_played_are_not_backtested() -> None:
+def test_every_week_finished_but_the_first_can_be_rebuilt_where_the_week_can_be_forecast() -> None:
+    best = FakeYahoo()
+    best.best_game = True
+    between = replace(yahoo_league(), current_week=None)
+
     provider = _simulated(FakeYahoo())
 
     assert isinstance(provider, ForecastProvider)
-    assert (provider.played_weeks("466.l.1"), provider.played_matchups("466.l.1", 3)) == ([], [])
+    assert provider.played_weeks("466.l.1") == [2, 3, 4]
+    assert _simulated(best).played_weeks("466.l.1") == []
+    assert _simulated(FakeYahoo(), between).played_weeks("466.l.1") == []
+    assert _simulated(FakeYahoo(), POINTS_LEAGUE).played_weeks("466.l.1") == []
+
+
+WEEK_START, WEEK_END = date(2026, 2, 9), date(2026, 2, 15)
+
+
+def _side(key: str, name: str, points: str = "", **stats: str) -> MatchupSide:
+    return MatchupSide(team_key=key, name=name, points=points, stats=dict(stats))
+
+
+def _played(first: MatchupSide, second: MatchupSide, status: str = "postevent", consolation: bool = False) -> Pairing:
+    return Pairing(start=WEEK_START, end=WEEK_END, mine=first, opponent=second, status=status, consolation=consolation)
+
+
+def _rebuilt(yahoo: FakeYahoo, days: FakeDayLog | None = None, league: Any = None) -> YahooNBAProvider:
+    """Week 3 played: you (t.1, listed second) against t.2, and t.3 against t.4; each side one Laker, who played
+    twice before the week and once in it, and twice more inside the week."""
+    slate = [
+        ScheduledGame(week=1, date=day, home="LAL", away="DEN", status="complete")
+        for day in ("2026-02-12", "2026-02-14")
+    ]
+    logs = [
+        NBAGameLog(player_id="p", date="2026-02-10", opponent="DEN", stats={"pts": 99.0, "reb": 0.0}),
+        NBAGameLog(player_id="p", date="2026-02-01", opponent="BOS", stats={"pts": 20.0, "reb": 5.0}),
+        NBAGameLog(player_id="p", date="2026-01-30", opponent="NYK", stats={"pts": 10.0, "reb": 10.0}),
+    ]
+    names = {"t.1": "Mine", "t.2": "Theirs", "t.3": "Third", "t.4": "Fourth"}
+    yahoo.day_lines[WEEK_START] = {
+        key: [make_player(f"{name} One", key=f"{key}.p", selected_position="PF", status="O")]
+        for key, name in names.items()
+    }
+    nba = FakeNBA(slate=slate, logs={f"{name} One": logs for name in names.values()})
+    return nba_provider(yahoo, nba=nba, league=league, days=days)
+
+
+def test_a_category_week_played_is_rebuilt_as_it_stood_before_it_began_yours_from_your_side() -> None:
+    yahoo = FakeYahoo()
+    pts, reb = (c.yahoo_stat for c in CATEGORIES if c.label in ("PTS", "REB"))
+    yahoo.league_matchups = {
+        3: [
+            _played(
+                _side("t.2", "Theirs", **{pts: "300", reb: "150"}), _side("t.1", "Mine", **{pts: "350", reb: "100"})
+            ),
+            _played(_side("t.3", "Third"), _side("t.4", "Fourth")),
+            _played(_side("t.5", "Fifth"), _side("t.6", "Sixth"), consolation=True),
+            _played(_side("t.7", "Seventh"), _side("t.8", "Eighth"), status="midevent"),
+        ]
+    }
+
+    played = _rebuilt(yahoo).played_matchups("466.l.1", 3)
+
+    assert len(played) == 2
+    [yours] = [p for p in played if p.yours]
+    assert yahoo.days_read == [WEEK_START]
+    assert (yours.mine, yours.theirs) == (1.0, 1.0)
+    assert {name: result for name, result in yours.categories.items() if name in ("PTS", "REB")} == {
+        "PTS": 1.0,
+        "REB": 0.0,
+    }
+    week = yours.matchup.categories
+    assert week is not None
+    assert not any(week.board_mine) and not any(week.board_theirs)
+    [mine] = week.mine
+    # Today's "O" is not that week's: nobody was kept as ruled out, so he starts both games.
+    assert (mine.player_id, mine.games) == ("t.1.p", 2)
+    # Drawn from the games before the week alone, not the one inside it.
+    assert sorted(dict(zip(week.stats, game, strict=True))["pts"] for game in mine.samples) == [10.0, 20.0]
+
+
+def test_who_was_ruled_out_is_read_from_the_record_of_the_weeks_first_day() -> None:
+    yahoo = FakeYahoo()
+    yahoo.league_matchups = {3: [_played(_side("t.1", "Mine"), _side("t.2", "Theirs"))]}
+    days = FakeDayLog(statuses={WEEK_START: {"t.1.p": "O"}})
+
+    [played] = _rebuilt(yahoo, days).played_matchups("466.l.1", 3)
+
+    assert played.matchup.categories is not None and played.matchup.categories.mine == ()
+
+
+def test_a_points_week_played_is_rebuilt_on_nothing_and_ended_on_its_points() -> None:
+    yahoo = FakeYahoo(weights=WEIGHTS)
+    yahoo.league_matchups = {3: [_played(_side("t.1", "Mine", "612.5"), _side("t.2", "Theirs", "580.0"))]}
+
+    [played] = _rebuilt(yahoo, league=POINTS_LEAGUE).played_matchups("466.l.1", 3)
+
+    assert (played.mine, played.theirs, played.yours, played.categories) == (612.5, 580.0, True, {})
+    boards = [o for o in played.matchup.mine if o.player_id.startswith("board:")]
+    assert [o.floor for o in boards] == [0.0]
+
+
+def test_a_week_with_no_settled_matchup_rebuilds_nothing() -> None:
+    yahoo = FakeYahoo()
+    yahoo.league_matchups = {3: []}
+
+    assert _rebuilt(yahoo).played_matchups("466.l.1", 3) == []
 
 
 # ── a schedule not yet final ────────────────────────────────────────────
