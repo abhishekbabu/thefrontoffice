@@ -49,7 +49,8 @@ export function PlayersModes<M>(
       ? AppRoute.print(AppRoute.View({ params: { competition: key, league, view: mode }, search: { position } }))
       : href(key, league, mode);
 
-  return h.nav.attrs({ "aria-label": "Players", class: "flex flex-wrap items-center gap-1" }).children(
+  // One row that scrolls on a phone, as the League tabs do, rather than wrapping a mode onto a second line.
+  return h.nav.attrs({ "aria-label": "Players", class: "flex min-w-0 items-center gap-1 overflow-x-auto" }).children(
     offered.map((mode) =>
       h.a
         .key(mode.id)
@@ -57,7 +58,7 @@ export function PlayersModes<M>(
           href: link(mode.id),
           "aria-current": mode.id === current ? "page" : undefined,
           class: cn(
-            "flex items-center rounded-md px-3 py-1.5 text-[13px] font-medium max-md:min-h-11",
+            "flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium max-md:min-h-11",
             pressable,
             mode.id === current ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-muted",
           ),

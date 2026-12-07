@@ -135,7 +135,7 @@ describe("RosterTable", () => {
         const play = yield* table([leaning, card("Kelce", "—")]);
 
         yield* play
-          .expect(HtmlLocator.role("button", { name: /^Boosted: Bowers out, back ~12 Dec\. Without Brock Bowers/ }))
+          .expect(HtmlLocator.role("button", { name: /^boost → 12 Dec\. Boosted: Bowers out, back ~12 Dec\. Without Brock Bowers/ }))
           .toExist();
 
         assert.lengthOf(noted(play), 1);
