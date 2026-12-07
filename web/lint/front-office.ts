@@ -72,8 +72,12 @@ export const noNativeTitle: Rule = {
 
         if (first === undefined) return;
 
-        if (callee.property.name === "attr" && first.type === "Literal" && first.value === "title")
-          context.report({ node: first, message });
+        // `"title"`, or `` `title` `` with nothing interpolated.
+        const titled =
+          (first.type === "Literal" && first.value === "title") ||
+          (first.type === "TemplateLiteral" && first.expressions.length === 0 && first.quasis[0]?.value.cooked === "title");
+
+        if (callee.property.name === "attr" && titled) context.report({ node: first, message });
 
         if (callee.property.name === "attrs" && first.type === "ObjectExpression")
           for (const property of first.properties) {

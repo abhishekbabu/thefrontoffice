@@ -21,6 +21,20 @@
     "front-office/semantic-color": "error",
     "front-office/no-native-title": "error",
     "front-office/no-native-select": "error",
+    // Every tooltip goes through `Tip` (components/ui/overlays/tooltip.ts), which
+    // keeps it inside the screen: a second drawing of the kit's would not.
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@effect/ui-kit",
+            "importNames": ["Tooltip", "TooltipProvider"],
+            "message": "Use Tip, TipGroup, Hint or IconButton: they keep a tooltip inside the screen."
+          }
+        ]
+      }
+    ],
 
     // Type-aware: the promise and `any` mistakes tsc lets through.
     "typescript/await-thenable": "error",
@@ -114,6 +128,11 @@
       // A test's fixtures are a competition's, named as one.
       "files": ["src/**/*.test.ts"],
       "rules": { "front-office/no-identity-branch": "off" }
+    },
+    {
+      // The one place the kit's tooltip is drawn.
+      "files": ["src/components/ui/overlays/tooltip.ts"],
+      "rules": { "no-restricted-imports": "off" }
     },
     {
       // The rule's own tests hold the very strings it exists to reject.

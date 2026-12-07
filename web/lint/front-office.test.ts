@@ -24,9 +24,11 @@ tester.run("no-native-title", noNativeTitle, {
     { code: 'h.span.attrs({ "aria-label": "x", class: "y" });' },
     // A key held in a variable is not known to be `title`.
     { code: "h.span.attrs({ [name]: value });" },
+    { code: "h.span.attr(`data-${name}`, value);" },
   ],
   invalid: [
     { code: 'h.span.attr("title", "Projected points").children("12.3");', errors: 1 },
+    { code: 'h.span.attr(`title`, "Projected points");', errors: 1 },
     { code: 'h.span.attrs({ title: "Projected points", class: "x" });', errors: 1 },
     { code: 'h.span.attrs({ "title": hint });', errors: 1 },
     { code: "h.button.attrs({ title });", errors: 1 },

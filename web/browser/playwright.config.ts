@@ -26,7 +26,7 @@ export default defineConfig({
     { name: "chromium", use: devices["Desktop Chrome"] },
     // Safari's engine at an iPhone's size, touch and pixel ratio: the phone checks run again in
     // it, which is as near a real iPhone as a machine without one gets.
-    { name: "webkit-iphone", use: devices["iPhone 13"], testMatch: "phone.browser.test.ts" },
+    { name: "webkit-iphone", use: devices["iPhone 13"], testMatch: ["phone.browser.test.ts", "tooltip.browser.test.ts"] },
   ],
   webServer: {
     command: `pnpm exec vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,

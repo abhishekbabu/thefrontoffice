@@ -24,6 +24,14 @@ export type Side = typeof Side.Type;
 const DELAY = 250;
 const SKIP_DELAY = 400;
 
+/**
+ * Kept between a tooltip and the edge of the screen, and its widest: 20rem,
+ * or the screen less that margin either side. The kit flips it to the other
+ * side and slides it along its own to stay inside; the cap and the wrap are
+ * what let it fit at all on a phone.
+ */
+const EDGE_MARGIN = 8;
+
 /** The tooltips' shared timing, around everything that has one: hovering along a toolbar opens each at once. */
 export function TipGroup<M, C extends View.Children<M>>(h: Html.H<M>, children: C) {
   return TooltipProvider(h, { props: { timeout: SKIP_DELAY }, view: () => h.div.class("contents").children(children) });
@@ -53,7 +61,15 @@ export function Tip<M>(
 ) {
   return Tooltip(h, {
     key: options.key,
-    props: { open: options.open && options.label !== "", delay: DELAY, side: options.side ?? "bottom", sideOffset: 6 },
+    props: {
+      open: options.open && options.label !== "",
+      delay: DELAY,
+      side: options.side ?? "bottom",
+      sideOffset: 6,
+      collisionPadding: EDGE_MARGIN,
+      // Fixed: one at the foot of the page flips above rather than making the page taller.
+      positionMethod: "fixed",
+    },
     onEmit: { RequestedOpen: () => options.onOpen, RequestedClose: () => options.onClose },
     // `contents`: the wrapper takes no box, so the control sits in its parent's layout as if alone.
     view: (tooltip) =>
@@ -64,11 +80,17 @@ export function Tip<M>(
         .children(
           tooltip
             .popup(
-              h.div.class(
+              h.div.attr("data-tip", "").class(
                 // Grows out of the control it names, from the side it was placed
                 // on. Not when it follows the pointer from a neighbouring control
                 // (`data-instant`): sweeping along a toolbar should not pulse.
-                "relative max-w-xs origin-(--transform-origin) animate-[tooltip-in_120ms_cubic-bezier(0.22,1,0.36,1)] rounded-md border border-border bg-popover px-2.5 py-1.5 text-[12.5px] leading-snug text-popover-foreground shadow-md data-[instant=delay]:animate-none motion-reduce:animate-none",
+                //
+                // The top layer still inherits from where the control sits: a
+                // table cell's `nowrap` ran a long note in one line off the
+                // screen. So it wraps, at its own width (`w-max`, capped) rather
+                // than whatever room is left beside the control, and resets what
+                // a badge or heading around it would lend it.
+                "relative w-max max-w-[min(20rem,calc(100vw-16px))] whitespace-normal text-left font-sans font-normal normal-case tracking-normal [overflow-wrap:anywhere] origin-(--transform-origin) animate-[tooltip-in_120ms_cubic-bezier(0.22,1,0.36,1)] rounded-md border border-border bg-popover px-2.5 py-1.5 text-[12.5px] leading-snug text-popover-foreground shadow-md data-[instant=delay]:animate-none motion-reduce:animate-none",
               ),
             )
             .children(
