@@ -2,7 +2,7 @@ import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { RoleChip } from "@/components/league/roles/role-chip";
 import { ACT_VARIANTS, ACT_WORDS, type Act } from "@/components/league/rosters/acts";
-import { UntouchableLock, UntouchableToggle } from "@/components/league/untouchable";
+import { UntouchableLock, UntouchableToggle } from "@/components/league/untouchables/lock";
 import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type SortState } from "@/components/ui/data-table";

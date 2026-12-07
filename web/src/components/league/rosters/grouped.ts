@@ -8,7 +8,7 @@ import { ACT_VARIANTS, ACT_WORDS } from "@/components/league/rosters/acts";
 import { roleShort } from "@/components/league/roles/role-chip";
 import { actOn, backBy, grouped } from "@/components/league/rosters/compact";
 import { playerName } from "@/components/league/rosters/roster-table";
-import { UntouchableLock } from "@/components/league/untouchable";
+import { UntouchableLock } from "@/components/league/untouchables/lock";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
 import { ListCard, ListHeading, ListRow } from "@/components/ui/list";

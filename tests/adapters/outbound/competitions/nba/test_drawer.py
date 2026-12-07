@@ -6,7 +6,7 @@ teammates are read beside his row in `test_views.py`.
 """
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from support.espn import FakeESPN
@@ -93,8 +93,8 @@ def _opened(nba: FakeNBA | None = None) -> PlayerDetail:
 def test_the_drawer_offers_the_week_and_the_game_log_and_defers_the_tabs_that_cost_a_request() -> None:
     detail = _opened()
 
-    assert detail.tabs == ["This week", "Game log", "Seasons", "History", "News"]
-    assert (detail.deferred, detail.moves_tab) == (["Seasons", "History", "News"], "History")
+    assert detail.tabs == ["This week", "News", "Game log", "Seasons", "History"]
+    assert (detail.deferred, detail.moves_tab, detail.news_tab) == (["Seasons", "History", "News"], "History", "News")
 
 
 def test_the_week_lists_his_games_and_what_his_next_opponent_gives_up_to_his_position() -> None:
@@ -139,8 +139,8 @@ def test_the_drawer_carries_sleepers_projection_a_game_and_who_he_is() -> None:
 
     groups = {g.title: g for g in provider.player("", "ab").groups}
 
-    projected = {s.label: s.value for s in groups["Projected line"].stats}
-    assert (projected["PTS"], projected["FG%"], groups["Projected line"].note) == ("24.0", ".500", "1 game")
+    projected = {s.label: s.value for s in groups["Projected a game"].stats}
+    assert (projected["PTS"], projected["FG%"], groups["Projected a game"].note) == ("24.0", ".500", "1 game")
     assert [s.value for s in groups["Player"].stats] == ["3 seasons · age 24 · #11 · Duke"]
 
 
@@ -160,7 +160,7 @@ def test_a_projected_line_says_which_way_each_category_improves_so_a_comparison_
         FakeYahoo(roster=[make_player("A B", "PG", key="ab")]), nba=_guard(), sleeper=FakeSleeperProjections(rows=rows)
     )
 
-    [projected] = [g for g in provider.player("", "ab").groups if g.title == "Projected line"]
+    [projected] = [g for g in provider.player("", "ab").groups if g.title == "Projected a game"]
 
     better = {s.label: s.better for s in projected.stats}
     assert (better["TO"], better["PTS"], better["FG%"]) == ("lower", "higher", "higher")
@@ -276,6 +276,24 @@ def test_his_news_is_his_clubs_feed_where_it_names_him() -> None:
         ["A B scores 30"],
         "https://espn/1",
     )
+
+
+def test_his_news_tab_carries_his_newest_headline_for_the_drawer_to_lead_with() -> None:
+    newer = NewsArticle(
+        article_id="2", published=datetime.now(UTC), headline="A B starts tonight", url="https://espn/2"
+    )
+    older = replace(newer, article_id="1", published=newer.published - timedelta(days=1), headline="A B sits")
+
+    latest = _tab("News", espn=FakeESPN(news={"LAL": [newer, older]})).latest
+
+    assert latest is not None
+    assert (latest.text, latest.url, latest.published) == (newer.headline, newer.url, newer.published)
+
+
+def test_his_news_tab_has_no_headline_where_nothing_names_him() -> None:
+    story = NewsArticle(article_id="1", published=datetime.now(UTC), headline="Lakers fire coach JJ Redick")
+
+    assert _tab("News", espn=FakeESPN(news={"LAL": [story]})).latest is None
 
 
 def test_his_news_tab_leads_with_his_clubs_stories_that_do_not_name_him() -> None:

@@ -25,6 +25,8 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     tables: [],
     moves: [],
     moves_tab: "",
+    news_tab: "",
+    latest: null,
     deferred: [],
     expected_return: null,
     dependences: [],

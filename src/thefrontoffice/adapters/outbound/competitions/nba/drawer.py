@@ -57,6 +57,7 @@ from thefrontoffice.domain.models import (
     NOT_APPLICABLE,
     ActivityRow,
     Better,
+    Headline,
     PlayerDetail,
     Stat,
     StatGroup,
@@ -69,6 +70,9 @@ WEEK_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB = "This week", "Game 
 
 DEFERRED = (SEASONS_TAB, HISTORY_TAB, NEWS_TAB)
 """The tabs read only when opened (`PlayerDetail.deferred`): each costs a request the first tab does not need."""
+
+TABS = [WEEK_TAB, NEWS_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB]
+"""The order shown: his news second, since advice never rests on the figures alone."""
 
 THIS_WEEK = WEEK_TAB
 
@@ -198,9 +202,10 @@ def detail(drawer: Drawer) -> PlayerDetail:
         note=status_word(player.status),
         dependences=[split.dependence() for split in drawer.splits],
         tone="warning" if player.status else "neutral",
-        tabs=[WEEK_TAB, GAME_LOG_TAB, *DEFERRED],
+        tabs=TABS,
         deferred=list(DEFERRED),
         moves_tab=HISTORY_TAB,
+        news_tab=NEWS_TAB,
         groups=[
             *([StatGroup(title=THIS_WEEK, stats=week)] if week else []),
             *([_projected(projected, drawer.weights)] if projected and projected.games else []),
@@ -298,7 +303,7 @@ def _projected(projected: ProjectedTotals, weights: Mapping[str, float] | None) 
     figures = line(projected.totals, games=projected.games)
     points = fantasy_points(figures, weights) if weights else None
     return StatGroup(
-        title="Projected line",
+        title="Projected a game",
         note=f"{projected.games} game{'' if projected.games == 1 else 's'}",
         stats=[
             *([Stat(label=FANTASY_POINTS, value=f"{points:.1f}", better="higher")] if points is not None else []),
@@ -454,15 +459,19 @@ def deferred_tab(
     groups: Sequence[StatGroup] = (),
     tables: Sequence[StatTable] = (),
     moves: Sequence[ActivityRow] = (),
+    latest: Headline | None = None,
 ) -> PlayerDetail:
-    """One deferred tab of his drawer (`DEFERRED`): who he is, and only what that tab holds."""
+    """One deferred tab of his drawer (`DEFERRED`): who he is, and only what that tab holds — his news tab, his
+    newest headline too, which the drawer leads with."""
     return PlayerDetail(
         player_id=player.player_key,
         name=player.name,
         position=player.position,
         team=player.team,
-        tabs=[WEEK_TAB, GAME_LOG_TAB, *DEFERRED],
+        tabs=TABS,
         moves_tab=HISTORY_TAB,
+        news_tab=NEWS_TAB,
+        latest=latest,
         groups=list(groups),
         tables=list(tables),
         moves=list(moves),

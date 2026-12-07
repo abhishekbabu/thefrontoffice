@@ -1887,6 +1887,25 @@ export interface components {
             over: string;
         };
         /**
+         * Headline
+         * @description The newest story about a player: what it says, where to read it, and when, so its age reads.
+         */
+        Headline: {
+            /** Text */
+            text: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Published
+             * Format: date-time
+             * @description When it was published, aware UTC.
+             */
+            published: string;
+        };
+        /**
          * Inbox
          * @description Every league's items due this week, soonest lock first, where you stand in each, and what could not be read.
          */
@@ -3065,6 +3084,14 @@ export interface components {
              * @default
              */
             moves_tab: string;
+            /** @description His newest headline, shown under the verdict; null where none was read here. Where his news is a deferred tab, that tab's answer carries it. */
+            latest: components["schemas"]["Headline"] | null;
+            /**
+             * News Tab
+             * @description Which tab his news sits in, by name; empty where he has no news tab.
+             * @default
+             */
+            news_tab: string;
             /**
              * Deferred
              * @description Tabs whose sections are read only when opened, each from the player's tab route: they cost a request the rest of the drawer does not. Offered whether or not they turn out to hold anything.
