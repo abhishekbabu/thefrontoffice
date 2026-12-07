@@ -210,6 +210,7 @@ def test_the_season_is_the_regular_season_left_with_this_weeks_banked_points() -
     assert this_week["a"] == pytest.approx(100.0 + 3 * 60.0)
     assert (season.mine, season.week, season.spots) == ("a", 5, 2)
     assert season.strength_error > 0
+    assert season.chance_error == season.chance_drift == 0.0
 
 
 def test_the_market_counts_the_weeks_a_trade_changes_and_its_scale() -> None:
@@ -241,6 +242,8 @@ def test_a_category_season_is_settled_on_each_sides_chance_of_the_week() -> None
 
     assert season.fixtures and all(f.chances is not None for f in season.fixtures)
     assert season.scoring == () and season.strength_error == 0.0
+    # The doubt about each side's real strength is carried on its chances instead, and grows with the weeks ahead.
+    assert season.chance_error > 0 and season.chance_drift > 0
 
 
 def test_a_category_trade_is_counted_in_categories_expected_and_replaces_the_chances_of_its_weeks() -> None:

@@ -11,10 +11,12 @@ worth in a way a single figure cannot.
 """
 
 import logging
+import math
 import random
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import replace
+from statistics import NormalDist
 
 from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.results import WORTH, result
@@ -34,6 +36,8 @@ from thefrontoffice.domain.models import (
 from thefrontoffice.domain.ports import SeasonProvider, TradeMarketProvider
 
 logger = logging.getLogger(__name__)
+
+NORMAL = NormalDist()
 
 SEASONS = 5_000
 """Enough that a playoff chance moves by about a point between seeds."""
@@ -84,13 +88,16 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
     # Your fixtures won, by week: what each week still to play is worth to you on its own.
     won = Counter[int]()
     gauss = rng.gauss
+    leads = [_leads(fixture.chances) for fixture in season.fixtures]
+    ahead = sorted({fixture.week for fixture in season.fixtures if fixture.chances is not None})
 
     for _ in range(simulations):
         wins = {t.team_id: t.wins + WORTH["drawn"] * t.ties for t in season.teams}
         points = {t.team_id: t.points_for for t in season.teams}
         offset = {team: gauss(0.0, season.strength_error) if season.strength_error else 0.0 for team in ids}
+        strength = _strengths(season, ids, ahead, gauss)
         this_week = ""
-        for fixture in season.fixtures:
+        for fixture, lead in zip(season.fixtures, leads, strict=True):
             if fixture.chances is None:
                 home, away = (
                     _score(scoring, team, fixture.week, gauss, offset[team]) for team in (fixture.home, fixture.away)
@@ -99,7 +106,11 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
                 points[fixture.away] += away
             else:
                 # Won on categories: no score to add to points for, only who took the week.
-                home, away = _drawn(fixture.chances, rng.random())
+                chances = fixture.chances
+                if strength and lead:
+                    week = fixture.week
+                    chances = _shifted(chances, lead, strength[fixture.home, week] - strength[fixture.away, week])
+                home, away = _drawn(chances, rng.random())
             for team, share in ((fixture.home, result(home, away)), (fixture.away, result(away, home))):
                 wins[team] += share
             if season.mine in (fixture.home, fixture.away):
@@ -144,6 +155,52 @@ def _score(
     """One team's score in one simulated week: around its mean and this season's offset, never below nought."""
     mean, spread = scoring.get((team, week), (0.0, 0.0))
     return max(0.0, gauss(mean + offset, spread) if spread else mean + offset)
+
+
+def _strengths(
+    season: SeasonInput, ids: list[str], ahead: list[int], gauss: Callable[[float, float], float]
+) -> dict[tuple[str, int], float]:
+    """Each team's offset from what its chances say, by week, for one simulated season: one draw it keeps all season
+    (`chance_error`), and a walk away from it the further the week is from this one (`chance_drift`). Empty where the
+    season is sure of its chances, so a league without that doubt draws nothing more."""
+    if not (season.chance_error or season.chance_drift) or not ahead:
+        return {}
+    found: dict[tuple[str, int], float] = {}
+    for team in ids:
+        offset = gauss(0.0, season.chance_error) if season.chance_error else 0.0
+        last = season.week
+        for week in ahead:
+            if season.chance_drift and week > last:
+                offset += gauss(0.0, season.chance_drift * math.sqrt(week - last))
+                last = week
+            found[team, week] = offset
+    return found
+
+
+def _leads(chances: tuple[float, float] | None) -> tuple[float | None, float | None] | None:
+    """A week's chances read as how far each side's margin sits above what it takes to win, in standard deviations:
+    the scale a strength offset moves them on. A certain chance either way has no such reading and stays certain."""
+    if chances is None:
+        return None
+    return _probit(chances[0]), _probit(chances[1])
+
+
+def _probit(chance: float) -> float | None:
+    return NORMAL.inv_cdf(chance) if 0.0 < chance < 1.0 else None
+
+
+def _shifted(
+    chances: tuple[float, float], lead: tuple[float | None, float | None], shift: float
+) -> tuple[float, float]:
+    """A week's chances with the home side `shift` standard deviations stronger than they say, the away side's
+    chance lower by as much: the two still leave room for a draw, since moving one margin moves both thresholds."""
+    return _moved(chances[0], lead[0], shift), _moved(chances[1], lead[1], -shift)
+
+
+def _moved(chance: float, lead: float | None, shift: float) -> float:
+    if lead is None:
+        return chance
+    return 0.5 * (1.0 + math.erf((lead + shift) / math.sqrt(2.0)))
 
 
 def _drawn(chances: tuple[float, float], draw: float) -> tuple[float, float]:
