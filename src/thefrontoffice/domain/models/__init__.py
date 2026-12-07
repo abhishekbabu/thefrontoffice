@@ -56,7 +56,7 @@ from thefrontoffice.domain.models.contest import (
     standing,
 )
 from thefrontoffice.domain.models.decisions import LoggedMove, MovedPlayer
-from thefrontoffice.domain.models.freshness import Access, Freshness
+from thefrontoffice.domain.models.freshness import Access, Freshness, StaleRead
 from thefrontoffice.domain.models.inbox import (
     InboxItem,
     LeaguePin,
@@ -243,6 +243,7 @@ __all__ = [
     "Forecast",
     "Gain",
     "Freshness",
+    "StaleRead",
     "Held",
     "InboxItem",
     "LeaguePin",

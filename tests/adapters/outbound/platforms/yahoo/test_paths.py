@@ -25,6 +25,27 @@ def test_a_read_naming_its_own_subject_is_its_own_path() -> None:
     assert paths.leagues("nba", 2026).path == "users;use_login=1/games;game_codes=nba;seasons=2026/leagues"
 
 
+@pytest.mark.parametrize(
+    ("read", "what"),
+    [
+        (paths.settings("466.l.1"), "settings"),
+        (paths.standings("466.l.1"), "standings"),
+        (paths.transactions("466.l.1"), "moves"),
+        (paths.pending("466.l.1", "466.l.1.t.2")[0], "pending moves"),
+        (paths.roster("466.l.1.t.2"), "rosters"),
+        (paths.played_roster("466.l.1.t.2", 3), "past lineups"),
+        (paths.day_roster("466.l.1.t.2", date(2026, 12, 1)), "daily lineups"),
+        (paths.roster_averages("466.l.1.t.2", Average.SEASON), "averages"),
+        (paths.averages("466.l.1", ["466.p.1"], Average.SEASON)[0], "averages"),
+        (paths.available("466.l.1", 25)[0], "players"),
+        (paths.scoreboard("466.l.1", 3, 4), "scoreboard"),
+        (paths.leagues("nba", 2026), "leagues"),
+    ],
+)
+def test_a_read_says_what_it_is_in_a_word_or_two(read: paths.YahooRead, what: str) -> None:
+    assert read.what == what
+
+
 def test_available_players_include_those_on_waivers_by_season_rank() -> None:
     [read] = paths.available("466.l.1", 25)
 
