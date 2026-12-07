@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from thefrontoffice.domain.models.activity import ActivityRow
+from thefrontoffice.domain.models.league import TeamRef
 
 ManagerStyle = Literal["dealer", "streamer", "holder"]
 """How a manager plays, against the rest of his league: trades often, adds often, or keeps his roster."""
@@ -16,11 +17,11 @@ class MoveLog(BaseModel):
 
     moves: list[ActivityRow] = Field(default_factory=list, description="Every completed move this season, any order.")
     weeks: int = Field(ge=1, description="The weeks of the season the moves span, the current one included.")
-    teams: list[str] = Field(
+    teams: list[TeamRef] = Field(
         default_factory=list,
-        description="Every team in the league by the name its moves carry, so a team that made none still has a profile.",
+        description="Every team in the league, named as its moves name it, so a team that made none still has a "
+        "profile; yours marked.",
     )
-    mine: str = Field(default="", description="Your team, by the same name; empty where unknown.")
 
 
 class TradePartner(BaseModel):
@@ -34,6 +35,9 @@ class ManagerProfile(BaseModel):
     """One manager's season of moves, and the style it reads as."""
 
     team: str
+    team_id: str = Field(
+        default="", description="The team by the platform's identifier, which a table row or a drawer's owner joins on."
+    )
     is_mine: bool = False
     trades: int = Field(description="Trades completed this season.")
     adds: int = Field(description="Players added off the wire — free-agent adds, waiver claims, transfers in.")

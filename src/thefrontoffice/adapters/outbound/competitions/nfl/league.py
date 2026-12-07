@@ -300,7 +300,11 @@ def activity_rows(
         # The FAAB a trade moved reads as one more thing its receiver got.
         faab = [
             ActivityMove(
-                player_id="", player=f"${amount} FAAB", change="added", manager=_team_of(rid, state, by_roster)
+                player_id="",
+                player=f"${amount} FAAB",
+                change="added",
+                manager=_team_of(rid, state, by_roster),
+                team_id=str(rid),
             )
             for _, rid, amount in t.budget
             if amount
@@ -353,6 +357,7 @@ def _move(player_id: str, change: Literal["added", "dropped"], team: Team | None
         team=meta.team if meta else "",
         change=change,
         manager=state.team_name(team) if team else "",
+        team_id=str(team.roster_id) if team else "",
     )
 
 

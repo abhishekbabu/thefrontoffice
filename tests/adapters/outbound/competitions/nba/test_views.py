@@ -170,12 +170,17 @@ def test_a_line_no_sync_has_carried_since_it_went_stale_says_the_day_it_was_prin
 
 
 def test_the_drawer_heads_with_his_games_left_this_week_and_carries_his_photo_and_owner() -> None:
-    player = replace(make_player("A B", key="ab"), image_url="https://cdn/ab.png", owner="My Team")
+    player = replace(make_player("A B", key="ab"), image_url="https://cdn/ab.png", owner="My Team", owner_key="t.1")
     detail = nba_provider(FakeYahoo(roster=[player]), nba=FakeNBA(games={"LAL": 3})).player("", "ab")
 
     assert detail.groups[0].title == "This week"
     assert {s.label: s.value for s in detail.groups[0].stats} == {"G left": "3"}
-    assert (detail.image_url, detail.owner, detail.available) == ("https://cdn/ab.png", "My Team", False)
+    assert (detail.image_url, detail.owner, detail.owner_id, detail.available) == (
+        "https://cdn/ab.png",
+        "My Team",
+        "t.1",
+        False,
+    )
 
 
 CLEARS = date(2026, 2, 11)
