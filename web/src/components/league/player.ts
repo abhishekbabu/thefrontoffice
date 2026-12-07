@@ -30,7 +30,7 @@ import { ListCard } from "@/components/ui/list";
 import { BackLink, SlideOver, Swap } from "@/components/ui/overlays/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCells, StatList } from "@/components/ui/stat";
-import { Empty, QueryState } from "@/components/ui/state";
+import { Empty, Held, QueryState } from "@/components/ui/state";
 import { MAX_COMPARED, scopeOf } from "@/lib/compare";
 import { ListCompetitions } from "@/lib/queries/app";
 import { GetManagers } from "@/lib/queries/managers";
@@ -317,66 +317,70 @@ export const PlayerDrawer = Html.component({
           ),
 
         QueryState(h, h.queries.player, { lines: 4 }),
-        opened && QueryState(h, h.queries.part, { lines: 4, class: "mx-5 mt-4" }),
-        nothing && Empty(h, { title: `No ${opened.toLowerCase()} on record.` }),
+        // A tab read only once opened: the last tab's height held while it loads,
+        // so the drawer neither shrinks to a bar nor pulls a reader scrolled down up.
+        Held(h, { waiting: Boolean(opened) && AsyncResult.isInitial(h.queries.part) }).children(
+          opened && QueryState(h, h.queries.part, { lines: 4, class: "mx-5 mt-4" }),
+          nothing && Empty(h, { title: `No ${opened.toLowerCase()} on record.` }),
 
-        detail &&
-          // Room at the foot for the assistant's button, which sits over the
-          // drawer. Keyed by the tab, so its sections arrive again on a new one.
-          h.div
-            .key(`${detail.player_id}-${current ?? ""}`)
-            .class("flex flex-col gap-5 px-5 pt-4 pb-20")
-            .children(
-              // Now before then: his form, status and outlook, and only after
-              // them the seasons behind him. A group with nothing in it is a
-              // heading that says nothing — a kicker has no passing line, and
-              // "Projected line" over empty space reads as a figure that failed
-              // to arrive.
-              groups.map((group) =>
-                h.section
-                  .key(`group-${group.title}`)
-                  .class("animate-list-item")
-                  .children(
-                    // Its note beside it, so "Projected a game" says over how many games.
-                    Label(h, { as: "h3", class: "mb-1.5 block" }).children(
-                      group.title,
-                      group.note && h.span.class("font-normal normal-case tracking-normal").children(` · ${group.note}`),
+          detail &&
+            // Room at the foot for the assistant's button, which sits over the
+            // drawer. Keyed by the tab, so its sections arrive again on a new one.
+            h.div
+              .key(`${detail.player_id}-${current ?? ""}`)
+              .class("flex flex-col gap-5 px-5 pt-4 pb-20")
+              .children(
+                // Now before then: his form, status and outlook, and only after
+                // them the seasons behind him. A group with nothing in it is a
+                // heading that says nothing — a kicker has no passing line, and
+                // "Projected line" over empty space reads as a figure that failed
+                // to arrive.
+                groups.map((group) =>
+                  h.section
+                    .key(`group-${group.title}`)
+                    .class("animate-list-item")
+                    .children(
+                      // Its note beside it, so "Projected a game" says over how many games.
+                      Label(h, { as: "h3", class: "mb-1.5 block" }).children(
+                        group.title,
+                        group.note && h.span.class("font-normal normal-case tracking-normal").children(` · ${group.note}`),
+                      ),
+                      group.stats.every((stat) => stat.url)
+                        ? Headlines(h, group.stats)
+                        : StatList(h, { stats: group.stats }),
                     ),
-                    group.stats.every((stat) => stat.url)
-                      ? Headlines(h, group.stats)
-                      : StatList(h, { stats: group.stats }),
+                ),
+                tables.map((table) =>
+                  h.section
+                    .key(`table-${table.title}`)
+                    .class("animate-list-item")
+                    .children(Label(h, { as: "h3", class: "mb-1.5 block" }).children(table.title), TableOfStats(h, table)),
+                ),
+                // Planning a move with him: dropping him where he is yours, bringing him in where he can be had.
+                (present.length <= 1 || current === present[0]) &&
+                  PlannedMoves(h, {
+                    key: `plans-${detail.player_id}`,
+                    props: {
+                      competition,
+                      league,
+                      player: { id: detail.player_id, name: detail.name, open: detail.available || detail.owner === "" },
+                      asked: model.asked.player === detail.player_id ? model.asked.count : 0,
+                    },
+                    fallback: () => h.div.class("contents"),
+                  }),
+                moves.length > 0 &&
+                  // The league's own rows: one opens the move as Activity does.
+                  h.section.key("moves").class("animate-list-item").children(
+                    ListCard(h, {
+                      title: "Moves",
+                      count: `${moves.length}`,
+                      children: moves.map((row, i) =>
+                        MoveRow(h, { move: row, onOpen: PlayerDrawerMessage.ClickedMove({ move: row }) }).key(`${row.when}-${i}`),
+                      ),
+                    }),
                   ),
               ),
-              tables.map((table) =>
-                h.section
-                  .key(`table-${table.title}`)
-                  .class("animate-list-item")
-                  .children(Label(h, { as: "h3", class: "mb-1.5 block" }).children(table.title), TableOfStats(h, table)),
-              ),
-              // Planning a move with him: dropping him where he is yours, bringing him in where he can be had.
-              (present.length <= 1 || current === present[0]) &&
-                PlannedMoves(h, {
-                  key: `plans-${detail.player_id}`,
-                  props: {
-                    competition,
-                    league,
-                    player: { id: detail.player_id, name: detail.name, open: detail.available || detail.owner === "" },
-                    asked: model.asked.player === detail.player_id ? model.asked.count : 0,
-                  },
-                  fallback: () => h.div.class("contents"),
-                }),
-              moves.length > 0 &&
-                // The league's own rows: one opens the move as Activity does.
-                h.section.key("moves").class("animate-list-item").children(
-                  ListCard(h, {
-                    title: "Moves",
-                    count: `${moves.length}`,
-                    children: moves.map((row, i) =>
-                      MoveRow(h, { move: row, onOpen: PlayerDrawerMessage.ClickedMove({ move: row }) }).key(`${row.when}-${i}`),
-                    ),
-                  }),
-                ),
-            ),
+        ),
 
         open &&
           detail &&

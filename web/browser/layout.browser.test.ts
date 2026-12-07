@@ -1,5 +1,5 @@
 import { devices, type Page } from "@playwright/test";
-import { expect, test } from "./suite";
+import { classicScrollbars, expect, SCROLLBAR, SHOWN_SCROLLBARS, test } from "./suite";
 import { serveApi } from "./api";
 
 /**
@@ -9,6 +9,9 @@ import { serveApi } from "./api";
  * what does move, as a page's content arrives under its header, stays under a
  * layout-shift budget.
  */
+
+// Scrollbars drawn, as a visitor sees them: one appearing on a long page is a move too.
+test.use(SHOWN_SCROLLBARS);
 
 /** Total layout shift, input or not, since the page loaded: a change of tab is input, which CLS itself forgives. */
 const SHIFT_BUDGET = 0.05;
@@ -160,6 +163,61 @@ test("changing section, League tab or Players mode at 1280px moves nothing aroun
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await tour(page);
+});
+
+test.describe("with scrollbars that take room, as on Windows and Linux", () => {
+  /** The rail's width where scrollbars overlay: what the page column is measured against. */
+  const RAIL = 208;
+
+  test.beforeEach(async ({ page }) => {
+    await classicScrollbars(page);
+
+    // Short enough that a roster runs past the fold and the trades page does not.
+    await page.setViewportSize({ width: 1280, height: 400 });
+  });
+
+  test("a long page and a short one share their edges, and the page column keeps its full width", async ({ page }) => {
+    await serveApi(page);
+
+    await page.goto("/nfl-sleeper/L1/roster");
+
+    await expect(page.locator("main").getByText("Wide Eight").filter({ visible: true }).first()).toBeVisible();
+
+    const main = page.locator("main");
+
+    const column = () =>
+      main.evaluate((element: HTMLElement) => ({
+        scrolls: element.scrollHeight > element.clientHeight,
+        gutter: element.offsetWidth - element.clientWidth,
+        width: element.offsetWidth,
+      }));
+
+    const long = { column: await column(), frame: await frame(page) };
+
+    expect(long.column, "the roster runs past the fold and draws a scrollbar that takes room").toMatchObject({
+      scrolls: true,
+      gutter: SCROLLBAR,
+    });
+
+    await page.locator("nav[aria-label=Sections]").filter({ visible: true }).getByRole("link", { name: "Trades", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/trades$/);
+
+    await expect(page.locator("main").getByText("Star QB").filter({ visible: true }).first()).toBeVisible();
+
+    const short = { column: await column(), frame: await frame(page) };
+
+    expect(short.column.scrolls, "the trades page fits above the fold").toBe(false);
+
+    expect(moved(long.frame, short.frame)).toEqual([]);
+
+    // The rail gives the scrollbar's room back: the column is as wide as where scrollbars overlay.
+    expect(short.column.width - short.column.gutter).toBe(1280 - RAIL);
+  });
+
+  test("changing section, League tab or Players mode moves nothing around the page", async ({ page }) => {
+    await tour(page);
+  });
 });
 
 test.describe("on a phone", () => {

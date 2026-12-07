@@ -1,5 +1,8 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./suite";
 import { serveApi } from "./api";
+import type { PlayerDetail } from "@/lib/types";
+import { playerDetail } from "@/test/players";
 
 const trade = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "Trade by Rival ↔ Me" });
 
@@ -65,6 +68,80 @@ test("a drawer opens in the top layer, takes focus, keeps it, leaves the page in
   await expect(row).toBeFocused();
 
   expect(await inert(row)).toBe(false);
+});
+
+/** A table of `weeks` rows, in `tab`: enough of them and the drawer scrolls. */
+const byWeek = (title: string, tab: string, weeks: number): PlayerDetail["tables"][number] => ({
+  title,
+  tab,
+  columns: ["Pts"],
+  rows: Array.from({ length: weeks }, (_, i) => ({ label: `Week ${i + 1}`, values: ["18.4"], tone: "neutral", better: "higher", best: [] })),
+  absent: "—",
+});
+
+/** How tall the drawer's scrolling content is. */
+const drawerHeight = (dialog: Locator) =>
+  dialog.evaluate((element) => {
+    const scroller = [element, ...element.querySelectorAll("*")].find(
+      (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
+    );
+
+    return scroller?.scrollHeight ?? 0;
+  });
+
+test("a tab read only once opened holds the drawer's height while it loads", async ({ page }) => {
+  const star = playerDetail({
+    player_id: "qb1",
+    name: "Star QB",
+    position: "QB",
+    team: "BUF",
+    tabs: ["Overview", "Game log"],
+    deferred: ["Game log"],
+    tables: [byWeek("By week", "Overview", 30)],
+  });
+
+  let answer = () => {};
+
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+
+  await page.route("**/players/qb1", (route) => route.fulfill({ json: star }));
+
+  await page.route("**/players/qb1/tabs/**", async (route) => {
+    await answered;
+
+    await route.fulfill({ json: { ...star, tables: [byWeek("Game log", "Game log", 3)] } });
+  });
+
+  await page.getByRole("button", { name: /Rival ↔ Me/ }).click();
+
+  await trade(page).getByRole("button", { name: /Star QB/ }).click();
+
+  const drawer = page.getByRole("dialog", { name: "Star QB" });
+
+  await expect(drawer.getByText("Week 30")).toBeVisible();
+
+  const before = await drawerHeight(drawer);
+
+  expect(before, "the first tab is long enough to scroll").toBeGreaterThan(0);
+
+  await drawer.getByRole("tab", { name: "Game log" }).click();
+
+  await expect(drawer.getByRole("tab", { name: "Game log" })).toHaveAttribute("aria-selected", "true");
+
+  await expect(drawer.getByRole("status").filter({ has: page.getByRole("progressbar") })).toBeVisible();
+
+  // Every frame while the tab loads: no shorter than the tab it replaced.
+  for (let i = 0; i < 12; i++) {
+    expect(await drawerHeight(drawer)).toBeGreaterThanOrEqual(before - 1);
+
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  }
+
+  answer();
+
+  await expect(drawer.getByText("Week 3", { exact: true })).toBeVisible();
+
+  await expect(drawer.getByText("Week 30")).toBeHidden();
 });
 
 test("drawers nest one level a click, and Back returns", async ({ page }) => {

@@ -6,9 +6,9 @@
  * own words. Waiting should look the same everywhere, because it means the
  * same thing everywhere.
  */
-import type { View } from "@effect/ui";
+import { Component, Mount, type View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
-import { Cause } from "effect";
+import { Cause, Effect, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { ErrorNote } from "@/components/ui/error-note";
 import { LoadingBar } from "@/components/ui/progress";
@@ -35,6 +35,47 @@ export function Loading<M>(h: Html.H<M>, { lines = 3, class: extra }: { lines?: 
     })
     .style({ minHeight: `${lines * 3.75 + 2.5}rem` })
     .children(LoadingBar(h));
+}
+
+/**
+ * The height a place had, held while what replaces it loads.
+ *
+ * Its last height is noted as its content settles; once it is `waiting` it
+ * keeps that as its floor, set in the same commit that swaps the content for
+ * a `Loading`, so no frame is drawn short and a reader scrolled down is not
+ * pulled up. The floor goes in the commit the content arrives in.
+ */
+const HoldHeight = Mount.make(
+  "HoldHeight",
+  { args: { waiting: Schema.Boolean } },
+  (node: HTMLElement, _args, changes) =>
+    Effect.gen(function* () {
+      let last = 0;
+
+      const observer = new ResizeObserver(() => {
+        if (!node.style.minHeight) last = node.offsetHeight;
+      });
+
+      yield* Effect.acquireRelease(
+        Effect.sync(() => observer.observe(node)),
+        () => Effect.sync(() => observer.disconnect()),
+      );
+
+      yield* Stream.runForEach(changes, ({ waiting }) =>
+        Effect.sync(() => {
+          node.style.minHeight = waiting && last > 0 ? `${last}px` : "";
+        }),
+      );
+    }).pipe(Effect.as(Component.noop)),
+);
+
+/**
+ * A place whose content gives way to a `Loading` while the next arrives, as a
+ * drawer's tab does when it is read only once opened: held at the height it
+ * had, rather than dropping to a bar's and growing back.
+ */
+export function Held<M>(h: Html.H<M>, { waiting }: { waiting: boolean }) {
+  return h.div.attrs({ "aria-busy": waiting ? "true" : undefined }).onMount(HoldHeight({ waiting }));
 }
 
 /**
