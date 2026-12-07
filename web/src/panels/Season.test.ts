@@ -20,6 +20,7 @@ const POINTS = [
     HttpResponse.json({ categories: [], build: { punted: [] }, fits: [], source: "forecast", changes: [] }),
   ),
   http.get("*/season/profile", () => HttpResponse.json({ weeks: [], totals: [] })),
+  http.get("*/build/buy", () => HttpResponse.json({ buys: [] })),
 ];
 
 /** A category league's: the build its roster fits, and two weeks of categories. */
@@ -33,6 +34,7 @@ const CATEGORIES = [
       changes: [],
     }),
   ),
+  http.get("*/build/buy", () => HttpResponse.json({ buys: [] })),
   http.get("*/season/profile", () =>
     HttpResponse.json({
       weeks: [{ week: 1, label: "Week 1", results: { "FG%": "lost", PTS: "won", AST: "won" } }],
