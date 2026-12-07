@@ -111,6 +111,9 @@ OPPONENT_COLUMN = "Opponent"
 MARKET_COLUMN = "Trade"
 """The column holding a strong call on a rostered player's price (`MarketRead.strong`), blank for any other."""
 
+FORM_COLUMN = "Form"
+"""`MARKET_COLUMN` while the league takes no trades: the same calls, said as his form."""
+
 GAMES_COLUMN = "G left"
 """The column holding how many games a player has left this week, where a week holds more than one."""
 
@@ -127,6 +130,7 @@ _ROLES: dict[str, ColumnRole] = {
     SLOT_COLUMN: "slot",
     OPPONENT_COLUMN: "opponent",
     MARKET_COLUMN: "market",
+    FORM_COLUMN: "market",
     GAMES_COLUMN: "games",
     VALUE_COLUMN: "value",
 }

@@ -30,6 +30,7 @@ const market = (call: "sell_high" | "hold" | "buy_low", recent: number, season: 
   measure: "value",
   trend: "flat" as const,
   strong: false,
+  trading: true,
   label: call === "sell_high" ? "Sell high" : "Hold",
   reasons: `${recent} value lately · ${season} season`,
 });

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.application import comparing
-from thefrontoffice.application.market_calls import card_reads
+from thefrontoffice.application.market_calls import as_form, card_reads, detail_as_form
 from thefrontoffice.domain.errors import InvalidRequestError
 from thefrontoffice.domain.models import (
     MAX_COMPARED,
@@ -48,7 +48,7 @@ def roster(
     cards = provider.roster(league_id)
     if wiring.markets is not None:
         wiring.markets.observe(entry.key, league_id, card_reads(cards))
-    return order.ordered(cards)
+    return order.ordered(cards if wiring.trading(provider, league_id) else as_form(cards))
 
 
 @router.get("/players/trends", response_model=UsageTrends)
@@ -67,7 +67,7 @@ def player(
     detail = provider.player(league_id, player_id)
     if wiring.markets is not None:
         wiring.markets.observe(entry.key, league_id, [(detail.player_id, detail.name, detail.market)])
-    return detail
+    return detail if wiring.trading(provider, league_id) else detail_as_form(detail)
 
 
 @router.get("/players/{player_id}/tabs/{tab}", response_model=PlayerDetail)

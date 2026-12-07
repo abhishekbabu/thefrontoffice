@@ -126,7 +126,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   so the season simulates on those chances. The
   trade window (`/trades/window`: open, or closed and why, with the deadline from the league's settings; NFL dates
   Sleeper's deadline week by its last game) gates the page: closed, it opens on one line and offers no shop or
-  offer, the drawer no "Shop him", the to-do list no trade item; the needs map and Trades made stay. A
+  offer, the drawer no "Shop him", the to-do list no trade item, the build no buy; a price call reads as form
+  (Peaking, Steady, Slumping, in a Form column) and a build's sell as a drop candidate only where the best free
+  agent under it outranks him; the needs map and Trades made stay. A
   player on an IL slot neither moves nor is moved for; a full roster taking two
   for one drops its least valuable player. Leagues counting every category in the
   table, or a best game only, are not searched. About 2s for the page on a cached

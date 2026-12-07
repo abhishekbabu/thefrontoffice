@@ -146,7 +146,9 @@ const BuildCardNoDeps = Html.component({
           ListRow(h)
             .key(`${change.kind}-${change.player_id}`)
             .children(
-              h.span.class("w-10 shrink-0 font-mono text-[11px] uppercase text-muted-foreground").children(change.kind),
+              h.span
+                .class("min-w-10 shrink-0 whitespace-nowrap font-mono text-[11px] uppercase text-muted-foreground")
+                .children(KINDS[change.kind]),
               h.span.class("flex-1 truncate").children(change.name),
               Meta(h).children(said(change)),
             ),
@@ -162,6 +164,14 @@ export const BuildCard = BuildCardNoDeps.pipe(Component.provide(ChooseBuild.laye
 export function named(punted: readonly string[]): string {
   return punted.length ? `punt ${punted.join(" + ")}` : "no punt";
 }
+
+/** Each change as its row names it: one of yours to drop, while trades are closed, is only a candidate. */
+const KINDS: Record<BuildPlan["changes"][number]["kind"], string> = {
+  add: "add",
+  sell: "sell",
+  drop: "drop candidate",
+  buy: "buy",
+};
 
 /** What a change does, after the player: an add's climb, a sell's lost categories, a buy's team and who it gives. */
 function said(change: BuildPlan["changes"][number]): string {

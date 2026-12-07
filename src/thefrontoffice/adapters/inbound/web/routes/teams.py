@@ -4,8 +4,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, Provider
+from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Provider
 from thefrontoffice.application import managers
+from thefrontoffice.application.market_calls import as_form
 from thefrontoffice.domain.models import ManagerProfiles, Outlook, PlayerCard, PlayerOrder, TeamNeeds, TeamRef
 from thefrontoffice.domain.ports import MoveLogProvider, OutlookProvider, TeamNeedsProvider
 
@@ -36,10 +37,17 @@ def team_managers(
 
 @router.get("/teams/{team_id}/roster", response_model=list[PlayerCard])
 def team_roster(
-    key: str, league_id: str, team_id: str, order: Annotated[PlayerOrder, Query()], provider: Provider
+    key: str,
+    league_id: str,
+    team_id: str,
+    order: Annotated[PlayerOrder, Query()],
+    wiring: CurrentWiring,
+    provider: Provider,
 ) -> list[PlayerCard]:
-    """Somebody else's squad, in the same columns as your own, ordered as yours is."""
-    return order.ordered(provider.roster_of(league_id, team_id))
+    """Somebody else's squad, in the same columns as your own, ordered as yours is; calls said as form while the
+    league takes no trades."""
+    cards = provider.roster_of(league_id, team_id)
+    return order.ordered(cards if wiring.trading(provider, league_id) else as_form(cards))
 
 
 @router.get("/teams/{team_id}/outlook", response_model=Outlook)

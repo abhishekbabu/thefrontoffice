@@ -4,7 +4,7 @@
  * `ruled_out`, `market` — so any competition that sends them gets the same
  * page and one that sends none gets the plain table.
  */
-import type { Act } from "@/components/league/rosters/acts";
+import { actWords, type Act } from "@/components/league/rosters/acts";
 import { playerName } from "@/components/league/rosters/roster-table";
 import { dayMonth } from "@/lib/days";
 import type { PlayerCard } from "@/lib/types";
@@ -52,7 +52,14 @@ export function grouped(players: readonly PlayerCard[]): Groups {
   return groups;
 }
 
-export type ActOn = { readonly id: string; readonly name: string; readonly act: Act; readonly why: string };
+export type ActOn = {
+  readonly id: string;
+  readonly name: string;
+  readonly act: Act;
+  /** What its chip says (`actWords`). */
+  readonly label: string;
+  readonly why: string;
+};
 
 const ACT_ORDER: Record<Act, number> = { drop: 0, sell_high: 1, buy_low: 2 };
 
@@ -71,8 +78,11 @@ export function actOn(players: readonly PlayerCard[], drops: ReadonlySet<string>
     const market = row.market;
     const run = market ? `${figure(market.season)} → ${figure(market.recent)} ${market.measure}` : "";
 
-    if (drops.has(row.player_id)) found.push({ id: row.player_id, name, act: "drop", why: run || "the to-do list drops him" });
-    else if (market?.strong && market.call !== "hold") found.push({ id: row.player_id, name, act: market.call, why: run });
+    if (drops.has(row.player_id)) {
+      found.push({ id: row.player_id, name, act: "drop", label: actWords("drop", market), why: run || "the to-do list drops him" });
+    } else if (market?.strong && market.call !== "hold") {
+      found.push({ id: row.player_id, name, act: market.call, label: actWords(market.call, market), why: run });
+    }
   }
 
   return found.sort((a, b) => ACT_ORDER[a.act] - ACT_ORDER[b.act]);

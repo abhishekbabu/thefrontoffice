@@ -37,6 +37,7 @@ const market = (call: "sell_high" | "hold" | "buy_low", strong: boolean) => ({
   measure: "value",
   trend: "down" as const,
   strong,
+  trading: true,
   label: "",
   reasons: "",
 });
@@ -92,6 +93,14 @@ describe("a compact roster", () => {
     ]);
 
     expect(acts[1]!.why).toContain("9.3");
+  });
+
+  it("says a strong call in the server's words, which are his form while trades are closed", () => {
+    const peaking = { ...market("sell_high", true), trading: false, label: "Peaking" };
+
+    const [act] = actOn([card("hot", { market: peaking })], new Set());
+
+    expect(act!.label).toBe(peaking.label);
   });
 
   it("dates a return only where the source does", () => {

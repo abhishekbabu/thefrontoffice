@@ -428,6 +428,10 @@ class Wiring:
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
         return CounterOfferEngine(provider, needs=needs, builds=self.build_choices(entry))
 
+    def trading(self, provider: CompetitionProvider, league_id: str) -> bool:
+        """Whether a league takes trades now: always, for a competition that reads no trade window."""
+        return not isinstance(provider, TradeMarketProvider) or provider.trade_window(league_id).open
+
     def shop(self, entry: CompetitionEntry, provider: ShopProvider) -> ShopEngine:
         """One of your players shopped, each target pitched on its team's needs where the competition reads them."""
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []

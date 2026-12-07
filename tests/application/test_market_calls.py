@@ -4,9 +4,19 @@ from datetime import UTC, datetime, timedelta
 
 from support.stores import FakeMarketCallStore
 
-from thefrontoffice.application.market_calls import KEPT, MarketLog, card_reads, market_scope
+from thefrontoffice.application.market_calls import KEPT, MarketLog, as_form, card_reads, detail_as_form, market_scope
 from thefrontoffice.domain.errors import FrontOfficeError, PlayerNotFoundError
-from thefrontoffice.domain.models import MARKET_WAIT, KeptMarketCall, MarketCall, MarketRead, PlayerCard
+from thefrontoffice.domain.models import (
+    FORM_COLUMN,
+    MARKET_COLUMN,
+    MARKET_WAIT,
+    PLAYER_COLUMN,
+    KeptMarketCall,
+    MarketCall,
+    MarketRead,
+    PlayerCard,
+    PlayerDetail,
+)
 
 KEY = "nba-yahoo"
 AT = datetime(2026, 11, 2, 18, tzinfo=UTC)
@@ -103,3 +113,26 @@ def test_a_cards_player_is_named_from_its_player_column() -> None:
     card = PlayerCard(player_id="k", columns={"Player": "Kyrie"}, market=_read("sell_high"))
 
     assert card_reads([card]) == [("k", "Kyrie", card.market)]
+
+
+def test_as_form_says_each_call_as_information_in_its_column_too() -> None:
+    hot = MarketRead(call="sell_high", recent=24.1, season=18.0, measure="pts", strong=True)
+    flagged = PlayerCard(player_id="a", columns={PLAYER_COLUMN: "A", MARKET_COLUMN: hot.label}, market=hot)
+    plain = PlayerCard(player_id="b", columns={PLAYER_COLUMN: "B"})
+
+    said, untouched = as_form([flagged, plain])
+
+    assert said.market is not None and not said.market.trading
+    assert said.columns[FORM_COLUMN] == said.market.label != hot.label
+    assert MARKET_COLUMN not in said.columns
+    assert untouched == plain
+
+
+def test_a_drawer_says_its_call_as_form_and_a_drawer_with_none_is_unchanged() -> None:
+    hot = MarketRead(call="sell_high", recent=24.1, season=18.0, measure="pts")
+    detail = PlayerDetail(player_id="a", name="A", position="PG", team="BOS", market=hot)
+
+    said = detail_as_form(detail).market
+
+    assert said is not None and not said.trading
+    assert detail_as_form(detail.model_copy(update={"market": None})).market is None

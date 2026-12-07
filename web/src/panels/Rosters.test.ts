@@ -457,6 +457,7 @@ describe("Rosters", () => {
           measure: "value",
           trend: "up" as const,
           strong,
+          trading: true,
           label: "Sell high",
           reasons: "17.7 value lately · 12.0 season",
         });

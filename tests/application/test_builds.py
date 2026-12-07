@@ -88,6 +88,7 @@ def _engine(
     store: FakeBuildStore | None = None,
     marked: tuple[str, ...] = (),
     needs: bool = True,
+    window: TradeWindow | None = None,
 ) -> BuildEngine:
     return BuildEngine(
         provider or _League(),
@@ -95,6 +96,7 @@ def _engine(
         marks=FakeUntouchable(*marked),
         odds=odds if odds is not None else _Odds(),
         needs=_Needs() if needs else None,
+        window=(lambda _: window) if window is not None else None,
     )
 
 
@@ -190,6 +192,31 @@ def test_punting_assists_names_the_player_whose_value_rests_on_them_to_sell() ->
 
     sells = [change for change in plan.changes if change.kind == "sell"]
     assert [(s.player_id, s.categories) for s in sells] == [("guard", ["AST"])]
+
+
+CLOSED = TradeWindow(open=False, closed_because="deadline_passed")
+
+
+def test_with_trades_closed_a_sell_the_wire_outranks_is_a_drop_candidate() -> None:
+    plan = _engine(window=CLOSED).choose("L1", Build(punted=["AST"]))
+
+    assert [(c.kind, c.player_id) for c in plan.changes if c.kind in ("sell", "drop")] == [("drop", "guard")]
+
+
+class _ThinWire(_League):
+    """A wire with nobody who rebounds as he does: under a punt of assists, no free agent ranks above him."""
+
+    def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
+        thin = [_card("shooter", AST=1.0, REB=0.5, BLK=0.0)]
+        return PlayerPage(players=thin, total=len(thin))
+
+
+def test_with_trades_closed_a_sell_no_free_agent_outranks_is_not_named() -> None:
+    open_plan = _engine(_ThinWire()).choose("L1", Build(punted=["AST"]))
+    closed_plan = _engine(_ThinWire(), window=CLOSED).choose("L1", Build(punted=["AST"]))
+
+    assert [c.kind for c in open_plan.changes if c.player_id == "guard"] == ["sell"]
+    assert [c for c in closed_plan.changes if c.player_id == "guard"] == []
 
 
 class _Shooters(_League):

@@ -4,7 +4,7 @@
  * line keeps what decides a move — his figure, his run, and when he is back.
  */
 import type { Html } from "@effect/ui/html";
-import { ACT_VARIANTS, ACT_WORDS } from "@/components/league/rosters/acts";
+import { ACT_VARIANTS } from "@/components/league/rosters/acts";
 import { roleShort } from "@/components/league/roles/role-chip";
 import { actOn, backBy, grouped } from "@/components/league/rosters/compact";
 import { playerName } from "@/components/league/rosters/roster-table";
@@ -81,7 +81,7 @@ export function GroupedRoster<M>(
           ListRow(h, { onClick: onOpen(act.id), class: "items-center" })
             .key(`act-${act.id}`)
             .children(
-              Badge(h, { variant: ACT_VARIANTS[act.act], appearance: "pill", class: "shrink-0" }).children(ACT_WORDS[act.act]),
+              Badge(h, { variant: ACT_VARIANTS[act.act], appearance: "pill", class: "shrink-0" }).children(act.label),
               h.span.class("min-w-0 flex-1 truncate font-medium").children(act.name),
               act.why && Meta(h, { class: "shrink-0 tabular-nums" }).children(act.why),
             ),

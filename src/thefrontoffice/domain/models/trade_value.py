@@ -13,6 +13,9 @@ Trend = Literal["up", "down", "flat"]
 MARKET_WORDS: dict[MarketCall, str] = {"sell_high": "Sell high", "hold": "Hold", "buy_low": "Buy low"}
 """Each call as a page says it."""
 
+FORM_WORDS: dict[MarketCall, str] = {"sell_high": "Peaking", "hold": "Steady", "buy_low": "Slumping"}
+"""Each call as information, while the league takes no trades: what his run is, with nothing to do about it."""
+
 
 class MarketRead(BaseModel):
     """The call on a player's price, with the figures it rests on, a game in his league's scoring.
@@ -37,12 +40,16 @@ class MarketRead(BaseModel):
         description="Whether the call is one to act on rather than a lean: a run twice the margin a call needs, or a "
         "dated role and a hot run agreeing. A roster flags only these.",
     )
+    trading: bool = Field(
+        default=True,
+        description="Whether the league takes trades now; while it does not, the call is said as form (`FORM_WORDS`).",
+    )
 
     @computed_field
     @property
     def label(self) -> str:
-        """The call in words: 'Sell high'."""
-        return MARKET_WORDS[self.call]
+        """The call in words: 'Sell high', or while trades are closed his form: 'Peaking'."""
+        return (MARKET_WORDS if self.trading else FORM_WORDS)[self.call]
 
     @computed_field
     @property

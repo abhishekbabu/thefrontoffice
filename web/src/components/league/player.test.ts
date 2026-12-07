@@ -173,6 +173,7 @@ describe("the player drawer", () => {
           measure: "pts",
           trend: "up",
           strong: true,
+          trading: true,
           label: "Sell high",
           reasons: "24.1 pts lately · 18.0 season · 17.2 last season",
         } as const;
