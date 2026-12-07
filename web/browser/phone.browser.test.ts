@@ -199,3 +199,34 @@ test("a drawer takes the whole screen", async ({ page }) => {
   // Once it has slid in.
   await expect.poll(() => drawer.boundingBox()).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
 });
+
+test("a tap on cut text says it whole, and the next tap elsewhere puts it away", async ({ page }) => {
+  await serveApi(page);
+
+  await page.goto("/nfl-sleeper/L1/standings");
+
+  await expect(page.locator("main").getByText("1,312.6").first()).toBeVisible();
+
+  // Text cut short that is no control: what a page draws with `truncate`.
+  await page.locator("main").evaluate((main) => {
+    const cut = document.createElement("p");
+
+    cut.className = "truncate";
+
+    cut.style.width = "6rem";
+
+    cut.dataset.cut = "";
+
+    cut.textContent = "The Extraordinarily Long Team Name FC";
+
+    main.prepend(cut);
+  });
+
+  await page.locator("[data-cut]").tap();
+
+  await expect(page.locator("[data-clip-tip]")).toHaveText("The Extraordinarily Long Team Name FC");
+
+  await page.locator("main").tap({ position: { x: 300, y: 600 } });
+
+  await expect(page.locator("[data-clip-tip]")).toBeHidden();
+});

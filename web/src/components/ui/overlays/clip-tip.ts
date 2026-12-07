@@ -10,8 +10,8 @@
  * as `Tip` draws its own, inside the screen.
  *
  * Text already inside a `Tip`'s trigger is left to that tooltip, which says
- * more than the text does. A touch has no hover; a phone gives a cut name its
- * drawer instead.
+ * more than the text does. A touch has no hover: a tap on cut text says it,
+ * unless the text is a control, whose tap is its own.
  */
 import { Component, Mount } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
@@ -22,6 +22,9 @@ import { cn } from "@/lib/utils";
 /** Kept between the tooltip and the screen's edge, and between it and the text, as `Tip` keeps them. */
 export const EDGE_MARGIN = 8;
 const GAP = 6;
+
+/** What a tap already does something on: a control, or a row that opens. */
+const PRESSABLE = "a, button, input, select, textarea, label, summary, [role=button], [tabindex]";
 
 /** How far up from what the pointer is on the cut text may sit: a name inside its cell's link and span. */
 const DEPTH = 4;
@@ -124,6 +127,15 @@ const WatchClipped = Mount.make("WatchClipped", {}, (tip: HTMLElement) =>
       else hide();
     };
 
+    // A tap on cut text that does nothing else says it whole, until the next tap; one on a control is the control's.
+    const press = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const element = event.pointerType === "touch" && target && !target.closest(PRESSABLE) ? clippedAt(target) : null;
+
+      if (element && element !== anchor) show(element);
+      else hide();
+    };
+
     const focus = (event: FocusEvent) => {
       const element = clippedWithin(event.target);
 
@@ -145,7 +157,7 @@ const WatchClipped = Mount.make("WatchClipped", {}, (tip: HTMLElement) =>
 
         document.addEventListener("focusout", hide, options);
 
-        document.addEventListener("pointerdown", hide, options);
+        document.addEventListener("pointerdown", press, options);
 
         document.addEventListener("scroll", hide, options);
 
@@ -159,7 +171,7 @@ const WatchClipped = Mount.make("WatchClipped", {}, (tip: HTMLElement) =>
 
           document.removeEventListener("focusout", hide, options);
 
-          document.removeEventListener("pointerdown", hide, options);
+          document.removeEventListener("pointerdown", press, options);
 
           document.removeEventListener("scroll", hide, options);
 
