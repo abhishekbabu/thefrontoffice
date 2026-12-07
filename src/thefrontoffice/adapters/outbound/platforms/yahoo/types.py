@@ -103,6 +103,7 @@ class YahooLeague:
 
     name: str
     league_type: str = ""
+    """'private', 'public' or 'pro', as Yahoo names it."""
     current_week: int | None = None
     """None between seasons, when there is no week to read."""
 
@@ -127,6 +128,11 @@ class YahooLeague:
     def last_week(self, current: int) -> int:
         """The season's last matchup week, and never before `current`, the week being played."""
         return max(self.end_week or current, current)
+
+    @property
+    def public(self) -> bool:
+        """Open to anybody who joins: Yahoo's public leagues, played among strangers."""
+        return self.league_type == "public"
 
 
 @dataclass(frozen=True)

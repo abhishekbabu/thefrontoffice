@@ -166,6 +166,7 @@ def test_leagues_are_listed(client: TestClient) -> None:
             "name": "Work League",
             "detail": "3 of 12",
             "url": "https://fantasy.example/leagues/900",
+            "public": False,
         }
     ]
 
@@ -999,6 +1000,19 @@ def test_the_inbox_lists_each_leagues_pressing_items_with_their_chance_in_words(
     assert all(i["action"]["chance"]["tone"] == "good" for i in body["items"])
     assert ("nfl-sleeper", "900") in {(s["key"], s["league_id"]) for s in body["leagues"]}
     assert body["failures"] == []
+
+
+def test_a_pinned_league_heads_the_inbox_and_unpinning_it_puts_it_back() -> None:
+    client = _client(_SummaryProvider(Summary()))
+    last = client.get("/api/inbox").json()["leagues"][-1]
+    pin = {"key": last["key"], "league_id": last["league_id"]}
+
+    pinned = client.post("/api/pins", json={**pin, "pinned": True}).json()
+    first = client.get("/api/inbox").json()["leagues"][0]
+
+    assert pinned == {"leagues": [pin]}
+    assert ({"key": first["key"], "league_id": first["league_id"]}, first["pinned"]) == (pin, True)
+    assert client.post("/api/pins", json={**pin, "pinned": False}).json() == {"leagues": []}
 
 
 def test_a_league_that_fails_is_reported_beside_the_inbox_as_any_failure_is() -> None:

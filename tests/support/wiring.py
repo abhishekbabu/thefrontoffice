@@ -12,7 +12,14 @@ from pathlib import Path
 
 from support.ai import FakeAI
 from support.settings import NOWHERE, isolated_settings
-from support.stores import FakeAnswers, FakeItemStates, FakePlanStore, FakePlayerListStore, FakeVerdictStore
+from support.stores import (
+    FakeAnswers,
+    FakeItemStates,
+    FakeLeaguePinStore,
+    FakePlanStore,
+    FakePlayerListStore,
+    FakeVerdictStore,
+)
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.config.env_file import EnvFile
@@ -236,6 +243,7 @@ def wiring(
     untouchables: FakePlayerListStore | None = None,
     plans: FakePlanStore | None = None,
     watchlists: FakePlayerListStore | None = None,
+    pins: FakeLeaguePinStore | None = None,
     login: FakeLogin | None = None,
     capture: FakeCapture | None = None,
     registry: Sequence[CompetitionEntry] = (),
@@ -255,6 +263,7 @@ def wiring(
         decisions=ItemDecisions(states or FakeItemStates()),
         untouchables=untouchables or FakePlayerListStore(),
         watchlists=watchlists or FakePlayerListStore(),
+        league_pins=pins or FakeLeaguePinStore(),
         verdicts=FakeVerdictStore(),
         plans=plans or FakePlanStore(),
         logins={"yahoo": lambda: account},

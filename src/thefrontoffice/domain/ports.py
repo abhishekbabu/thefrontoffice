@@ -33,6 +33,7 @@ from thefrontoffice.domain.models import (
     Offer,
     Outcomes,
     Outlook,
+    PinnedLeague,
     PlannedMove,
     PlayedMatchup,
     PlayerCard,
@@ -72,6 +73,9 @@ class LeagueRef:
     """This league on its own platform. Reading it here is the whole app; the
     moves themselves are made there, so every view offers the way across.
     Empty where a platform has no addressable page for it."""
+
+    public: bool = False
+    """Open to anybody who joins, and played among strangers: routine beside a league played with people you know."""
 
 
 class HistoryTurn(TypedDict):
@@ -138,6 +142,16 @@ class VerdictStore(Protocol):
         ...
 
     def save(self, scope: str, verdicts: list[KeptVerdict]) -> None: ...
+
+
+class LeaguePinStore(Protocol):
+    """Where the leagues the manager pinned are kept: one list across every competition."""
+
+    def pinned(self) -> list[PinnedLeague]:
+        """Every league pinned, in the order pinned; none where none is."""
+        ...
+
+    def save(self, leagues: list[PinnedLeague]) -> None: ...
 
 
 class RosterPlanStore(Protocol):

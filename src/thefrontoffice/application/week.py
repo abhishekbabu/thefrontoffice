@@ -138,7 +138,7 @@ class WeekEngine:
 
     def to_do(self, league_id: str) -> WeekGlance:
         """The week's to-do list alone, exactly as `week` ranks and marks it (none where the competition has none),
-        with your record and chance of winning the week.
+        with your record, opponent, chance of winning the week and the moves left to make.
 
         What an inbox across leagues reads: the playoff odds are the week page's, and cost a season's simulation.
         """
@@ -150,6 +150,9 @@ class WeekEngine:
             actions=actions or [],
             record=summary.mine.record if summary.mine else "",
             win=forecast[0].win if forecast else None,
+            window=summary.window,
+            opponent=summary.opponent.name if summary.opponent is not None else "",
+            budget=self._budget(league_id),
         )
 
     def _observe(self, league_id: str, summary: Summary) -> None:

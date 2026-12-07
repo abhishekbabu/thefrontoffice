@@ -187,6 +187,7 @@ class YahooNBAProvider:
                 league_id=lg.league_key,
                 name=lg.name,
                 detail=lg.league_type,
+                public=lg.public,
                 url=nba_league.league_url(lg.league_key),
             )
             for lg in self._leagues()

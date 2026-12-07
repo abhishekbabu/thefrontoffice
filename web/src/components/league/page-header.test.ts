@@ -11,7 +11,7 @@ import { page, showing } from "@/test/play";
 import { server } from "@/test/server";
 
 const competition = competitionOf({ key: "nba-yahoo", refreshes: true });
-const league: League = { league_id: "478.l.1", name: "GM 3", detail: "", url: "" };
+const league: League = { league_id: "478.l.1", name: "GM 3", detail: "", url: "", public: false };
 
 const refresh = HtmlLocator.role("button", { name: /^Refresh/ });
 

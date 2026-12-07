@@ -3,9 +3,12 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
+from support.stores import FakeLeaguePinStore
+
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
+from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.domain.errors import FrontOfficeError, PlatformUnavailableError
-from thefrontoffice.domain.models import Action, Deadline, ItemMark, Urgency, WeekGlance
+from thefrontoffice.domain.models import Action, Deadline, ItemMark, LeaguePin, MoveBudget, Urgency, WeekGlance
 from thefrontoffice.domain.ports import LeagueRef
 
 SUNDAY = Deadline(at=datetime(2026, 12, 6, 18, tzinfo=UTC), locks="kickoff")
@@ -21,13 +24,17 @@ def _source(
     to_do: dict[str, Sequence[Action] | WeekGlance | FrontOfficeError],
     *,
     unlisted: FrontOfficeError | None = None,
+    public: Sequence[str] = (),
 ) -> InboxSource:
     """A competition whose leagues are `to_do`'s keys, each answering its list (or its whole week) or failing with its error."""
 
     def leagues() -> list[LeagueRef]:
         if unlisted is not None:
             raise unlisted
-        return [LeagueRef(league_id=league_id, name=f"League {league_id}") for league_id in to_do]
+        return [
+            LeagueRef(league_id=league_id, name=f"League {league_id}", public=league_id in public)
+            for league_id in to_do
+        ]
 
     def read(league_id: str) -> WeekGlance:
         found = to_do[league_id]
@@ -38,12 +45,14 @@ def _source(
     return InboxSource(key=key, leagues=leagues, to_do=read)
 
 
+def _engine(*sources: InboxSource, pins: LeaguePins | None = None) -> InboxEngine:
+    return InboxEngine(sources, pins=pins or LeaguePins(FakeLeaguePinStore()))
+
+
 def test_every_leagues_items_are_merged_soonest_lock_first() -> None:
-    engine = InboxEngine(
-        [
-            _source("nfl-sleeper", {"1": [_action("sun", deadline=SUNDAY), _action("undated")]}),
-            _source("premier-league-fpl", {"2": [_action("sat", deadline=SATURDAY)]}),
-        ]
+    engine = _engine(
+        _source("nfl-sleeper", {"1": [_action("sun", deadline=SUNDAY), _action("undated")]}),
+        _source("premier-league-fpl", {"2": [_action("sat", deadline=SATURDAY)]}),
     )
 
     items = engine.inbox().items
@@ -57,17 +66,14 @@ def test_every_leagues_items_are_merged_soonest_lock_first() -> None:
 
 def test_only_this_weeks_items_left_showing_come_through() -> None:
     hidden = _action("hidden").model_copy(update={"mark": ItemMark(hidden="dismissed")})
-    engine = InboxEngine([_source("nfl-sleeper", {"1": [hidden, _action("later", urgency="later"), _action("now")]})])
+    engine = _engine(_source("nfl-sleeper", {"1": [hidden, _action("later", urgency="later"), _action("now")]}))
 
     assert [i.action.key for i in engine.inbox().items] == ["now"]
 
 
 def test_each_league_read_says_where_you_stand_in_it() -> None:
-    engine = InboxEngine(
-        [
-            _source("nba-yahoo", {"1": WeekGlance(record="7-5", win=0.12)}),
-            _source("premier-league-fpl", {"2": []}),
-        ]
+    engine = _engine(
+        _source("nba-yahoo", {"1": WeekGlance(record="7-5", win=0.12)}), _source("premier-league-fpl", {"2": []})
     )
 
     leagues = engine.inbox().leagues
@@ -80,7 +86,7 @@ def test_each_league_read_says_where_you_stand_in_it() -> None:
 
 def test_a_league_that_fails_is_its_own_failure_beside_the_rest() -> None:
     down = PlatformUnavailableError("Sleeper")
-    engine = InboxEngine([_source("nfl-sleeper", {"1": down, "2": [_action("ok")]})])
+    engine = _engine(_source("nfl-sleeper", {"1": down, "2": [_action("ok")]}))
 
     view = engine.inbox()
 
@@ -92,7 +98,7 @@ def test_a_league_that_fails_is_its_own_failure_beside_the_rest() -> None:
 
 def test_a_competition_whose_leagues_will_not_list_is_one_failure() -> None:
     down = PlatformUnavailableError("Yahoo")
-    engine = InboxEngine([_source("nba-yahoo", {}, unlisted=down), _source("nfl-sleeper", {"1": [_action("ok")]})])
+    engine = _engine(_source("nba-yahoo", {}, unlisted=down), _source("nfl-sleeper", {"1": [_action("ok")]}))
 
     view = engine.inbox()
 
@@ -101,6 +107,35 @@ def test_a_competition_whose_leagues_will_not_list_is_one_failure() -> None:
 
 
 def test_no_competition_ready_is_an_empty_inbox() -> None:
-    view = InboxEngine([]).inbox()
+    view = _engine().inbox()
 
     assert (view.items, view.leagues, view.failures) == ([], [], [])
+
+
+def test_each_league_says_its_week_and_what_is_left_of_its_moves() -> None:
+    adds = MoveBudget(kind="adds", amount=1, limit=4)
+    engine = _engine(_source("nba-yahoo", {"1": WeekGlance(window="Week 7", opponent="Lizzo", budget=[adds])}))
+
+    [status] = engine.inbox().leagues
+
+    assert (status.window, status.opponent, status.budget) == ("Week 7", "Lizzo", [adds])
+
+
+def test_pinned_leagues_lead_then_private_then_public() -> None:
+    pins = LeaguePins(FakeLeaguePinStore())
+    pins.pin(LeaguePin(key="nba-yahoo", league_id="4", pinned=True))
+    engine = _engine(
+        _source("nba-yahoo", {"1": [], "2": [], "3": [], "4": []}, public=("1", "4")),
+        _source("nfl-sleeper", {"5": []}),
+        pins=pins,
+    )
+
+    leagues = engine.inbox().leagues
+
+    assert [(s.league_id, s.pinned, s.public) for s in leagues] == [
+        ("4", True, True),
+        ("2", False, False),
+        ("3", False, False),
+        ("5", False, False),
+        ("1", False, True),
+    ]

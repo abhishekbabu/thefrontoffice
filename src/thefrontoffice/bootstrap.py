@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionResponses, SessionState
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
+    from thefrontoffice.adapters.outbound.storage.pins import DiskLeaguePinStore
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
     from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog, DiskProjectionLog
@@ -282,6 +283,13 @@ def _decision_log(settings: AppSettings) -> DecisionLog:
     from thefrontoffice.adapters.outbound.storage.moves import DiskMoveStore
 
     return DecisionLog(DiskMoveStore(_disk_cache(settings.item_state_dir)))
+
+
+def _league_pins(settings: AppSettings) -> DiskLeaguePinStore:
+    """The leagues the manager pinned, on disk beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.pins import DiskLeaguePinStore
+
+    return DiskLeaguePinStore(_disk_cache(settings.item_state_dir))
 
 
 def _player_lists(settings: AppSettings) -> DiskPlayerListStore:
@@ -609,6 +617,7 @@ def wiring(
         decisions=_item_decisions(settings),
         untouchables=_player_lists(settings),
         watchlists=_player_lists(settings),
+        league_pins=_league_pins(settings),
         verdicts=_verdict_store(settings),
         plans=_plan_store(settings),
         logins=competitions.logins(),

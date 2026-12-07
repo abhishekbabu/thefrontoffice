@@ -179,6 +179,21 @@ def test_an_unforecast_week_has_no_chance_and_no_side_no_record() -> None:
     assert (glance.record, glance.win) == ("", None)
 
 
+class _Faced(_Provider):
+    def summary(self, league_id: str) -> Summary:
+        return Summary(actions=[], window="Week 7", opponent=Side(name="Lizzo"))
+
+
+def test_the_to_do_list_says_the_week_its_opponent_and_the_moves_left() -> None:
+    glance = _engine(_Faced()).to_do("L1")
+
+    assert (glance.window, glance.opponent, glance.budget) == ("Week 7", "Lizzo", [ADDS])
+
+
+def test_a_league_that_rations_no_moves_has_none_left_to_say() -> None:
+    assert _engine(_Faced(), budgeted=False).to_do("L1").budget == []
+
+
 class _Idle(_Provider):
     def summary(self, league_id: str) -> Summary:
         return Summary()

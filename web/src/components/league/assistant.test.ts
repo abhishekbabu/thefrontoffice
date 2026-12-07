@@ -15,7 +15,7 @@ import { page } from "@/test/play";
 import { server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper" });
-const league: League = { league_id: "900", name: "Dynasty", detail: "", url: "" };
+const league: League = { league_id: "900", name: "Dynasty", detail: "", url: "", public: false };
 
 const MATCHUP: Route = { page: "competition", competition: "nfl-sleeper", leagueId: "900", view: "matchup" };
 

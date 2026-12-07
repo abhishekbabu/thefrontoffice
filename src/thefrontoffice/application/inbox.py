@@ -13,8 +13,9 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
+from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import InboxItem, LeagueStatus, WeekGlance, inbox_order, pressing
+from thefrontoffice.domain.models import InboxItem, LeagueStatus, WeekGlance, inbox_order, league_order, pressing
 from thefrontoffice.domain.ports import LeagueRef
 
 logger = logging.getLogger(__name__)
@@ -51,7 +52,7 @@ class InboxView:
 
     items: list[InboxItem] = field(default_factory=list)
     leagues: list[LeagueStatus] = field(default_factory=list)
-    """Each league read, in the order listed."""
+    """Each league read: pinned first, then those played with people you know, then public ones."""
     failures: list[LeagueFailure] = field(default_factory=list)
 
 
@@ -64,13 +65,15 @@ class _League:
 class InboxEngine:
     """Every configured league's to-do list, merged into one."""
 
-    def __init__(self, sources: Sequence[InboxSource]):
+    def __init__(self, sources: Sequence[InboxSource], *, pins: LeaguePins):
         self.sources = sources
+        self.pins = pins
 
     def inbox(self) -> InboxView:
         """What needs the manager now: each league's items due this week, soonest lock first, then biggest gain."""
         if not self.sources:
             return InboxView()
+        pinned = self.pins.of()
         with ThreadPoolExecutor(max_workers=MAX_PARALLEL_LEAGUES) as pool:
             listed = list(pool.map(_leagues, self.sources))
             failures = [found for found in listed if isinstance(found, LeagueFailure)]
@@ -80,7 +83,15 @@ class InboxEngine:
         items = [item for found, _ in glanced for item in found]
         failures += [found for found in read if isinstance(found, LeagueFailure)]
         return InboxView(
-            items=sorted(items, key=inbox_order), leagues=[status for _, status in glanced], failures=failures
+            items=sorted(items, key=inbox_order),
+            leagues=sorted(
+                (
+                    status.model_copy(update={"pinned": (status.key, status.league_id) in pinned})
+                    for _, status in glanced
+                ),
+                key=league_order,
+            ),
+            failures=failures,
         )
 
 
@@ -105,6 +116,16 @@ def _items(found: _League) -> tuple[list[InboxItem], LeagueStatus] | LeagueFailu
         if pressing(action)
     ]
     status = LeagueStatus(
-        key=source.key, league_id=league.league_id, league=league.name, record=glance.record, win=glance.win
+        key=source.key,
+        league_id=league.league_id,
+        league=league.name,
+        record=glance.record,
+        win=glance.win,
+        detail=league.detail,
+        url=league.url,
+        public=league.public,
+        window=glance.window,
+        opponent=glance.opponent,
+        budget=glance.budget,
     )
     return items, status

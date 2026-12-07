@@ -78,6 +78,7 @@ export const Landing = Html.component({
         name: item.league,
         detail: "",
         url: "",
+        public: false,
       };
 
       return $.emit(LandingEvents.Picked({ competition, league }));

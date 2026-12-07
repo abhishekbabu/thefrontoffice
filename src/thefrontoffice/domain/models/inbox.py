@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.week import Action, urgency_rank
 
 
@@ -26,6 +27,11 @@ class WeekGlance(BaseModel):
     win: float | None = Field(
         default=None, description="Your chance of winning this week; None where it is not forecast."
     )
+    window: str = Field(default="", description="The week being played, as its page heads it: 'Week 7 · Dec 1-7'.")
+    opponent: str = Field(default="", description="Who you play this week; empty where nobody is.")
+    budget: list[MoveBudget] = Field(
+        default_factory=list, description="What is left of the moves the league rations; empty where it rations none."
+    )
 
 
 class LeagueStatus(BaseModel):
@@ -40,6 +46,39 @@ class LeagueStatus(BaseModel):
     win: float | None = Field(
         default=None, description="Your chance of winning this week; None where it is not forecast."
     )
+    detail: str = Field(default="", description="What the league lists beside its name: format, rank, team count.")
+    url: str = Field(default="", description="The league on its own platform; empty where it has no page.")
+    public: bool = Field(default=False, description="Open to anybody, played among strangers.")
+    pinned: bool = Field(default=False, description="Pinned by the manager, to head every list of leagues.")
+    window: str = Field(default="", description="The week being played, as its page heads it: 'Week 7 · Dec 1-7'.")
+    opponent: str = Field(default="", description="Who you play this week; empty where nobody is.")
+    budget: list[MoveBudget] = Field(
+        default_factory=list, description="What is left of the moves the league rations; empty where it rations none."
+    )
+
+
+class PinnedLeague(BaseModel):
+    """A league the manager pinned to head every list of leagues, by competition and id."""
+
+    key: str = Field(description="The competition's registry key: 'nba-yahoo'.")
+    league_id: str = Field(min_length=1)
+
+
+class LeaguePin(PinnedLeague):
+    """Pin a league, or take its pin off."""
+
+    pinned: bool
+
+
+class PinnedLeagues(BaseModel):
+    """Every league pinned, in the order pinned."""
+
+    leagues: list[PinnedLeague] = Field(default_factory=list)
+
+
+def league_order(status: LeagueStatus) -> tuple[bool, bool]:
+    """Where `status` sorts among the leagues: pinned first, then each played with people you know, then public."""
+    return (not status.pinned, status.public)
 
 
 def pressing(action: Action) -> bool:

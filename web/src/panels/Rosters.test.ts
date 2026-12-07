@@ -14,7 +14,7 @@ import { server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper", plans_weeks: false });
 const PLANNING = { ...competition, plans_weeks: true };
-const league: League = { league_id: "R1", name: "Sunday Money", detail: "", url: "" };
+const league: League = { league_id: "R1", name: "Sunday Money", detail: "", url: "", public: false };
 
 const teams: TeamRef[] = [
   { team_id: "1", name: "Me", detail: "6-4", url: "", is_mine: true },

@@ -32,5 +32,5 @@ export function competitionOf(extra: Partial<Competition> & Pick<Competition, "k
 
 /** A league as the app receives it. */
 export function leagueOf(league_id: string): League {
-  return { league_id, name: "", detail: "", url: "" };
+  return { league_id, name: "", detail: "", url: "", public: false };
 }
