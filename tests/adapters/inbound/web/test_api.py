@@ -39,6 +39,7 @@ from thefrontoffice.domain.models import (
     Action,
     CompetitionContext,
     Freshness,
+    GridPeriod,
     LeagueSchedule,
     LoggedMove,
     Match,
@@ -53,6 +54,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     Remembered,
+    ScheduleGrid,
     SeasonInput,
     Slate,
     Stat,
@@ -1428,6 +1430,20 @@ def test_a_weeks_real_games_come_back_by_number() -> None:
     assert (game["label"], game["detail"], body["byes"]) == ("Week 4", "Final", ["KC"])
 
 
+class _GridProvider(_SummaryProvider):
+    def schedule_grid(self, league_id: str, week: int | None = None) -> ScheduleGrid:
+        return ScheduleGrid(period="week", periods=[GridPeriod(key=str(week or 14), label=f"W{week or 14}")])
+
+
+@pytest.mark.parametrize(("query", "label"), [("", "W14"), ("?week=15", "W15")])
+def test_a_schedule_grid_comes_back_from_the_week_asked_or_the_one_being_played(query: str, label: str) -> None:
+    from thefrontoffice.domain.models import Summary
+
+    body = _client(_GridProvider(Summary())).get(f"/api/competitions/nfl-sleeper/leagues/L1/grid{query}").json()
+
+    assert (body["period"], [p["label"] for p in body["periods"]]) == ("week", [label])
+
+
 def test_the_table_carries_each_teams_playoff_chance() -> None:
     from thefrontoffice.domain.models import Summary
 
@@ -1562,6 +1578,7 @@ def test_a_deferred_tab_is_its_own_read_where_the_competition_defers_any() -> No
         "weeks/4",
         "weeks/4/games",
         "weeks/4/day",
+        "grid",
         "trades",
         "players?search=lamb",
         "players/7/tabs/Seasons",

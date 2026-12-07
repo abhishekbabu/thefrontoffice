@@ -1,116 +1,60 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { Slate } from "@/lib/types";
-import { gridOf, median } from "@/panels/grid/counts";
-import { fixture, WEEK } from "@/test/slates";
-
-describe("median", () => {
-  it("is the middle count, the mean of the two middles for an even number, and 0 for none", () => {
-    assert.strictEqual(median([6, 2, 4]), 4);
-
-    assert.strictEqual(median([4, 2, 6, 2]), 3);
-
-    assert.strictEqual(median([]), 0);
-  });
-});
+import { gridOf, strengthOf } from "@/panels/grid/counts";
+import { WEEK, WEEKS } from "@/test/slates";
 
 describe("gridOf", () => {
-  const grid = gridOf(WEEK);
+  const grid = gridOf(WEEK, []);
 
   const row = (club: string) => grid.rows.find((r) => r.club === club);
 
-  it("has a row per club, alphabetical, and counts the teams playing each day", () => {
-    assert.deepEqual(
-      grid.rows.map((r) => r.club),
-      ["BOS", "DEN", "LAL", "MIA", "NYK", "PHX"],
-    );
-
+  it("counts the clubs playing in each period, a period with no games as none", () => {
     assert.deepEqual(
       grid.days.map((d) => d.teams),
       [4, 2, 6, 0, 2],
     );
   });
 
-  it("keeps a day with no games as a column of its own, nobody playing it and no off-night", () => {
-    assert.deepInclude(grid.days[3], { label: "Thu 3 Dec", teams: 0, off: false });
+  it("counts a club's games and, where the league counts open slots, the ones that fit", () => {
+    // LAL plays Mon, Tue, Wed: Tuesday is its only day with a slot open. DEN plays Tue, Wed, Fri: two open.
+    assert.deepInclude(row("LAL"), { count: 3, fits: 1, yours: 2, theirs: 1 });
 
-    assert.isTrue(grid.rows.every((r) => r.cells[3] === null));
+    assert.deepInclude(row("DEN"), { count: 3, fits: 2 });
+
+    assert.deepEqual(row("DEN")?.figures, { Off: 2, B2B: 1 });
   });
 
-  it("calls a day an off-night where fewer teams play than on the week's median day", () => {
-    // The median of 4, 2, 6 and 2 is 3: Thursday, with no games, is not counted in it.
-    assert.deepEqual(
-      grid.days.map((d) => d.off),
-      [false, true, false, false, true],
-    );
+  it("counts a day for the positions picked only where a slot one of them can fill is open", () => {
+    const fits = (picked: string[], club: string) => gridOf(WEEK, picked).rows.find((r) => r.club === club)?.fits;
+
+    // Tuesday's open slots take guards, Friday's a centre: LAL plays only Tuesday, DEN both.
+    assert.deepEqual([fits(["C"], "LAL"), fits(["C"], "DEN"), fits(["PG"], "LAL"), fits(["PG", "C"], "DEN")], [0, 1, 1, 2]);
   });
 
-  it("names each game's opponent, away or at home, with that defense's softness", () => {
-    assert.deepEqual(row("LAL")?.cells[0], { opponent: "BOS", away: false, defense: "softest of 30", tone: "good" });
+  it("has no Fits where the league counts no open slots", () => {
+    const weeks = gridOf(WEEKS, ["RB"]);
 
-    assert.deepEqual(row("LAL")?.cells[1], { opponent: "DEN", away: true, defense: "", tone: "neutral" });
+    assert.isFalse(weeks.fits);
 
-    assert.isNull(row("LAL")?.cells[3]);
+    assert.isTrue(weeks.rows.every((r) => r.fits === null));
+  });
+});
+
+describe("strengthOf", () => {
+  const bos = WEEK.rows.find((r) => r.club === "LAL")?.games[0]?.[0];
+
+  it("reads every position at once with nothing picked", () => {
+    assert.deepInclude(bos && strengthOf(bos, []), { tone: "good", rank: 1, detail: "softest of 30" });
   });
 
-  it("counts games, fits, off-nights and back-to-backs per club", () => {
-    // LAL plays Mon, Tue, Wed: two back-to-backs, one off-night, and Tuesday its only night with a slot open.
-    assert.deepInclude(row("LAL"), { games: 3, fits: 1, offNights: 1, backToBacks: 2 });
+  it("reads the positions picked: their shared tone, neutral where they differ, each said", () => {
+    assert.deepInclude(bos && strengthOf(bos, ["C"]), { tone: "warning", rank: 30 });
 
-    // DEN plays Tue, Wed, Fri: Thursday breaks the run, and both off-nights have slots open.
-    assert.deepInclude(row("DEN"), { games: 3, fits: 2, offNights: 2, backToBacks: 1 });
+    assert.deepInclude(bos && strengthOf(bos, ["PG", "SG"]), { tone: "good", detail: "the most to PGs; 2nd-most to SGs" });
+
+    assert.deepInclude(bos && strengthOf(bos, ["PG", "C"]), { tone: "neutral" });
   });
 
-  it("counts a position's fits only on days a slot it can fill is open, any position's as before", () => {
-    const centre = gridOf(WEEK, ["C"]).rows;
-
-    // Tuesday's open slots take guards only, Friday's a centre: LAL plays only Tuesday of the two, DEN both.
-    assert.deepInclude(centre.find((r) => r.club === "LAL"), { fits: 0 });
-
-    assert.deepInclude(centre.find((r) => r.club === "DEN"), { fits: 1 });
-
-    assert.deepInclude(gridOf(WEEK, ["PG"]).rows.find((r) => r.club === "LAL"), { fits: 1 });
-
-    assert.deepInclude(gridOf(WEEK, []).rows.find((r) => r.club === "DEN"), { fits: 2 });
-  });
-
-  it("counts a day for several positions where any of them has a slot open", () => {
-    // PG or C: Tuesday (a guard's slot) and Friday (a centre's) both fit DEN.
-    assert.deepInclude(gridOf(WEEK, ["PG", "C"]).rows.find((r) => r.club === "DEN"), { fits: 2 });
-  });
-
-  it("shades an opponent by its defense against the positions picked, neutral where they disagree", () => {
-    const bos = (positions: string[]) => gridOf(WEEK, positions).rows.find((r) => r.club === "LAL")?.cells[0];
-
-    assert.deepInclude(bos(["C"]), { tone: "warning", defense: "the fewest to Cs" });
-
-    assert.deepInclude(bos(["PG", "SG"]), { tone: "good", defense: "the most to PGs; 2nd-most to SGs" });
-
-    assert.deepInclude(bos(["PG", "C"]), { tone: "neutral" });
-
-    // A position the defense was not read for says nothing.
-    assert.deepInclude(bos(["SF"]), { tone: "neutral", defense: "" });
-  });
-
-  it("carries the rostered players each side has on a club", () => {
-    assert.deepInclude(row("LAL"), { yours: 2, theirs: 1 });
-
-    assert.deepInclude(row("PHX"), { yours: 0, theirs: 0 });
-  });
-
-  it("lists a club the slate names with no game at all, with nothing in its cells", () => {
-    const idle: Slate["clubs"][number] = { club: "UTA", yours: 1, theirs: 0, defense: "", tone: "neutral", by_position: [] };
-
-    const found = gridOf({ ...WEEK, clubs: [...WEEK.clubs, idle] }).rows.find((r) => r.club === "UTA");
-
-    assert.deepInclude(found, { games: 0, fits: 0, yours: 1 });
-  });
-
-  it("leaves out a game on a day the slate does not count", () => {
-    const stray = fixture("Sat 5 Dec", "POR", "SAC");
-
-    assert.notInclude(
-      gridOf({ ...WEEK, games: [...WEEK.games, stray] }).rows.map((r) => r.club),
-      "SAC",
-    );
+  it("falls back to every position where none picked is read", () => {
+    assert.deepInclude(bos && strengthOf(bos, ["SF"]), { tone: "good", detail: "softest of 30" });
   });
 });

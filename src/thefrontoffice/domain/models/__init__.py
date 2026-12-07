@@ -57,6 +57,15 @@ from thefrontoffice.domain.models.contest import (
 )
 from thefrontoffice.domain.models.decisions import LoggedMove, MovedPlayer
 from thefrontoffice.domain.models.freshness import Access, Freshness, StaleRead
+from thefrontoffice.domain.models.grid import (
+    GridFigure,
+    GridGame,
+    GridPeriod,
+    GridRow,
+    GridStrength,
+    PositionGroup,
+    ScheduleGrid,
+)
 from thefrontoffice.domain.models.inbox import (
     InboxItem,
     LeaguePin,
@@ -69,13 +78,10 @@ from thefrontoffice.domain.models.inbox import (
     pressing,
 )
 from thefrontoffice.domain.models.league import (
-    ClubDefense,
-    ClubWeek,
     LeagueSchedule,
     LineupDay,
     Match,
     Outcome,
-    PositionGroup,
     ScheduleRow,
     Slate,
     StandingRow,
@@ -199,6 +205,13 @@ from thefrontoffice.domain.models.week import (
 )
 
 __all__ = [
+    "GridFigure",
+    "GridGame",
+    "GridPeriod",
+    "GridRow",
+    "GridStrength",
+    "PositionGroup",
+    "ScheduleGrid",
     "Access",
     "Action",
     "ActionKind",
@@ -268,9 +281,6 @@ __all__ = [
     "Judgment",
     "LOCKED",
     "SWING",
-    "ClubDefense",
-    "ClubWeek",
-    "PositionGroup",
     "LeagueSchedule",
     "Lineup",
     "LineupDay",

@@ -7,8 +7,13 @@ from fastapi import APIRouter
 
 from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
-from thefrontoffice.domain.models import ItemDecision, ItemMark, Slate, Summary
-from thefrontoffice.domain.ports import CompetitionProvider, DayBrowsingProvider, WeekBrowsingProvider
+from thefrontoffice.domain.models import ItemDecision, ItemMark, ScheduleGrid, Slate, Summary
+from thefrontoffice.domain.ports import (
+    CompetitionProvider,
+    DayBrowsingProvider,
+    ScheduleGridProvider,
+    WeekBrowsingProvider,
+)
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -50,6 +55,17 @@ def games_of(
 ) -> Slate:
     """The real games of any week of the season, the week being played included, and its byes."""
     return provider.games_of(league_id, week)
+
+
+@router.get("/grid", response_model=ScheduleGrid)
+def schedule_grid(
+    key: str,
+    league_id: str,
+    provider: Annotated[ScheduleGridProvider, Capability(ScheduleGridProvider)],
+    week: int | None = None,
+) -> ScheduleGrid:
+    """Every club's games over the league's lineup periods from `week`, the one being played without one."""
+    return provider.schedule_grid(league_id, week)
 
 
 @router.get("/weeks/{week}/day", response_model=Summary)

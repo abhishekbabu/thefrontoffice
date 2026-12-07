@@ -587,6 +587,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schedule Grid
+         * @description Every club's games over the league's lineup periods from `week`, the one being played without one.
+         */
+        get: operations["schedule_grid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/weeks/{week}/day": {
         parameters: {
             query?: never;
@@ -1480,67 +1500,6 @@ export interface components {
             readonly tone: "neutral" | "good" | "warning";
         };
         /**
-         * ClubDefense
-         * @description How soft one club's defense is against one position.
-         */
-        ClubDefense: {
-            /** Position */
-            position: string;
-            /**
-             * Defense
-             * @description What it gives up to the position, against the rest, in words.
-             */
-            defense: string;
-            /**
-             * Tone
-             * @description Good for a defense in the softest quarter at the position, a warning in the toughest.
-             * @default neutral
-             * @enum {string}
-             */
-            tone: "neutral" | "good" | "warning";
-        };
-        /**
-         * ClubWeek
-         * @description One club in a week where lineups are set a day at a time: whose players it carries, and how soft it plays.
-         */
-        ClubWeek: {
-            /**
-             * Club
-             * @description As the week's games abbreviate it.
-             */
-            club: string;
-            /**
-             * Yours
-             * @description Your rostered players on it.
-             * @default 0
-             */
-            yours: number;
-            /**
-             * Theirs
-             * @description Your opponent's rostered players on it.
-             * @default 0
-             */
-            theirs: number;
-            /**
-             * Defense
-             * @description How much it gives up, against the rest, in words: '4th-softest of 30'. Empty where unread.
-             * @default
-             */
-            defense: string;
-            /**
-             * Tone
-             * @description Good for a defense in the softest quarter to play against, a warning in the toughest.
-             * @default neutral
-             * @enum {string}
-             */
-            tone: "neutral" | "good" | "warning";
-            /**
-             * By Position
-             * @description Its defense against each position on its own, where read; empty where not.
-             */
-            by_position: components["schemas"]["ClubDefense"][];
-        };
-        /**
          * Competition
          * @description One registry entry as the picker sees it: who it is, what it can do, and whether it can be opened.
          */
@@ -1567,6 +1526,8 @@ export interface components {
             browses_weeks: boolean;
             /** Browses Days */
             browses_days: boolean;
+            /** Draws Grid */
+            draws_grid: boolean;
             /** Finds Trades */
             finds_trades: boolean;
             /** Evaluates Offers */
@@ -1958,6 +1919,169 @@ export interface components {
             over: string;
         };
         /**
+         * GridFigure
+         * @description A per-club figure the grid carries, as a column.
+         */
+        GridFigure: {
+            /**
+             * Label
+             * @description The column heading: 'B2B', 'Σ'.
+             */
+            label: string;
+            /**
+             * Hint
+             * @description What it counts, said on hover.
+             */
+            hint: string;
+            /**
+             * Lower Is Better
+             * @description Whether fewer is what a manager wants.
+             * @default false
+             */
+            lower_is_better: boolean;
+        };
+        /**
+         * GridGame
+         * @description One game a club plays in one period.
+         */
+        GridGame: {
+            /**
+             * Opponent
+             * @description The club it faces, as the grid's rows abbreviate clubs.
+             */
+            opponent: string;
+            /** Home */
+            home: boolean;
+            /**
+             * Strength
+             * @description How hard the opponent is: against every position (empty `position`), and against each where read.
+             */
+            strength: components["schemas"]["GridStrength"][];
+        };
+        /**
+         * GridPeriod
+         * @description One period a lineup is set for: a day, a week, a gameweek.
+         */
+        GridPeriod: {
+            /**
+             * Key
+             * @description Identifies it: an ISO day, a week's number.
+             */
+            key: string;
+            /**
+             * Label
+             * @description Its column heading, short: 'Mon 30', 'W15', 'GW16'.
+             */
+            label: string;
+            /**
+             * Title
+             * @description Its full name, where the heading shortens it: 'Mon 30 Nov'.
+             * @default
+             */
+            title: string;
+            /**
+             * Mark
+             * @description What the league marks it as, in a word: 'playoffs'. Empty for an ordinary period.
+             * @default
+             */
+            mark: string;
+            /**
+             * Off
+             * @description Fewer clubs play in it than in the grid's median period: a gap to stream into.
+             * @default false
+             */
+            off: boolean;
+            /**
+             * Yours
+             * @description The games your lineup can start in it, where lineups are set by the period.
+             */
+            yours: number | null;
+            /**
+             * Theirs
+             * @description Your opponent's, counted the same way.
+             */
+            theirs: number | null;
+            /**
+             * Open
+             * @description Slots your lineup leaves empty in it, where a pickup's game would start; None where not counted.
+             */
+            open: number | null;
+            /**
+             * Fits
+             * @description The positions a pickup could start at in it: each a slot left open can take. Empty where none.
+             */
+            fits: string[];
+        };
+        /**
+         * GridRow
+         * @description One club across the grid's periods.
+         */
+        GridRow: {
+            /** Club */
+            club: string;
+            /**
+             * Yours
+             * @description Your rostered players on it.
+             * @default 0
+             */
+            yours: number;
+            /**
+             * Theirs
+             * @description Your opponent's rostered players on it.
+             * @default 0
+             */
+            theirs: number;
+            /**
+             * Games
+             * @description Its games in each of the grid's periods, in order: none a bye or blank, two a double.
+             */
+            games: components["schemas"]["GridGame"][][];
+            /**
+             * Figures
+             * @description Its value for each of the grid's `figures`, by the figure's label.
+             */
+            figures: {
+                [key: string]: number;
+            };
+            /** @description Its run through the marked periods in a word ('easy', 'hard', 'mixed'), toned; None unmarked. */
+            run: components["schemas"]["Stat"] | null;
+        };
+        /**
+         * GridStrength
+         * @description How hard one opponent is to face, against one position or against every one at once.
+         */
+        GridStrength: {
+            /**
+             * Position
+             * @description The position it is read against; empty for every one at once.
+             * @default
+             */
+            position: string;
+            /**
+             * Rank
+             * @description Lower is easier: 1 the softest defense, or the platform's own lowest difficulty.
+             */
+            rank: number;
+            /**
+             * Scale
+             * @description The rank's hardest: the number of defenses ranked, or the platform's top rating.
+             */
+            scale: number;
+            /**
+             * Detail
+             * @description The rank in words, for a reader: '4th-most to RBs (24.1 a game)'.
+             * @default
+             */
+            detail: string;
+            /**
+             * Tone
+             * @description Good in the easiest quarter of the scale, warning in the hardest.
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "good" | "warning";
+        };
+        /**
          * Headline
          * @description The newest story about a player: what it says, where to read it, and when, so its age reads.
          */
@@ -2326,17 +2450,6 @@ export interface components {
              * @description Your opponent's, counted the same way.
              */
             theirs: number;
-            /**
-             * Open
-             * @description Scoring slots your lineup leaves empty that day, where a pickup's game would start; none on a day already played.
-             * @default 0
-             */
-            open: number;
-            /**
-             * Fits
-             * @description The positions a pickup could start at that day: each whose player your lineup would seat one more with, by the league's slots. None on a day already played.
-             */
-            fits: string[];
         };
         /**
          * LoggedMove
@@ -3581,6 +3694,57 @@ export interface components {
             move: "waiver" | "transfer";
         };
         /**
+         * ScheduleGrid
+         * @description Every club's games over the league's lineup periods, and how hard each is.
+         */
+        ScheduleGrid: {
+            /**
+             * Period
+             * @description What a column is, in the league's words: 'day', 'week', 'gameweek'.
+             */
+            period: string;
+            /** Periods */
+            periods: components["schemas"]["GridPeriod"][];
+            /**
+             * Rows
+             * @description Alphabetical by club.
+             */
+            rows: components["schemas"]["GridRow"][];
+            /**
+             * Figures
+             * @description The per-club figures every row carries.
+             */
+            figures: components["schemas"]["GridFigure"][];
+            /**
+             * Positions
+             * @description The positions a game's strength is read against, in the order a filter offers them; empty where only every position at once is.
+             */
+            positions: string[];
+            /**
+             * Groups
+             * @description The league's slots that take several of `positions` but not all: a filter by one means its own.
+             */
+            groups: components["schemas"]["PositionGroup"][];
+            /**
+             * Numbered
+             * @description Whether a cell says its rank as a number, beside its tone and mark.
+             * @default false
+             */
+            numbered: boolean;
+            /**
+             * Idle
+             * @description What a club's period without a game is called: 'bye', 'blank'. Empty to say nothing.
+             * @default
+             */
+            idle: string;
+            /**
+             * Note
+             * @description Why the grid is not to be read as complete; empty for most.
+             * @default
+             */
+            note: string;
+        };
+        /**
          * ScheduleRow
          * @description One week of your own season, played or still to come.
          */
@@ -3922,21 +4086,6 @@ export interface components {
              * @description Each day of the week with games, in order, and the games each side's lineup can start on it, where lineups are set a day at a time; empty elsewhere.
              */
             days: components["schemas"]["LineupDay"][];
-            /**
-             * Positions
-             * @description The positions a day's `fits` is read for, in the order a filter offers them; empty with no days.
-             */
-            positions: string[];
-            /**
-             * Groups
-             * @description The league's slots that take several of `positions` but not all: a filter by one means its own.
-             */
-            groups: components["schemas"]["PositionGroup"][];
-            /**
-             * Clubs
-             * @description Every club playing that week, alphabetical, where lineups are set a day at a time; empty elsewhere.
-             */
-            clubs: components["schemas"]["ClubWeek"][];
         };
         /**
          * Spot
@@ -7317,6 +7466,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slate"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    schedule_grid: {
+        parameters: {
+            query?: {
+                week?: number | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleGrid"];
                 };
             };
             /** @description Bad Request */

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
 
-from thefrontoffice.adapters.outbound.competitions import matchups
+from thefrontoffice.adapters.outbound.competitions import schedule_grid
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day, span, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, views
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
@@ -47,12 +47,12 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGa
 from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
-    ClubDefense,
-    ClubWeek,
+    GridPeriod,
     LineupDay,
     Match,
     PlayerRef,
     PositionGroup,
+    ScheduleGrid,
     Side,
     Spot,
     Stat,
@@ -431,7 +431,6 @@ def lineup_days(
     projected = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
     mine = {**projected[0], **{day: counts[0] for day, counts in made.items()}}
     others = {**projected[1], **{day: counts[1] for day, counts in made.items()}}
-    fitting = lineup.open_positions(roster, week, backs, POSITIONS)
     games = Counter(day for g in week.games if (day := parse_day(g.date)) is not None)
     days = [start + timedelta(days=n) for n in range((week.end - start).days + 1)]
     return [
@@ -441,43 +440,59 @@ def lineup_days(
             games=games[day],
             yours=mine.get(day, 0),
             theirs=others.get(day, 0),
-            open=max(0, len(week.slots) - mine.get(day, 0)) if day >= week.today and games[day] else 0,
-            fits=fitting.get(day, []),
         )
         for day in days
     ]
 
 
-def club_weeks(
-    games: Sequence[ScheduledGame],
-    roster: Sequence[Player],
-    theirs: Sequence[Player],
-    allowed: Mapping[tuple[str, str], matchups.Matchup],
-) -> list[ClubWeek]:
-    """Every club with a game among `games`, alphabetical, with how many of each side's rostered players it carries
-    and, where `allowed` ranks it, how soft a defense it is to play against: against every position at once
-    (`matchups.defenses`), and against each of the five on its own."""
-    clubs = sorted({club.upper() for g in games for club in (g.home, g.away)})
-    mine, others = Counter(p.team.upper() for p in roster), Counter(p.team.upper() for p in theirs)
-    defenses = matchups.defenses(allowed)
-    found = []
-    for club in clubs:
-        ranked = defenses.get(club)
-        found.append(
-            ClubWeek(
-                club=club,
-                yours=mine[club],
-                theirs=others[club],
-                defense=ranked.describe() if ranked else "",
-                tone=ranked.tone if ranked else "neutral",
-                by_position=[
-                    ClubDefense(position=position, defense=m.allowed_to(), tone=m.tone)
-                    for position in POSITIONS
-                    if (m := allowed.get((club, position))) is not None
-                ],
-            )
+def grid_periods(
+    week: lineup.Week, days: Sequence[LineupDay], roster: Sequence[Player], backs: lineup.Backs
+) -> list[GridPeriod]:
+    """Each of `days` as a grid's column: both lineups' starts on it (`lineup_days`), the slots yours leaves open
+    and the positions a pickup could start at in them (`lineup.open_positions`); none open on a day played or idle."""
+    fitting = lineup.open_positions(roster, week, backs, POSITIONS)
+    return [
+        GridPeriod(
+            key=d.day.isoformat(),
+            label=" ".join(d.label.split()[:2]),
+            title=d.label,
+            yours=d.yours,
+            theirs=d.theirs,
+            open=max(0, len(week.slots) - d.yours) if d.day >= week.today and d.games else 0,
+            fits=fitting.get(d.day, []),
         )
-    return found
+        for d in days
+    ]
+
+
+def grid(
+    week: lineup.Week,
+    days: Sequence[LineupDay],
+    periods: Sequence[GridPeriod],
+    strength: schedule_grid.Strengths,
+    sides: tuple[Sequence[Player], Sequence[Player]],
+) -> ScheduleGrid:
+    """A week of daily lineups as a schedule grid: a row per club with its games each day, the clubs each side's
+    players are on, the days fewer clubs play (off-nights) and each club's back-to-backs."""
+    at = {d.day: i for i, d in enumerate(days)}
+    fixtures = [(at[day], g.home, g.away) for g in week.games if (day := parse_day(g.date)) is not None and day in at]
+    mine, others = Counter(p.team.upper() for p in sides[0]), Counter(p.team.upper() for p in sides[1])
+    held = {club: (mine[club], others[club]) for club in {*mine, *others}}
+    found = schedule_grid.rows(periods, fixtures, strength, held)
+    marked = schedule_grid.off(periods, found)
+    dated = [d.day for d in days]
+    figures = {
+        schedule_grid.OFF_NIGHTS.label: lambda row: schedule_grid.off_nights(row, marked),
+        schedule_grid.BACK_TO_BACKS.label: lambda row: schedule_grid.back_to_backs(row, dated),
+    }
+    return ScheduleGrid(
+        period="day",
+        periods=marked,
+        rows=schedule_grid.with_figures(found, figures),
+        figures=[schedule_grid.OFF_NIGHTS, schedule_grid.BACK_TO_BACKS],
+        positions=list(POSITIONS),
+        groups=position_groups(week.slots),
+    )
 
 
 def position_groups(slots: Sequence[str]) -> list[PositionGroup]:

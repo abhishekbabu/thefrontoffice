@@ -124,6 +124,13 @@ export function leagueApi(key: string, league: string) {
         }),
       ),
     /** The real games of any week of the season, the week being played included. */
+    /** Every club's games over the league's lineup periods from `week`; the one being played with none. */
+    scheduleGrid: (week: number | null) =>
+      settle(
+        client.GET("/api/competitions/{key}/leagues/{league_id}/grid", {
+          params: { path: at, query: week === null ? {} : { week } },
+        }),
+      ),
     gamesOf: (week: number) =>
       settle(
         client.GET("/api/competitions/{key}/leagues/{league_id}/weeks/{week}/games", {

@@ -55,6 +55,19 @@ export class GetGamesOf extends Query.Service<GetGamesOf>()("api/GamesOf", {
   );
 }
 
+/** The schedule grid from a week, or from the one being played where `week` is null. */
+export class GetScheduleGrid extends Query.Service<GetScheduleGrid>()("api/ScheduleGrid", {
+  args: { ...fields.league, week: Schema.NullOr(Schema.Number) },
+  success: wire<Answer<LeagueApi["scheduleGrid"]>>(),
+  error: ApiError,
+  staleTime: FRESH,
+  tags: [tags.api, tags.league],
+}) {
+  static readonly layer = this.toLayer(({ competition, league: id, week }) =>
+    fetching(() => api.league(competition, id).scheduleGrid(week)),
+  );
+}
+
 /** The kept judgment of the week's to-do list, without asking the model. */
 export class GetJudgment extends Query.Service<GetJudgment>()("api/Judgment", {
   args: fields.league,

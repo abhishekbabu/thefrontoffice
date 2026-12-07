@@ -18,7 +18,7 @@ import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetPlans } from "@/lib/queries/plans";
 import { GetOutlook, GetRoster, GetSeason, GetTeamRoster, GetUntouchables, ListTeams } from "@/lib/queries/teams";
 import { GetWatchlist } from "@/lib/queries/watch";
-import { GetDayOf, GetGamesOf, GetJudgment, GetWeek, GetWeekOf } from "@/lib/queries/week";
+import { GetDayOf, GetGamesOf, GetJudgment, GetScheduleGrid, GetWeek, GetWeekOf } from "@/lib/queries/week";
 
 /** Every query's fetch, provided once by the app's root and by a test of any part of it. */
 export const QueriesLayer = Layer.mergeAll(
@@ -36,6 +36,7 @@ export const QueriesLayer = Layer.mergeAll(
   GetWeekOf.layer,
   GetDayOf.layer,
   GetGamesOf.layer,
+  GetScheduleGrid.layer,
   GetJudgment.layer,
   GetRoster.layer,
   GetUntouchables.layer,

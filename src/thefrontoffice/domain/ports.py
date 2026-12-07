@@ -46,6 +46,7 @@ from thefrontoffice.domain.models import (
     Remembered,
     RenewedSession,
     RosterMove,
+    ScheduleGrid,
     SeasonInput,
     Slate,
     Stat,
@@ -551,6 +552,21 @@ class DayBrowsingProvider(Protocol):
 
         Raises:
             NotFoundError: the season has no such week, or the week no such day.
+        """
+        ...
+
+
+@runtime_checkable
+class ScheduleGridProvider(Protocol):
+    """A competition that can draw its schedule grid: every club's games over the league's lineup periods."""
+
+    def schedule_grid(self, league_id: str, week: int | None = None) -> ScheduleGrid:
+        """The grid from `week` (the one being played without one): that week's days where lineups are set
+        daily, else the weeks or gameweeks from it ahead.
+
+        Raises:
+            NotFoundError: the season has no such week.
+            PlatformError: the schedule would not load.
         """
         ...
 

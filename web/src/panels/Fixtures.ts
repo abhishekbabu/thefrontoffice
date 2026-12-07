@@ -161,7 +161,7 @@ export const FixturesPanel = Html.component({
           },
           slots: {
             content: h.div.class("flex flex-col gap-4").children(
-              daily.length > 0 &&
+              competition.draws_grid &&
                 h.a
                   .attrs({
                     href: AppRoute.print(

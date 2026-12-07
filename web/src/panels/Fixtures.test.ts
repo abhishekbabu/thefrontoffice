@@ -205,9 +205,6 @@ describe("the Fixtures page", () => {
           note: "",
           lineup: [],
           days: [],
-          clubs: [],
-          positions: [],
-          groups: [],
         });
 
         server.use(
@@ -253,17 +250,14 @@ describe("the Fixtures page", () => {
 
     it.effect("leads with each day's starts, yours against your opponent's, where the slate counts them", () =>
       Effect.gen(function* () {
-        const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true });
+        const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true, draws_grid: true });
 
         const slate: Slate = {
           games: [game({ yours: [lamb], theirs: [lamb] })],
           byes: [],
           note: "",
           lineup: [],
-          days: [{ label: "Mon 1 Dec", day: "2026-12-01", games: 1, yours: 7, theirs: 4, open: 0, fits: [] }],
-          clubs: [],
-          positions: [],
-          groups: [],
+          days: [{ label: "Mon 1 Dec", day: "2026-12-01", games: 1, yours: 7, theirs: 4 }],
         };
 
         const play = yield* open(daily, slate);
@@ -282,7 +276,7 @@ describe("the Fixtures page", () => {
     it.effect("shows no day grid where the slate counts no days", () =>
       Effect.gen(function* () {
         const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true });
-        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [], days: [], clubs: [], positions: [], groups: [] };
+        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [], days: [] };
 
         const play = yield* open(daily, slate);
 
@@ -304,7 +298,7 @@ describe("the Fixtures page", () => {
           flags: [],
         };
 
-        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run], days: [], clubs: [], positions: [], groups: [] };
+        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run], days: [] };
 
         const play = yield* open(weekly, slate);
 

@@ -29,10 +29,10 @@ export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures"] as 
 /**
  * The page to open in another league, from `view` in this one: the same page
  * (Compare is Players, its comparison being this league's; the schedule grid
- * too, where that league sets no daily lineups), or Today where that league
+ * too, where that league draws none), or Today where that league
  * does not offer it — Trades, where nothing finds trades.
  */
-export function carried(view: View, competition: { finds_trades: boolean; browses_days: boolean }): View {
+export function carried(view: View, competition: { finds_trades: boolean; draws_grid: boolean }): View {
   const page = view === "compare" || (view === "grid" && !offers(competition, view)) ? SECTION.players.opens : view;
 
   return offers(competition, page) ? page : DEFAULT_VIEW;
