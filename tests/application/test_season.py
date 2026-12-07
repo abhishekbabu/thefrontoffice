@@ -175,6 +175,71 @@ def test_an_even_category_week_splits_the_place_evenly() -> None:
     assert odds.with_win == 1.0 and odds.with_loss == 0.0
 
 
+def _category_league(*, chance_error: float = 0.0, chance_drift: float = 0.0) -> SeasonInput:
+    """Ten teams, six places, twelve weeks left: "a" at 1-5 with a 30% chance any week, "b" at 5-1 with 70%,
+    the other eight at 3-3 and even with each other."""
+    ids = list("abcdefghij")
+    records = {"a": (1, 5), "b": (5, 1)}
+
+    def chance(home: str, away: str) -> float:
+        set_by = {"a": 0.3, "b": 0.7}
+        if home in set_by:
+            return set_by[home]
+        return 1 - set_by[away] if away in set_by else 0.5
+
+    fixtures = []
+    for week in range(7, 19):
+        # The circle method: a different opponent each week, everyone playing once.
+        turn = week - 7
+        ring = [ids[0], *(ids[1:][turn:] + ids[1:][:turn])]
+        for home, away in zip(ring[:5], reversed(ring[5:]), strict=True):
+            p = chance(home, away)
+            fixtures.append(Fixture(week, home, away, chances=(p, 1 - p)))
+    return SeasonInput(
+        teams=tuple(_team(t, *records.get(t, (3, 3))) for t in ids),
+        fixtures=tuple(fixtures),
+        scoring=(),
+        spots=6,
+        mine="a",
+        week=7,
+        chance_error=chance_error,
+        chance_drift=chance_drift,
+        seed=3,
+    )
+
+
+def test_twelve_category_weeks_left_leave_a_1_5_team_a_chance_and_a_5_1_team_no_certainty() -> None:
+    """Each week a fresh coin on today's rosters leaves the tails empty; a team that may be better or worse than
+    its chances say all season, and drifts further the longer there is to go, keeps them."""
+    sure = _odds(_category_league())
+    unsure = _odds(_category_league(chance_error=0.5, chance_drift=0.3))
+
+    assert 3 * sure["a"] < unsure["a"] < 0.35
+    assert 0.85 < unsure["b"] < 0.95 < sure["b"]
+
+
+def test_doubt_about_category_chances_draws_toward_even_far_more_than_near() -> None:
+    """Your chance of winning a week: the first still near what the rosters say, the last drifted toward a toss."""
+    weeks = simulate_season(_category_league(chance_drift=0.3), FEW).weeks
+
+    assert weeks[7] < weeks[18] < 0.5
+
+
+def test_a_certain_category_week_stays_certain_however_unsure_the_teams() -> None:
+    season = _season([_team("a", 4), _team("b", 4)], [Fixture(8, "a", "b", chances=(1.0, 0.0))], {})
+
+    assert _odds(replace(season, chance_error=1.0, chance_drift=1.0)) == {"a": 1.0, "b": 0.0}
+
+
+def test_doubt_about_category_chances_leaves_a_points_season_as_it_was() -> None:
+    teams, fixtures = [_team("a", 3), _team("b", 3)], [Fixture(w, "a", "b") for w in range(8, 12)]
+    season = _season(teams, fixtures, {"a": 115.0, "b": 100.0}, strength_error=10.0)
+
+    unsure = replace(season, chance_error=0.5, chance_drift=0.3)
+
+    assert simulate_season(unsure, FEW) == simulate_season(season, FEW)
+
+
 OPEN = TradeWindow(open=True)
 
 

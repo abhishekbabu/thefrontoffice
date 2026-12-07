@@ -63,6 +63,14 @@ class SeasonInput:
     """How far a team's real strength may sit from its means, in points: one offset per
     team per simulated season, so a team that is better than it looks stays better all
     season rather than winning a week and losing the next."""
+    chance_error: float = 0.0
+    """The same doubt for weeks decided on `Fixture.chances`, which have no points to offset: how far a team's
+    real strength may sit from what its chances say, in standard deviations of a week's chance read as a normal
+    margin (probit). One offset per team per simulated season, raising every chance it has and lowering its
+    opponents'."""
+    chance_drift: float = 0.0
+    """How much further that offset may wander each week after `week`, on the same scale, as a random walk:
+    rosters, injuries and roles change more over twelve weeks than over one."""
     seed: int = 0
 
 

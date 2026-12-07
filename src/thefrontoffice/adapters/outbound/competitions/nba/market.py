@@ -78,6 +78,16 @@ STRENGTH_ERROR = 0.04
 """How far a team's real strength may sit off its means, as a share of a typical week's points: a rotation
 change or a slump that lasts, not a night's swing."""
 
+CHANCE_ERROR = 0.5
+"""How far a team's real strength may sit off its category chances now, in standard deviations of a week's margin
+(`SeasonInput.chance_error`). Measured on a ten-team league's first six weeks: every pair of teams forecast from
+the rosters at each week's start for that week and the weeks after, against who would have won had they met. The
+part of a team's miss shared across two different weeks, the part that persists, came to 0.52 (0.19-0.74)."""
+
+CHANCE_DRIFT = 0.3
+"""How much further it may wander each week ahead (`SeasonInput.chance_drift`): from the same backtest, that
+shared miss growing with how far ahead the earlier of the two weeks lay, 0.28 a week's square root (0-0.44)."""
+
 PICKUPS_TRIED = 5
 """The best free agents tried in the spot a two-for-one frees: past them, none is a pickup worth naming."""
 
@@ -427,6 +437,8 @@ def _season(model: _Model) -> SeasonInput:
         mine=league.mine,
         week=current.week,
         strength_error=STRENGTH_ERROR * statistics.median(means) if means else 0.0,
+        chance_error=CHANCE_ERROR if league.categories else 0.0,
+        chance_drift=CHANCE_DRIFT if league.categories else 0.0,
         seed=league.seed,
     )
 
