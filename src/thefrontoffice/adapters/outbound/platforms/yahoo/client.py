@@ -10,9 +10,11 @@ Yahoo itself (`LiveResponses`), or what a browser captured of it (`capture.py`).
 """
 
 import logging
+from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from threading import Lock
 from typing import Any, Protocol
 
 from yahoofantasy.api.parse import as_list, parse_response
@@ -350,6 +352,14 @@ class YahooClient:
         """A league's players response, read; a league listing none is an empty answer."""
         return readable("player list", lambda: player_list(parse(raw)["fantasy_content"]["league"]))[:count]
 
+    def _listed(self, read: YahooRead, raw: str, count: int | None = None) -> list[YahooPlayer]:
+        """`read`'s players response, read once per copy stored (`PARSED`): a page asks for the same wire half a
+        dozen times, and parsing its XML is most of what each costs. A copy kept nowhere is read every time."""
+        stored = self._responses.stored_at(read)
+        if stored is None:
+            return self._players(raw, count)
+        return PARSED.get((read.path, stored, hash(raw)), lambda: self._players(raw))[:count]
+
     def fetch_top_by_stat(
         self,
         stats: Mapping[str, str],
@@ -362,8 +372,9 @@ class YahooClient:
         the sport's to say, so the caller names them. One failing fails them
         all — a category left empty would read as nobody worth adding in it.
         """
-        raws = self._responses.many(paths.leaders(self.league.league_key, stats, per_stat, sort_type))
-        return {name: self._players(raw, per_stat) for name, raw in raws.items()}
+        reads = paths.leaders(self.league.league_key, stats, per_stat, sort_type)
+        raws = self._responses.many(reads)
+        return {name: self._listed(reads[name], raw, per_stat) for name, raw in raws.items()}
 
     def fetch_available(self, depths: Mapping[Timeframe, int]) -> dict[Timeframe, list[YahooPlayer]]:
         """The best available players, however they became free, by Yahoo's rank over each timeframe, that deep.
@@ -377,7 +388,7 @@ class YahooClient:
         reads = {sort_type: paths.available(key, depth, sort_type) for sort_type, depth in depths.items()}
         raws = self._responses.many({read.path: read for pages in reads.values() for read in pages})
         return {
-            sort_type: once(p for read in pages for p in self._dated(self._players(raws[read.path]), read))
+            sort_type: once(p for read in pages for p in self._dated(self._listed(read, raws[read.path]), read))
             for sort_type, pages in reads.items()
         }
 
@@ -391,7 +402,8 @@ class YahooClient:
         A key Yahoo does not know is left out, so asking for one that is gone
         is an empty answer rather than a failure.
         """
-        return self._players(self._responses.raw(paths.by_keys(self.league.league_key, player_keys)))
+        read = paths.by_keys(self.league.league_key, player_keys)
+        return self._listed(read, self._responses.raw(read))
 
     def averages(self, player_keys: list[str], spans: Sequence[Average]) -> dict[Average, dict[str, YahooLine]]:
         """These players' averages over each of `spans`, by key: a read per 25 of them a span, all fetched together.
@@ -405,7 +417,7 @@ class YahooClient:
             span: {
                 p.player_key: replace(p.line, as_of=self._aged(read))
                 for read in batch
-                for p in self._players(raws[read.path])
+                for p in self._listed(read, raws[read.path])
                 if p.coverage
             }
             for span, batch in reads.items()
@@ -580,6 +592,43 @@ class YahooClient:
         """
         raw = self._responses.raw(self._scoreboard(week))
         return readable("scoreboard", lambda: find_matchup(parse(raw), team_key))
+
+
+PARSED_KEPT = 256
+"""Players responses kept read: every page of each wire ranking, every leaders list and every averages batch of a
+few leagues — a few megabytes of players at most."""
+
+
+class Parsed:
+    """Players responses already read, by the copy they were read from — its path, when it was stored, and the
+    text itself, so a copy refreshed under the same path is read again rather than served from an older one.
+
+    Shared by every reader in the process, as the stored copies are: the wire a page asks for half a dozen times
+    is parsed once, and again only once a refresh stores a new copy. Bounded, oldest out first. A reader's
+    players are frozen, and each caller is handed a list of its own.
+    """
+
+    def __init__(self, size: int = PARSED_KEPT) -> None:
+        self._size = size
+        self._kept: OrderedDict[tuple[str, datetime, int], tuple[YahooPlayer, ...]] = OrderedDict()
+        self._lock = Lock()
+
+    def get(self, key: tuple[str, datetime, int], read: Callable[[], list[YahooPlayer]]) -> list[YahooPlayer]:
+        """The players `key`'s copy holds, read with `read` the first time it is asked for."""
+        with self._lock:
+            if key in self._kept:
+                self._kept.move_to_end(key)
+                return list(self._kept[key])
+        found = tuple(read())
+        with self._lock:
+            self._kept[key] = found
+            while len(self._kept) > self._size:
+                self._kept.popitem(last=False)
+        return list(found)
+
+
+PARSED = Parsed()
+"""The process's players responses, read once per copy stored."""
 
 
 def once(players: Iterable[YahooPlayer]) -> list[YahooPlayer]:
