@@ -71,11 +71,14 @@ const VARIANTS: Record<RoleDependence["direction"], BadgeVariants["variant"]> = 
 /** `short`: the status column's few words ("boost until 21 Dec") rather than the whole reading. */
 export function RoleChip<M>(h: Html.H<M>, { id, role, short = false }: { id: string; role: RoleDependence; short?: boolean }) {
   const text = short ? roleShort(role) : roleText(role);
-  const note = `${role.label}: ${role.figures}`;
+  // Short, it truncates to fit a status cell, and its hint says it whole.
+  const note = short ? `${roleText(role)}. ${role.label}: ${role.figures}` : `${role.label}: ${role.figures}`;
 
-  return Hint(h, {
-    key: `role-${id}`,
-    props: { label: note, name: `${text}. ${note}` },
-    slots: { content: Badge(h, { variant: VARIANTS[role.direction], appearance: "label" }).children(text) },
-  });
+  const badge = Badge(h, {
+    variant: VARIANTS[role.direction],
+    appearance: "label",
+    class: short ? "inline-block max-w-[4.5rem] truncate align-bottom" : undefined,
+  }).children(text);
+
+  return Hint(h, { key: `role-${id}`, props: { label: note, name: `${text}. ${note}` }, slots: { content: badge } });
 }

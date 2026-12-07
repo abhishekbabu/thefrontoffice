@@ -32,6 +32,11 @@ const smallTargets = (page: Page, scope: string) =>
 
       if (box.width === 0) continue;
 
+      // Folded inside a closed <details> it is not on screen to tap; its summary is.
+      const shut = element.closest("details:not([open])");
+
+      if (shut && element.parentElement !== shut) continue;
+
       const after = getComputedStyle(element, "::after");
       const holder = getComputedStyle(element).position === "static" ? element.offsetParent : element;
       const inset = { top: parseFloat(after.top), right: parseFloat(after.right), bottom: parseFloat(after.bottom), left: parseFloat(after.left) };

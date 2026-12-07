@@ -1030,6 +1030,8 @@ class YahooNBAProvider:
         )
         rows = playoffs.with_runs(rows, playoff_runs(self.feeds, yahoo, league, players, weights))
         if not wire:
+            # Read as Yahoo lists a roster: starters slot by slot in the league's own order, then bench, then IL.
+            rows = views.in_lineup(rows, list(yahoo.settings().slots))
             rows = weighing.with_market(self.feeds, yahoo, rows, players, weights)
         else:
             rows = views.standing(self._termed(yahoo, league, rows, readings, weights), readings, scored)
