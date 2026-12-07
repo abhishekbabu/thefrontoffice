@@ -5,7 +5,9 @@ page — the add it names is weighed against your roster, your drop and the
 week's games — and a wire that put someone else first would say two things
 at once. The rest are ranked by how much more than the pool they give of each
 category you are short of (in the pool's own spread, so a steal and a point
-count alike), or, in a points league, by whether they play a position you are
+count alike) — read off `PlayerCard.standing` where the competition sends it,
+which weighs a percentage by its impact (rate gap times attempts) rather than
+the bare rate — or, in a points league, by whether they play a position you are
 short at. The competition's order breaks a tie, so a pool with nothing to say
 about your needs reads as its own ranking.
 """
@@ -33,11 +35,17 @@ def _fit(cards: Sequence[PlayerCard], needs: TeamNeeds) -> dict[str, tuple[float
     """Each player's fit to `needs`, by id: a score to rank by, and the needs he helps, most first."""
     if needs.format == "points":
         return {card.player_id: _at(card, needs.weak) for card in cards}
-    spreads = {margin: _spread(cards, margin) for margin in needs.weak}
+    read = {margin for card in cards for margin in card.standing}
+    spreads = {margin: _spread(cards, margin) for margin in needs.weak if margin not in read}
     found: dict[str, tuple[float, list[str]]] = {}
     for card in cards:
         above: dict[str, float] = {}
-        for margin, spread in spreads.items():
+        for margin in needs.weak:
+            if margin in read:
+                if margin in card.standing:
+                    above[margin] = card.standing[margin]
+                continue
+            spread = spreads.get(margin)
             if spread is None or margin not in card.values:
                 continue
             mean, deviation = spread

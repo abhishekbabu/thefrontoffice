@@ -2931,6 +2931,13 @@ export interface components {
             /** @description On the wire: when a claim on him clears and the games it misses, where he is on waivers. */
             claim: components["schemas"]["ClaimWindow"] | null;
             /**
+             * Standing
+             * @description On the wire: how far he sits from the pool in each category the league scores, in the pool's spread and signed so more helps — a percentage by its impact on a team's rate (his rate's gap to the pool's, times his attempts a game), so a high rate on few shots does not outrank a good one on many. Empty where the competition reads none; a ranking by your needs then reads the column's own figure.
+             */
+            standing: {
+                [key: string]: number;
+            };
+            /**
              * Helps
              * @description On a wire ranked by your needs ('needs'): the categories, or positions, you are short of that he gives more of than the rest of it, most first. Empty otherwise.
              */

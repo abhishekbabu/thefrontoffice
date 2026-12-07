@@ -37,6 +37,7 @@ const market = (call: "sell_high" | "hold" | "buy_low", recent: number, season: 
 const card = (id: string, name: string, read: PlayerCard["market"] = null): PlayerCard => ({
   player_id: id,
   helps: [],
+  standing: {},
   columns: { Player: name },
   values: {},
   pickup: null,

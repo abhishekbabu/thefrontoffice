@@ -23,6 +23,7 @@ const teams: TeamRef[] = [
 const card = (id: string, name: string): PlayerCard => ({
   player_id: id,
   helps: [],
+  standing: {},
   columns: { Player: name },
   values: {},
   pickup: null,

@@ -6,6 +6,7 @@ export function cardOf(id: string, extra: Partial<PlayerCard> = {}): PlayerCard 
   return {
     player_id: id,
     helps: [],
+    standing: {},
     folded: [],
     folded_over: "",
     lineup: null,
