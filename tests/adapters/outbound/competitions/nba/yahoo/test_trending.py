@@ -4,7 +4,8 @@ import pytest
 from support.espn import FakeESPN
 from support.nba import FakeNBA, FakeYahoo, box_scores, game_log, make_player, nba_provider
 
-from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
+from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
+from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport, Lineup
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 
 POELTL = make_player("Jakob Poeltl", "C", "TOR", key="poeltl")
@@ -73,3 +74,23 @@ def test_a_board_whose_box_scores_will_not_load_is_refused() -> None:
 
     with pytest.raises(SleeperAPIError):
         nba_provider(_yahoo(), nba=nba).usage_trends("")
+
+
+def test_starts_are_read_off_espns_box_scores_for_the_days_played() -> None:
+    espn = FakeESPN()
+    espn.lineups = [Lineup(day=date(2026, 11, d), club="TOR", started={"Roster One": True}) for d in range(1, 9)]
+
+    board = nba_provider(_yahoo(), nba=_toronto(), espn=espn).usage_trends("")
+
+    assert espn.lineup_days == [date(2026, 11, d) for d in range(1, 9)]
+    [mine] = [t for t in board.trends if t.name == "Roster One"]
+    assert mine.start_source == "reported"
+
+
+def test_starts_are_inferred_where_espns_box_scores_will_not_load() -> None:
+    espn = FakeESPN()
+    espn.lineups_error = ESPNAPIError("down")
+
+    board = nba_provider(_yahoo(), nba=_toronto(), espn=espn).usage_trends("")
+
+    assert {t.start_source for t in board.trends} == {"inferred"}

@@ -86,5 +86,6 @@ def test_a_trend_reads_whether_he_is_a_new_starter_off_his_starts() -> None:
 
     promoted = trend(player_id="p", name="P", held="free", games=2, measures=minutes, starts=[False, False, True, True])
 
-    assert promoted.new_starter
-    assert not trend(player_id="p", name="P", held="free", games=2, measures=minutes).new_starter
+    assert (promoted.new_starter, promoted.start_source) == (True, "reported")
+    unread = trend(player_id="p", name="P", held="free", games=2, measures=minutes, start_source="inferred")
+    assert (unread.new_starter, unread.start_source) == (False, None)  # no starts were read, from anywhere

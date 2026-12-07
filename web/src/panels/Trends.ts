@@ -36,8 +36,9 @@ const TrendsPanelMessage = UiSchema.TaggedEnum({
 /** A row's reason: a fixed sliver of a phone's row, truncated with its tooltip in full; up to 10rem beyond. */
 const WHY = "w-16 shrink-0 overflow-hidden md:w-auto md:max-w-40 md:shrink";
 
-/** What a new starter's tag says in full. */
-const STARTER_NOTE = "Started each of his recent games after mostly coming off the bench";
+/** What a new starter's tag says in full, and whether his starts were named or read off his playing time. */
+const starterNote = (trend: UsageTrend) =>
+  `Started each of his recent games after mostly coming off the bench${trend.start_source === "inferred" ? " (inferred from playing time)" : ""}`;
 
 /** What an empty filter says; the wire's says nothing, its answer above having said it. */
 const EMPTY: Record<TrendFilter, string> = {
@@ -114,7 +115,7 @@ export const TrendsPanel = Html.component({
               h.span.class(WHY).children(
                 Hint(h, {
                   key: `starter-${trend.player_id}`,
-                  props: { label: STARTER_NOTE, name: `New starter. ${STARTER_NOTE}`, class: "min-w-0 max-w-full" },
+                  props: { label: starterNote(trend), name: `New starter. ${starterNote(trend)}`, class: "min-w-0 max-w-full" },
                   slots: { content: Badge(h, { variant: "info", class: "block max-w-full truncate px-1.5" }).children("New starter") },
                 }),
               ),

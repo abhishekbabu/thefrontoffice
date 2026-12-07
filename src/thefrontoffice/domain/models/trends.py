@@ -37,6 +37,10 @@ GATE_SLACK = 0.05
 count as growing: a twentieth, which is a blowout's worth. Past it, more shots or targets in less time is a hot
 stretch, however far they rose."""
 
+StartSource = Literal["reported", "inferred"]
+"""Where his starts came from: the platform named its starters, or they were read off his playing time — some of a
+basketball game's first quarter, a football game's snaps — because it named none."""
+
 STARTER_BEFORE = 2
 """Fewest earlier games a new starter must have come off the bench in, so a debut is not called a promotion."""
 
@@ -147,6 +151,11 @@ class UsageTrend(BaseModel):
     new_starter: bool = Field(
         default=False, description="Whether he started each of his recent games after coming off the bench before."
     )
+    start_source: StartSource | None = Field(
+        default=None,
+        description="Where his starts were read from (`new_starter`): reported by a box score or the game, or inferred "
+        "from his playing time where none named its starters; null where no starts were read.",
+    )
 
 
 def trend(
@@ -161,9 +170,11 @@ def trend(
     status: str = "",
     reason: RoleDependence | None = None,
     starts: Sequence[bool] = (),
+    start_source: StartSource = "reported",
 ) -> UsageTrend:
     """A player's trend with its breakout and lift read off its measures, by this module's one rule; `starts` says
-    which of his games he started, oldest first, where the platform says (`new_starter`)."""
+    which of his games he started, oldest first, where the platform says (`new_starter`), and `start_source` whether
+    it said or they were inferred."""
     return UsageTrend(
         player_id=player_id,
         name=name,
@@ -178,6 +189,7 @@ def trend(
         lift=lift(measures),
         reason=reason,
         new_starter=new_starter(starts, games),
+        start_source=start_source if starts else None,
     )
 
 

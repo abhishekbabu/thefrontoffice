@@ -1,4 +1,5 @@
-"""The usage-trend board for a Yahoo basketball league: who holds whom, read off Yahoo; minutes and usage off Sleeper."""
+"""The usage-trend board for a Yahoo basketball league: who holds whom, read off Yahoo; minutes and usage off Sleeper;
+who started off ESPN's box scores."""
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
@@ -30,7 +31,9 @@ def board(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> UsageTrends:
         held.extend((p, holder) for p in yahoo.roster(team.team_key))
     held.extend((p, "free") for p in reads.wire(yahoo))
     players = {p.player_key: p for p, _ in held}
-    found = nba_trends.read(held, feeds.form.box_scores(), _season(feeds))
+    scores = feeds.form.box_scores()
+    reported = nba_trends.lineups(feeds.lineups(nba_trends.days(scores)))
+    found = nba_trends.read(held, scores, _season(feeds), reported)
 
     def reasons(rows: Sequence[UsageTrend]) -> dict[str, RoleDependence]:
         splits = _splits(feeds, yahoo, league, list(players.values())) if rows else None

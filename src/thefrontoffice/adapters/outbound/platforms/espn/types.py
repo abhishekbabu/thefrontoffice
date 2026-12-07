@@ -1,4 +1,5 @@
-"""What we keep from ESPN: its news feeds, its live scoreboard, its injury report, and who is on each club."""
+"""What we keep from ESPN: its news feeds, its live scoreboard, its injury report, who is on each club, and who
+started each finished game."""
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -52,6 +53,18 @@ class ScoreboardGame:
     """Points on the board; nought for each side before kickoff."""
     kickoff: datetime | None = None
     """When it starts, in UTC; None where ESPN gave no time."""
+
+
+@dataclass(frozen=True)
+class Lineup:
+    """Who played one finished game for one club, as ESPN's box score has it, and whether each started it."""
+
+    day: date
+    """ESPN's day for the game: the US calendar day its schedule is published by."""
+    club: str
+    """ESPN's abbreviation."""
+    started: dict[str, bool] = field(default_factory=dict)
+    """Whether each player who got on the floor started, by his name as ESPN spells it."""
 
 
 @dataclass(frozen=True)

@@ -38,7 +38,7 @@ const BOARD: UsageTrends = {
   wire_breakouts: 4,
   trends: [
     trendOf("ware", { name: "Kel'el Ware", reason: ROLE }),
-    trendOf("jovic", { name: "Nikola Jovic", breakout: false, new_starter: true }),
+    trendOf("jovic", { name: "Nikola Jovic", breakout: false, new_starter: true, start_source: "inferred" }),
     trendOf("mine", { name: "Your Guard", held: "mine", breakout: false, rising: false }),
   ],
 };
@@ -61,6 +61,15 @@ describe("usage trends", () => {
         assert.include(play.root.text(), "23 rising roles on your wire, 4 breaking out");
 
         assert.include(play.root.text(), "New starter");
+
+        // A start no box score named is said to be inferred.
+        yield* play
+          .expect(
+            HtmlLocator.role("button", {
+              name: "New starter. Started each of his recent games after mostly coming off the bench (inferred from playing time)",
+            }),
+          )
+          .toExist();
 
         yield* play.expect(HtmlLocator.role("button", { name: "Add Kel'el Ware: open him" })).toExist();
 

@@ -170,7 +170,7 @@ class JsonApiClient:
         return self._cache.forget(match)
 
     def cached_many(
-        self, urls: dict[str, str], ttl: timedelta, keep: Callable[[Any], Any] | None = None
+        self, urls: dict[str, str], ttl: timedelta | Mapping[str, timedelta], keep: Callable[[Any], Any] | None = None
     ) -> Batch[str, Any]:
         """Several cached GETs at once, fetching only the misses and in parallel.
 
@@ -179,7 +179,8 @@ class JsonApiClient:
         caller's to say: a week that would not load is not a week with nothing
         in it, so the caller has to be told which one it was.
 
-        `keep` trims each response before it is stored, as it does for `cached`.
+        `keep` trims each response before it is stored, as it does for `cached`; `ttl` holds for every key, or is
+        each key's own, as for `fetch_many`.
         """
         trim = keep or (lambda raw: raw)
         batch = fetch_many(self._cache, {key: (lambda url=url: trim(self.get(url))) for key, url in urls.items()}, ttl)

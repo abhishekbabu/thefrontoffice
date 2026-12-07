@@ -213,8 +213,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   playing time (the first share) holds within 5%, a breakout two up and none down over 2+ games. Yours, plus the 15
   biggest rising roles on the wire and on rivals' rosters (the answer counts all of the wire's), each with the hurt
   teammate whose work he took, read for the shown rows in one batch, else "new starter": every recent game started
-  after under half before (NBA: the five longest first quarters; NFL: half the snaps; FPL: FPL's starts). Today names
-  the top rising free agent no to-do already does.
+  after under half before (NBA: his last 10 in ESPN's box scores, else the five longest first quarters, tagged
+  inferred; NFL: half the snaps, inferred; FPL: FPL's starts). Today names the top rising free agent no to-do already
+  does.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is

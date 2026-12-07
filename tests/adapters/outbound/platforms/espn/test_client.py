@@ -8,7 +8,7 @@ import pytest
 from support.http import NO_WAIT, FakeSession
 
 from thefrontoffice.adapters.outbound.cache import DiskCache
-from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNClient
+from thefrontoffice.adapters.outbound.platforms.espn.client import BASE_URL, ESPNClient
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, NFL, Athlete, NewsArticle
 
@@ -159,6 +159,63 @@ def test_an_unreadable_scoreboard_is_an_error(tmp_path: Path) -> None:
 
     with pytest.raises(ESPNAPIError):
         client.get_scoreboard(NFL, "2026", 7)
+
+
+# ── who started ─────────────────────────────────────────────────────────
+
+
+def _side(club: str, *athletes: dict[str, Any]) -> dict[str, Any]:
+    return {"team": {"abbreviation": club}, "statistics": [{"athletes": list(athletes)}]}
+
+
+def _athlete(name: str, starter: bool, **extra: Any) -> dict[str, Any]:
+    return {"athlete": {"displayName": name}, "starter": starter, **extra}
+
+
+BOX_SCORE = {
+    "boxscore": {
+        "players": [
+            _side(
+                "BOS",
+                _athlete("Jayson Tatum", True),
+                _athlete("Sam Hauser", False),
+                _athlete("Ron Harper Jr.", False, didNotPlay=True),
+                {"athlete": {}},
+            ),
+            _side("DET", _athlete("Ausar Thompson", True)),
+            {"team": {"abbreviation": "XXX"}},
+        ]
+    }
+}
+
+
+def test_a_finished_games_box_score_says_who_started_it_for_each_club(tmp_path: Path) -> None:
+    board = {
+        "events": [
+            {**_event("BOS", "DET", "post"), "id": "401"},
+            {**_event("LAL", "GS", "pre"), "id": "402"},
+            _event("NY", "MIA", "post"),  # no id to ask its box score by
+        ]
+    }
+    client, session = _client({"/summary?event=401": BOX_SCORE, "/scoreboard": board}, tmp_path)
+
+    found = client.get_lineups(NBA, [date(2026, 12, 5)])
+
+    assert {(lineup.day, lineup.club): lineup.started for lineup in found} == {
+        (date(2026, 12, 5), "BOS"): {"Jayson Tatum": True, "Sam Hauser": False},
+        (date(2026, 12, 5), "DET"): {"Ausar Thompson": True},
+    }
+    # Only the finished game's box score is asked for, and a stored one is not asked for again.
+    assert [url for url in session.requests if "/summary" in url] == [f"{BASE_URL}/{NBA}/summary?event=401"]
+    client.get_lineups(NBA, [date(2026, 12, 5)])
+    assert sum("/summary" in url for url in session.requests) == 1
+
+
+def test_a_day_or_box_score_that_will_not_load_is_left_out(tmp_path: Path) -> None:
+    board = {"events": [{**_event("BOS", "DET", "post"), "id": "401"}]}
+    client, _ = _client({"dates=20261205": board}, tmp_path)
+
+    assert client.get_lineups(NBA, [date(2026, 12, 5), date(2026, 12, 6)]) == []
 
 
 def _injury(name: str, club: str, status: str, date: str = "2026-10-27T13:11Z") -> dict[str, Any]:

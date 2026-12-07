@@ -4,7 +4,13 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from thefrontoffice.adapters.outbound.platforms.espn.types import Athlete, InjuryReport, NewsArticle, ScoreboardGame
+from thefrontoffice.adapters.outbound.platforms.espn.types import (
+    Athlete,
+    InjuryReport,
+    Lineup,
+    NewsArticle,
+    ScoreboardGame,
+)
 
 
 class FakeESPN:
@@ -41,6 +47,10 @@ class FakeESPN:
         """Each story's text, keyed by its id: what the content API serves."""
         self.athletes_asked: list[str] = []
         """The ESPN ids whose own entries were asked for."""
+        self.lineups: list[Lineup] = []
+        """Each finished game's box score, by club: what `get_lineups` answers for the days asked."""
+        self.lineups_error: Exception | None = None
+        self.lineup_days: list[date] = []
 
     def get_athlete_news(self, league: str, athlete_ids: Sequence[str]) -> dict[str, list[NewsArticle]]:
         self.athletes_asked = list(athlete_ids)
@@ -72,6 +82,12 @@ class FakeESPN:
         if self.scoreboard_error:
             raise self.scoreboard_error
         return self.scoreboard
+
+    def get_lineups(self, league: str, days: Sequence[date]) -> list[Lineup]:
+        self.lineup_days = list(days)
+        if self.lineups_error:
+            raise self.lineups_error
+        return [lineup for lineup in self.lineups if lineup.day in days]
 
     def get_rosters(self, league: str) -> list[Athlete]:
         self.roster_reads += 1
