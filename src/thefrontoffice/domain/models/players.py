@@ -114,6 +114,10 @@ MARKET_COLUMN = "Trade"
 FORM_COLUMN = "Form"
 """`MARKET_COLUMN` while the league takes no trades: the same calls, said as his form."""
 
+CALL_COLUMN = "Call"
+"""`MARKET_COLUMN` while the league takes no trades and a competition's own figure is already headed `FORM_COLUMN`
+(the Premier League's form), so the call does not overwrite it."""
+
 GAMES_COLUMN = "G left"
 """The column holding how many games a player has left this week, where a week holds more than one."""
 
@@ -131,6 +135,7 @@ _ROLES: dict[str, ColumnRole] = {
     OPPONENT_COLUMN: "opponent",
     MARKET_COLUMN: "market",
     FORM_COLUMN: "market",
+    CALL_COLUMN: "market",
     GAMES_COLUMN: "games",
     VALUE_COLUMN: "value",
 }
@@ -272,7 +277,12 @@ class PlayerCard(BaseModel):
     )
     @property
     def roles(self) -> dict[str, ColumnRole]:
-        return {column: _ROLES[column] for column in self.columns if column in _ROLES}
+        # A Form with a number behind it is the competition's own figure, not a call said as form.
+        return {
+            column: _ROLES[column]
+            for column in self.columns
+            if column in _ROLES and not (column == FORM_COLUMN and column in self.values)
+        }
 
 
 FIT_COLUMN = "Fits"

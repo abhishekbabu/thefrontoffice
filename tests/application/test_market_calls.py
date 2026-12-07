@@ -7,6 +7,7 @@ from support.stores import FakeMarketCallStore
 from thefrontoffice.application.market_calls import KEPT, MarketLog, as_form, card_reads, detail_as_form, market_scope
 from thefrontoffice.domain.errors import FrontOfficeError, PlayerNotFoundError
 from thefrontoffice.domain.models import (
+    CALL_COLUMN,
     FORM_COLUMN,
     MARKET_COLUMN,
     MARKET_WAIT,
@@ -126,6 +127,18 @@ def test_as_form_says_each_call_as_information_in_its_column_too() -> None:
     assert said.columns[FORM_COLUMN] == said.market.label != hot.label
     assert MARKET_COLUMN not in said.columns
     assert untouched == plain
+
+
+def test_as_form_keeps_a_competitions_own_form_figure_and_puts_the_call_beside_it() -> None:
+    cold = MarketRead(call="sell_high", recent=1.8, season=4.0, measure="pts", strong=True)
+    columns = {PLAYER_COLUMN: "Cherki", FORM_COLUMN: "5.2", MARKET_COLUMN: cold.label}
+    own = PlayerCard(player_id="c", columns=columns, values={FORM_COLUMN: 5.2}, market=cold)
+
+    (said,) = as_form([own])
+
+    assert said.columns[FORM_COLUMN] == "5.2"
+    assert said.market is not None and said.columns[CALL_COLUMN] == said.market.label
+    assert said.roles.get(FORM_COLUMN) is None and said.roles[CALL_COLUMN] == "market"
 
 
 def test_a_drawer_says_its_call_as_form_and_a_drawer_with_none_is_unchanged() -> None:
