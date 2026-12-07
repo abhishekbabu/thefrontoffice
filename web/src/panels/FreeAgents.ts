@@ -7,7 +7,7 @@ import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers"
 import { WatchToggle } from "@/components/league/moves/watch";
 import { LeagueHeader } from "@/components/league/page-header";
 import { PlayersModes } from "@/components/league/players/modes";
-import { BuildApplied } from "@/components/league/builds/applied";
+import { BuildApplied, changeAt } from "@/components/league/builds/applied";
 import { NeedsPicks, picksOf } from "@/components/league/players/picks";
 import { asked, clubOf, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
 import { bidFor, POSITION } from "@/components/league/managers/bids";
@@ -264,7 +264,7 @@ const FreeAgentsPanelNoDeps = Html.component({
           PlayersModes(h, { competition: competition.key, league: league.league_id, current: "players", grid: competition.draws_grid, planner: competition.plans_moves, trends: competition.reads_trends, position: model.position }),
           offered && Budget(h, { budget: offered.budget }),
         ),
-      offered && BuildApplied(h, { punted: offered.punted, class: "px-5 pt-2" }),
+      offered && BuildApplied(h, { punted: offered.punted, change: changeAt(competition, league.league_id), class: "px-5 pt-2" }),
     ];
 
     const picks =
