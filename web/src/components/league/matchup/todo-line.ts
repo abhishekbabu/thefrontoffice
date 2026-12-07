@@ -96,7 +96,8 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
           )
           .children(
             Badge(h, { variant: badge.variant, appearance: "status", class: "shrink-0" }).children(badge.label),
-            h.span.class("min-w-0 flex-1 truncate text-[13.5px] font-medium").children(title),
+            // The move is the answer: on a phone it wraps to a second line rather than losing its end.
+            h.span.class("min-w-0 flex-1 text-[13.5px] font-medium max-sm:line-clamp-2 sm:truncate").children(title),
             pickup && Meta(h, { class: "shrink-0 max-sm:hidden" }).children(...PickupMarks(h, { pickup })),
             // A start the odds turned says which end of his range it is for, in a word.
             ranges?.stance &&
@@ -107,7 +108,8 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
               h.span
                 .attr("class", cn("shrink-0 font-mono text-[12px] tabular-nums max-sm:hidden", toneText(chance.tone)))
                 .children(chance.value),
-            Meta(h, { class: "shrink-0 underline-offset-2 group-open:underline" }).children(affordance(players)),
+            // The whole line opens it; on a phone the word gives its room to the move.
+            Meta(h, { class: "shrink-0 underline-offset-2 group-open:underline max-sm:hidden" }).children(affordance(players)),
           ),
         h.div.class("flex flex-col gap-1.5 px-4 pb-3").children(
           Meta(h, { as: "div", class: "flex flex-wrap gap-x-2" }).children(

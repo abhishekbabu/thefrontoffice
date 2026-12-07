@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html";
 import { Categories } from "@/components/league/matchup/categories";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Label, Meta } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { percent, percentPoints, signed } from "@/lib/format";
 import type { CategoryLine, Summary } from "@/lib/types";
@@ -70,12 +70,6 @@ export function Scoreboard<M>(
       h.span(categories ? counts(read.lines) : `${percent(read.win)} to win`),
     ),
     categories ? Lines(h, { lines: read.lines, moves, day, onMove }) : Points(h, { contest: read, moves }),
-    contest.games_mine != null &&
-      contest.games_theirs != null &&
-      !day &&
-      Meta(h, { as: "div", class: "border-t border-border px-4 py-2" }).children(
-        `Games left ${contest.games_mine}–${contest.games_theirs}`,
-      ),
     table.length > 0 &&
       Disclosure(h, {
         summary: [day ? `All categories · ${day.title}` : "All categories"],
@@ -123,9 +117,12 @@ function Lines<M>(
   const shown = ORDER.flatMap((standing) => lines.filter((line) => line.standing === standing && standing !== "lost"));
   const lost = lines.filter((line) => line.standing === "lost");
 
+  // Each move once, under the first close category it flips: its line names every one it turns.
+  const firstClose = (move: Contest["moves"][number]) => shown.find((line) => line.standing === "close" && move.flips.includes(line.name));
+
   return h.div.class("flex flex-col py-1").children(
     shown.map((line) => {
-      const flipping = line.standing === "close" ? moves.filter((move) => move.flips.includes(line.name)) : [];
+      const flipping = moves.filter((move) => firstClose(move) === line);
 
       return h.div.key(line.name).children(
         Line(h, { line, day }),
@@ -172,7 +169,7 @@ function Line<M>(h: Html.H<M>, { line, day }: { line: ContestLine; day: ScoreDay
     h.div
       .attrs({ "aria-hidden": "true", class: "h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted" })
       .children(h.div.attr("class", cn("h-full rounded-full", standing.bar)).style({ width: percent(line.win) })),
-    h.span.class("w-28 shrink-0 text-right tabular-nums").children(shown || "—"),
+    h.span.class("w-20 shrink-0 text-right tabular-nums sm:w-28").children(shown || "—"),
     Badge(h, { variant: standing.variant, appearance: "pill", class: "w-24 shrink-0 justify-center" }).children(
       `${standing.mark} ${line.locked ? "locked" : standing.word} ${percent(line.win)}`,
     ),
