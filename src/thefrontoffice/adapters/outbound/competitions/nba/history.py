@@ -34,29 +34,30 @@ This is "what did I miss", and a season of October waivers is not that.
 """
 
 
-def recent(transactions: Sequence[LeagueMove], now: datetime, mine: str = "") -> list[ActivityRow]:
+def recent(transactions: Sequence[LeagueMove], now: datetime, mine: str = "", opponent: str = "") -> list[ActivityRow]:
     """What the league has done in the last `ACTIVITY_DAYS`, newest first.
 
-    `mine` is your team's name, so your own moves can be found among everyone else's.
+    `mine` is your team's name, so your own moves can be found among everyone else's;
+    `opponent` the name of the team you play this week, empty on a bye.
     """
     since = (now - timedelta(days=ACTIVITY_DAYS)).timestamp()
     lately = [t for t in transactions if t.timestamp >= since]
-    return [_row(t, mine) for t in sorted(lately, key=lambda t: t.timestamp, reverse=True)]
+    return [_row(t, mine, opponent) for t in sorted(lately, key=lambda t: t.timestamp, reverse=True)]
 
 
-def pending(waiting: Sequence[LeagueMove], mine: str) -> list[ActivityRow]:
+def pending(waiting: Sequence[LeagueMove], mine: str, opponent: str = "") -> list[ActivityRow]:
     """Your team's moves still waiting, as rows of their own: claims by the day each processes, then offers.
 
     `mine` is your team's name: Yahoo lists a team's waiting moves only to its
     own manager, so every one is yours.
     """
     order = sorted(waiting, key=lambda m: (m.kind == PENDING_TRADE, m.clears or date.max, m.timestamp))
-    return [_waiting(move, mine) for move in order]
+    return [_waiting(move, mine, opponent) for move in order]
 
 
-def _waiting(move: LeagueMove, mine: str) -> ActivityRow:
+def _waiting(move: LeagueMove, mine: str, opponent: str) -> ActivityRow:
     """A move still waiting: 'Pending claim' on the day it processes, or 'Pending trade' on the day it was offered."""
-    row = _row(move, mine)
+    row = _row(move, mine, opponent)
     return row.model_copy(
         update={
             "what": PENDING.get(move.kind, PENDING_CLAIM),
@@ -82,7 +83,7 @@ def moves(transactions: Sequence[LeagueMove], player_key: str, mine: str = "") -
     return [_row(t, mine) for t in sorted(involved, key=lambda t: t.timestamp)]
 
 
-def _row(move: LeagueMove, mine: str) -> ActivityRow:
+def _row(move: LeagueMove, mine: str, opponent: str = "") -> ActivityRow:
     moved = [_moved(p) for p in move.players]
     managers = list(dict.fromkeys(m.manager for m in moved if m.manager))
     if move.kind in ("trade", PENDING_TRADE):
@@ -100,6 +101,7 @@ def _row(move: LeagueMove, mine: str) -> ActivityRow:
         what="Waiver" if claimed else LABELS.get(move.kind, move.kind),
         detail=detail,
         is_mine=bool(mine) and mine in managers,
+        is_opponent=bool(opponent) and opponent in managers,
         moves=moved,
         bid=f"${move.bid}" if move.bid else "",
     )

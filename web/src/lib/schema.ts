@@ -1182,6 +1182,11 @@ export interface components {
              */
             is_mine: boolean;
             /**
+             * Is Opponent
+             * @default false
+             */
+            is_opponent: boolean;
+            /**
              * Moves
              * @description Each player it moved, for the move's own page. Empty where unknown.
              */

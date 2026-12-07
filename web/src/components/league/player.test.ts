@@ -264,6 +264,7 @@ describe("the player drawer", () => {
                 what: "Trade",
                 detail: "+Josh Allen · +Bad RB",
                 is_mine: true,
+                is_opponent: false,
                 bid: "",
                 moves: [
                   { player_id: "17", player: "Josh Allen", position: "QB", team: "BUF", change: "added", manager: "Me" },

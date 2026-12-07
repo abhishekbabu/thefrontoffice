@@ -690,6 +690,13 @@ def test_the_activity_is_each_managers_transfers_one_row_per_gameweek_newest_fir
     assert [(m.player_id, m.change) for m in activity[0].moves] == [("102", "added"), ("14", "dropped")]
 
 
+def test_the_transfers_of_the_entry_you_play_this_gameweek_are_marked() -> None:
+    tie = H2HMatch(opponent_entry=99, opponent_name="Rival FC", my_points=0, opponent_points=0)
+    activity = provider(transfers=TRANSFERS, h2h_season={4: tie}).schedule(H2H_LEAGUE).activity
+
+    assert [(row.who, row.is_opponent) for row in activity] == [("Rival FC", True), ("Front Office FC", False)]
+
+
 def test_a_wildcards_transfers_are_called_one() -> None:
     activity = (
         provider(transfers=TRANSFERS, chips_played=[ChipPlay(name="wildcard", event=3)]).schedule(H2H_LEAGUE).activity

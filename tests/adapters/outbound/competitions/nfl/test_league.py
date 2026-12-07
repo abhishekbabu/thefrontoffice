@@ -217,6 +217,16 @@ def test_activity_names_players_rather_than_identifiers() -> None:
     assert activity[0].is_mine
 
 
+def test_the_moves_of_the_team_you_play_this_week_are_marked() -> None:
+    theirs = Transaction(kind="waiver", roster_ids=[2], adds={"wr9": 2}, drops={}, when=2)
+    yours = Transaction(kind="waiver", roster_ids=[1], adds={"qb1": 1}, drops={}, when=1)
+    client = league_client(transactions={3: [theirs, yours]})
+
+    activity = nfl_provider(client).schedule("L1").activity
+
+    assert [(row.is_mine, row.is_opponent) for row in activity] == [(False, True), (True, False)]
+
+
 def test_a_move_carries_each_player_it_moved_and_whose_roster_took_him() -> None:
     trade = Transaction(kind="trade", roster_ids=[1, 2], adds={"qb1": 1, "rb2": 2}, drops={"rb2": 1, "qb1": 2}, when=1)
     claim = Transaction(kind="waiver", roster_ids=[1], adds={"wr9": 1}, drops={}, when=2, bid=14)

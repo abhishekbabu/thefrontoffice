@@ -292,6 +292,7 @@ def activity_rows(
     transactions: Sequence[LeagueMove], state: Week, by_roster: Mapping[int, Team]
 ) -> list[tuple[int, ActivityRow]]:
     rows: list[tuple[int, ActivityRow]] = []
+    facing = state.opponent
     for t in transactions:
         roster = by_roster.get(t.roster_ids[0]) if t.roster_ids else None
         teams = [by_roster[rid] for rid in t.roster_ids if rid in by_roster]
@@ -329,6 +330,7 @@ def activity_rows(
                     what=TRANSACTION_LABELS.get(t.kind, t.kind),
                     detail=detail,
                     is_mine=any(team.roster_id == state.roster.roster_id for team in teams),
+                    is_opponent=facing is not None and any(team.roster_id == facing.roster_id for team in teams),
                     moves=moves,
                     bid=f"${t.bid}" if t.bid else "",
                 ),
