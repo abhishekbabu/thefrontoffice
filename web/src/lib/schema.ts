@@ -2218,6 +2218,27 @@ export interface components {
             judged: number;
         };
         /**
+         * LineupDay
+         * @description One day of a week where lineups are set a day at a time: how many games each side's lineup can start on it.
+         */
+        LineupDay: {
+            /**
+             * Label
+             * @description The day, already formatted, as the games' own labels give it.
+             */
+            label: string;
+            /**
+             * Yours
+             * @description Your players who can play that day — none in an injured slot or ruled out for it — as many as your lineup's slots seat.
+             */
+            yours: number;
+            /**
+             * Theirs
+             * @description Your opponent's, counted the same way.
+             */
+            theirs: number;
+        };
+        /**
          * LoggedMove
          * @description A to-do item the manager acted on, kept as it read when suggested, with what has happened since.
          *
@@ -3772,6 +3793,11 @@ export interface components {
              * @description Your starters' matches that week, one week each, hardest first, where the competition rates its fixtures; empty elsewhere.
              */
             lineup: components["schemas"]["FixtureRun"][];
+            /**
+             * Days
+             * @description Each day of the week with games, in order, and the games each side's lineup can start on it, where lineups are set a day at a time; empty elsewhere.
+             */
+            days: components["schemas"]["LineupDay"][];
         };
         /**
          * Spot

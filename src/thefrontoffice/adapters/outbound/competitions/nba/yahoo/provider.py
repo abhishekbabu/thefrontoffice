@@ -83,6 +83,7 @@ from thefrontoffice.domain.models import (
     Forecast,
     Freshness,
     LeagueSchedule,
+    LineupDay,
     MatchupInput,
     MoveBudget,
     Offer,
@@ -422,10 +423,29 @@ class YahooNBAProvider:
             return Slate()
         roster = yahoo.roster(team.team_key)
         theirs = yahoo.roster(found.opponent.team_key)
+        games = self.games.games_between(found.start, found.end)
         return Slate(
-            games=[nba_week.match(game, roster, theirs) for game in self.games.games_between(found.start, found.end)],
+            games=[nba_week.match(game, roster, theirs) for game in games],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
+            days=self._lineup_days(yahoo, games, found, (roster, theirs)),
         )
+
+    def _lineup_days(
+        self,
+        yahoo: YahooSource,
+        games: Sequence[ScheduledGame],
+        found: Pairing,
+        sides: tuple[Sequence[Player], Sequence[Player]],
+    ) -> list[LineupDay]:
+        """Each day's games each side's lineup can start (`nba_week.lineup_days`), with ESPN's return dates for who is
+        ruled out. None where the settings list no lineup slots or lineups are set for the week: no day to count."""
+        rules = yahoo.settings()
+        slots = nba_lineup.slots(rules.slots)
+        if not slots or rules.weekly_lineups:
+            return []
+        week = nba_lineup.Week(games, slots, self.feeds.day(), found.end)
+        backs = reads.returns([*sides[0], *sides[1]], self.feeds.reports())
+        return nba_week.lineup_days(week, *sides, backs)
 
     def day_of(self, league_id: str, week: int, day: date | None = None) -> Summary:
         """One day of a week, both sides as Yahoo has them slotted on it, each player with his line from it.
