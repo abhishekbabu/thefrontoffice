@@ -200,6 +200,34 @@ test("a drawer takes the whole screen", async ({ page }) => {
   await expect.poll(() => drawer.boundingBox()).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
 });
 
+test("the wire's filters are two rows on a phone: the search, then one list each for needs and positions", async ({ page }) => {
+  await serveApi(page);
+
+  await page.goto("/nba-yahoo/D1/players");
+
+  const search = page.getByRole("searchbox", { name: "Search available players" }).or(page.getByRole("textbox", { name: "Search available players" }));
+
+  await expect(search).toBeVisible();
+
+  const need = page.getByRole("combobox", { name: "Need" });
+  const position = page.getByRole("combobox", { name: "Pos" });
+
+  await expect(need).toBeVisible();
+
+  await expect(position).toBeVisible();
+
+  // The two lists share the row under the search, rather than their chips wrapping to three.
+  const [needBox, positionBox, searchBox] = await Promise.all([need.boundingBox(), position.boundingBox(), search.boundingBox()]);
+
+  expect(Math.abs((needBox?.y ?? 0) - (positionBox?.y ?? 1))).toBeLessThan(1);
+
+  expect(needBox!.y).toBeGreaterThan(searchBox!.y);
+
+  await position.selectOption("SF");
+
+  await expect(position).toHaveValue("SF");
+});
+
 test("a tap on cut text says it whole, and the next tap elsewhere puts it away", async ({ page }) => {
   await serveApi(page);
 

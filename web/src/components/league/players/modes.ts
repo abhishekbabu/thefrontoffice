@@ -8,18 +8,19 @@
  * address, so a link to any still opens it.
  */
 import type { Html } from "@effect/ui/html";
-import { pressable } from "@/lib/motion/press";
+import { TAB_ROW, tabClass, tabLabel } from "@/components/ui/controls/tabs";
 import { AppRoute, href } from "@/lib/route";
 import { cn } from "@/lib/utils";
 import { offers } from "@/lib/views";
 
 export type PlayersMode = "players" | "compare" | "grid" | "planner" | "trends";
 
-const MODES: { id: PlayersMode; label: string }[] = [
-  { id: "players", label: "Free agents" },
+/** Each mode's name, and on a phone its short one where the whole would push a mode to a second line. */
+const MODES: { id: PlayersMode; label: string; short?: string }[] = [
+  { id: "players", label: "Free agents", short: "Wire" },
   { id: "compare", label: "Compare" },
   { id: "trends", label: "Trends" },
-  { id: "grid", label: "Schedule grid" },
+  { id: "grid", label: "Schedule grid", short: "Grid" },
   { id: "planner", label: "Planner" },
 ];
 
@@ -49,21 +50,17 @@ export function PlayersModes<M>(
       ? AppRoute.print(AppRoute.View({ params: { competition: key, league, view: mode }, search: { position } }))
       : href(key, league, mode);
 
-  // One row that scrolls on a phone, as the League tabs do, rather than wrapping a mode onto a second line.
-  return h.nav.attrs({ "aria-label": "Players", class: "flex min-w-0 items-center gap-1 overflow-x-auto" }).children(
+  // Every mode on screen: short names on a phone, and a second line before any is hidden past the edge.
+  return h.nav.attrs({ "aria-label": "Players", class: TAB_ROW }).children(
     offered.map((mode) =>
       h.a
         .key(mode.id)
         .attrs({
           href: link(mode.id),
           "aria-current": mode.id === current ? "page" : undefined,
-          class: cn(
-            "flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium max-md:min-h-11",
-            pressable,
-            mode.id === current ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-muted",
-          ),
+          class: cn(tabClass(mode.id === current), mode.id === current && "bg-secondary"),
         })
-        .children(mode.label),
+        .children(tabLabel(h, mode)),
     ),
   );
 }

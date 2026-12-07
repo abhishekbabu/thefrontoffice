@@ -4,7 +4,7 @@ import { FreshnessDot } from "@/components/league/freshness/dot";
 import { Refresh } from "@/components/league/freshness/refresh";
 import { LeagueSwitcher } from "@/components/league/switcher/switcher";
 import { ExternalLink } from "@/components/ui/controls/external-link";
-import { pressable } from "@/lib/motion/press";
+import { TAB_ROW, tabClass } from "@/components/ui/controls/tabs";
 import { href } from "@/lib/route";
 import { LEAGUE_TABS } from "@/lib/nav/sections";
 import type { Competition, League } from "@/lib/types";
@@ -154,7 +154,7 @@ type LeagueTab = (typeof LEAGUE_TABS)[number];
  */
 function LeagueTabs<M>(h: Html.H<M>, competition: Competition, league: League, current: LeagueTab) {
   return h.nav
-    .attrs({ "aria-label": "League", class: "mx-auto flex max-w-(--page-max) gap-1 overflow-x-auto px-4 pb-2 md:px-5" })
+    .attrs({ "aria-label": "League", class: cn(TAB_ROW, "mx-auto max-w-(--page-max) px-4 pb-2 md:px-5") })
     .children(
       LEAGUE_TABS.filter((t) => offers(competition, t)).map((t) =>
         h.a
@@ -162,11 +162,7 @@ function LeagueTabs<M>(h: Html.H<M>, competition: Competition, league: League, c
           .attrs({
             href: href(competition.key, league.league_id, t),
             "aria-current": t === current ? "page" : undefined,
-            class: cn(
-              "flex shrink-0 items-center rounded-md px-3 py-1.5 text-[13px] font-medium max-md:min-h-11",
-              pressable,
-              t === current ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-muted",
-            ),
+            class: cn(tabClass(t === current), t === current && "bg-secondary"),
           })
           .children(VIEW_LABELS[t]),
       ),

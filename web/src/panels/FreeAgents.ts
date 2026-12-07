@@ -14,10 +14,10 @@ import { bidFor, POSITION } from "@/components/league/managers/bids";
 import { wireRow } from "@/components/league/players/wire-rows";
 import { RosterTable } from "@/components/league/rosters/roster-table";
 import { Card, CardHeader } from "@/components/ui/card";
+import { ChoiceFilter } from "@/components/ui/controls/choice-filter";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { SearchInput } from "@/components/ui/controls/input";
 import { MARKER, Tabs } from "@/components/ui/controls/tabs";
-import { ToggleChip } from "@/components/ui/controls/toggle";
 import { SortState } from "@/components/ui/data-table";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Meta } from "@/components/ui/label";
@@ -67,6 +67,9 @@ const FreeAgentsPanelMessage = UiSchema.TaggedEnum({
   UpdatedSearch: { text: Schema.String },
   ClickedPosition: { position: Schema.String },
   ClickedNeed: { need: Schema.String },
+  /** A need or position picked from a phone's list, "" for none: set, not toggled. */
+  PickedNeed: { need: Schema.String },
+  PickedPosition: { position: Schema.String },
   ClickedClearFilters: {},
   ClickedSortHeader: { sort: Schema.NullOr(SortState) },
   PickedTab: { tab: Schema.String },
@@ -210,6 +213,8 @@ const FreeAgentsPanelNoDeps = Html.component({
       $.evolve({ position: (current) => (current === position ? "" : position), offset: 0 }).viewTransition([MARKER]),
     ClickedNeed: ($, { need }) =>
       $.evolve({ need: (current) => (current === need ? "" : need), sort: null, offset: 0 }).viewTransition([MARKER]),
+    PickedNeed: ($, { need }) => $.evolve({ need, sort: null, offset: 0 }),
+    PickedPosition: ($, { position }) => $.evolve({ position, offset: 0 }),
     ClickedClearFilters: ($) => $.evolve({ search: "", position: "", need: "", offset: 0 }),
     ClickedSortHeader: ($, { sort }) => $.evolve({ sort, offset: 0 }),
     PickedTab: ($, { tab }) => $.evolve({ tab, sort: null, need: "", offset: 0 }).viewTransition([MARKER]),
@@ -347,7 +352,7 @@ const FreeAgentsPanelNoDeps = Html.component({
                   },
                   onEmit: { Clicked: () => FreeAgentsPanelMessage.ClickedStats() },
                 }),
-              h.span(total === 0 ? "none" : `${offset + 1}-${offset + shown} of ${total.toLocaleString()}`),
+              h.span.class("whitespace-nowrap tabular-nums").children(total === 0 ? "none" : `${offset + 1}-${offset + shown} of ${total.toLocaleString()}`),
             ),
           ),
           model.judgeError !== null && ErrorNote(h, { error: model.judgeError, class: "mx-4 my-3", key: "judge" }),
@@ -358,21 +363,17 @@ const FreeAgentsPanelNoDeps = Html.component({
               .attrs({ placeholder: "Search by name, club or status", "aria-label": "Search available players" })
               .value(model.search)
               .on("input", ({ value }) => FreeAgentsPanelMessage.UpdatedSearch({ text: value })),
-            // Each of your needs, to rank by that one alone.
+            // Each of your needs, to rank by that one alone: chips, or on a phone one list beside the positions'.
             kept.length > 0 &&
-              h.span.class("flex flex-wrap items-center gap-2").children(
-                Meta(h).children("Need"),
-                ...kept.map((need) =>
-                  ToggleChip(h, {
-                    pressed: model.need === need,
-                    onClick: FreeAgentsPanelMessage.ClickedNeed({ need }),
-                    group: "free-agent-needs",
-                    class: "font-mono text-[11px] uppercase tracking-[0.06em]",
-                  })
-                    .key(`need-${need}`)
-                    .children(need),
-                ),
-              ),
+              ChoiceFilter(h, {
+                label: "Need",
+                group: "free-agent-needs",
+                choices: kept,
+                current: model.need,
+                onToggle: (need) => FreeAgentsPanelMessage.ClickedNeed({ need }),
+                onPick: (need) => FreeAgentsPanelMessage.PickedNeed({ need }),
+                anyLabel: "Any need",
+              }),
             // The club a schedule grid sent you here for: its own link back to every club.
             club &&
               h.a
@@ -389,19 +390,15 @@ const FreeAgentsPanelNoDeps = Html.component({
             // Off the unfiltered pool, so choosing one leaves the others; labelled where a need
             // can be a position too ("Need TE" ranks, "Pos TE" filters).
             data.positions.length > 0 &&
-              h.span.class("flex flex-wrap items-center gap-2").children(
-                kept.length > 0 && Meta(h).children("Pos"),
-                ...data.positions.map((p) =>
-                  ToggleChip(h, {
-                    pressed: model.position === p,
-                    onClick: FreeAgentsPanelMessage.ClickedPosition({ position: p }),
-                    group: "free-agent-positions",
-                    class: "font-mono text-[11px] uppercase tracking-[0.06em]",
-                  })
-                    .key(p)
-                    .children(p),
-                ),
-              ),
+              ChoiceFilter(h, {
+                label: kept.length > 0 ? "Pos" : "",
+                group: "free-agent-positions",
+                choices: data.positions,
+                current: model.position,
+                onToggle: (position) => FreeAgentsPanelMessage.ClickedPosition({ position }),
+                onPick: (position) => FreeAgentsPanelMessage.PickedPosition({ position }),
+                anyLabel: "Any position",
+              }),
             filtered &&
               IconButton(h, {
                 key: "clear",

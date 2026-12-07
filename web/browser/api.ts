@@ -108,6 +108,7 @@ export const DAILY = competitionOf({
   plans_moves: true,
   reads_trends: true,
   reads_luck: true,
+  reads_needs: true,
 });
 
 const DAILY_LEAGUE = { ...leagueOf("D1"), name: "GM 3" };
