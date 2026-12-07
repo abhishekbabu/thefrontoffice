@@ -11,6 +11,7 @@ const card = (id: string, without: string, notes: Record<string, string> = {}): 
   player_id: id,
   helps: [],
   standing: {},
+  this_week: null,
   columns: { Player: id, Without: without },
   values: {},
   pickup: null,

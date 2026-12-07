@@ -288,6 +288,7 @@ def cards(
                 ruled_out=ruled_out(injury),
                 lineup=None if wire else _lineup(player_id, starters, reserve),
                 expected_return=state.injuries.expected(player_id),
+                this_week=week_ahead(facing_now, state.scheduled) if wire else None,
                 dependence=next(iter(roles), None),
                 dependences=roles,
                 # Who a fit is measured against, on hover: the cell has room for the gap alone.
@@ -313,6 +314,17 @@ def cards(
             )
         )
     return rows
+
+
+def week_ahead(projection: Projection, scheduled: bool) -> Stat | None:
+    """His week on the wire, as a pick reads it: 'vs BUF' and his projection where he plays; why not ('Bye', 'Out')
+    toned warning where he does not; None before the week's fixtures are published."""
+    said = facing(projection, scheduled, "")
+    if not said:
+        return None
+    if projection.opponent:
+        return Stat(label=said, value=f"{projection.points:.1f} proj")
+    return Stat(label=said if ruled_out(projection.injury_status) else "Bye", value="0.0 proj", tone="warning")
 
 
 @dataclass(frozen=True)

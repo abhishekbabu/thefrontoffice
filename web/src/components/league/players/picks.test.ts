@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { dropOf, helpsOf, picksOf } from "@/components/league/players/picks";
+import { dropOf, helpsOf, picksOf, weekOf } from "@/components/league/players/picks";
 import { actionOf } from "@/test/actions";
 import { cardOf } from "@/test/players";
 
@@ -30,5 +30,24 @@ describe("the picks for your needs", () => {
     expect(helpsOf({ card: cardOf("a", { helps: ["FG%"] }), move })).toEqual(["AST"]);
 
     expect(helpsOf({ card: cardOf("b", { helps: ["FG%"] }), move: undefined })).toEqual(["FG%"]);
+  });
+});
+
+describe("a pick's week", () => {
+  it("reads the competition's own week where it sends one, toned", () => {
+    const week = { label: "Bye", value: "0.0 proj", tone: "warning" as const, url: "", better: null, hint: "" };
+
+    expect(weekOf(cardOf("a", { this_week: week }))).toEqual([{ text: "Bye · 0.0 proj", tone: "warning" }]);
+  });
+
+  it("else reads his games left and value off the columns that hold them", () => {
+    const card = cardOf("a", {
+      columns: { Player: "a", "G left": "3", Value: "10.9" },
+      roles: { Player: "player", "G left": "games", Value: "value" },
+    });
+
+    expect(weekOf(card).map((w) => w.text)).toEqual(["3 g", "val 10.9"]);
+
+    expect(weekOf(cardOf("b"))).toEqual([]);
   });
 });
