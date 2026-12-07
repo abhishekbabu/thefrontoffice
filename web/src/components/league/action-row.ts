@@ -145,6 +145,9 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
     );
 }
 
+/** What a figure reads as where there is none. */
+const BLANK = new Set(["", "—", "-"]);
+
 /**
  * The players a move swaps, side by side: one column each, one row per figure.
  *
@@ -156,7 +159,9 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
  * children of the same list.
  */
 export function Compared<M>(h: Html.H<M>, { key, players }: { key: string; players: readonly MovePlayer[] }) {
-  const rows = players[0]?.figures.map((figure) => figure.label) ?? [];
+  // A figure nobody has ("Status —" beside "—") says nothing: its row is left out.
+  const said = (i: number) => players.some((player) => !BLANK.has(player.figures[i]?.value ?? ""));
+  const rows = (players[0]?.figures ?? []).flatMap((figure, i) => (said(i) ? [{ label: figure.label, i }] : []));
   // A label that is the app's own measure says what it means on hover and focus.
   const hints = Object.fromEntries((players[0]?.figures ?? []).map((figure) => [figure.label, figure.hint]));
 
@@ -179,7 +184,7 @@ export function Compared<M>(h: Html.H<M>, { key, players }: { key: string; playe
       ),
     ),
     h.tbody(
-      rows.map((label, i) =>
+      rows.map(({ label, i }) =>
         h.tr.key(label).children(
           Td(h, "whitespace-nowrap px-0 py-1 font-mono text-[11px] text-muted-foreground").children(
             hints[label]

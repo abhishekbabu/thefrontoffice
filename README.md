@@ -70,11 +70,14 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   is for the lineup the to-do list's swaps make; each of those swaps shows what
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
-  "99% win / 83% loss". A Swing card reads the week as margins: each category
-  close, safe or lost with the moves that flip it (in NBA, priced in the week's simulation:
+  "99% win / 83% loss". Under the header a Categories (or Score) card reads the week as margins: each category
+  close, safe or lost, in a word and a mark, with the moves that flip it under it and the lost ones on one line (in NBA, priced in the week's simulation:
   a start by what taking it back costs each category, a stream by what making it adds),
   or a points margin and win chance,
   and each side's games left (in NBA, the starts its slots can seat each day).
+  The full category table opens from its foot. Each to-do item is one line (urgency, move, streamer or keeper,
+  what it adds); "compare" opens the reason and both players' figures, and a points week's header totals the moves.
+  Lineups sit side by side, or behind You / Them tabs on a phone.
   On a day stepped to it shows that day's figures, the chances as the week stood entering it
   (NBA categories: totals through the day before, every game from it on), and only its moves.
 - **Every week of the season**: page back to see what was played and forward to
