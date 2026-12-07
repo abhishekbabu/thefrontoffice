@@ -12,6 +12,7 @@ league keeps, the injured slots and the statuses that rule a player out.
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import cache
 from zoneinfo import ZoneInfo
 
 from thefrontoffice.adapters.outbound.competitions.availability import QUESTIONABLE
@@ -146,8 +147,11 @@ ANYBODY = "UTIL"
 """The lineup slot any active player may fill."""
 
 
+@cache
 def fits(slot: str, positions: str) -> bool:
-    """Whether a player eligible at `positions` ('PG,SG') may fill lineup slot `slot`."""
+    """Whether a player eligible at `positions` ('PG,SG') may fill lineup slot `slot`.
+
+    Kept per pair: a week's lineups ask it hundreds of thousands of times of a few dozen pairs."""
     slot = slot.upper()
     held = eligible(positions)
     if slot == ANYBODY:
@@ -162,6 +166,7 @@ FILTER_SLOTS = ("G", "F")
 """The combined slots a filter offers too, where the league has them in its lineup."""
 
 
+@cache
 def eligible(positions: str) -> frozenset[str]:
     """Each position a player is eligible at, from Yahoo's 'PG,SG'."""
     return frozenset(p.strip().upper() for p in positions.split(",") if p.strip())
