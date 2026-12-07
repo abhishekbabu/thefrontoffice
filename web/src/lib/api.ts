@@ -156,6 +156,8 @@ export function leagueApi(key: string, league: string) {
     /** How good the calls have been: each week's chance against its result, each streamer and trade graded. */
     accuracy: () =>
       settle(client.GET("/api/competitions/{key}/leagues/{league_id}/accuracy", { params: { path: at } })),
+    /** The season played read for luck: record against all-play, every team's luck, your lineups against the best. */
+    luck: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/luck", { params: { path: at } })),
     /** A team's next few weeks: your own unless another team is named. */
     outlook: (team = "") =>
       settle(

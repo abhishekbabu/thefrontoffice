@@ -562,6 +562,11 @@ class FPLClient:
             transfers_cost=int(history.get("event_transfers_cost") or 0),
             points_on_bench=int(history.get("points_on_bench") or 0),
             active_chip=str(data.get("active_chip") or ""),
+            automatic_subs=tuple(
+                (int(sub["element_in"]), int(sub["element_out"]))
+                for sub in data.get("automatic_subs") or []
+                if sub.get("element_in") is not None and sub.get("element_out") is not None
+            ),
         )
 
     def get_player_summaries(

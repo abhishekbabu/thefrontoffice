@@ -37,6 +37,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
     planner,
     pregame,
     prompt,
+    results,
     teammates,
     trends,
     views,
@@ -79,6 +80,7 @@ from thefrontoffice.domain.models import (
     ProjectedGame,
     RosterMove,
     ScheduleGrid,
+    SeasonResults,
     Slate,
     Stat,
     Summary,
@@ -182,6 +184,18 @@ class FPLProvider:
             if pid.isdigit()
         }
         return scored.since(played, week, "gameweek")
+
+    def season_results(self, league_id: str) -> SeasonResults:
+        """Every gameweek finished, each manager's points in it, and your eleven against the best one
+        (`results.season_results`); nothing for the overall standing, which is no league to compare within.
+
+        Raises:
+            PlatformError: the table or a manager's gameweeks would not load.
+        """
+        mini_league = self._find_league(league_id, self.entry_id)
+        if mini_league is None:
+            return SeasonResults(mine=str(self.entry_id), names={}, weeks=())
+        return results.season_results(self.client, self.entry_id, mini_league)
 
     def refresh(self, league_id: str) -> int:
         """Drop what is cached of the league, its managers and the gameweek being played."""

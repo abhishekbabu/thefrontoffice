@@ -58,6 +58,7 @@ from thefrontoffice.domain.models import (
     Outlook,
     PlanInputs,
     PlanPeriod,
+    PlayedWeek,
     PlayerCall,
     PlayerCard,
     PlayerDetail,
@@ -68,6 +69,7 @@ from thefrontoffice.domain.models import (
     ScheduleGrid,
     ScheduleRow,
     SeasonInput,
+    SeasonResults,
     Slate,
     Stat,
     StatGroup,
@@ -76,6 +78,7 @@ from thefrontoffice.domain.models import (
     Summary,
     TeamNeeds,
     TeamRef,
+    TeamScore,
     TradeLog,
     TradeMarket,
     TradeProposal,
@@ -1494,6 +1497,23 @@ def test_the_planner_answers_with_the_best_schedule_over_the_periods() -> None:
     assert [len(step["moves"]) for step in body["best"]["steps"]] == [1, 0, 0]
 
 
+class _LuckProvider(_SummaryProvider):
+    def season_results(self, league_id: str) -> SeasonResults:
+        week = PlayedWeek(
+            week=1,
+            scores=(TeamScore("1", "2", points=80.0), TeamScore("2", "1", points=90.0), TeamScore("3", points=70.0)),
+        )
+        return SeasonResults(mine="1", names={"1": "Me", "2": "Them", "3": "Other"}, weeks=(week,))
+
+
+def test_the_season_comes_back_read_for_luck() -> None:
+    luck = _client(_LuckProvider(Summary())).get("/api/competitions/nfl-sleeper/leagues/L1/luck").json()
+    mine = next(team for team in luck["teams"] if team["mine"])
+
+    assert (luck["weeks"], luck["fortune"]) == (1, "unlucky")
+    assert (mine["record"]["losses"], mine["all_play"]["wins"]) == (1, 1)
+
+
 class _BrowsingProvider(_SummaryProvider):
     def week_of(self, league_id: str, week: int) -> Summary:
         from thefrontoffice.domain.models import WeekRange
@@ -1693,6 +1713,7 @@ def test_a_deferred_tab_is_its_own_read_where_the_competition_defers_any() -> No
         "weeks/4/day",
         "grid",
         "trades",
+        "luck",
         "players?search=lamb",
         "players/7/tabs/Seasons",
         "planner",

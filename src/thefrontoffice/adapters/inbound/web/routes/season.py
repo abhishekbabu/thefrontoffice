@@ -18,8 +18,9 @@ from thefrontoffice.domain.models import (
     LoggedMove,
     MovePlan,
     Outlook,
+    SeasonLuck,
 )
-from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider
+from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider, SeasonResultsProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -99,3 +100,15 @@ def accuracy(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, prov
     """How good the calls have been: each week's chance against its result, and each streamer and trade made
     against what followed. Only what was kept: a week forecast before keeping began is not in it."""
     return wiring.accuracy(entry, provider).accuracy(league_id)
+
+
+@router.get("/luck", response_model=SeasonLuck)
+def luck(
+    key: str,
+    league_id: str,
+    wiring: CurrentWiring,
+    provider: Annotated[SeasonResultsProvider, Capability(SeasonResultsProvider)],
+) -> SeasonLuck:
+    """The season played: your record against your all-play one, every team's luck, and your lineups against the
+    best ones. Its own route: it reads every week played, which no other page waits on."""
+    return wiring.luck(provider).luck(league_id)

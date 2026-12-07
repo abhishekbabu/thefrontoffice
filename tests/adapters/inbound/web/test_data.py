@@ -100,6 +100,7 @@ def test_each_flag_says_whether_the_competition_implements_the_port_behind_it() 
         "counters_offers": False,
         "shops_players": False,
         "logs_trades": False,
+        "reads_luck": False,
         "reads_needs": False,
         "profiles_managers": False,
         "searches_players": False,

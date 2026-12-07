@@ -56,7 +56,15 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import club_nigh
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import Teammate
 from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSource
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading, kept_value
-from thefrontoffice.adapters.outbound.competitions.nba.yahoo import drawn, reads, scouting, trading, trending, weighing
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo import (
+    drawn,
+    reads,
+    results,
+    scouting,
+    trading,
+    trending,
+    weighing,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
@@ -104,6 +112,7 @@ from thefrontoffice.domain.models import (
     ProjectedGame,
     RosterMove,
     ScheduleGrid,
+    SeasonResults,
     Slate,
     Stat,
     Summary,
@@ -945,6 +954,18 @@ class YahooNBAProvider:
     ) -> list[PlayedMatchup]:
         """None, for the reason `played_weeks` names none."""
         return []
+
+    def season_results(self, league_id: str) -> SeasonResults:
+        """Every regular-season week settled, each team's score in it, and your lineup on each of its days against
+        the best one (`results.season_results`): in starts on categories, in fantasy points on points.
+
+        Raises:
+            PlatformError: the scoreboards would not load.
+        """
+        league = self._league(league_id)
+        return results.season_results(
+            self._yahoo_for(league), league, self.feeds.day(), lambda roster, on: self._minutes(roster, on, "played")
+        )
 
     # ── trades ──────────────────────────────────────────────────────
 

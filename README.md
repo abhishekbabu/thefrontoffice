@@ -258,7 +258,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   over the next 5 gameweeks: opponent, H/A and FPL's 1-5 difficulty, for only
   the players with a blank, a double, 3+ fixtures rated 4+, or a doubt; each
   gameweek a blank or double lands on the squad names who.
-- **League** (tabs Standings, Schedule, Activity, Fixtures, Accuracy): weeks played as W/L chips, then each future opponent with
+- **League** (tabs Standings, Schedule, Season, Activity, Fixtures, Accuracy): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
   the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the slots; a day
   played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid (`/grid`, wherever a
@@ -275,6 +275,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
+- **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record, all-play
+  record (against every team every week), luck (wins over the all-play rate) and lineup % (your lineups against the
+  best from the same players: starts in a category league, points otherwise; FPL's eleven after auto-subs, no
+  armband). Then the starts or points left on the bench by week and player, and every team's luck behind an expand.
+  Yahoo NBA, Sleeper NFL and FPL mini-leagues (a classic league has all-play only).
 - **Standings and Activity**: the table with PF, PA, FAAB left, waiver order and each manager's style,
   and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
