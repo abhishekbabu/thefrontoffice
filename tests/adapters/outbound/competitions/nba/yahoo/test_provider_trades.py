@@ -12,7 +12,7 @@ from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, yahoo_tea
 from support.stores import FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba.form import PlayerStats, RecentForm, nine_cat
-from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS
+from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS, TURNOVERS
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, reads, trading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUBT_DELAY, doubted
@@ -489,6 +489,7 @@ def test_each_team_is_read_for_the_categories_it_is_short_of_and_its_returns_wit
     assert [p.player_id for p in mine.crunch] == ["m3"]
     assert {t.team_id for t in others} == {"t.2", "t.3", "t.4"}
     assert all(not t.weak and not t.crunch for t in others)
+    assert mine.fewer_wins == [TURNOVERS.label]
 
 
 def test_a_points_league_names_no_category_need() -> None:
@@ -497,7 +498,7 @@ def test_a_points_league_names_no_category_need() -> None:
 
     needs = nba_provider(yahoo, league=_market_league("headpoint")).team_needs("")
 
-    assert all(t.format == "points" and not t.weak for t in needs)
+    assert all(t.format == "points" and not t.weak and not t.fewer_wins for t in needs)
 
 
 def test_a_points_league_is_short_of_the_positions_its_players_score_least_at_against_the_league() -> None:

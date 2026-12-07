@@ -147,6 +147,25 @@ def test_filters_combine_rather_than_replace_each_other() -> None:
     assert page(POOL, PlayerQuery(position="FWD", search="NEW")).total == 1
 
 
+def test_a_pickup_filter_keeps_only_that_kind_of_add() -> None:
+    """A row the competition could not mark is neither, so neither filter keeps it."""
+    marked = [
+        POOL[0].model_copy(update={"pickup": "keeper"}),
+        POOL[1].model_copy(update={"pickup": "streamer"}),
+        POOL[2],
+    ]
+
+    assert [c.player_id for c in page(marked, PlayerQuery(pickup="keeper")).players] == ["haaland"]
+    assert [c.player_id for c in page(marked, PlayerQuery(pickup="streamer")).players] == ["saka"]
+
+
+def test_an_ids_filter_keeps_only_those_players_in_the_rankings_order() -> None:
+    result = page(POOL, PlayerQuery(ids=["raya", "haaland", "gone"]))
+
+    assert [c.player_id for c in result.players] == ["haaland", "raya"]
+    assert result.total == 2
+
+
 def test_a_view_is_named_as_offered_whatever_case_it_is_asked_in() -> None:
     assert view(PlayerQuery(view="trending"), ("Trending", "IR")) == "Trending"
     assert view(PlayerQuery(), ("Trending", "IR")) == ""

@@ -18,6 +18,7 @@ const AT = "/api/competitions/{key}/leagues/{league_id}";
 /** A row of a player table, in the columns the free agents and rosters show. */
 const card = (player_id: string, name: string): PlayerCard => ({
   player_id,
+  helps: [],
   columns: { Player: name, Pos: "WR", Team: "BUF", Proj: "12.4" },
   values: { Proj: 12.4 },
   ruled_out: false,
@@ -69,6 +70,7 @@ const TEAMS: Answer<`${typeof AT}/teams`> = [
 
 const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
   players: WIRE,
+  picks: [],
   total: 2,
   offset: 0,
   limit: 50,

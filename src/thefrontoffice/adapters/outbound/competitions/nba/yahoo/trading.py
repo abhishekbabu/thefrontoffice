@@ -340,6 +340,7 @@ def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[Te
     mine = yahoo.get_user_team().team_key
     weights = reads.weights(league, yahoo)
     rosters = yahoo.rosters([team.team_key for team in teams])
+    fewer = set() if weights else {c.name for c in rules.categories if c.fewer_wins}
     if weights:
         stands = shared_needs.standing(
             {key: _points_by_position(feeds, weights, players) for key, players in rosters.items()}
@@ -350,7 +351,7 @@ def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[Te
         for team in teams:
             rates = nba_worth.team_rates(team.season, played.get(team.team_key, 0))
             figures[team.team_key] = {c.name: rates[c.stat_id] for c in rules.categories if c.stat_id in rates}
-        stands = shared_needs.standing(figures, {c.name for c in rules.categories if c.fewer_wins})
+        stands = shared_needs.standing(figures, fewer)
     returns = reads.returns([p for players in rosters.values() for p in players], feeds.reports())
     today = datetime.now(PACIFIC).date()
     found = []
@@ -367,6 +368,7 @@ def team_needs(feeds: Feeds, yahoo: YahooSource, league: YahooLeague) -> list[Te
                 format="points" if weights else "categories",
                 is_mine=team.team_key == mine,
                 crunched=shared_needs.crunch(returning, room, today),
+                fewer_wins=fewer,
             )
         )
     return sorted(found, key=lambda needs: not needs.is_mine)

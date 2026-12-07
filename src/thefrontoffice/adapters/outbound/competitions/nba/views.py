@@ -42,10 +42,12 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     moved,
 )
 from thefrontoffice.domain.models import (
+    GAMES_COLUMN,
     PLAYER_COLUMN,
     POSITION_COLUMN,
     SLOT_COLUMN,
     STATUS_COLUMN,
+    VALUE_COLUMN,
     Held,
     Lineup,
     MovePlayer,
@@ -61,7 +63,7 @@ CARD_CATEGORIES = (POINTS, REBOUNDS, ASSISTS)
 FANTASY_POINTS = "FPTS"
 """A points league's fantasy points per game, as a column and a drawer name them."""
 
-VALUE = "Value"
+VALUE = VALUE_COLUMN
 """A category league's column of what a game of him is worth across its categories (`worth.category_value`)."""
 
 VALUE_HINT = (
@@ -140,8 +142,8 @@ def cards(
     `recent` is each player's averages over the last month, by Yahoo's key, as
     Yahoo prints them: in a points league his fantasy points a game and the
     categories a row has room for; in a category league every category it
-    scores (`scored`), then his `VALUE` a game from `readings` and, on a
-    roster, his games left this week (`GAMES_LEFT`). The per-stat columns are
+    scores (`scored`), then his `VALUE` a game from `readings` and his games
+    left this week (`GAMES_LEFT`). The per-stat columns are
     `folded`, for a compact table to tuck away. The lineup slot
     is a column only where somebody holds one: on the wire nobody does, and
     the column would be blank down its whole length. `returns` is the day ESPN
@@ -173,7 +175,7 @@ def cards(
             game = reading.per_game if reading else None
             shown[VALUE] = f"{game:.2f}" if game is not None else ""
             cells[VALUE] = f"{game:.1f}{streaking(reading)}" if game is not None else NO_FIGURE
-            if valued and not wire:
+            if valued:
                 cells[GAMES_LEFT] = (games_left(reading) if reading else "") or NO_FIGURE
                 if reading and reading.games is not None:
                     shown[GAMES_LEFT] = str(reading.games)
@@ -376,7 +378,7 @@ def cell(reading: Reading, by_points: bool) -> str:
     return " · ".join(part for part in (games, figure) if part)
 
 
-GAMES_LEFT = "G left"
+GAMES_LEFT = GAMES_COLUMN
 BACK = "Back"
 """When ESPN expects him back, while it reports him hurt."""
 WEEK = "Week"
