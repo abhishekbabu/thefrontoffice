@@ -41,6 +41,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     actions,
     drawer,
     evidence,
+    grid,
     history,
     injuries,
     league,
@@ -123,6 +124,7 @@ from thefrontoffice.domain.models import (
     PlayoffRun,
     RangeSearch,
     RosterMove,
+    ScheduleGrid,
     SeasonInput,
     Side,
     Slate,
@@ -642,6 +644,19 @@ class SleeperNFLProvider:
             games=league.matches(state, games, self.scoreboard.week_board(state.season, week)),
             byes=league.byes(schedule, week),
         )
+
+    def schedule_grid(self, league_id: str, week: int | None = None) -> ScheduleGrid:
+        """Every club's game in each week from `week` (the one being played without one) through the fantasy final,
+        the league's playoff weeks marked and each opponent ranked by what its defense gives up (`grid.grid`).
+
+        Raises:
+            NotFoundError: the season has no such week.
+        """
+        state = self._week(league_id)
+        start = week if week is not None else state.week
+        if not 1 <= start <= max(season_end(state.league), state.week):
+            raise NotFoundError(f"week {start} of the {state.season} season")
+        return grid.grid(state, self.scoreboard.schedule(state.season), start)
 
     def _summary(self, state: Week, to_do: list[Action] | None) -> Summary:
         live = self.scoreboard.live(state)
