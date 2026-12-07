@@ -296,7 +296,7 @@ const AppNoDeps = AppDef.make({
       // On a phone the rail is a bar over the page instead (off a league page,
       // whose own header is the bar there), its links behind a menu button.
       // The sections, which are what a thumb moves between, are a bar below it.
-      "grid h-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1",
+      "grid h-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[calc(13rem-var(--scrollbar,0px))_minmax(0,1fr)] md:grid-rows-1",
     );
 
     return TipGroup(h, [
@@ -401,10 +401,10 @@ const AppNoDeps = AppDef.make({
                 // over the bottom right: the last row scrolls clear of it. Both columns
                 // are pinned: a definite row alone lets auto-placement seat the page in
                 // the rail's column, ahead of the rail.
-                // No `scrollbar-gutter`: where scrollbars take room (Windows, Linux) it
-                // would cost every page 15px a 1280px roster cannot spare; where they
-                // overlay (macOS, phones) a scrollbar never moves the page anyway.
-                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 md:col-start-2 md:row-start-1").children(
+                // Its scrollbar's room kept whether a page is long enough to need one, so
+                // a short page and a long one share their edges where scrollbars take room
+                // (Windows, Linux); the rail gives that room back (`lib/motion/scrollbar.ts`).
+                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 [scrollbar-gutter:stable] md:col-start-2 md:row-start-1").children(
                   // Settings is a place you go and come back from, so it arrives as
                   // every other view does.
                   h.div

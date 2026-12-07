@@ -3,7 +3,7 @@ import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { QueryState } from "@/components/ui/state";
+import { Held, QueryState } from "@/components/ui/state";
 import { ApiError } from "@/lib/api";
 import { page, showing } from "@/test/play";
 
@@ -55,6 +55,34 @@ it.layer(page(), { buildPerTest: true })("QueryState", (it) => {
       yield* play.expect(bar).toBeAbsent();
 
       assert.strictEqual(play.root.text(), "");
+    }),
+  );
+});
+
+it.layer(page(), { buildPerTest: true })("Held", (it) => {
+  const busy = Locator.attr("aria-busy", "true");
+
+  const held = (waiting: boolean) =>
+    HtmlPlay.make(
+      showing((h) => Held(h, { waiting }).children(waiting ? QueryState(h, asked) : h.p("Game log"))),
+      {},
+    );
+
+  it.effect("says it is busy while what it holds the room for loads", () =>
+    Effect.gen(function* () {
+      const play = yield* held(true);
+
+      yield* play.expect(Locator.inside(busy, bar)).toExist();
+    }),
+  );
+
+  it.effect("is not busy once the content is in", () =>
+    Effect.gen(function* () {
+      const play = yield* held(false);
+
+      yield* play.expect(Locator.attr("aria-busy")).toBeAbsent();
+
+      assert.strictEqual(play.root.text(), "Game log");
     }),
   );
 });

@@ -27,3 +27,34 @@ export const test = base.extend<{ fixturesAnswerEverything: void }>({
 });
 
 export { expect };
+
+/** How wide a scrollbar that takes room is, in Chromium: what `classicScrollbars` lays out. */
+export const SCROLLBAR = 15;
+
+/**
+ * Scrollbars drawn at all: headless Chromium hides them by default, which no
+ * visitor's browser does. `test.use` it alongside `classicScrollbars`.
+ */
+export const SHOWN_SCROLLBARS = { launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } };
+
+/**
+ * Scrollbars that take room, as Windows and Linux draw them, wherever the
+ * suite runs: a styled scrollbar is laid out as one in Chromium even where the
+ * system's overlay (macOS). In the page before any of its own code runs, so the
+ * app measures them as a visitor's browser would.
+ */
+export async function classicScrollbars(page: Page): Promise<void> {
+  await page.addInitScript((width) => {
+    new MutationObserver((_, observer) => {
+      if (!document.head) return;
+
+      observer.disconnect();
+
+      const style = document.createElement("style");
+
+      style.textContent = `::-webkit-scrollbar { width: ${width}px; height: ${width}px; }`;
+
+      document.head.append(style);
+    }).observe(document, { childList: true, subtree: true });
+  }, SCROLLBAR);
+}

@@ -2,11 +2,17 @@ import type { Html } from "@effect/ui/html";
 import { cn } from "@/lib/utils";
 import { LABEL } from "@/components/ui/label";
 
-/** Wide tables scroll inside themselves; the page never scrolls sideways. */
+/**
+ * Wide tables scroll inside themselves; the page never scrolls sideways.
+ *
+ * Sideways only: rows rise a few pixels into place as they arrive, and where
+ * scrollbars take room (Windows, Linux) that overflow drew a vertical one for
+ * the moment, which the column widths, measured then, kept as 15px lost.
+ */
 export function Table<M>(h: Html.H<M>, extra?: string) {
   return h.table
     .attr("class", cn("w-full border-collapse text-[13px]", extra))
-    .forward((table) => h.div.class("w-full overflow-x-auto").children(table));
+    .forward((table) => h.div.class("w-full overflow-x-auto overflow-y-hidden").children(table));
 }
 
 export function Th<M>(h: Html.H<M>, extra?: string) {

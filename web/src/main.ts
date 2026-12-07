@@ -9,12 +9,19 @@ import { App } from "@/App";
 import { readCompared } from "@/lib/compare";
 import { QueriesLayer } from "@/lib/queries/layer";
 import { AppRoute, parse, type Route } from "@/lib/route";
+import { measureScrollbar } from "@/lib/motion/scrollbar";
 import { currentTheme } from "@/lib/theme";
 import { Landing, PANELS, SettingsPanel } from "@/pages";
 import { assertPalettesResolve, paintThemeColor } from "@/themes/paint";
 import "@/index.css";
 
 assertPalettesResolve();
+
+// Before the first render, so the rail is drawn at its width once; again on a
+// resize, which is also what a change of zoom sends.
+measureScrollbar();
+
+addEventListener("resize", () => measureScrollbar());
 
 /**
  * Start loading the page an address opens on, alongside the app's first requests.
