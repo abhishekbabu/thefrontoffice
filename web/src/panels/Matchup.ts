@@ -8,12 +8,13 @@ import { DayStepper, dayAsked, stepDay } from "@/components/league/day-stepper";
 import { DrawerState, Drawers, comparisonDrawer, playerDrawer } from "@/components/league/drawers";
 import { LineupCard, SideCard, rowsOf } from "@/components/league/lineup";
 import { LeagueHeader } from "@/components/league/page-header";
-import { Swing } from "@/components/league/matchup/swing";
+import { Scoreboard } from "@/components/league/matchup/scoreboard";
 import { staleVerdicts } from "@/components/league/verdicts";
 import { WeekPane, WeekStepper, stepWeek, weekShown } from "@/components/league/week-stepper";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/controls/icon-button";
+import { Tabs } from "@/components/ui/controls/tabs";
 import { ErrorNote } from "@/components/ui/error-note";
 import { StatCells, StatGrid, StatList, StatStrip } from "@/components/ui/stat";
 import { Busy, QueryState } from "@/components/ui/state";
@@ -27,6 +28,7 @@ import { GetDayOf, GetJudgment, GetWeek, GetWeekOf } from "@/lib/queries/week";
 import { AppRoute } from "@/lib/route";
 import { moment } from "@/lib/times";
 import type { Competition, League, Summary } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
 
 const MatchupMessage = UiSchema.TaggedEnum({
@@ -39,6 +41,7 @@ const MatchupMessage = UiSchema.TaggedEnum({
   RequestedCompareActions: { comparing: wire<Comparing>() },
   RequestedOpenDrawer: { open: DrawerState },
   RequestedCloseDrawers: {},
+  PickedSide: { side: Schema.Literals(["mine", "theirs"]) },
   ClickedJudge: {},
   /** What the kept judgment says now: whether the week has moved on from it, once it is read for this league. */
   ChangedJudgment: { due: Schema.Boolean },
@@ -132,6 +135,8 @@ const MatchupPanelNoDeps = Html.component({
     asked: Schema.Array(Schema.String),
     judging: Schema.Boolean,
     failed: Schema.NullOr(ApiError),
+    /** Which lineup a narrow page shows, where the two do not fit side by side. */
+    side: Schema.Literals(["mine", "theirs"]),
   }),
   message: MatchupMessage,
   queries: {
@@ -176,7 +181,7 @@ const MatchupPanelNoDeps = Html.component({
   },
   restore: false,
 }).make({
-  init: () => ({ drawer: null, asked: [], judging: false, failed: null }),
+  init: () => ({ drawer: null, asked: [], judging: false, failed: null, side: "mine" as const }),
   update: ($, message) => {
     const { route } = $.props;
     const { shown } = weekOf($.props, $.queries.week);
@@ -199,6 +204,7 @@ const MatchupPanelNoDeps = Html.component({
         $.evolve({ drawer: comparisonDrawer(comparing.ids, { title: comparing.title, tags: comparing.tags }) }),
       RequestedOpenDrawer: ({ open }) => $.evolve({ drawer: open }),
       RequestedCloseDrawers: () => $.evolve({ drawer: null }),
+      PickedSide: ({ side }) => $.evolve({ side }),
       ClickedJudge: judge,
       ChangedJudgment: ({ due }) => {
         const scope = `${$.props.competition.key}:${$.props.league.league_id}`;
@@ -233,7 +239,13 @@ const MatchupPanelNoDeps = Html.component({
       LeagueHeader(h, {
         competition,
         league,
-        meta: [shown?.weeks ? undated(shown.window) : shown?.window, league.detail].filter(Boolean).join(" · "),
+        meta: [
+          shown?.weeks ? undated(shown.window) : shown?.window,
+          shown?.opponent && `vs ${shown.opponent.name}`,
+          league.detail,
+        ]
+          .filter(Boolean)
+          .join(" · "),
         children: [
           onWeek &&
             WeekStepper(h, {
@@ -270,6 +282,18 @@ const MatchupPanelNoDeps = Html.component({
             content: [
               h.div.class("flex min-w-0 flex-col gap-4 empty:hidden").children(
                 model.failed !== null && ErrorNote(h, { error: model.failed, class: "m-0", key: "judge" }),
+                shown.contest
+                  ? Scoreboard(h, {
+                      contest: shown.contest,
+                      // A day stepped to shows that day's margins; otherwise the whole week's.
+                      day:
+                        days && day && dayAsked(h.props.route)
+                          ? { day: days.day, title: dayLabel(days.day), lines: day.categories, contest: day.contest }
+                          : undefined,
+                      table: days && day && dayAsked(h.props.route) ? day.categories : shown.categories,
+                    })
+                  : // A week not forecast — one played, one to come — has only its figures to show.
+                    shown.categories.length > 0 && Categories(h, { lines: shown.categories }),
                 shown.actions &&
                   ActionList(h, {
                     props: {
@@ -280,6 +304,10 @@ const MatchupPanelNoDeps = Html.component({
                       suggested: judgment?.answer.moves,
                       decides: true,
                       asks: ai,
+                      compact: true,
+                      title: days ? "Do today" : undefined,
+                      // A week won on one margin of points: what its moves add sums to something.
+                      sums: !shown.contest || shown.contest.lines.length === 0,
                     },
                     onEmit: {
                       RequestedOpenPlayer: ({ id }) => MatchupMessage.RequestedOpenActionPlayer({ id }),
@@ -307,21 +335,6 @@ const MatchupPanelNoDeps = Html.component({
                         ),
                     },
                   }),
-                shown.contest &&
-                  Swing(h, {
-                    contest: shown.contest,
-                    // A day stepped to shows that day's margins; otherwise the whole week's.
-                    day:
-                      days && day && dayAsked(h.props.route)
-                        ? { day: days.day, title: dayLabel(days.day), lines: day.categories, contest: day.contest }
-                        : undefined,
-                  }),
-                shown.categories.length > 0 &&
-                  Categories(h, { lines: shown.categories, title: days ? "Week" : undefined }),
-                days &&
-                  day &&
-                  day.categories.length > 0 &&
-                  Categories(h, { lines: day.categories, title: dayLabel(days.day) }),
               ),
               h.div.class("min-w-0 @min-[96rem]:col-start-2 @min-[96rem]:row-span-2 @min-[96rem]:row-start-1").children(
                 h.div.class("@container flex flex-col gap-4").children(
@@ -334,7 +347,9 @@ const MatchupPanelNoDeps = Html.component({
                         pending: daily && AsyncResult.isSuccess(dayResult) && dayResult.waiting,
                         class: "flex flex-col gap-4",
                       },
-                      slots: { content: Lineups(h, { lineups, days: days !== undefined, onOpen, untouchable }) },
+                      slots: {
+                        content: Lineups(h, { lineups, days: days !== undefined, onOpen, untouchable, side: model.side }),
+                      },
                     }),
                 ),
               ),
@@ -385,7 +400,15 @@ function Lineups(
     days,
     onOpen,
     untouchable,
-  }: { lineups: Summary; days: boolean; onOpen: (id: string) => Message; untouchable: (id: string) => boolean },
+    side,
+  }: {
+    lineups: Summary;
+    days: boolean;
+    onOpen: (id: string) => Message;
+    untouchable: (id: string) => boolean;
+    /** Which side a page too narrow for both shows. */
+    side: "mine" | "theirs";
+  },
 ) {
   const { mine, opponent } = lineups;
 
@@ -394,12 +417,28 @@ function Lineups(
     days && lineups.headline.length > 0 && StatCells(h, { stats: lineups.headline, class: "rounded-lg border border-border" }),
     opponent
       ? // Side by side once their column fits two (about 470px each, what an
-        // NBA row's per-game line needs), stacked before that: a 1920px screen
-        // has the to-do beside them, not room for both across. Both sides draw
-        // the same columns and row heights, read from either, so slot N sits beside slot N.
-        h.div.class("grid grid-cols-1 gap-4 @min-[60rem]:grid-cols-2").children(
-          SideCard(h, { side: mine, label: "You", onOpen, untouchable, rows: rowsOf(mine, opponent) }),
-          SideCard(h, { side: opponent, label: "Opponent", onOpen, rows: rowsOf(mine, opponent) }),
+        // NBA row's per-game line needs); before that one at a time, picked by
+        // tab, rather than the opponent four screens down. Both sides draw the
+        // same columns and row heights, read from either, so slot N sits beside slot N.
+        h.div.class("flex flex-col gap-2").children(
+          Tabs(h, {
+            group: "matchup-side",
+            tabs: [
+              { id: "mine" as const, label: "You" },
+              { id: "theirs" as const, label: "Them" },
+            ],
+            current: side,
+            onPick: (picked) => MatchupMessage.PickedSide({ side: picked }),
+            class: "@min-[60rem]:hidden",
+          }),
+          h.div.class("grid grid-cols-1 gap-4 @min-[60rem]:grid-cols-2").children(
+            h.div
+              .attr("class", cn("min-w-0", side !== "mine" && "@max-[60rem]:hidden"))
+              .children(SideCard(h, { side: mine, label: "You", onOpen, untouchable, rows: rowsOf(mine, opponent) })),
+            h.div
+              .attr("class", cn("min-w-0", side !== "theirs" && "@max-[60rem]:hidden"))
+              .children(SideCard(h, { side: opponent, label: "Opponent", onOpen, rows: rowsOf(mine, opponent) })),
+          ),
         )
       : LineupCard(h, {
           title: "Your lineup",
