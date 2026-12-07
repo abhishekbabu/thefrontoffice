@@ -56,15 +56,14 @@ def test_the_allowance_is_the_free_transfers_banked_renewing_by_one_up_to_five_a
     assert inputs.room["MCI"] == 1
 
 
-def test_each_chip_left_is_offered_and_one_with_weeks_past_the_horizon_must_beat_its_usual_week() -> None:
+def test_each_chip_left_is_offered_with_the_gameweeks_it_has_past_the_horizon() -> None:
     boosts = {b.name: b for b in provider().plan_inputs(LEAGUE_ID).boosts}
 
     assert set(boosts) == {"Wildcard", "Free Hit", "Bench Boost", "Triple Captain"}
     bench = boosts["Bench Boost"]
-    assert bench.periods == [5, 6, 7, 8]
-    assert bench.least > max(bench.gains)
-    assert boosts["Wildcard"].frees_moves and not boosts["Wildcard"].reverts
-    assert boosts["Free Hit"].reverts
+    assert (bench.periods, bench.later) == ([5, 6, 7, 8], 11)
+    assert boosts["Wildcard"].frees_moves and not boosts["Wildcard"].rebuilds
+    assert boosts["Free Hit"].rebuilds
 
 
 def test_a_chip_expiring_inside_the_horizon_is_played_whatever_the_week() -> None:
@@ -72,8 +71,45 @@ def test_a_chip_expiring_inside_the_horizon_is_played_whatever_the_week() -> Non
     planned = provider(chips=chips).plan_inputs(LEAGUE_ID)
 
     [bench] = planned.boosts
-    assert (bench.periods, bench.least) == ([5, 6], 0)
+    assert (bench.periods, bench.later) == ([5, 6], 0)
     assert "Bench Boost" in [s.boost for s in plan_moves(planned).best.steps]
+
+
+def test_a_chip_issued_in_both_halves_is_two_each_inside_its_own_window() -> None:
+    chips = [Chip(name="bboost", start_event=1, stop_event=6), Chip(name="bboost", start_event=7, stop_event=38)]
+    planned = provider(chips=chips, fixtures_by_week={7: DOUBLE_GW7}).plan_inputs(LEAGUE_ID)
+
+    assert [(b.name, b.periods, b.later) for b in planned.boosts] == [
+        ("Bench Boost", [5, 6], 0),
+        ("Bench Boost", [7, 8], 30),
+    ]
+    played = [s.label for s in plan_moves(planned).best.steps if s.boost == "Bench Boost"]
+    assert len(played) == 2
+    assert played[0] in {"GW5", "GW6"}
+
+
+def test_the_bench_boost_is_valued_on_the_squad_its_transfers_leave() -> None:
+    """P100 for P7 starts P100, which leaves a stronger bench behind the eleven than the squad as it stands has."""
+    planned = provider().plan_inputs(LEAGUE_ID)
+    bench = next(b for b in planned.boosts if b.name == "Bench Boost")
+    [move] = planned.candidates
+    assert planned.lineups is not None
+
+    after = planned.lineups.expected(0, {move.move_id}, bench.id) - planned.lineups.expected(0, {move.move_id}, "")
+
+    assert after > bench.gains[0]
+
+
+def test_the_free_hit_fields_its_own_fifteen_whatever_the_transfers_made() -> None:
+    """The fake squad holds thirteen Arsenal players, past any legal fifteen, so its Free Hit fields the squad."""
+    planned = provider().plan_inputs(LEAGUE_ID)
+    free_hit = next(b for b in planned.boosts if b.name == "Free Hit")
+    assert planned.lineups is not None
+
+    fifteen = planned.lineups.expected(0, set(), free_hit.id)
+
+    assert fifteen == planned.periods[0].base + free_hit.gains[0]
+    assert planned.lineups.expected(0, {m.move_id for m in planned.candidates}, free_hit.id) == fifteen
 
 
 def test_with_flat_fixtures_no_chip_is_spent_and_the_transfer_is_made_now() -> None:
