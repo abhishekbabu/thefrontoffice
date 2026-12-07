@@ -16,7 +16,11 @@ export function Budget<M>(h: Html.H<M>, { budget, class: extra }: { budget: read
   return (
     budget.length > 0 &&
     Meta(h, { class: cn("flex flex-wrap gap-x-2", extra) }).children(
-      budget.map((b) => h.span.key(b.kind).attr("class", cn("whitespace-nowrap", toneText(b.tone))).children(b.label)),
+      // Set apart as every other run of facts is, "1 of 3 adds left · Waiver #10", not run together.
+      budget.flatMap((b, i) => [
+        i > 0 && h.span.key(`${b.kind}-dot`).attr("aria-hidden", "true").children("·"),
+        h.span.key(b.kind).attr("class", cn("whitespace-nowrap", toneText(b.tone))).children(b.label),
+      ]),
     )
   );
 }

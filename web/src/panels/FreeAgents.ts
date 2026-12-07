@@ -386,19 +386,22 @@ const FreeAgentsPanelNoDeps = Html.component({
                   ),
                 })
                 .children(club, Icon(h, "x", { class: "size-3" })),
-            // Read off the pool rather than written down: the positions
-            // differ per competition. Off the unfiltered pool, so choosing
-            // one does not remove the others.
-            ...data.positions.map((p) =>
-              ToggleChip(h, {
-                pressed: model.position === p,
-                onClick: FreeAgentsPanelMessage.ClickedPosition({ position: p }),
-                group: "free-agent-positions",
-                class: "font-mono text-[11px] uppercase tracking-[0.06em]",
-              })
-                .key(p)
-                .children(p),
-            ),
+            // Off the unfiltered pool, so choosing one leaves the others; labelled where a need
+            // can be a position too ("Need TE" ranks, "Pos TE" filters).
+            data.positions.length > 0 &&
+              h.span.class("flex flex-wrap items-center gap-2").children(
+                kept.length > 0 && Meta(h).children("Pos"),
+                ...data.positions.map((p) =>
+                  ToggleChip(h, {
+                    pressed: model.position === p,
+                    onClick: FreeAgentsPanelMessage.ClickedPosition({ position: p }),
+                    group: "free-agent-positions",
+                    class: "font-mono text-[11px] uppercase tracking-[0.06em]",
+                  })
+                    .key(p)
+                    .children(p),
+                ),
+              ),
             filtered &&
               IconButton(h, {
                 key: "clear",
