@@ -395,9 +395,10 @@ const AppNoDeps = AppDef.make({
                 // over the bottom right: the last row scrolls clear of it. Both columns
                 // are pinned: a definite row alone lets auto-placement seat the page in
                 // the rail's column, ahead of the rail.
-                // Its scrollbar's room kept whether a page is long enough to need one,
-                // so a short page and a long one start their content at one edge.
-                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 [scrollbar-gutter:stable] md:col-start-2 md:row-start-1").children(
+                // No `scrollbar-gutter`: where scrollbars take room (Windows, Linux) it
+                // would cost every page 15px a 1280px roster cannot spare; where they
+                // overlay (macOS, phones) a scrollbar never moves the page anyway.
+                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 md:col-start-2 md:row-start-1").children(
                   // Settings is a place you go and come back from, so it arrives as
                   // every other view does.
                   h.div

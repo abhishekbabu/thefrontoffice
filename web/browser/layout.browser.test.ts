@@ -80,18 +80,35 @@ declare global {
   interface Window {
     /** Every layout shift since the page started, summed as each is reported. */
     shifted: number;
+    /** What moved in each, and from where to where: what a failed budget says. */
+    shifts: string[];
   }
 }
 
 /** Every layout shift from the page's start, summed as it happens into `window.shifted`. */
 const COUNT_SHIFTS = () => {
-  const isShift = (entry: PerformanceEntry): entry is PerformanceEntry & { value: number } =>
-    "value" in entry && typeof entry.value === "number";
+  type Source = { node?: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly };
+
+  const isShift = (entry: PerformanceEntry): entry is PerformanceEntry & { value: number; sources: Source[] } =>
+    "value" in entry && typeof entry.value === "number" && "sources" in entry && Array.isArray(entry.sources);
+
+  const named = ({ node, previousRect: from, currentRect: to }: Source) => {
+    const element = node instanceof Element ? node : node?.parentElement;
+
+    return `${location.pathname} <${element?.tagName.toLowerCase()} class="${element?.getAttribute("class") ?? ""}"> y ${from.y}→${to.y}, h ${from.height}→${to.height}`;
+  };
 
   window.shifted = 0;
 
+  window.shifts = [];
+
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) if (isShift(entry)) window.shifted += entry.value;
+    for (const entry of list.getEntries())
+      if (isShift(entry)) {
+        window.shifted += entry.value;
+
+        window.shifts.push(`${entry.value.toFixed(3)}: ${entry.sources.map(named).join(" | ")}`);
+      }
   }).observe({ type: "layout-shift", buffered: true });
 };
 
@@ -140,7 +157,7 @@ async function tour(page: Page) {
 
   expect(off).toEqual([]);
 
-  expect((await shifted(page)) - baseline).toBeLessThan(SHIFT_BUDGET);
+  expect((await shifted(page)) - baseline, (await page.evaluate(() => window.shifts)).join("\n")).toBeLessThan(SHIFT_BUDGET);
 }
 
 test("changing section, League tab or Players mode at 1280px moves nothing around the page", async ({ page }) => {
