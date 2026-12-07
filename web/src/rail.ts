@@ -36,7 +36,7 @@ function barItem(active: boolean) {
  */
 export function SectionLinks<M>(
   h: Html.H<M>,
-  { competition, league, view, bar }: { competition: { key: string; finds_trades: boolean; browses_days: boolean }; league: string; view: View; bar: boolean },
+  { competition, league, view, bar }: { competition: { key: string; finds_trades: boolean; draws_grid: boolean }; league: string; view: View; bar: boolean },
 ) {
   return SECTIONS.filter((s) => offers(competition, SECTION[s].opens)).map((s) => {
     const active = SECTION_OF[view] === s;

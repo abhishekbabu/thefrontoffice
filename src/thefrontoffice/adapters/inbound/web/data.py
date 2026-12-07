@@ -46,6 +46,9 @@ class Competition(BaseModel):
     browses_days: bool
     """Whether a week can be opened a day at a time, its lineups being set day by day."""
 
+    draws_grid: bool
+    """Whether every club's games over the league's lineup periods can be drawn as a schedule grid."""
+
     finds_trades: bool
     """Whether the trades worth offering can be found."""
 

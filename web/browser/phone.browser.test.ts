@@ -192,6 +192,9 @@ test("the schedule grid keeps the club, games, fits and off-nights on screen, it
 
   await expect(table.getByRole("link", { name: /^ATL free agents/ })).toBeVisible();
 
+  // The answer first: its one line on the first screen, before any scrolling.
+  await expect(page.locator("main").getByText(/Most games that fit your lineup/)).toBeInViewport({ ratio: 1 });
+
   expect(await overflow(page)).toBe(0);
 
   expect(await smallTargets(page, "main")).toEqual([]);
@@ -202,6 +205,8 @@ test("the schedule grid keeps the club, games, fits and off-nights on screen, it
   expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0);
 
   await scroller.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+
+  await table.locator("thead").scrollIntoViewIfNeeded();
 
   for (const heading of pinned) await expect(heading).toBeInViewport({ ratio: 1 });
 

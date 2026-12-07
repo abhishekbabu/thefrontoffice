@@ -58,13 +58,13 @@ export const RENAMED: ReadonlyMap<string, View> = new Map([
 
 /**
  * Whether a competition offers a page at all: only one that finds trades has a
- * Trades page, and only one whose lineups are set a day at a time a schedule
+ * Trades page, and only one that draws a schedule grid a schedule
  * grid. The rest every competition has, if only to say it is empty.
  */
-export function offers(competition: { finds_trades: boolean; browses_days: boolean }, view: View): boolean {
+export function offers(competition: { finds_trades: boolean; draws_grid: boolean }, view: View): boolean {
   if (view === "trades") return competition.finds_trades;
 
-  return view !== "grid" || competition.browses_days;
+  return view !== "grid" || competition.draws_grid;
 }
 
 /** What a competition opens on, and what an unrecognized page falls back to. */

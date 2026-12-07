@@ -1,6 +1,6 @@
 /**
- * The Players page's modes: the wire, players side by side, and — where
- * lineups are set a day at a time — the week's schedule grid.
+ * The Players page's modes: the wire, players side by side, and — where the
+ * competition draws one — the schedule grid.
  *
  * Compare is a mode of Players rather than a page of its own: you bring it
  * players from the wire, a drawer or the to-do list. Each mode keeps its own

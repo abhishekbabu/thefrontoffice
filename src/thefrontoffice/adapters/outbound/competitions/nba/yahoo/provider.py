@@ -27,6 +27,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     pickups,
     places,
     playoffs,
+    schedule_grid,
     scored,
 )
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
@@ -98,6 +99,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     PlayoffRun,
     RosterMove,
+    ScheduleGrid,
     Slate,
     Stat,
     Summary,
@@ -432,23 +434,61 @@ class YahooNBAProvider:
             games=[nba_week.match(game, roster, theirs) for game in games],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
         )
+        daily = self._daily(yahoo, found, games, (roster, theirs))
+        if daily is None:
+            return slate
+        played, backs = daily
+        days = nba_week.lineup_days(played, roster, theirs, backs, found.start, self._made(yahoo, found, played))
+        return slate.model_copy(update={"days": days})
+
+    def schedule_grid(self, league_id: str, week: int | None = None) -> ScheduleGrid:
+        """A matchup week's days as a schedule grid: each club's games on each, how soft each opponent is, the starts
+        each lineup can make and the positions a pickup could start at each day. Empty where lineups are set for the
+        week, which has no day to fill: a column is the period a lineup is set for.
+
+        Raises:
+            NotFoundError: the season has no such week.
+            PlatformError: the schedule would not load.
+        """
+        league = self._league(league_id)
+        current = self._within(league, week if week is not None else (league.current_week or league.first_week))
+        yahoo = self._yahoo_for(league)
+        team = yahoo.get_user_team()
+        found = yahoo.pairing(team.team_key, week if week is not None else current)
+        grid = ScheduleGrid(period="day")
+        if found is None:
+            return grid
+        games = self.games.games_between(found.start, found.end)
+        roster, theirs = yahoo.roster(team.team_key), yahoo.roster(found.opponent.team_key)
+        daily = self._daily(yahoo, found, games, (roster, theirs))
+        if daily is None:
+            return grid
+        played, backs = daily
+        days = nba_week.lineup_days(played, roster, theirs, backs, found.start, self._made(yahoo, found, played))
+        allowed = self._allowed(league, yahoo)
+        return nba_week.grid(
+            played,
+            days,
+            nba_week.grid_periods(played, days, roster, backs),
+            schedule_grid.matchup_strengths(allowed, matchups.defenses(allowed), POSITIONS),
+            (roster, theirs),
+        ).model_copy(update={"note": nba_week.not_final(self.games.unscheduled(found.start, found.end))})
+
+    def _daily(
+        self,
+        yahoo: YahooSource,
+        found: Pairing,
+        games: Sequence[ScheduledGame],
+        sides: tuple[Sequence[Player], Sequence[Player]],
+    ) -> tuple[nba_lineup.Week, nba_lineup.Backs] | None:
+        """The week as its daily lineups read it, with ESPN's return dates for who is ruled out; None where lineups
+        are set for the week or the settings list no slots: no day to count."""
         rules = yahoo.settings()
         slots = nba_lineup.slots(rules.slots)
-        # Lineups set for the week, or no slots listed: no day to count, and no grid.
         if not slots or rules.weekly_lineups:
-            return slate
-        played = nba_lineup.Week(games, slots, self.feeds.day(), found.end)
-        backs = reads.returns([*roster, *theirs], self.feeds.reports())
-        return slate.model_copy(
-            update={
-                "days": nba_week.lineup_days(
-                    played, roster, theirs, backs, found.start, self._made(yahoo, found, played)
-                ),
-                "positions": list(POSITIONS),
-                "groups": nba_week.position_groups(slots),
-                "clubs": nba_week.club_weeks(games, roster, theirs, self._allowed(league, yahoo)),
-            }
-        )
+            return None
+        backs = reads.returns([*sides[0], *sides[1]], self.feeds.reports())
+        return nba_lineup.Week(games, slots, self.feeds.day(), found.end), backs
 
     def _allowed(self, league: YahooLeague, yahoo: YahooSource) -> dict[tuple[str, str], matchups.Matchup]:
         """What every club's defense gives up to every position (`defense.allowed`), in the league's scoring; none

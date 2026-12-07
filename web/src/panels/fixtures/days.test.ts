@@ -5,7 +5,7 @@ import type { Slate } from "@/lib/types";
 import { DayGrid, days } from "@/panels/fixtures/days";
 import { page, showing } from "@/test/play";
 
-const day = (label: string, yours: number, theirs = 0): Slate["days"][number] => ({ label, day: "2026-12-01", games: 1, yours, theirs, open: 0, fits: [] });
+const day = (label: string, yours: number, theirs = 0): Slate["days"][number] => ({ label, day: "2026-12-01", games: 1, yours, theirs });
 
 describe("days", () => {
   it("keeps the server's counts and order", () => {

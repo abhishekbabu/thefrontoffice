@@ -63,7 +63,7 @@ export const ComparePanel = Html.component({
       LeagueHeader(h, { competition, league }),
       h.div
         .class("px-5 pt-4")
-        .children(PlayersModes(h, { competition: competition.key, league: league.league_id, current: "compare", grid: competition.browses_days })),
+        .children(PlayersModes(h, { competition: competition.key, league: league.league_id, current: "compare", grid: competition.draws_grid })),
       h.div.class("flex flex-col gap-4 p-5").children(
         competition.searches_players &&
           ids.length < MAX_COMPARED &&

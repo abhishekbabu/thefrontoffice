@@ -126,57 +126,6 @@ class LineupDay(BaseModel):
         )
     )
     theirs: int = Field(description="Your opponent's, counted the same way.")
-    open: int = Field(
-        default=0,
-        description=(
-            "Scoring slots your lineup leaves empty that day, where a pickup's game would start; none on a day "
-            "already played."
-        ),
-    )
-    fits: list[str] = Field(
-        default_factory=list,
-        description=(
-            "The positions a pickup could start at that day: each whose player your lineup would seat one more "
-            "with, by the league's slots. None on a day already played."
-        ),
-    )
-
-
-class ClubDefense(BaseModel):
-    """How soft one club's defense is against one position."""
-
-    position: str
-    defense: str = Field(description="What it gives up to the position, against the rest, in words.")
-    tone: Tone = Field(
-        default="neutral",
-        description="Good for a defense in the softest quarter at the position, a warning in the toughest.",
-    )
-
-
-class PositionGroup(BaseModel):
-    """A lineup slot that takes several positions but not every one, as the league's slots read: G for PG and SG."""
-
-    label: str = Field(description="The slot, as the league names it.")
-    positions: list[str] = Field(description="The positions it takes, in the order a filter offers them.")
-
-
-class ClubWeek(BaseModel):
-    """One club in a week where lineups are set a day at a time: whose players it carries, and how soft it plays."""
-
-    club: str = Field(description="As the week's games abbreviate it.")
-    yours: int = Field(default=0, description="Your rostered players on it.")
-    theirs: int = Field(default=0, description="Your opponent's rostered players on it.")
-    defense: str = Field(
-        default="",
-        description="How much it gives up, against the rest, in words: '4th-softest of 30'. Empty where unread.",
-    )
-    tone: Tone = Field(
-        default="neutral",
-        description="Good for a defense in the softest quarter to play against, a warning in the toughest.",
-    )
-    by_position: list[ClubDefense] = Field(
-        default_factory=list, description="Its defense against each position on its own, where read; empty where not."
-    )
 
 
 class Slate(BaseModel):
@@ -204,18 +153,6 @@ class Slate(BaseModel):
             "Each day of the week with games, in order, and the games each side's lineup can start on it, where "
             "lineups are set a day at a time; empty elsewhere."
         ),
-    )
-    positions: list[str] = Field(
-        default_factory=list,
-        description="The positions a day's `fits` is read for, in the order a filter offers them; empty with no days.",
-    )
-    groups: list[PositionGroup] = Field(
-        default_factory=list,
-        description="The league's slots that take several of `positions` but not all: a filter by one means its own.",
-    )
-    clubs: list[ClubWeek] = Field(
-        default_factory=list,
-        description="Every club playing that week, alphabetical, where lineups are set a day at a time; empty elsewhere.",
     )
 
 

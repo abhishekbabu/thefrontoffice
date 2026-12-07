@@ -1206,37 +1206,53 @@ def test_a_weeks_days_played_fall_back_to_the_projection_where_the_lineups_will_
     assert day.yours == 1
 
 
-def test_a_daily_weeks_clubs_carry_each_sides_players_and_none_where_lineups_are_weekly() -> None:
-    """A guard scored against BOS, so BOS is the only defense ranked and the softest of one."""
+def test_a_daily_weeks_grid_carries_each_sides_players_and_each_opponents_defense() -> None:
+    """A guard scored against BOS, so BOS is the only defense ranked: the softest of one, overall and to guards."""
     slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="BOS")]
     yahoo = FakeYahoo(roster=[make_player("Mine", key="mine")])
     yahoo.others["t.2"] = [make_player("Theirs", key="theirs")]
     yahoo.slots = {"PF": 2, "BN": 2}
     scores = box_scores({"g1": [game_log("g1", 1, pts=20)]}, {"g1": "A Guard"}, positions={"g1": "PG"})
 
-    found = nba_provider(yahoo, nba=FakeNBA(slate=slate, scores=scores)).games_of("", 5)
-    clubs = found.clubs
+    grid = nba_provider(yahoo, nba=FakeNBA(slate=slate, scores=scores)).schedule_grid("", 5)
 
-    assert found.positions == ["PG", "SG", "SF", "PF", "C"]
-    assert found.groups == []  # Two PF slots take one position each: no group.
-    assert [(d.position, d.tone) for d in clubs[0].by_position] == [("PG", "neutral")]
+    assert (grid.period, grid.positions, grid.groups) == ("day", ["PG", "SG", "SF", "PF", "C"], [])
+    assert [(r.club, r.yours, r.theirs) for r in grid.rows] == [("BOS", 0, 0), ("LAL", 1, 1)]
+    [game] = [g for day in grid.rows[1].games for g in day]
+    assert (game.opponent, game.home) == ("BOS", True)
+    assert [(s.position, s.detail) for s in game.strength][0] == ("", "softest of 1")
+    assert [s.position for s in game.strength] == ["", "PG"]
+    assert grid.periods[0].key == "2026-02-09" and grid.periods[0].open is not None
 
-    assert [(c.club, c.yours, c.theirs, c.defense) for c in clubs] == [("BOS", 0, 0, "softest of 1"), ("LAL", 1, 1, "")]
+
+def test_a_weekly_lineup_league_draws_no_grid() -> None:
+    slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="BOS")]
+    yahoo = FakeYahoo(roster=[make_player("Mine", key="mine")])
+    yahoo.slots = {"PF": 2}
     yahoo.weekly_lineups = True
-    assert nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).clubs == []
+
+    assert nba_provider(yahoo, nba=FakeNBA(slate=slate)).schedule_grid("", 5).rows == []
 
 
-def test_a_daily_weeks_clubs_go_unshaded_where_the_box_scores_would_not_load() -> None:
+def test_a_daily_weeks_grid_goes_unshaded_where_the_box_scores_would_not_load() -> None:
     slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="GSW")]
     yahoo = FakeYahoo(roster=[make_player("Mine", key="mine")])
     yahoo.slots = {"PF": 2, "BN": 2}
-
     nba = FakeNBA(slate=slate)
     nba.scores_error = SleeperAPIError("down")
 
-    clubs = nba_provider(yahoo, nba=nba).games_of("", 5).clubs
+    grid = nba_provider(yahoo, nba=nba).schedule_grid("", 5)
 
-    assert [c.defense for c in clubs] == ["", ""]
+    assert [g.strength for r in grid.rows for day in r.games for g in day] == [[], []]
+
+
+def test_a_grid_opens_on_the_week_being_played_and_refuses_one_outside_the_season() -> None:
+    yahoo = FakeYahoo(roster=[make_player("Mine", key="mine")])
+    yahoo.slots = {"PF": 1}
+
+    assert nba_provider(yahoo).schedule_grid("").period == "day"
+    with pytest.raises(NotFoundError):
+        nba_provider(yahoo).schedule_grid("", 999)
 
 
 def test_a_week_with_no_matchup_has_no_dates_to_list_games_by() -> None:
