@@ -21,7 +21,11 @@ import { cn } from "@/lib/utils";
  * so the page does not jump when they arrive.
  */
 export function Loading<M>(h: Html.H<M>, { lines = 3, class: extra }: { lines?: number; class?: string } = {}) {
+  // Keyed, so the content that replaces it is drawn new in its place rather
+  // than made out of its nodes: a bar reshaped into the first row of a table is
+  // a box seen moving down the page as it grows.
   return h.div
+    .key("loading")
     .attrs({
       class: cn("animate-fade p-5", extra),
       // Announced politely: a screen reader should hear that something is

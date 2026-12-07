@@ -1,4 +1,5 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, type Page } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 const { defaultBrowserType: _, ...iPhone } = devices["iPhone 13"];

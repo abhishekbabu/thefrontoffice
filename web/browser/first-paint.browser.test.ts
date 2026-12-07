@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 test("the shell paints from the page before the app's script has run, and gives way once it renders", async ({ page }) => {

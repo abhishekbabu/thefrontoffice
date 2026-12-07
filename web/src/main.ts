@@ -43,7 +43,10 @@ void preload(parse(location.pathname));
 addEventListener("load", () => {
   const later = (run: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(run) : setTimeout(run, 1));
 
-  later(() => void Promise.all(Object.values(PANELS).map((panel) => panel.preload())).catch(console.warn));
+  // Said on the page once every one is ready to draw at once, for the browser suite to wait on.
+  const ready = () => (document.documentElement.dataset.pagesReady = "");
+
+  later(() => void Promise.all(Object.values(PANELS).map((panel) => panel.preload())).then(ready, console.warn));
 });
 
 // The browser's chrome in the mode and palette painted, where they differ from the system's.

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 test("a palette changes under a view transition, with nothing thrown", async ({ page }) => {

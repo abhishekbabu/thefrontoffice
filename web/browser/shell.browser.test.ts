@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 test("on a desktop the rail sits in the narrow left column and the page fills the rest", async ({ page }) => {

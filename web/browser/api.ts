@@ -4,6 +4,7 @@
  * all for a request leaving the machine (the web fonts), so a run is hermetic.
  */
 import type { Page } from "@playwright/test";
+import { missed } from "./suite";
 import type { LeagueSchedule, PlayerDetail, Summary } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { playerDetail } from "@/test/players";
@@ -169,6 +170,8 @@ const ANSWERS = new Map(
   "/api/competitions/nba-yahoo/leagues": [DAILY_LEAGUE],
   [`${DAILY_AT}/week`]: DAY,
   [`${DAILY_AT}/weeks/7/day`]: DAY,
+  // The week before, which the page reads ahead for the step back.
+  [`${DAILY_AT}/weeks/6`]: { ...DAY, weeks: { ...DAY.weeks, week: 6 }, days: null },
   [`${DAILY_AT}/grid`]: GRID,
   [`${DAILY_AT}/moves`]: [],
   [`${DAILY_AT}/untouchables`]: { player_ids: [] },
@@ -196,8 +199,10 @@ export async function serveApi(page: Page): Promise<void> {
     const path = new URL(route.request().url()).pathname;
     const answer = ANSWERS.get(path);
 
-    return answer === undefined
-      ? route.fulfill({ status: 404, json: { detail: `No fixture for ${path}.`, code: "not_found", remedy: null } })
-      : route.fulfill({ json: answer });
+    if (answer !== undefined) return route.fulfill({ json: answer });
+
+    missed(page, path);
+
+    return route.fulfill({ status: 404, json: { detail: `No fixture for ${path}.`, code: "not_found", remedy: null } });
   });
 }
