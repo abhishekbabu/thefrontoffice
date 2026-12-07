@@ -91,13 +91,14 @@ export const TrendsPanel = Html.component({
     const row = (trend: UsageTrend) =>
       h.li
         .key(trend.player_id)
-        .class("flex min-h-11 items-center gap-2 border-b border-border px-4 py-1.5 last:border-b-0 md:gap-3")
+        .class("flex min-h-11 items-center gap-2 border-b border-border px-4 py-1.5 last:border-b-0 max-md:py-0 md:gap-3")
         .children(
           h.span.class("max-md:hidden").children(TrendLine(h, trend)),
           h.button
             .attrs({
               type: "button",
-              class: "min-w-12 shrink truncate text-left text-[13px] font-medium hover:underline",
+              // A finger's height on a phone: the row's, not the line's.
+              class: "min-w-12 shrink truncate text-left text-[13px] font-medium hover:underline max-md:min-h-11",
             })
             .on("click", TrendsPanelMessage.ClickedPlayer({ id: trend.player_id }))
             .children(trend.name),

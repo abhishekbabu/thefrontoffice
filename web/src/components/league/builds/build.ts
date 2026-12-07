@@ -111,7 +111,7 @@ const BuildCardNoDeps = Html.component({
           Meta(h).children(`wins ${best.wins.toFixed(1)} of ${best.kept} a week`),
           !same(best.punted, chosen) &&
             h.button
-              .attrs({ type: "button", class: "text-[12.5px] underline underline-offset-2 max-md:min-h-11" })
+              .attrs({ type: "button", class: "text-[12.5px] underline underline-offset-2 max-md:min-h-11 max-md:min-w-11" })
               .on("click", BuildCardMessage.ClickedFit({ punted: best.punted }))
               .on("keydown", () => undefined)
               .children("Use it"),

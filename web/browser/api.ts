@@ -11,6 +11,7 @@ import { playerDetail } from "@/test/players";
 import type { ScheduleGrid } from "@/panels/grid/counts";
 import { period, rowsOf } from "@/test/slates";
 import { offers, VIEWS } from "@/lib/views";
+import { OPTIONAL_ANSWERS } from "./optional-pages";
 import { PAGE_ANSWERS, SEASON_ROWS, TODO } from "./pages";
 
 export const COMPETITION = competitionOf({ key: "nfl-sleeper", name: "NFL", label: "NFL", sport: "football", finds_trades: true });
@@ -102,6 +103,11 @@ export const DAILY = competitionOf({
   browses_days: true,
   draws_grid: true,
   dates_reads: true,
+  // Every optional page, so the page sweep opens each: Accuracy, Planner, Trends and Season.
+  grades_calls: true,
+  plans_moves: true,
+  reads_trends: true,
+  reads_luck: true,
 });
 
 const DAILY_LEAGUE = { ...leagueOf("D1"), name: "GM 3" };
@@ -193,6 +199,7 @@ const ANSWERS = new Map(
   "/api/competitions/nfl-sleeper/leagues/L1/untouchables": { player_ids: [] },
   "/api/settings": [],
   ...PAGE_ANSWERS,
+  ...OPTIONAL_ANSWERS,
   }),
 );
 

@@ -23,8 +23,8 @@ export function Td<M>(h: Html.H<M>, extra?: string) {
   return h.td.attr("class", cn("border-b border-border/45 px-4 py-2 tabular-nums", extra));
 }
 
-/** A pinned cell: it stays put while its row scrolls sideways in the table's own scroller, on the card's ground. A sticky cell already paints over the unpinned ones; no z-index, which would trap a tooltip trigger inside it. */
-export const PINNED = "sticky bg-card";
+/** A pinned cell: it stays put while its row scrolls sideways in the table's own scroller, on the ground it sits on (`--surface`, index.css). A sticky cell already paints over the unpinned ones; no z-index, which would trap a tooltip trigger inside it. */
+export const PINNED = "sticky bg-(--surface)";
 
 const REM = /^(\d+(?:\.\d+)?)rem$/;
 

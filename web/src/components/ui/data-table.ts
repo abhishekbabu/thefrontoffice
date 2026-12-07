@@ -136,7 +136,7 @@ export function sortLabel(column: string, sort: SortState | null, hints: Readonl
  * the table is wider than its card. A phone stacks each row into a card under
  * its name (`data-stack`, index.css), which keeps the name in view without it.
  */
-const PINNED_NAME = "md:sticky md:left-0 md:bg-card md:group-hover:bg-muted";
+const PINNED_NAME = "md:sticky md:left-0 md:bg-(--surface) md:group-hover:bg-muted";
 
 type Row = { player_id: string; columns: Record<string, string> };
 

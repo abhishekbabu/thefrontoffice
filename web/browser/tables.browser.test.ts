@@ -122,3 +122,53 @@ test("sorting reorders the rows and moves no column", async ({ page }) => {
 
   expect(await edges()).toEqual(before);
 });
+
+for (const mode of ["light", "dark"] as const)
+  test(`a table scroller's shade covers, and a pinned cell, paint the surface they sit on, in ${mode}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: mode });
+
+    await serveApi(page);
+
+    await page.goto("/nfl-sleeper/L1/roster");
+
+    await expect(page.locator("main table").first()).toBeVisible();
+
+    // A scroller with a pinned cell, on the plain page and on a card: what each paints against what is under it.
+    const painted = await page.locator("main").evaluate((main: HTMLElement) => {
+      const scroller = (ground: HTMLElement) => {
+        const wrap = document.createElement("div");
+        const cell = document.createElement("span");
+
+        wrap.dataset.scrollX = "";
+
+        cell.className = "sticky bg-(--surface)";
+
+        wrap.append(cell);
+
+        ground.append(wrap);
+
+        return {
+          covers: getComputedStyle(wrap).backgroundImage,
+          cell: getComputedStyle(cell).backgroundColor,
+          ground: getComputedStyle(ground === main ? document.body : ground).backgroundColor,
+        };
+      };
+
+      const card = document.createElement("div");
+
+      card.className = "bg-card";
+
+      main.append(card);
+
+      return { page: scroller(main), card: scroller(card) };
+    });
+
+    for (const { covers, cell, ground } of Object.values(painted)) {
+      expect(covers).toContain(ground);
+
+      expect(cell).toBe(ground);
+    }
+
+    // And the two differ, or the test proves nothing.
+    expect(painted.page.ground).not.toBe(painted.card.ground);
+  });
