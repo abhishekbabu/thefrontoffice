@@ -77,8 +77,9 @@ export function RoleChip<M>(h: Html.H<M>, { id, role, short = false }: { id: str
   const badge = Badge(h, {
     variant: VARIANTS[role.direction],
     appearance: "label",
-    // In full, truncating only where its cell runs out of room.
-    class: short ? "block max-w-full truncate px-1.5" : undefined,
+    // In full, truncating only where its cell runs out of room. Block to truncate, which drops the
+    // badge's flex centring: a line as tall as the badge puts the words back in its middle.
+    class: short ? "block max-w-full truncate px-1.5 leading-5" : undefined,
   }).children(text);
 
   return Hint(h, {

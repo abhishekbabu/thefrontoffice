@@ -16,9 +16,8 @@ it.layer(page(), { buildPerTest: true })("the moves left", (it) => {
         {},
       );
 
-      assert.include(play.root.text(), "0 of 3 adds left");
-
-      assert.include(play.root.text(), "Waiver #4");
+      // Set apart, not run together as "0 of 3 adds leftWaiver #4".
+      assert.strictEqual(play.root.text(), "0 of 3 adds left·Waiver #4");
     }),
   );
 

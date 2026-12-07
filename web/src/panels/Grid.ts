@@ -149,7 +149,8 @@ export const GridPanel = Html.component({
             .children(each || "Any"),
         ),
       ),
-    h.div.class("flex flex-wrap items-center gap-2 border-b border-border px-4 py-3").children(
+    // A two-week period's days wrap to four rows of chips on a phone: there they are one row that scrolls.
+    h.div.class("flex items-center gap-2 overflow-x-auto border-b border-border px-4 py-3 sm:flex-wrap [&>*]:shrink-0").children(
       Meta(h).children("Plays in"),
       ...board.days.flatMap((day) =>
         day.teams === 0
