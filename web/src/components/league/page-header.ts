@@ -61,7 +61,9 @@ export function PageHeader<
     // On a phone one line where it fits: the name, then the page's own
     // controls, with the meta line and the way across to the platform left
     // to the wider screen.
-    h.div.class("flex mx-auto max-w-(--page-max) flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 md:px-5 md:py-4").children(
+    // Where the name is a switcher the line never wraps on a phone: the name
+    // gives way, truncated, to the controls beside it.
+    h.div.class(cn("flex mx-auto max-w-(--page-max) flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 md:px-5 md:py-4", heading && "max-md:flex-nowrap max-md:gap-x-2")).children(
       h.div.class("flex min-w-0 items-center gap-3").children(
         leading,
         h.div.class("min-w-0").children(
@@ -129,9 +131,10 @@ export function LeagueHeader<M, C extends View.Children<M> = []>(
     hrefLabel: `Open ${league.name} on the platform`,
     below: [tab && LeagueTabs(h, competition, league, tab)],
     children: [
-      // Wrapping on a phone, where a week's stepper and a day's do not fit side by side.
+      // On a phone the steppers' short form, a week's and a day's side by side
+      // on the name's line; wrapping only on a wider screen with more to say.
       h.div
-        .class("flex flex-wrap items-center gap-2")
+        .class("flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap max-md:gap-1")
         .children(
           children,
           // Where the freshness banner shows, the refresh is its, so a page has one.

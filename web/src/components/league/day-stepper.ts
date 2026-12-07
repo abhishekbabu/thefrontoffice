@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/controls/button";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { Icon } from "@/components/ui/icon";
-import { addDays, dayLabel, isDay } from "@/lib/days";
+import { PhoneLabel } from "@/components/league/stepper-label";
+import { addDays, dayLabel, isDay, weekdayLabel } from "@/lib/days";
 import type { AppRoute } from "@/lib/route";
 import type { Summary } from "@/lib/types";
 import { wire } from "@/lib/wire";
@@ -44,14 +45,22 @@ export const DayStepper = Html.component({
     const before = addDays(day, -1);
     const after = addDays(day, 1);
 
-    return h.div.attrs({ class: "flex items-center gap-1", role: "group", "aria-label": "Day" }).children(
+    return h.div.attrs({ class: "flex items-center gap-1 max-md:gap-0", role: "group", "aria-label": "Day" }).children(
       IconButton(h, {
         key: "earlier",
         props: { label: dayLabel(before), icon: "chevron-left", disabled: day <= first },
         onEmit: { Clicked: () => DayStepperMessage.ClickedDay({ day: before }) },
       }),
+      // On a phone, one short line, as the week's beside it: the way back to today once it is another day.
+      PhoneLabel(h, {
+        text: weekdayLabel(day),
+        back:
+          today && today !== day
+            ? { label: `Back to today (${dayLabel(today)})`, to: DayStepperMessage.ClickedDay({ day: today }) }
+            : null,
+      }),
       // Fixed width, as the week's: the arrows stay put whichever day is shown.
-      h.div.class("flex w-28 flex-col items-center gap-0.5").children(
+      h.div.class("flex w-28 flex-col items-center gap-0.5 max-md:hidden").children(
         h.span.attrs({ class: "font-mono text-[12px] tabular-nums", "aria-live": "polite" }).children(dayLabel(day)),
         today === day
           ? Badge(h, { variant: "muted", appearance: "label", class: "h-4 px-1.5 text-[10.5px]" }).children("today")
