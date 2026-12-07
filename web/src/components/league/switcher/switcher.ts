@@ -6,27 +6,62 @@
  * five leagues in one competition, the two lists pushed what you came to look
  * at below the fold. The line beside each league is what says when to switch.
  */
-import { UiSchema } from "@effect/ui";
+import { Command, Component, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Popover } from "@effect/ui-kit";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { LeagueGroup } from "@/components/league/switcher/group";
 import { Icon } from "@/components/ui/icon";
 import { pressable } from "@/lib/motion/press";
 import { ListCompetitions } from "@/lib/queries/app";
 import { GetInbox } from "@/lib/queries/inbox";
-import { AppRoute } from "@/lib/route";
+import { AppRoute, pageOf } from "@/lib/route";
+import { Mode, PaintMode } from "@/lib/theme";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { DEFAULT_VIEW, VIEWS } from "@/lib/views";
 import { wire } from "@/lib/wire";
+import { chosenMode, paintedMode } from "@/themes/mode";
 
-const SwitcherMessage = UiSchema.TaggedEnum({ RequestedOpen: {}, RequestedClose: {} });
+const SwitcherMessage = UiSchema.TaggedEnum({
+  RequestedOpen: {},
+  RequestedClose: {},
+  /** Where the page is as the list opens: the page each league's link keeps, and the mode the toggle offers away from. */
+  ReadPlace: { view: Schema.Literals(VIEWS), mode: Mode },
+  ClickedMode: {},
+  ChoseModeElsewhere: { mode: Mode },
+});
 
-export const LeagueSwitcher = Html.component({
+/**
+ * The page on screen and the mode it is painted in, read as the list opens
+ * rather than handed in: every page draws the header this sits in, and none
+ * of them is told which page the address names.
+ */
+class ReadPlace extends Command.Service<ReadPlace>()("switcher/ReadPlace", { success: SwitcherMessage }) {
+  static readonly layer = this.toLayer(
+    Effect.map(Router.Router, (router) => () =>
+      Router.currentRoute(AppRoute).pipe(
+        Effect.provideService(Router.Router, router),
+        Effect.map((route) => {
+          const page = pageOf(route);
+
+          return SwitcherMessage.ReadPlace({
+            view: page.page === "competition" ? page.view : DEFAULT_VIEW,
+            mode: paintedMode(),
+          });
+        }),
+      ),
+    ),
+  );
+}
+
+const row = cn("flex min-h-11 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-muted", pressable);
+
+const LeagueSwitcherNoDeps = Html.component({
   name: "LeagueSwitcher",
   props: Schema.Struct({ competition: wire<Competition>(), league: wire<League>() }),
-  model: Schema.Struct({ open: Schema.Boolean }),
+  model: Schema.Struct({ open: Schema.Boolean, view: Schema.Literals(VIEWS), mode: Schema.NullOr(Mode) }),
   message: SwitcherMessage,
   queries: {
     competitions: { query: ListCompetitions, args: () => ({}) },
@@ -34,11 +69,19 @@ export const LeagueSwitcher = Html.component({
     inbox: { query: GetInbox, args: ({ model }) => (model.open ? {} : undefined) },
   },
 }).make({
-  init: () => ({ open: false }),
+  init: () => ({ open: false, view: DEFAULT_VIEW, mode: null }),
   update: {
-    RequestedOpen: ($) => $.evolve({ open: true }),
+    RequestedOpen: ($) => $.evolve({ open: true }).run(ReadPlace.make()),
     RequestedClose: ($) => $.evolve({ open: false }),
+    ReadPlace: ($, { view, mode }) => $.evolve({ view, mode }),
+    ClickedMode: ($) => {
+      const mode = $.model.mode === "dark" ? "light" : "dark";
+
+      return $.evolve({ mode }).run(PaintMode.make({ mode, chosen: true }).pipe(Command.asNoop));
+    },
+    ChoseModeElsewhere: ($, { mode }) => $.evolve({ mode }),
   },
+  subscriptions: () => [chosenMode((mode) => SwitcherMessage.ChoseModeElsewhere({ mode }))],
   view: (h, model) => {
     const { competition, league } = h.props;
 
@@ -52,15 +95,25 @@ export const LeagueSwitcher = Html.component({
     const group = (c: Competition) =>
       LeagueGroup(h, {
         key: c.key,
-        props: { competition: c, current: c.key === competition.key ? league.league_id : null, statuses: [...statuses] },
+        props: {
+          competition: c,
+          current: c.key === competition.key ? league.league_id : null,
+          statuses: [...statuses],
+          view: model.view,
+        },
         onEmit: { Picked: () => SwitcherMessage.RequestedClose() },
       });
 
     const footer = (to: string, label: string) =>
-      h.a
-        .attrs({ href: to, class: cn("flex min-h-11 items-center rounded-md px-2 text-[13px] text-muted-foreground hover:bg-muted", pressable) })
-        .on("click", SwitcherMessage.RequestedClose())
-        .children(label);
+      h.a.attrs({ href: to, class: cn(row, "flex-1") }).on("click", SwitcherMessage.RequestedClose()).children(label);
+
+    // The rail's toggle, which a phone's league page has no rail for.
+    const mode =
+      model.mode !== null &&
+      h.button
+        .attrs({ type: "button", class: row })
+        .on("click", SwitcherMessage.ClickedMode())
+        .children(Icon(h, model.mode === "dark" ? "sun" : "moon", { class: "size-3.5" }), model.mode === "dark" ? "Light" : "Dark");
 
     return Popover(h, {
       key: "switcher",
@@ -104,7 +157,10 @@ export const LeagueSwitcher = Html.component({
                   competitions.map(group),
                   h.div
                     .class("mt-1 flex flex-col gap-0.5 border-t border-border pt-1")
-                    .children(footer(AppRoute.print(AppRoute.Landing()), "All leagues"), footer(AppRoute.print(AppRoute.Settings()), "Settings")),
+                    .children(
+                      footer(AppRoute.print(AppRoute.Landing()), "All leagues"),
+                      h.div.class("flex items-center gap-0.5").children(footer(AppRoute.print(AppRoute.Settings()), "Settings"), mode),
+                    ),
                 ),
             ),
           ),
@@ -112,3 +168,5 @@ export const LeagueSwitcher = Html.component({
     });
   },
 });
+
+export const LeagueSwitcher = LeagueSwitcherNoDeps.pipe(Component.provide(ReadPlace.layer));

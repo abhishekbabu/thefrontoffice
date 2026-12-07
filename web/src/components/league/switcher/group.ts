@@ -12,11 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { percent } from "@/lib/format";
 import { pressable } from "@/lib/motion/press";
+import { carried } from "@/lib/nav/sections";
 import { ListLeagues } from "@/lib/queries/app";
 import type { Inbox } from "@/lib/queries/inbox";
 import { href } from "@/lib/route";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { VIEWS } from "@/lib/views";
 import { wire } from "@/lib/wire";
 
 type Status = Inbox["leagues"][number];
@@ -43,6 +45,8 @@ export const LeagueGroup = Html.component({
     /** The league on screen, by id, when it is in this competition. */
     current: Schema.NullOr(Schema.String),
     statuses: wire<Status[]>(),
+    /** The page on screen, which each league's link opens the same of. */
+    view: Schema.Literals(VIEWS),
   }),
   model: Schema.Null,
   message: GroupMessage,
@@ -54,7 +58,8 @@ export const LeagueGroup = Html.component({
   init: () => null,
   update: { ClickedLeague: ($) => $.emit(GroupEvents.Picked()) },
   view: (h) => {
-    const { competition, current, statuses } = h.props;
+    const { competition, current, statuses, view } = h.props;
+    const page = carried(view, competition);
     const result = h.queries.leagues;
 
     const row = (l: League) => {
@@ -64,7 +69,7 @@ export const LeagueGroup = Html.component({
       return h.li.key(l.league_id).children(
         h.a
           .attrs({
-            href: href(competition.key, l.league_id),
+            href: href(competition.key, l.league_id, page),
             "aria-current": here ? "page" : undefined,
             class: cn(
               "flex min-h-11 items-center gap-2 rounded-md px-2 py-1.5 text-left",
