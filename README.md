@@ -278,7 +278,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   read against the settled week, bucketed a tenth apart as said vs won; streamers are graded on winning a category
   they were added for (the week, in a points league), trades on being ahead since. History starts with the first
   week read after the upgrade. NFL adds how Sleeper's projections missed your players by position and player (kept pre-game
-  figures where kept, else Sleeper's served ones).
+  figures where kept, else Sleeper's served ones). Below the live record, finished weeks replayed after the fact (NFL; each week once,
+  kept). Each sell-high/buy-low call on your roster or a drawer is kept as first made and graded four weeks later on
+  the player's recent figure: a sell is right where it fell, a buy where it rose.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

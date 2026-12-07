@@ -26,6 +26,7 @@ const ACCURACY: Accuracy = {
   },
   categories: null,
   projections: null,
+  replayed: null,
   grades: [{ kind: "streamer", made: 12, graded: 10, hits: 7 }],
   calls: [
     {
@@ -84,6 +85,19 @@ describe("the accuracy page", () => {
         assert.include(play.root.text(), "Sleeper misses most at TE: 6.0 a game, −40%");
 
         yield* play.expect(Locator.text("Projection error")).toExist();
+      }),
+    );
+
+    it.effect("puts the replay below the live verdict, labelled as replayed after the fact", () =>
+      Effect.gen(function* () {
+        const replayed = { matchups: 72, brier: 0.2, drift: "high" as const, buckets: [] };
+        const play = yield* opened({ ...ACCURACY, replayed });
+
+        const text = play.root.text();
+
+        assert.include(text, "Replayed after the fact: 72 matchups, chances too high");
+
+        assert.isBelow(text.indexOf("Win chances are well calibrated"), text.indexOf("Replayed after the fact"));
       }),
     );
 

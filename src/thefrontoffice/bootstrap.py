@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from thefrontoffice.application.accuracy import ForecastLog
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
+from thefrontoffice.application.market_calls import MarketLog
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import PROJECT_ROOT, AppSettings
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
     from thefrontoffice.adapters.outbound.storage.builds import DiskBuildStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
+    from thefrontoffice.adapters.outbound.storage.forecasts import DiskReplayStore
     from thefrontoffice.adapters.outbound.storage.pins import DiskLeaguePinStore
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
@@ -292,6 +294,20 @@ def _forecast_log(settings: AppSettings) -> ForecastLog:
     from thefrontoffice.adapters.outbound.storage.forecasts import DiskForecastStore
 
     return ForecastLog(DiskForecastStore(_disk_cache(settings.item_state_dir)))
+
+
+def _replay_store(settings: AppSettings) -> DiskReplayStore:
+    """Each league's finished weeks replayed after the fact, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.forecasts import DiskReplayStore
+
+    return DiskReplayStore(_disk_cache(settings.item_state_dir))
+
+
+def _market_log(settings: AppSettings) -> MarketLog:
+    """Each league's calls on players' prices, as first made, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.market_calls import DiskMarketCallStore
+
+    return MarketLog(DiskMarketCallStore(_disk_cache(settings.item_state_dir)))
 
 
 def _league_pins(settings: AppSettings) -> DiskLeaguePinStore:
@@ -644,4 +660,6 @@ def wiring(
         env=env_file(settings, env),
         log=_decision_log(settings),
         forecasts=_forecast_log(settings),
+        replays=_replay_store(settings),
+        markets=_market_log(settings),
     )

@@ -422,9 +422,14 @@ def pickup_chances(forecast: Forecast, matchup: MatchupInput) -> list[PickupChan
 # ── how well it predicts ────────────────────────────────────────────────
 
 
+def replayed(played: Sequence[PlayedMatchup], simulations: int = SIMULATIONS) -> list[tuple[float, float]]:
+    """Each matchup already played, its chance as the simulation gives it now beside what happened."""
+    return [(simulate(game.matchup, simulations).win, result(game.mine, game.theirs)) for game in played]
+
+
 def calibrate(played: list[PlayedMatchup], simulations: int = SIMULATIONS) -> Calibration:
     """Score the simulation on matchups already played: its chances against what happened."""
-    return calibration([(simulate(game.matchup, simulations).win, result(game.mine, game.theirs)) for game in played])
+    return calibration(replayed(played, simulations))
 
 
 DECILES = tuple(i / 10 for i in range(1, 10))

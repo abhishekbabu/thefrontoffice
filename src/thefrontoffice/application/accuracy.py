@@ -16,22 +16,32 @@ from datetime import UTC, datetime
 
 from thefrontoffice.application.answers import scope
 from thefrontoffice.application.decisions import DecisionLog
+from thefrontoffice.application.market_calls import MarketLog
+from thefrontoffice.application.replays import Replays
 from thefrontoffice.application.trade_log import ReviewTradesEngine
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
     Accuracy,
+    Calibration,
     Forecast,
     GradedCall,
     KeptForecast,
+    KeptMarketCall,
+    PlayerDetail,
     ProjectionErrors,
     calibrate_categories,
     calibrate_weeks,
+    grade_market,
     grade_streamers,
     grade_trades,
     grades,
     projection_errors,
 )
-from thefrontoffice.domain.ports import ForecastStore, ProjectionHistoryProvider, WeekBrowsingProvider
+from thefrontoffice.domain.ports import (
+    ForecastStore,
+    ProjectionHistoryProvider,
+    WeekBrowsingProvider,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +91,9 @@ class AccuracyEngine:
 
     `forecasts` is None for a competition whose weeks are not forecast, `weeks` for one whose settled weeks
     cannot be opened (its forecasts then stay unsettled), `log` where no moves are kept, `trades` for one
-    whose trades made cannot be read back, and `projections` for one that keeps no projections from before games.
+    whose trades made cannot be read back, `projections` for one that keeps no projections from before games,
+    `replays` for one whose finished weeks cannot be rebuilt, and `markets` where no market calls are kept —
+    `players` reads a player's drawer, whose figure now a call is graded on.
     """
 
     def __init__(
@@ -93,8 +105,14 @@ class AccuracyEngine:
         log: DecisionLog | None,
         trades: ReviewTradesEngine | None,
         projections: ProjectionHistoryProvider | None = None,
+        replays: Replays | None = None,
+        markets: MarketLog | None = None,
+        players: Callable[[str, str], PlayerDetail] | None = None,
     ) -> None:
         self.projections = projections
+        self.replays = replays
+        self.markets = markets
+        self.players = players
         self.key = key
         self.forecasts = forecasts
         self.weeks = weeks
@@ -105,10 +123,13 @@ class AccuracyEngine:
         """Every record kept for the league, settled where it can be, and graded."""
         kept = self._settled(league_id)
         moves = self.log.made(self.key, league_id) if self.log is not None else []
+        priced = self._priced(league_id)
         calls = sorted(
-            [*grade_streamers(moves, kept), *self._trades(league_id)], key=lambda call: call.at, reverse=True
+            [*grade_streamers(moves, kept), *self._trades(league_id), *grade_market(priced)],
+            key=lambda call: call.at,
+            reverse=True,
         )
-        starts = [f.at for f in kept] + [m.suggested_at for m in moves]
+        starts = [f.at for f in kept] + [m.suggested_at for m in moves] + [c.at for c in priced]
         return Accuracy(
             since=min(starts) if starts else None,
             weeks=calibrate_weeks(kept) if self.forecasts is not None else None,
@@ -116,7 +137,24 @@ class AccuracyEngine:
             grades=grades(calls),
             calls=calls,
             projections=self._projections(league_id),
+            replayed=self._replayed(league_id),
         )
+
+    def _priced(self, league_id: str) -> list[KeptMarketCall]:
+        if self.markets is None:
+            return []
+        players = self.players
+        read = (lambda player_id: players(league_id, player_id).market) if players is not None else None
+        return self.markets.graded(self.key, league_id, read)
+
+    def _replayed(self, league_id: str) -> Calibration | None:
+        if self.replays is None:
+            return None
+        try:
+            return self.replays.calibration(league_id)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing no replay: {e}")
+            return None
 
     def _projections(self, league_id: str) -> ProjectionErrors | None:
         if self.projections is None:

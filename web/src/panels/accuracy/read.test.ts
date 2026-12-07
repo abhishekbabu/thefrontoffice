@@ -49,5 +49,6 @@ describe("gradeLine", () => {
   it("counts a kind of call made and how many of those settled went right", () => {
     expect(gradeLine({ kind: "streamer", made: 12, graded: 10, hits: 7 })).toBe("Streamers 12 · paid off 7 of 10");
     expect(gradeLine({ kind: "trade", made: 2, graded: 0, hits: 0 })).toBe("Trades 2 · none settled yet");
+    expect(gradeLine({ kind: "market", made: 5, graded: 3, hits: 2 })).toBe("Market calls 5 · went as called 2 of 3");
   });
 });
