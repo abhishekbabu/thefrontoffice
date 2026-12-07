@@ -40,6 +40,7 @@ const card = (id: string, name: string, read: PlayerCard["market"] = null): Play
   helps: [],
   standing: {},
   this_week: null,
+  range: null,
   columns: { Player: name },
   values: {},
   pickup: null,

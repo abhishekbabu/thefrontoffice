@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
 
+from thefrontoffice.domain.models.ranges import ScoreRange
+
 
 @dataclass(frozen=True)
 class Outcomes:
@@ -106,6 +108,10 @@ class StatLines:
 
     games: int
     """How many games he plays in what is left of the week."""
+
+    values: tuple[float, ...] = ()
+    """Each of `samples` as one figure in the league's own measure — a category league's value of the game — for
+    his range (`Forecast.ranges`). Empty leaves him without one; the categories are simulated either way."""
 
 
 @dataclass(frozen=True)
@@ -210,6 +216,14 @@ class Forecast(BaseModel):
             "with it made; empty otherwise."
         ),
     )
+    ranges: dict[str, ScoreRange] = Field(
+        default_factory=dict,
+        description=(
+            "Each player's week as the simulation played it, by id: what he scores in the league's measure, "
+            "10th to 90th percentile. A player it draws nothing for, or a category week's player whose games "
+            "carry no value (`StatLines.values`), has none."
+        ),
+    )
 
 
 class PickupChance(BaseModel):
@@ -223,3 +237,6 @@ class PickupChance(BaseModel):
     player_id: str
     win_change: float = Field(description="The chance of winning with him started, less the chance without.")
     title: str = Field(description="The start that gets it, in the manager's words: 'Start X over Y'.")
+    range: ScoreRange | None = Field(
+        default=None, description="His week as the simulation played it; None where unranged."
+    )

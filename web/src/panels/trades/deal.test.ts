@@ -6,6 +6,7 @@ const card = (over: Partial<PlayerCard> = {}): PlayerCard => ({
   player_id: "k",
   club: "",
   helps: [],
+  range: null,
   standing: {},
   this_week: null,
   columns: { Player: "Kawhi Leonard" },

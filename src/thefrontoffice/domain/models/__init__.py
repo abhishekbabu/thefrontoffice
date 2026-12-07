@@ -139,6 +139,7 @@ from thefrontoffice.domain.models.players import (
     UntouchableMark,
     Untouchables,
 )
+from thefrontoffice.domain.models.ranges import EVEN, RangeCall, ScoreRange, Stance, preferred, stance, turned
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence, RoleDirection, RoleTeammate
 from thefrontoffice.domain.models.season import (
     CategoryFit,
@@ -212,6 +213,13 @@ __all__ = [
     "GridStrength",
     "PositionGroup",
     "ScheduleGrid",
+    "turned",
+    "stance",
+    "preferred",
+    "Stance",
+    "ScoreRange",
+    "RangeCall",
+    "EVEN",
     "Access",
     "Action",
     "ActionKind",

@@ -583,3 +583,88 @@ def test_a_week_still_to_be_scheduled_is_forecast_as_provisional_without_marking
 
     assert found is not None and found[0].provisional
     assert plain is not None and not plain[0].provisional
+
+
+# ── floor and ceiling ───────────────────────────────────────────────────
+
+
+def test_each_drawn_player_carries_his_range_and_the_board_none() -> None:
+    board = Outcomes("board:1", "Board", 12.0, (), floor=12.0, games=0)
+    matchup = _match([board, outcome("a", 0, 10, 20, 30)], [outcome("b", 15)])
+
+    ranges = simulate(matchup, FEW).ranges
+
+    assert set(ranges) == {"a", "b"}
+    assert ranges["a"].floor == 0.0 and ranges["a"].ceiling == 30.0
+    assert ranges["a"].floor <= ranges["a"].median <= ranges["a"].ceiling
+    assert ranges["b"].floor == ranges["b"].ceiling == 15.0
+
+
+def test_a_category_week_ranges_a_player_by_his_games_value_without_moving_a_category() -> None:
+    games = ((5.0, 10.0, 12.0, 2.0), (3.0, 9.0, 8.0, 1.0))
+    valued = StatLines("a", games, games=2, values=(1.0, 3.0))
+    unvalued = StatLines("b", games, games=2)
+    week = _week((10, 20, 30, 3), (11, 20, 34, 3), lines_mine=(valued,), lines_theirs=(unvalued,))
+
+    forecast = categories(week, seed=3, simulations=FEW)
+    plain = categories(replace(week, mine=(replace(valued, values=()),)), seed=3, simulations=FEW)
+
+    assert set(forecast.ranges) == {"a"}
+    assert (forecast.ranges["a"].floor, forecast.ranges["a"].ceiling) == (2.0, 6.0)
+    assert forecast.categories == plain.categories
+
+
+BEHIND = [outcome("w", 10)]
+"""Yours starts W, a sure 10, against a sure 20: behind with no chance, unless a start can top 20."""
+
+
+def _behind(*actions: Action, into: Outcomes) -> list[Action]:
+    move = LineupMove(key=f"{into.player_id}>w", title=f"Start {into.name} over W", out=("w",), into=(into,))
+    matchup = _match(BEHIND, [outcome("t", 20)], move)
+    return ranked(list(actions), simulate(matchup, FEW), matchup) or []
+
+
+def test_behind_a_lower_median_start_with_the_higher_ceiling_is_turned_by_the_odds() -> None:
+    boom = outcome("x", 0, 0, 0, 25, 25)
+
+    [row] = _behind(into=boom)
+
+    assert row.ranges is not None and row.ranges.stance == "chase"
+    assert row.ranges.start.median < row.ranges.sit.median and row.ranges.start.ceiling > row.ranges.sit.ceiling
+    assert "X" in row.reason and row.win_change is not None and row.win_change > 0
+
+
+def test_a_start_the_median_already_picks_carries_both_ranges_and_no_stance() -> None:
+    better = outcome("x", 30)
+    swap = SWAP.model_copy(update={"player_id": "x"})
+
+    [row] = _behind(swap, into=better)
+
+    assert row.ranges is not None and row.ranges.stance is None
+    assert (row.ranges.start.median, row.ranges.sit.median) == (30.0, 10.0)
+    assert row.reason == swap.reason
+
+
+def test_a_start_priced_at_no_gain_is_never_turned() -> None:
+    dud = outcome("x", 0, 0, 0, 15, 15)
+    swap = SWAP.model_copy(update={"player_id": "x"})
+
+    [row] = _behind(swap, into=dud)
+
+    assert row.win_change == 0.0
+    assert row.ranges is not None and row.ranges.stance is None
+
+
+def test_a_move_on_a_player_the_simulation_did_not_draw_has_no_ranges() -> None:
+    [deadline] = _attached(DEADLINE)
+
+    assert deadline.ranges is None
+
+
+def test_a_pickup_carries_his_range_at_his_best_start() -> None:
+    move = LineupMove(key="x>w", title="Start X over W", out=("w",), into=(outcome("x", 20, 30),))
+    matchup = _match(BEHIND, [outcome("t", 20)], move)
+
+    [chance] = pickup_chances(simulate(matchup, FEW), matchup)
+
+    assert chance.range is not None and (chance.range.floor, chance.range.ceiling) == (20.0, 30.0)

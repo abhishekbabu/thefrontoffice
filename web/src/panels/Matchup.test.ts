@@ -227,6 +227,7 @@ describe("a week a day at a time", () => {
         projection: "",
         games_left: null,
         line: [],
+        range: null,
       },
     ],
     bench: [],

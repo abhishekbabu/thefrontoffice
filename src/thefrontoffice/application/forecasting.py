@@ -31,10 +31,13 @@ from thefrontoffice.domain.models import (
     Outcomes,
     PickupChance,
     PlayedMatchup,
+    RangeCall,
     RangeScore,
     ScoredCategory,
+    ScoreRange,
     StatLines,
     calibration,
+    turned,
     urgency_rank,
 )
 from thefrontoffice.domain.ports import DayForecastProvider, ForecastProvider
@@ -80,6 +83,17 @@ def simulate(matchup: MatchupInput, simulations: int = SIMULATIONS) -> Forecast:
         simulations=simulations,
         moves=moves,
         best_move=best if best and moves[best] > win else "",
+        ranges={o.player_id: _spread(draws[o.player_id]) for o in everyone if o.samples},
+    )
+
+
+def _spread(draws: Sequence[float]) -> ScoreRange:
+    """A player's simulated weeks as his floor, median and ceiling: their 10th, 50th and 90th percentile."""
+    ordered = sorted(draws)
+    return ScoreRange(
+        floor=round(quantile(ordered, 0.1), 1),
+        median=round(quantile(ordered, 0.5), 1),
+        ceiling=round(quantile(ordered, 0.9), 1),
     )
 
 
@@ -223,7 +237,21 @@ def categories(matchup: CategoryMatchup, seed: int = 0, simulations: int = CATEG
         categories=chances,
         projected=projected,
         swung=swung,
+        ranges=_valued(matchup, seed, simulations),
     )
+
+
+def _valued(matchup: CategoryMatchup, seed: int, simulations: int) -> dict[str, ScoreRange]:
+    """Each player's week in the league's value (`StatLines.values`), drawn as many weeks over from the same games
+    he is simulated from — on dice of their own, so ranging him never moves a category's chance."""
+    rng = random.Random(f"{seed}:ranges")
+    lines = (*matchup.mine, *matchup.theirs, *(line for move in matchup.moves for line in move.lines))
+    ranges: dict[str, ScoreRange] = {}
+    for line in lines:
+        if line.values and line.games > 0 and line.player_id not in ranges:
+            week = Outcomes(line.player_id, "", 0.0, line.values, games=line.games)
+            ranges[line.player_id] = _spread(_draw(week, rng, simulations))
+    return ranges
 
 
 def _swung(
@@ -320,11 +348,34 @@ def ranked(actions: list[Action] | None, forecast: Forecast, matchup: MatchupInp
     listed = {(a.player_id, a.replaces) for a in priced}
     if best is not None and forecast.moves[best.key] - forecast.win >= WORTH_A_ROW and _identity(best) not in listed:
         priced.append(_odds_row(best, forecast))
+    names = {o.player_id: o.name for o in (*matchup.mine, *(o for m in matchup.moves for o in m.into))}
+    priced = [_ranged(action, forecast, names) for action in priced]
 
     return sorted(
         priced,
         key=lambda a: (urgency_rank(a.urgency), -(a.win_change if a.win_change is not None else float("-inf"))),
     )
+
+
+def _ranged(action: Action, forecast: Forecast, names: Mapping[str, str]) -> Action:
+    """A start/sit with both players' ranges (`RangeCall`), and the odds' stance where they turned it: the start
+    has the lower median, his ceiling (behind) or floor (ahead) is the higher, and the simulation prices it a gain.
+
+    Only a priced gain is turned: the ranges' rule is the simulation's in brief, so an unpriced move — a category
+    week's start, chosen on categories — keeps the provider's reason, and one priced at a loss is not the start.
+    """
+    start, sit = forecast.ranges.get(action.player_id), forecast.ranges.get(action.replaces)
+    if start is None or sit is None:
+        return action
+    gains = action.win_change is not None and action.win_change > 0
+    lean = turned(start, sit, forecast.win) if gains else None
+    call = RangeCall(start=start, sit=sit, stance=lean)
+    if lean is None:
+        return action.model_copy(update={"ranges": call})
+    end = "ceiling" if lean == "chase" else "floor"
+    who = names.get(action.player_id, "")
+    reason = f"{'Behind' if lean == 'chase' else 'Ahead'}: start {who or 'him'} for the higher {end}"
+    return action.model_copy(update={"ranges": call, "reason": reason})
 
 
 def _identity(move: LineupMove) -> tuple[str, str]:
@@ -362,7 +413,10 @@ def pickup_chances(forecast: Forecast, matchup: MatchupInput) -> list[PickupChan
         player_id, change = move.into[0].player_id, forecast.moves[move.key] - forecast.win
         if player_id not in best or change > best[player_id][0]:
             best[player_id] = (change, move.title)
-    return [PickupChance(player_id=pid, win_change=change, title=title) for pid, (change, title) in best.items()]
+    return [
+        PickupChance(player_id=pid, win_change=change, title=title, range=forecast.ranges.get(pid))
+        for pid, (change, title) in best.items()
+    ]
 
 
 # ── how well it predicts ────────────────────────────────────────────────

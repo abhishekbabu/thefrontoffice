@@ -10,6 +10,7 @@ import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
 import { Hint } from "@/components/ui/overlays/hint";
+import { RangePair } from "@/components/ui/range-mark";
 import { Linked } from "@/components/ui/stat";
 import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
@@ -46,6 +47,7 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
     budget = [],
     claim = null,
     chance = null,
+    ranges = null,
     evidence = [],
     players = [],
     detail,
@@ -65,6 +67,8 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
     claim?: Action["claim"] | undefined;
     /** What the move does to the chance of winning, where it was simulated. */
     chance?: Stat | null | undefined;
+    /** For a start/sit, both players' simulated weeks, the start's first. */
+    ranges?: Action["ranges"] | undefined;
     evidence?: Action["evidence"] | undefined;
     /** Who the move brings in and takes out, compared figure by figure; empty where it moves one player. */
     players?: MovePlayer[] | undefined;
@@ -109,7 +113,9 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
                 when,
               ),
             h.div.class("min-w-0 sm:col-start-1").children(
-              h.div.class("mt-0.5 text-[12.5px] text-muted-foreground").children(reason),
+              h.div
+                .class("mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted-foreground")
+                .children(h.span(reason), ranges && RangePair(h, { key: `ranges-${key}`, ranges })),
               players.length > 1 && Compared(h, { key, players }),
               evidence.length > 0 &&
                 h.ul.class("mt-1.5 flex flex-col gap-1").children(
