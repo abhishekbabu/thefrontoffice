@@ -1849,9 +1849,8 @@ def test_the_wire_leads_with_who_can_play_this_week_not_the_best_a_game_ruled_ou
 
     assert [card.player_id for card in agents] == ["available", "curry"]
     assert (agents[1].columns["Status"], agents[1].notes["Status"]) == ("O", "back ~27 Nov")
-    if league is not POINTS_LEAGUE:
-        assert [card.values.get(GAMES_COLUMN) for card in agents] == [3.0, 0.0]
-        assert agents[0].roles[GAMES_COLUMN] == "games"
+    assert [card.values.get(GAMES_COLUMN) for card in agents] == [3.0, 0.0]
+    assert agents[0].roles[GAMES_COLUMN] == "games"
 
 
 def test_a_week_to_come_reads_each_players_games_in_it() -> None:
