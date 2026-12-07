@@ -30,7 +30,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   from his own games since a return from injury; ±10% for snaps
   steady at 50%+ or swinging by 20+ points, a climb to his most snaps not counting
   as a swing), never one the best lineup starts, one another item moves or drops,
-  one you lock as untouchable in his drawer or Settings (nor is he traded or sold, in any
+  one you lock as untouchable in his drawer or the roster table (nor is he traded or sold, in any
   competition), or a starter you set unless he trails the bench's pick by 3+ points
   a game on a role no better. A handcuff
   (the back next on the depth chart behind a running back you start) goes only
@@ -531,7 +531,7 @@ needs.
 3. In **Settings**, paste it into `YAHOO_SESSION_COOKIE` and set `YAHOO_SOURCE`
    to `session` (no client id or secret needed).
 
-**Settings → Platforms → NBA on Yahoo** shows how many leagues it read and when the
+**Settings → Connections** shows how many leagues it read and when the
 server last fetched with that cookie.
 When Yahoo refuses it (you signed out, or the session timed out), the server
 takes a fresh one from Ardia once and asks again; failing that, NBA pages say
@@ -577,7 +577,7 @@ to Settings to paste a fresh cookie), and it works again at once.
 
 While Yahoo hasn't approved the app, read Yahoo the way Yahoo's own pages do.
 Set `YAHOO_SOURCE=browser` (no client id or secret needed), then in
-**Settings → Platforms → NBA on Yahoo → Sync bookmark**:
+**Settings → Advanced → NBA on Yahoo → Sync bookmark**:
 
 1. Drag **Sync Yahoo** to your bookmarks bar.
 2. Open any Yahoo Fantasy Basketball page, signed in, and click the bookmark.

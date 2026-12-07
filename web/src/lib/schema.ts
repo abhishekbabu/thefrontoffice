@@ -3568,6 +3568,11 @@ export interface components {
              * @default
              */
             hint: string;
+            /**
+             * Unlocks
+             * @default
+             */
+            unlocks: string;
         };
         /**
          * SettingsGroup

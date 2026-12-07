@@ -212,7 +212,7 @@ describe("Yahoo status", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SettingsPanel, {});
 
-      s.loaded("settings", [YAHOO]).loaded("capture", described(NEVER_SYNCED)).expectMount(SetBookmark({ app: window.location.origin }));
+      s.loaded("settings", [YAHOO]).loaded("competitions", []).loaded("capture", described(NEVER_SYNCED)).expectMount(SetBookmark({ app: window.location.origin }));
 
       assert.isNotNull(s.query(HtmlLocator.role("link", { name: "Sync Yahoo" })));
     }).pipe(Effect.scoped),
@@ -232,6 +232,7 @@ function setting(key: string, kind: Setting["kind"], value: string, choices: str
     effective: value,
     mode,
     hint: "",
+    unlocks: "",
   };
 }
 
@@ -382,7 +383,7 @@ describe("Saving", () => {
 
 describe("Layout", () => {
   it.layer(page(), { buildPerTest: true })("sections", (it) => {
-    it.effect("runs from the accounts read to what is rarely touched", () =>
+    it.effect("opens on whether each connection is healthy, with every key under Advanced and no untouchables", () =>
       Effect.gen(function* () {
         const { play } = yield* settingsWith({ active: false, synced_at: null, leagues: [], session: null, renews: false }, [
           YAHOO,
@@ -391,10 +392,10 @@ describe("Layout", () => {
         ]);
 
         assert.deepStrictEqual(texts(play, HtmlLocator.role("heading", { level: 2 })), [
+          "Connections",
+          "Appearance",
           "Platforms",
           "AI",
-          "Untouchables",
-          "Appearance",
           "Advanced",
         ]);
       }),
