@@ -293,5 +293,29 @@ describe("FreeAgents by need", () => {
         assert.deepStrictEqual(sorts, ["needs", "AST"]);
       }),
     );
+
+    it.effect("offers no chip for a need the build punts, and says the build once", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/capabilities", () => HttpResponse.json({ ai: false, limits: { judged: 2 } })),
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+          http.get("*/teams/needs", () =>
+            HttpResponse.json([
+              { team_id: "1", team: "Me", is_mine: true, format: "categories", weak: ["AST", "REB"], spare: [], fewer_wins: [], crunch: [] },
+            ]),
+          ),
+          http.get("*/free-agents", () => HttpResponse.json({ ...wire([card("a")]), punted: ["AST"] })),
+        );
+
+        const route = yield* Router.currentRoute(AppRoute);
+        const play = yield* HtmlPlay.make(FreeAgentsPanel, { competition: needy, league, route });
+
+        yield* play.expect(HtmlLocator.role("button", { name: "REB" })).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "AST" })).toBeAbsent();
+
+        assert.lengthOf(play.root.text().split("Ranked under punt AST"), 2);
+      }),
+    );
   });
 });
