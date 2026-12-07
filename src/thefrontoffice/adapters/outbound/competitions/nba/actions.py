@@ -949,6 +949,7 @@ def _chained(bridge: Swap, keeper: Swap, by_points: bool, plan: Plan) -> Action:
         pickup="streamer",
         gain=Gain(value=bridge.gain, unit=_unit(by_points)),
         swings=list(bridge.targets),
+        costs=list(bridge.costs),
         day=plan.week.today if plan.week is not None else None,
         players=views.compared(
             [

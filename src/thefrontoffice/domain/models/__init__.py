@@ -70,6 +70,7 @@ from thefrontoffice.domain.models.inbox import (
 )
 from thefrontoffice.domain.models.league import (
     LeagueSchedule,
+    LineupDay,
     Match,
     Outcome,
     ScheduleRow,
@@ -264,6 +265,7 @@ __all__ = [
     "SWING",
     "LeagueSchedule",
     "Lineup",
+    "LineupDay",
     "LineupMove",
     "LoggedMove",
     "MARKET_COLUMN",

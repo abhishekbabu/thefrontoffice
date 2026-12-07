@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from support.nba import FakeSleeperNBA, make_player
 
-from thefrontoffice.adapters.outbound.competitions.nba import week
+from thefrontoffice.adapters.outbound.competitions.nba import lineup, week
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, FIELD_GOALS, PACIFIC, POINTS, TURNOVERS
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
@@ -415,3 +415,27 @@ def test_the_starts_an_opponent_could_stream_in_are_shown_and_warn_where_they_wo
 
     assert catchable.value == "41 vs 39 (+3 if they stream)"
     assert (catchable.tone, safe.tone) == ("warning", "good")
+
+
+def test_each_day_of_the_week_carries_the_games_each_sides_lineup_can_start() -> None:
+    """Two slots. Monday you have three playing and they one ruled out; Wednesday only theirs play; Tuesday nobody."""
+    games = [
+        ScheduledGame(week=0, date="2026-11-23", home="LAL", away="BOS"),
+        ScheduledGame(week=0, date="2026-11-24", home="NYK", away="MIA"),
+        ScheduledGame(week=0, date="2026-11-25", home="DEN", away="PHX"),
+    ]
+    mine = [
+        make_player(name, "SF", club, key=name, selected_position="BN")
+        for name, club in [("A", "LAL"), ("B", "LAL"), ("C", "BOS")]
+    ]
+    mine.append(make_player("Injured", "SF", "LAL", key="Injured", selected_position="IL"))
+    theirs = [
+        make_player("Out", "SF", "BOS", key="Out", status="O"),
+        make_player("D", "SF", "DEN", key="D"),
+    ]
+    played = lineup.Week(games, ("SF", "Util"), date(2026, 11, 23), date(2026, 11, 29))
+
+    days = week.lineup_days(played, mine, theirs, {"Out": date(2026, 11, 25)})
+
+    assert [(d.yours, d.theirs) for d in days] == [(2, 0), (0, 0), (0, 1)]
+    assert days[0].label.startswith("Mon")

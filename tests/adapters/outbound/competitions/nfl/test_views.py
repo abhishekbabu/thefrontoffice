@@ -10,7 +10,7 @@ import pytest
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, sched, slumping
 
 from thefrontoffice.adapters.outbound.competitions.matchups import MATCHUP_SWING, RECENT_GAMES, Matchup, Recent
-from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, ease, spot
+from thefrontoffice.adapters.outbound.competitions.nfl.views import ON_FORM, ease, spot, week_ahead
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Live
 from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
@@ -21,7 +21,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     SleeperRoster,
     WeeklyProjection,
 )
-from thefrontoffice.domain.models import OPPONENT_COLUMN, PlayerCard, PlayerQuery
+from thefrontoffice.domain.models import OPPONENT_COLUMN, PlayerCard, PlayerQuery, Stat
 
 
 @pytest.mark.parametrize(
@@ -308,3 +308,19 @@ def test_a_free_agents_drawer_has_no_call() -> None:
     other = proj("wr", "Wide One", "WR", 9.0, team="BUF")
 
     assert nfl_provider(slumping(other)).player("L1", "wr").market is None
+
+
+def test_a_wire_row_says_who_he_plays_this_week_and_his_projection() -> None:
+    [week] = [c.this_week for c in _cards(_wire(FREE_WR)) if c.player_id == FREE_WR.player_id]
+
+    assert week is not None
+    assert (week.label, week.value, week.tone) == ("vs NE", "10.0 proj", "neutral")
+
+
+def test_a_week_off_reads_as_a_bye_or_why_he_sits_and_nothing_before_the_schedule() -> None:
+    bye = proj("b", "B", "WR", 0.0, opp="")
+    out = replace(proj("o", "O", "WR", 0.0, opp=""), injury_status="Out")
+
+    assert week_ahead(bye, True) == Stat(label="Bye", value="0.0 proj", tone="warning")
+    assert week_ahead(out, True) == Stat(label="out", value="0.0 proj", tone="warning")
+    assert week_ahead(bye, False) is None

@@ -11,6 +11,8 @@ from support.fpl import (
     provider,
 )
 
+from thefrontoffice.adapters.outbound.competitions.premier_league.views import gameweek, market_card
+
 
 def test_roster_rows_mark_the_captain_and_the_bench() -> None:
     rows = {c.columns["Player"]: c.columns for c in provider().roster(LEAGUE_ID)}
@@ -66,3 +68,19 @@ def test_a_flagged_players_row_carries_fpls_expected_return_and_a_fit_one_none()
         date(2026, 11, 16),
     )
     assert cards["P8"].expected_return is None
+
+
+def test_a_gameweek_reads_a_blank_as_a_warning_and_a_double_as_good() -> None:
+    liv = MARKET[101]
+
+    assert [(w.label, w.tone) for w in (gameweek(liv, 0), gameweek(liv, 1), gameweek(liv, 2), gameweek(liv, 3))] == [
+        ("Blank", "warning"),
+        ("1 fixture", "neutral"),
+        ("Double", "good"),
+        ("3 fixtures", "good"),
+    ]
+
+
+def test_a_market_row_without_its_clubs_fixtures_says_nothing_of_its_week() -> None:
+    assert market_card(MARKET[101], lambda p: 1.0, {}).this_week is None
+    assert market_card(MARKET[101], lambda p: 1.0).this_week is None

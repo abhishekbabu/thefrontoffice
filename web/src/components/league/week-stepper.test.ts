@@ -85,6 +85,16 @@ describe("WeekStepper", () => {
       }),
     );
 
+    it.effect("on a phone, says the week in a few letters, and that is the way back from any other", () =>
+      Effect.gen(function* () {
+        const away = yield* HtmlPlay.make(WeekStepper, { range: range(4), word: "gameweek" });
+
+        yield* away.click(button("GW 4. Back to this gameweek (gameweek 10)"));
+
+        assert.deepStrictEqual(asked(away.root.emitted), [10]);
+      }),
+    );
+
     it.effect("calls the week what the competition calls it", () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(WeekStepper, { range: range(4), word: "gameweek" });

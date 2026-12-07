@@ -395,6 +395,13 @@ class Action(BaseModel):
             "for each: 'BLK', 'FT%'. Empty in a points week, and for a move made for the season."
         ),
     )
+    costs: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The categories this week's contest is won on that the move pushes the other way, as `swings` names "
+            "them: what it gives up for them. Empty in a points week, and where it was not priced."
+        ),
+    )
     day: date | None = Field(
         default=None,
         description=(

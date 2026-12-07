@@ -1121,6 +1121,11 @@ export interface components {
              */
             swings: string[];
             /**
+             * Costs
+             * @description The categories this week's contest is won on that the move pushes the other way, as `swings` names them: what it gives up for them. Empty in a points week, and where it was not priced.
+             */
+            costs: string[];
+            /**
              * Day
              * @description The day the move is made for, where a lineup is set day by day: a start's, an add's. None for one that holds whatever the day, and where lineups are set by the week.
              */
@@ -1632,6 +1637,11 @@ export interface components {
              * @description The close categories it pushes your way, by the league's name; empty in a points week, where the one margin it moves is `win_change`.
              */
             flips: string[];
+            /**
+             * Costs
+             * @description The categories it pushes the other way (`Action.costs`), by the league's name.
+             */
+            costs: string[];
             /**
              * Win Change
              * @description What it does to the chance of winning the week.
@@ -2216,6 +2226,27 @@ export interface components {
              * @description How many free agents one judging asks about: a screen's worth of the best.
              */
             judged: number;
+        };
+        /**
+         * LineupDay
+         * @description One day of a week where lineups are set a day at a time: how many games each side's lineup can start on it.
+         */
+        LineupDay: {
+            /**
+             * Label
+             * @description The day, already formatted, as the games' own labels give it.
+             */
+            label: string;
+            /**
+             * Yours
+             * @description Your players who can play that day — none in an injured slot or ruled out for it — as many as your lineup's slots seat.
+             */
+            yours: number;
+            /**
+             * Theirs
+             * @description Your opponent's, counted the same way.
+             */
+            theirs: number;
         };
         /**
          * LoggedMove
@@ -2930,6 +2961,8 @@ export interface components {
             pickup: ("streamer" | "keeper") | null;
             /** @description On the wire: when a claim on him clears and the games it misses, where he is on waivers. */
             claim: components["schemas"]["ClaimWindow"] | null;
+            /** @description On the wire, where a week is one game or a gameweek's fixtures: whether he plays and what he is projected for — 'vs BUF' and '12.4 proj', 'Bye', 'Double' and '9.2 xP' — toned warning where he plays nothing and good for a double. Null where the competition says it in its columns (games left, value) instead. */
+            this_week: components["schemas"]["Stat"] | null;
             /**
              * Standing
              * @description On the wire: how far he sits from the pool in each category the league scores, in the pool's spread and signed so more helps — a percentage by its impact on a team's rate (his rate's gap to the pool's, times his attempts a game), so a high rate on few shots does not outrank a good one on many. Empty where the competition reads none; a ranking by your needs then reads the column's own figure.
@@ -3772,6 +3805,11 @@ export interface components {
              * @description Your starters' matches that week, one week each, hardest first, where the competition rates its fixtures; empty elsewhere.
              */
             lineup: components["schemas"]["FixtureRun"][];
+            /**
+             * Days
+             * @description Each day of the week with games, in order, and the games each side's lineup can start on it, where lineups are set a day at a time; empty elsewhere.
+             */
+            days: components["schemas"]["LineupDay"][];
         };
         /**
          * Spot

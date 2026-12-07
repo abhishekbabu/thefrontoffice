@@ -83,6 +83,7 @@ from thefrontoffice.domain.models import (
     Forecast,
     Freshness,
     LeagueSchedule,
+    LineupDay,
     MatchupInput,
     MoveBudget,
     Offer,
@@ -345,12 +346,14 @@ class YahooNBAProvider:
         swung = self.forecast(replace(matchup, categories=replace(categories, moves=(*undone, *made)))).swung
         starts = {m.key for m in undone}
 
-        def swings(item: Action) -> list[str]:
-            if item.key in starts:
-                return pushed(swung[item.key], forecast.categories)
-            return pushed(forecast.categories, swung[item.key])
+        def priced(item: Action) -> Action:
+            # A start is priced by taking it back, so what it pushes your way is what undoing it would lose.
+            made, unmade = (
+                (forecast.categories, swung[item.key]) if item.key in starts else (swung[item.key], forecast.categories)
+            )
+            return item.model_copy(update={"swings": pushed(unmade, made), "costs": pushed(made, unmade)})
 
-        return [a.model_copy(update={"swings": swings(a)}) if a.key in swung else a for a in items]
+        return [priced(a) if a.key in swung else a for a in items]
 
     def _checked(self, yahoo: YahooSource, league: YahooLeague, items: list[Action]) -> list[Action]:
         """Each keeper the week weighed on value, turned streamer where his role is an injured starter's who is due
@@ -422,10 +425,29 @@ class YahooNBAProvider:
             return Slate()
         roster = yahoo.roster(team.team_key)
         theirs = yahoo.roster(found.opponent.team_key)
+        games = self.games.games_between(found.start, found.end)
         return Slate(
-            games=[nba_week.match(game, roster, theirs) for game in self.games.games_between(found.start, found.end)],
+            games=[nba_week.match(game, roster, theirs) for game in games],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
+            days=self._lineup_days(yahoo, games, found, (roster, theirs)),
         )
+
+    def _lineup_days(
+        self,
+        yahoo: YahooSource,
+        games: Sequence[ScheduledGame],
+        found: Pairing,
+        sides: tuple[Sequence[Player], Sequence[Player]],
+    ) -> list[LineupDay]:
+        """Each day's games each side's lineup can start (`nba_week.lineup_days`), with ESPN's return dates for who is
+        ruled out. None where the settings list no lineup slots or lineups are set for the week: no day to count."""
+        rules = yahoo.settings()
+        slots = nba_lineup.slots(rules.slots)
+        if not slots or rules.weekly_lineups:
+            return []
+        week = nba_lineup.Week(games, slots, self.feeds.day(), found.end)
+        backs = reads.returns([*sides[0], *sides[1]], self.feeds.reports())
+        return nba_week.lineup_days(week, *sides, backs)
 
     def day_of(self, league_id: str, week: int, day: date | None = None) -> Summary:
         """One day of a week, both sides as Yahoo has them slotted on it, each player with his line from it.
