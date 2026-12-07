@@ -233,14 +233,22 @@ html, body, #root { height: 100%; }
 }
 table:not([data-folding]) [data-fold-note] { display: none; }
 
+/* The ground something sits on, for what must paint over it in the same
+   colour: a table scroller's shade covers, a pinned cell. The page's, and
+   whatever surface a card, a drawer or a popover lays down over it. */
+:root { --surface: var(--color-background); }
+.bg-card { --surface: var(--color-card); }
+.bg-popover { --surface: var(--color-popover); }
+.bg-muted { --surface: var(--color-muted); }
+
 /* A table's own sideways scroller (`components/ui/table.ts`): a shade at
    whichever edge has more past it, so a cut-off column reads as more to scroll
-   to rather than as the table's end. The card-coloured covers scroll with the
-   content and hide each shade once its edge is reached. */
+   to rather than as the table's end. The covers, in the surface's own colour,
+   scroll with the content and hide each shade once its edge is reached. */
 [data-scroll-x] {
   background:
-    linear-gradient(to right, var(--color-card) 40%, transparent) left / 2rem 100% no-repeat local,
-    linear-gradient(to left, var(--color-card) 40%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--surface) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right / 2rem 100% no-repeat local,
     linear-gradient(to right, color-mix(in oklab, var(--color-foreground) 14%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
     linear-gradient(to left, color-mix(in oklab, var(--color-foreground) 14%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
 }
