@@ -333,6 +333,19 @@ def test_an_injured_player_is_kept_out_of_the_market_page() -> None:
     assert "103" not in {card.player_id for card in market}
 
 
+def test_each_market_row_says_his_gameweek_fixtures_and_xp() -> None:
+    """LIV play twice: a double, toned good, with his xP beside it."""
+    doubled = [
+        Fixture(event=5, home="ARS", away="LIV", home_difficulty=2, away_difficulty=4),
+        Fixture(event=5, home="LIV", away="MCI", home_difficulty=3, away_difficulty=5),
+    ]
+    market = provider(fixtures=doubled).free_agents(H2H_LEAGUE, PlayerQuery()).players
+    week = next(card for card in market if card.player_id == "101").this_week
+
+    assert week is not None
+    assert (week.label, week.tone, week.value) == ("Double", "good", "9.5 xP")
+
+
 def test_a_list_of_the_market_fpl_does_not_offer_is_refused() -> None:
     with pytest.raises(InvalidRequestError):
         provider().free_agents(H2H_LEAGUE, PlayerQuery(view="Trending"))

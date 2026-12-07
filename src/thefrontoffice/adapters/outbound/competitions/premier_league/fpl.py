@@ -290,7 +290,14 @@ class FPLProvider:
         owned = {pick.element for pick in squad.picks}
         value = self._value()
         market = [p for p in _market(self.client.get_players().values(), value) if p.id not in owned]
-        return paging.page([views.market_card(p, value) for p in market], query)
+        # Each club's matches in the gameweek decided, blank or double; none where no fixture is published.
+        fixtures = value.weeks.get(self.client.upcoming_gameweek().id, [])
+        counts = (
+            {club: len(found) for club, found in fixtures_by_club(fixtures, {p.team for p in market}).items()}
+            if fixtures
+            else None
+        )
+        return paging.page([views.market_card(p, value, counts) for p in market], query)
 
     # ── gameweeks ───────────────────────────────────────────────────
 
