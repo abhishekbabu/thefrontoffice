@@ -17,6 +17,7 @@ look for a login they have no reason to have.
 
 import functools
 import logging
+import threading
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, time, timedelta
@@ -73,10 +74,24 @@ logger = logging.getLogger(__name__)
 # the next one.
 
 
+_disk_caches: dict[Path, DiskCache] = {}
+_disk_caches_lock = threading.Lock()
+
+
 def _disk_cache(directory: str) -> DiskCache:
+    """The one cache this process holds for `directory`.
+
+    Shared rather than built with each client: a client is built per request, and a cache
+    holds what it has read in memory, so a fresh one made every request decompress and parse
+    each entry again — about 600 of them, a second of the landing page's wait.
+    """
     from thefrontoffice.adapters.outbound.cache import DiskCache
 
-    return DiskCache(Path(directory))
+    path = Path(directory).resolve()
+    with _disk_caches_lock:
+        if path not in _disk_caches:
+            _disk_caches[path] = DiskCache(path)
+        return _disk_caches[path]
 
 
 def _retry() -> RetryPolicy:

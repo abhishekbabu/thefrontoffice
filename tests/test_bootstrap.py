@@ -447,3 +447,10 @@ def test_an_fpl_mark_holds_in_every_mini_league_of_the_squad(tmp_path: Path) -> 
 
     assert wiring.untouchable(fpl).of("L2") == {"7"}
     assert wiring.untouchable(nfl).of("L2") == frozenset()
+
+
+def test_one_cache_is_shared_per_directory_so_what_it_has_read_is_not_read_again(tmp_path: Path) -> None:
+    first = bootstrap._disk_cache(str(tmp_path / "s"))
+
+    assert bootstrap._disk_cache(str(tmp_path / "s")) is first
+    assert bootstrap._disk_cache(str(tmp_path / "t")) is not first
