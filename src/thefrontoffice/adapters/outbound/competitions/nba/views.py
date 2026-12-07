@@ -15,7 +15,14 @@ from datetime import date, datetime
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, span
 from thefrontoffice.adapters.outbound.competitions.injuries import approximately
 from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, PlayerStats
-from thefrontoffice.adapters.outbound.competitions.nba.model import NO_LINE, LeagueCategory, Player, PrintedLine
+from thefrontoffice.adapters.outbound.competitions.nba.model import (
+    INJURED_SLOTS,
+    NO_LINE,
+    UNSTARTED_SLOTS,
+    LeagueCategory,
+    Player,
+    PrintedLine,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     ASSISTS,
     CATEGORIES,
@@ -40,6 +47,7 @@ from thefrontoffice.domain.models import (
     SLOT_COLUMN,
     STATUS_COLUMN,
     Held,
+    Lineup,
     MovePlayer,
     MoveSide,
     PlayerCard,
@@ -181,6 +189,7 @@ def cards(
                 dependence=next(iter(roles), None),
                 dependences=roles,
                 as_of=line.as_of,
+                lineup=lineup(player.slot) if slotted else None,
                 folded=[c.label for c in CARD_CATEGORIES] if by_points else [c.name for c in scored],
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={
@@ -199,6 +208,14 @@ def cards(
             )
         )
     return ranked(rows, by_points)
+
+
+def lineup(slot: str) -> Lineup | None:
+    """Where Yahoo's slot puts him: an injured slot is a reserve, the bench's is the bench, any other starts; None
+    for no slot."""
+    if not slot:
+        return None
+    return "reserve" if slot in INJURED_SLOTS else "bench" if slot in UNSTARTED_SLOTS else "starter"
 
 
 def streaking(reading: Reading | None) -> str:

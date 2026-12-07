@@ -20,6 +20,12 @@ def test_roster_rows_mark_the_captain_and_the_bench() -> None:
     assert rows["P3"]["Price"] == "£5.0m"
 
 
+def test_roster_rows_say_who_starts_and_who_sits() -> None:
+    lineups = {c.columns["Player"]: c.lineup for c in provider().roster(LEAGUE_ID)}
+
+    assert (lineups["P8"], lineups["P3"], lineups["P15"]) == ("starter", "starter", "bench")
+
+
 def test_roster_rows_carry_each_players_worth_for_the_gameweek_to_come() -> None:
     """P3 projects 6.0 at home to a difficulty-2 side; P15's club blanks."""
     cards = {c.columns["Player"]: c for c in provider().roster(LEAGUE_ID)}

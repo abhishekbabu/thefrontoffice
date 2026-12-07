@@ -492,7 +492,10 @@ def test_a_roster_reads_as_a_lineup_starters_then_bench_then_reserve() -> None:
         replace(client.rosters[0], player_ids=["rb2", "rb1", "qb1"], starter_ids=["qb1"], reserve_ids=["rb2"])
     ]
 
-    assert [card.player_id for card in nfl_provider(client).roster("L1")] == ["qb1", "rb1", "rb2"]
+    cards = nfl_provider(client).roster("L1")
+
+    assert [card.player_id for card in cards] == ["qb1", "rb1", "rb2"]
+    assert [card.lineup for card in cards] == ["starter", "bench", "reserve"]
 
 
 def test_the_squad_says_why_an_injured_player_sits_too() -> None:

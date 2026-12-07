@@ -26,6 +26,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.views import (
     cards,
     cell,
     compared,
+    lineup,
     priced,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.worth import COLD_SHOOTING, Reading, Shooting, Streak, Swing
@@ -59,6 +60,17 @@ def test_a_roster_card_carries_the_row_and_what_a_row_cannot() -> None:
     assert card.columns["Slot"] == "IL"
     assert card.player_id
     assert card.ruled_out
+    assert card.lineup == "reserve"
+
+
+def test_a_roster_card_reads_its_slot_as_starting_or_benched() -> None:
+    assert (lineup("PG"), lineup("Util"), lineup("BN"), lineup("IL+"), lineup("")) == (
+        "starter",
+        "starter",
+        "bench",
+        "reserve",
+        None,
+    )
 
 
 def test_a_game_time_decision_is_flagged_without_being_ruled_out() -> None:

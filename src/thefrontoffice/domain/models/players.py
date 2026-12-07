@@ -106,6 +106,9 @@ class PlayerPage(BaseModel):
     )
 
 
+Lineup = Literal["starter", "bench", "reserve"]
+"""Where a rostered player sits: in the lineup, on the bench, or in a reserve slot that costs no roster spot."""
+
 PLAYER_COLUMN = "Player"
 """The column holding a player's name, in every competition's table."""
 
@@ -179,6 +182,11 @@ class PlayerCard(BaseModel):
             "A cell's tone, by column, where it has one other than neutral — an Opponent cell good against a "
             "soft defense. The cell's text says the same, for anyone who cannot see the color."
         ),
+    )
+    lineup: Lineup | None = Field(
+        default=None,
+        description="Where his manager's lineup has him: starting, on the bench, or in a reserve slot (IR, IL) that "
+        "costs no roster spot. Null off a roster, or where the platform does not say.",
     )
     folded: list[str] = Field(
         default_factory=list,

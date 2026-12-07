@@ -2766,6 +2766,11 @@ export interface components {
                 [key: string]: "neutral" | "good" | "warning";
             };
             /**
+             * Lineup
+             * @description Where his manager's lineup has him: starting, on the bench, or in a reserve slot (IR, IL) that costs no roster spot. Null off a roster, or where the platform does not say.
+             */
+            lineup: ("starter" | "bench" | "reserve") | null;
+            /**
              * Folded
              * @description Columns a compact table may tuck behind a toggle: the per-stat figures a headline column already weighs, such as a category league's nine categories beside its Value. Empty where every column leads.
              */
