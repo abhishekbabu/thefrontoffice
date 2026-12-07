@@ -61,10 +61,12 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   row is one fixed height on both teams: a line a row may lack (today's game, its
   kickoff, a score, a line of category figures) keeps its room blank, and long
   text truncates, so slot N on your side sits beside slot N on theirs.
-- **Inbox**: the landing page leads with every league's to-do items due this week,
-  soonest lock first (a player's kickoff or tip-off, or the FPL gameweek deadline),
-  then by win chance gained; a lock under a day away counts down there and on
-  Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
+- **Inbox**: the landing page is one card per league: its week, opponent, record,
+  win chance and moves left, then its first 3 items due this week, soonest lock first
+  (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
+  gained. Pinned leagues come first, then private ones; public leagues fold into one
+  card. The next lock counts down at the top, and a lock under a day away counts down
+  on its row and on Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
