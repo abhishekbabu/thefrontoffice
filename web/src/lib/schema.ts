@@ -3609,9 +3609,10 @@ export interface components {
             expected: number;
             /**
              * Rolled
-             * @description Whether a free move was kept for later: none made, one there to make, no boost freeing them.
+             * @description Whether a free move was kept for later: none made, one there to make, no boost, and free moves that carry over (`MoveRenewal.rolls`).
+             * @default false
              */
-            readonly rolled: boolean;
+            rolled: boolean;
         };
         /**
          * PlannedMove

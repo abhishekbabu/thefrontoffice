@@ -2,21 +2,28 @@
 
 The gameweeks are the valuation's own horizon (`worth.HORIZON`), read off the same fixtures every
 other figure is, so no fixture is fetched twice. Each gameweek's base is the best eleven of the
-squad as it stands, captain doubled; a transfer's gain in a gameweek is what the best eleven gains
-with it made, so a bench player bought for a bench player gains nothing. The moves on offer are the
-to-do list's transfers (`rules.affordable_transfers`, untouchables never sold), each kept only where
-it clears the to-do's own margin over the horizon. The chips are those left in each gameweek: the
-Bench Boost is worth the best bench that week, the Triple Captain the captain once more, and the
-Wildcard and Free Hit what the moves they free gain.
+squad as it stands, captain doubled. The moves on offer are the to-do list's transfers
+(`rules.affordable_transfers`, untouchables never sold), each kept only where it clears the to-do's
+own margin over the horizon; each carries what the best eleven gains with it alone, which the search
+shortlists on.
+
+What a gameweek expects with several transfers made is scored jointly (`Squads`): the best eleven is
+re-picked from the squad with every one of them made, and a Bench Boost or Triple Captain is valued
+on that squad, not the one before the transfers. A Free Hit fields that gameweek's best affordable
+fifteen (`freehit.best_fifteen`), and a Wildcard is worth the transfers it frees. Each chip issued is
+its own boost, so one issued in both halves of the season is two, each played once inside its own
+window; one whose window runs past the horizon has its gameweeks `later`, which the search weighs keeping it for.
 """
 
-from collections.abc import Sequence
-from statistics import median
+from collections.abc import Sequence, Set
+from dataclasses import dataclass
 
 from thefrontoffice.adapters.outbound.competitions.premier_league.actions import TRANSFER_MARGIN, Plan
+from thefrontoffice.adapters.outbound.competitions.premier_league.freehit import best_fifteen
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     MAX_FREE_TRANSFERS,
     MAX_PER_CLUB,
+    Lineup,
     Transfer,
     Value,
     affordable_transfers,
@@ -24,7 +31,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
     chips_left,
     club_counts,
 )
-from thefrontoffice.adapters.outbound.platforms.fpl.types import Player, as_millions
+from thefrontoffice.adapters.outbound.platforms.fpl.types import Chip, Player, as_millions
 from thefrontoffice.domain.models import (
     Boost,
     CandidateMove,
@@ -37,26 +44,49 @@ from thefrontoffice.domain.models import (
 CANDIDATES = 12
 """Transfers handed to the search: the best few by the horizon, more than any plan makes."""
 
-BOOSTS = {"bboost": "bench", "3xc": "captain"}
-"""Chips worth points of their own in a gameweek, by what they add: the bench, or the captain once more."""
+BOOSTS = {"bboost": "bench", "3xc": "captain", "freehit": "fifteen"}
+"""Chips worth points of their own in a gameweek, by what they add: the bench, the captain once more, or that
+week's best fifteen."""
 
-FREES = {"wildcard": False, "freehit": True}
-"""Chips whose worth is in the transfers they free, by whether those are undone after the gameweek."""
+FREES = frozenset({"wildcard"})
+"""Chips whose worth is in the transfers they free, which stay made."""
 
-KEEP = 1.5
-"""How much more than its usual gameweek in the horizon a Bench Boost or Triple Captain with weeks left past it must
-add to be played: a half more is about what a double gameweek brings, and a chip spent on an ordinary week is one
-not there for the double."""
 
-FREES_LEAST = {"wildcard": 20.0, "freehit": 15.0}
-"""Points a Wildcard (over the horizon) or a Free Hit (in its gameweek) with weeks left past the horizon must add
-to be played inside it: about a captain's haul, since three transfers the free ones would have made anyway are not
-what either is kept for."""
+@dataclass(frozen=True)
+class Squads:
+    """What each gameweek of the horizon expects with transfers made together and a chip played (`Lineups`)."""
+
+    squad: Sequence[Player]
+    values: Sequence[dict[int, float]]
+    """Each gameweek's worth of everyone a transfer or the squad holds, by element id."""
+
+    transfers: dict[str, Transfer]
+    """Each candidate by `move_id`."""
+
+    chips: dict[str, str]
+    """What each chip offered adds, by `Boost.id`: `BOOSTS`' bench, captain or fifteen."""
+
+    fifteens: Sequence[float]
+    """What each gameweek's Free Hit fifteen expects, captain doubled."""
+
+    def expected(self, k: int, moves: Set[str], boost: str) -> float:
+        """Gameweek `k`'s best eleven, captain doubled, with every transfer in `moves` made and `boost` played."""
+        what = self.chips.get(boost, "")
+        if what == "fifteen":
+            return self.fifteens[k]
+        incoming = {t.out.id: t.incoming for i in moves if (t := self.transfers.get(i)) is not None}
+        week = self.values[k]
+
+        def value(p: Player) -> float:
+            return week.get(p.id, 0.0)
+
+        best = best_lineup([incoming.get(p.id, p) for p in self.squad], value)
+        return best.points + _added(best, value, what)
 
 
 def inputs(plan: Plan, budget: Sequence[MoveBudget], *, over: bool) -> PlanInputs:
-    """The gameweeks of the horizon, the transfers worth making and the chips left, for the search; no gameweeks
-    once the season is `over`."""
+    """The gameweeks of the horizon, the transfers worth making and the chips left, for the search, with the squads
+    that score them together; no gameweeks once the season is `over`."""
     allowance = next((b for b in budget if b.kind == "transfers"), MoveBudget(kind="transfers", amount=1, hit=4))
     renewal = MoveRenewal(per_period=1, cap=MAX_FREE_TRANSFERS, rolls=True)
     bank = plan.roster.squad.bank
@@ -68,19 +98,32 @@ def inputs(plan: Plan, budget: Sequence[MoveBudget], *, over: bool) -> PlanInput
     squad = plan.roster.players
     base = [best_lineup(squad, value).points for value in values]
     clubs = club_counts(squad)
+    offered = transfers(plan, values, base)
+    fifteens = [
+        best_lineup(best_fifteen(squad, plan.market, bank, value, plan.selling), value).points for value in values
+    ]
+    chips = boosts(plan, weeks, values, base, fifteens, active=allowance.chip)
+    everyone = [*squad, *(t.incoming for _, t in offered)]
     return PlanInputs(
         **shared,
         periods=[PlanPeriod(period=week, label=f"GW{week}", base=b) for week, b in zip(weeks, base, strict=True)],
-        candidates=candidates(plan, values, base),
-        boosts=boosts(plan, weeks, values, active=allowance.chip),
+        candidates=[move for move, _ in offered],
+        boosts=[boost for boost, _ in chips],
         funds=bank,
         funds_label=as_millions(bank),
         room={club: MAX_PER_CLUB - count for club, count in clubs.items()},
+        lineups=Squads(
+            squad=squad,
+            values=[{p.id: value(p) for p in everyone} for value in values],
+            transfers={move.move_id: transfer for move, transfer in offered},
+            chips={boost.id: BOOSTS[name] for boost, name in chips if name in BOOSTS},
+            fifteens=fifteens,
+        ),
     )
 
 
-def candidates(plan: Plan, values: Sequence[Value], base: Sequence[float]) -> list[CandidateMove]:
-    """The to-do list's transfers, each with what the best eleven gains by it in every gameweek."""
+def transfers(plan: Plan, values: Sequence[Value], base: Sequence[float]) -> list[tuple[CandidateMove, Transfer]]:
+    """The to-do list's transfers, each with what the best eleven gains by it alone in every gameweek."""
     options = affordable_transfers(
         plan.roster.players,
         list(plan.market),
@@ -99,20 +142,19 @@ def candidates(plan: Plan, values: Sequence[Value], base: Sequence[float]) -> li
         if sum(gains) < TRANSFER_MARGIN:
             continue
         out, incoming = transfer.out, transfer.incoming
-        found.append(
-            CandidateMove(
-                move_id=f"{incoming.id}:{out.id}",
-                title=f"{incoming.name} for {out.name}",
-                add_id=str(incoming.id),
-                add_name=incoming.name,
-                drop_id=str(out.id),
-                drop_name=out.name,
-                gains=gains,
-                cost=transfer.cost,
-                joins=incoming.team,
-                leaves=out.team,
-            )
+        move = CandidateMove(
+            move_id=f"{incoming.id}:{out.id}",
+            title=f"{incoming.name} for {out.name}",
+            add_id=str(incoming.id),
+            add_name=incoming.name,
+            drop_id=str(out.id),
+            drop_name=out.name,
+            gains=gains,
+            cost=transfer.cost,
+            joins=incoming.team,
+            leaves=out.team,
         )
+        found.append((move, transfer))
     return found
 
 
@@ -120,51 +162,60 @@ def _swapped(plan: Plan, transfer: Transfer) -> list[Player]:
     return [transfer.incoming if p.id == transfer.out.id else p for p in plan.roster.players]
 
 
-def boosts(plan: Plan, weeks: Sequence[int], values: Sequence[Value], *, active: str | None) -> list[Boost]:
-    """Each chip left in any gameweek of the horizon, with the gameweeks it can go on, what it adds in each, and the
-    least it must add to be played inside the horizon rather than kept (`least`).
+def boosts(
+    plan: Plan,
+    weeks: Sequence[int],
+    values: Sequence[Value],
+    base: Sequence[float],
+    fifteens: Sequence[float],
+    *,
+    active: str | None,
+) -> list[tuple[Boost, str]]:
+    """Each chip issued that is left in any gameweek of the horizon, by the game's name, with the gameweeks it can go
+    on and what it adds in each on the squad as it stands; one issued in both halves is two.
 
     A chip already played on the first gameweek (`active`) is the search's to place there, not one to offer.
     """
     squad = plan.roster.players
-    found: dict[str, Boost] = {}
-    expires: set[str] = set()
+    found: dict[Chip, Boost] = {}
     for i, week in enumerate(weeks):
         for chip in chips_left(plan.chips, plan.played, week):
             if (i == 0 and active) or (chip.name not in BOOSTS and chip.name not in FREES):
                 continue
+            what = BOOSTS.get(chip.name, "")
             boost = found.setdefault(
-                chip.name,
+                chip,
                 Boost(
                     name=chip.label,
+                    key=f"{chip.name}:{chip.start_event}-{chip.stop_event}",
                     periods=[],
-                    gains=[0.0] * len(weeks) if chip.name in BOOSTS else [],
+                    # Every gameweek's, its window's or not: the others are what its week is measured against.
+                    gains=[
+                        round(_alone(squad, v, b, f, what), 2) for v, b, f in zip(values, base, fifteens, strict=True)
+                    ]
+                    if what
+                    else [],
                     frees_moves=chip.name in FREES,
-                    reverts=FREES.get(chip.name, False),
+                    rebuilds=what == "fifteen",
+                    later=max(0, chip.stop_event - weeks[-1]),
                 ),
             )
             boost.periods.append(week)
-            if chip.stop_event <= weeks[-1]:
-                expires.add(chip.name)
-            if chip.name in BOOSTS:
-                boost.gains[i] = round(_added(squad, values[i], BOOSTS[chip.name]), 2)
-    return [
-        boost if name in expires else boost.model_copy(update={"least": least(name, boost, weeks)})
-        for name, boost in found.items()
-    ]
+    return [(boost, chip.name) for chip, boost in found.items()]
 
 
-def least(name: str, boost: Boost, weeks: Sequence[int]) -> float:
-    """What a chip with weeks left past the horizon must add to be played inside it (`KEEP`, `FREES_LEAST`)."""
-    if name in FREES_LEAST:
-        return FREES_LEAST[name]
-    usual = median(boost.gains[i] for i, week in enumerate(weeks) if week in boost.periods)
-    return round(KEEP * usual, 2)
-
-
-def _added(squad: list[Player], value: Value, what: str) -> float:
-    """What a chip adds to the best eleven of `squad` by `value`: its bench, or its captain once more."""
+def _alone(squad: list[Player], value: Value, base: float, fifteen: float, what: str) -> float:
+    """What a chip adds to the squad as it stands: its bench, its captain once more, or the Free Hit's fifteen over it."""
+    if what == "fifteen":
+        return fifteen - base
     best = best_lineup(squad, value)
+    return _added(best, value, what)
+
+
+def _added(best: Lineup, value: Value, what: str) -> float:
+    """What a chip adds to a best eleven: its bench, or its captain once more; nothing for any other."""
     if what == "bench":
         return sum(value(p) for p in best.bench)
-    return value(best.captain) if best.captain else 0.0
+    if what == "captain" and best.captain is not None:
+        return value(best.captain)
+    return 0.0

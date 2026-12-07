@@ -1,6 +1,12 @@
 """The multi-period move planner's search, on hand-built inputs: free moves, rolling, hits, money, room and boosts."""
 
-from thefrontoffice.application.planning import plan_moves, span
+import math
+from collections.abc import Set
+from dataclasses import dataclass
+
+import pytest
+
+from thefrontoffice.application.planning import plan_moves, span, threshold
 from thefrontoffice.domain.models import (
     Boost,
     CandidateMove,
@@ -190,18 +196,15 @@ def test_a_boost_freeing_moves_makes_several_for_nothing_and_leaves_the_bank_be(
     assert plan.best.gain == 48
 
 
-def test_moves_a_boost_reverts_count_in_its_period_alone() -> None:
-    """A Free Hit for the one gameweek two moves are worth anything in, when one a period is all the free ones allow."""
-    free_hit = Boost(name="Free Hit", periods=[15, 16, 17, 18], reverts=True)
-    one = MoveRenewal(per_period=1, rolls=False)
-    plan = plan_moves(
-        inputs(move("a", [-2, -2, 10, -2]), move("b", [-2, -2, 10, -2]), boosts=[free_hit], hit=0, renewal=one)
-    )
+def test_a_boost_rebuilding_the_roster_makes_no_move_and_leaves_the_bank_and_later_periods_be() -> None:
+    """A Free Hit for the one gameweek its fifteen is worth anything in."""
+    free_hit = Boost(name="Free Hit", periods=[15, 16, 17, 18], gains=[1, 1, 14, 1], rebuilds=True)
+    plan = plan_moves(inputs(move("a", [2, 2, 2, 2]), boosts=[free_hit]))
 
     step = plan.best.steps[2]
-    assert (step.boost, len(step.moves)) == ("Free Hit", 2)
-    assert plan.best.steps[3].expected == BASE
-    assert plan.best.gain == 20
+    assert (step.boost, step.moves, step.expected) == ("Free Hit", [], BASE + 14)
+    assert plan.best.steps[3].free == step.free
+    assert plan.best.gain == 8 + 14 - 2
 
 
 def test_a_chip_already_played_on_the_first_period_frees_its_moves() -> None:
@@ -246,9 +249,76 @@ def test_the_span_runs_from_the_first_label_to_the_last_number() -> None:
     assert span(periods[:1]) == "GW15"
 
 
-def test_a_boost_kept_for_later_is_played_only_where_it_adds_its_least() -> None:
-    ordinary = Boost(name="Bench Boost", periods=[15, 16, 17, 18], gains=[3, 3, 3, 3], least=4.5)
-    double = Boost(name="Bench Boost", periods=[15, 16, 17, 18], gains=[3, 3, 7, 3], least=4.5)
+def test_a_boost_with_weeks_past_the_plan_is_played_only_where_it_beats_keeping_it() -> None:
+    ordinary = Boost(name="Bench Boost", periods=[15, 16, 17, 18], gains=[3, 3.2, 3.4, 3.1], later=20)
+    double = Boost(name="Bench Boost", periods=[15, 16, 17, 18], gains=[3, 3.2, 9, 3.1], later=20)
 
     assert [s.boost for s in plan_moves(inputs(boosts=[ordinary])).best.steps] == ["", "", "", ""]
     assert [s.boost for s in plan_moves(inputs(boosts=[double])).best.steps] == ["", "", "Bench Boost", ""]
+
+
+@dataclass(frozen=True)
+class OneSlot:
+    """Lineups where every move's player fills the same one place: only the best of them starts, and a Bench Boost
+    adds `bench`, or `stronger` in period 2 once move "a" has pushed a starter to the bench."""
+
+    gains: dict[str, float]
+    bench: float = 2.0
+    stronger: float = 2.0
+
+    def expected(self, k: int, moves: Set[str], boost: str) -> float:
+        started = max((self.gains[m] for m in moves), default=0.0)
+        played = (self.stronger if "a" in moves and k == 2 else self.bench) if boost == "Bench Boost" else 0.0
+        return BASE + started + played
+
+
+def test_moves_scored_jointly_count_two_players_for_one_place_once() -> None:
+    """Added up, both forwards gain 5 a week; re-picking the eleven, the second never starts."""
+    planned = inputs(move("a", [5, 5, 5, 5]), move("b", [4, 4, 4, 4]), free=2)
+
+    added = plan_moves(planned)
+    joint = plan_moves(planned.model_copy(update={"lineups": OneSlot(gains={"a": 5, "b": 4})}))
+
+    assert sum(len(m) for m in schedule(added)) == 2
+    assert schedule(joint) == [["a"], [], [], []]
+    assert joint.best.gain == 20
+    assert [s.expected for s in joint.best.steps] == [BASE + 5] * 4
+
+
+def test_a_boost_is_valued_on_the_roster_the_moves_leave() -> None:
+    """Flat as the roster stands, the Bench Boost stands out in period 2 only once move "a" strengthens the bench."""
+    bench = Boost(name="Bench Boost", periods=[15, 16, 17, 18], gains=[2, 2, 2, 2], later=20)
+    planned = inputs(move("a", [5, 5, 5, 5]), boosts=[bench])
+
+    alone = plan_moves(planned.model_copy(update={"lineups": OneSlot(gains={"a": 0.0})}))
+    moved = plan_moves(planned.model_copy(update={"lineups": OneSlot(gains={"a": 5.0}, stronger=9.0)}))
+
+    assert [s.boost for s in alone.best.steps] == ["", "", "", ""]
+    assert [s.boost for s in moved.best.steps] == ["", "", "Bench Boost", ""]
+    assert moved.best.steps[2].expected == BASE + 5 + 9
+
+
+def test_a_boost_issued_twice_is_played_once_per_issue() -> None:
+    first = Boost(name="Bench Boost", key="bb:1", periods=[15, 16], gains=[3, 3, 3, 3])
+    second = Boost(name="Bench Boost", key="bb:2", periods=[17, 18], gains=[3, 3, 3, 3])
+
+    played = [s.boost for s in plan_moves(inputs(boosts=[first, second])).best.steps]
+
+    assert played.count("Bench Boost") == 2
+
+
+def test_free_moves_that_do_not_carry_over_are_never_rolled() -> None:
+    adds = MoveRenewal(per_period=2, rolls=False)
+
+    assert not any(s.rolled for s in plan_moves(inputs(free=2, hit=0, renewal=adds)).best.steps)
+
+
+def test_the_threshold_is_what_the_best_of_the_weeks_left_is_expected_to_add() -> None:
+    ordinary = [3, 3.2, 3.4, 3.1]
+
+    assert threshold(ordinary, 1) == pytest.approx(3.15)
+    assert 3.4 < threshold(ordinary, 20) < 9
+    assert threshold(ordinary, 20) > threshold(ordinary, 4)
+    assert threshold([3, 3.2, 9, 3.1], 20) < 9
+    assert threshold([2, 2, 2, 2], 20) == 2
+    assert threshold([5], 20) == math.inf

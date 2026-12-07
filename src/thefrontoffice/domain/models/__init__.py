@@ -154,6 +154,7 @@ from thefrontoffice.domain.models.pages import PlayerPage
 from thefrontoffice.domain.models.planner import (
     Boost,
     CandidateMove,
+    Lineups,
     MovePlan,
     MoveRenewal,
     PlanInputs,
@@ -507,6 +508,7 @@ __all__ = [
     "CandidateMove",
     "MovePlan",
     "MoveRenewal",
+    "Lineups",
     "PlanInputs",
     "PlanMove",
     "PlanOption",

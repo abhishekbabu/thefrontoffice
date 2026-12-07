@@ -458,8 +458,11 @@ Players → Planner (`/planner`, where a competition offers it; FPL first) sched
 transfers (up to 12, each by what the best eleven gains each gameweek) and the chips over the 4
 gameweeks: a beam search (40 plans kept, the 8 best moves tried a gameweek, at most 3 moves and one
 hit a gameweek) that rolls a free transfer where two later beat one now, against making them all now.
-A chip with weeks left past the 4 plays only where it adds 1.5× its usual gameweek (Bench Boost,
-Triple Captain), or 20 points (Wildcard) or 15 (Free Hit); moves are weighed one at a time.
+Moves are scored jointly: each gameweek re-picks the best eleven with every transfer made (16 sets
+re-scored per plan and gameweek), and Bench Boost and Triple Captain are valued on that squad. A Free
+Hit fields that gameweek's best affordable fifteen; each half's chips are separate. A chip with
+gameweeks left past the 4 plays only where it beats the best of those gameweeks were each like the
+4 (their median plus Blom's expected maximum in robust spreads).
 
 An FPL player's drawer has four tabs: the week (fixture, xPts, form, his
 position's underlying numbers, set pieces, and the market), his game log from
