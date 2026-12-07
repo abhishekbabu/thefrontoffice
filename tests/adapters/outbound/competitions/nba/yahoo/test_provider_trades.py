@@ -21,7 +21,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog,
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import MovedPlayer, YahooLeague, YahooTeam, YahooTransaction
 from thefrontoffice.domain.errors import PlayerNotFoundError, UnsupportedError
-from thefrontoffice.domain.models import CompetitionContext, Offer, TradeMarket, TradeProposal
+from thefrontoffice.domain.models import Build, CompetitionContext, Offer, TradeMarket, TradeProposal
 
 POINTS_STAT = POINTS.yahoo_stat
 
@@ -198,6 +198,41 @@ def test_a_one_win_category_league_is_searched_in_categories_up_to_its_deadline(
     assert (market.measure, market.deadline) == ("categories", date(2099, 2, 25))
     assert {t.team_id for t in market.season.teams} == {"t.1", "t.2"}
     assert market.season.fixtures and all(f.chances is not None for f in market.season.fixtures)
+
+
+def test_a_category_leagues_odds_are_each_of_its_categories_by_its_own_name() -> None:
+    yahoo = _market_yahoo()
+    provider = nba_provider(yahoo, nba=_market_nba(), league=_market_league())
+
+    found = provider.category_odds("")
+
+    assert list(found) == [c.name for c in yahoo.settings().categories]
+    assert all(0.0 <= chance <= 1.0 for chance in found.values())
+
+
+def test_a_points_league_has_no_category_odds() -> None:
+    provider = nba_provider(
+        _market_yahoo(weights={POINTS_STAT: 1.0}), nba=_market_nba(), league=_market_league("headpoint")
+    )
+
+    assert provider.category_odds("") == {}
+
+
+def test_a_closed_league_has_no_category_odds() -> None:
+    provider = nba_provider(_market_yahoo(), nba=_market_nba(), league=_market_league(current=19))
+
+    assert provider.category_odds("") == {}
+
+
+def test_a_build_punting_every_category_finds_no_trade_your_weeks_gain_on() -> None:
+    yahoo = _market_yahoo()
+    provider = nba_provider(yahoo, nba=_market_nba(), league=_market_league())
+    every = Build(punted=[c.name for c in yahoo.settings().categories])
+
+    market = provider.trade_market("", build=every)
+
+    assert market is not None and market.options == ()
+    assert provider.shop_market("", "m3", build=every) is not None
 
 
 def test_a_points_league_is_searched_in_its_fantasy_points() -> None:

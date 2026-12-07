@@ -54,6 +54,13 @@ class ScheduleRow(BaseModel):
             "forecast for the week being played, the season's simulation for those after it. None otherwise."
         ),
     )
+    categories: dict[str, Outcome] = Field(
+        default_factory=dict,
+        description=(
+            "How each category ended for you, by the league's name, in its order, once a week won on categories is "
+            "settled; empty before then, and in a points league."
+        ),
+    )
 
 
 class TeamRef(BaseModel):

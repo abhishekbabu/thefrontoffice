@@ -24,7 +24,7 @@ from thefrontoffice.adapters.outbound.competitions import schedule_grid
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day, span, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, views
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
-from thefrontoffice.adapters.outbound.competitions.nba.league import ended
+from thefrontoffice.adapters.outbound.competitions.nba.league import ended, lead
 from thefrontoffice.adapters.outbound.competitions.nba.model import (
     UNSTARTED_SLOTS,
     HeadToHead,
@@ -81,7 +81,7 @@ def categories(
             name=category.name,
             mine=_figure(category, mine.get(category.stat_id, "")),
             theirs=_figure(category, theirs.get(category.stat_id, "")),
-            lead=_lead(category, mine.get(category.stat_id, ""), theirs.get(category.stat_id, "")),
+            lead=lead(category, mine.get(category.stat_id, ""), theirs.get(category.stat_id, "")),
         )
         for category in scored
     ]
@@ -90,20 +90,6 @@ def categories(
 def _figure(category: LeagueCategory, value: str) -> str:
     """A side's figure as every page prints it — a rate '.850', not '0.85' — or as Yahoo sent it where not a number."""
     return views.printed(value, rate=views.rate(category)) if views.number(value) is not None else value
-
-
-Lead = Literal["mine", "theirs", "even"]
-
-
-def _lead(category: LeagueCategory, mine: str, theirs: str) -> Lead | None:
-    """Who is ahead, or None where either figure is not a number yet: a week to come prints a dash."""
-    try:
-        ours, other = float(mine), float(theirs)
-    except ValueError:
-        return None
-    if ours == other:
-        return "even"
-    return "mine" if (ours < other) == category.fewer_wins else "theirs"
 
 
 def score(lines: Sequence[CategoryLine]) -> tuple[int, int, int] | None:

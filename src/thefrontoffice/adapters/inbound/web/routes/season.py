@@ -8,7 +8,15 @@ from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.application.decisions import with_outcomes
 from thefrontoffice.application.planning import plan_moves
-from thefrontoffice.domain.models import LeagueSchedule, LoggedMove, MovePlan, Outlook
+from thefrontoffice.domain.models import (
+    Build,
+    BuildPlan,
+    CategoryProfile,
+    LeagueSchedule,
+    LoggedMove,
+    MovePlan,
+    Outlook,
+)
 from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider
 
 router = APIRouter(prefix=LEAGUE)
@@ -49,3 +57,29 @@ def moves(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provide
     """
     made = wiring.log.made(entry.key, league_id) if wiring.log is not None else []
     return with_outcomes(made, provider, league_id) if isinstance(provider, OutcomeProvider) else made
+
+
+@router.get("/season/profile", response_model=CategoryProfile)
+def category_profile(
+    key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider
+) -> CategoryProfile:
+    """Every settled week against every category, with each category's record; empty in a points league."""
+    return wiring.build(entry, provider).profile(league_id)
+
+
+@router.get("/build", response_model=BuildPlan)
+def build(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> BuildPlan:
+    """The categories punted, the builds the roster fits best, and what the chosen one changes; empty in a points
+    league.
+
+    Its own request: fitting reads the weeks left as the trades do, seconds the season page should not wait on.
+    """
+    return wiring.build(entry, provider).plan(league_id)
+
+
+@router.put("/build", response_model=BuildPlan)
+def choose_build(key: str, league_id: str, chosen: Build, wiring: CurrentWiring) -> BuildPlan:
+    """Keep a build for the league, which the wire ranked by your needs and the trades are then priced under."""
+    # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
+    entry = wiring.registry.by_key(key)
+    return wiring.build(entry, entry.open()).choose(league_id, chosen)

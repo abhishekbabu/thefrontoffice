@@ -14,6 +14,7 @@ from support.ai import FakeAI
 from support.settings import NOWHERE, isolated_settings
 from support.stores import (
     FakeAnswers,
+    FakeBuildStore,
     FakeItemStates,
     FakeLeaguePinStore,
     FakePlanStore,
@@ -242,6 +243,7 @@ def wiring(
     states: FakeItemStates | None = None,
     untouchables: FakePlayerListStore | None = None,
     plans: FakePlanStore | None = None,
+    builds: FakeBuildStore | None = None,
     watchlists: FakePlayerListStore | None = None,
     pins: FakeLeaguePinStore | None = None,
     login: FakeLogin | None = None,
@@ -266,6 +268,7 @@ def wiring(
         league_pins=pins or FakeLeaguePinStore(),
         verdicts=FakeVerdictStore(),
         plans=plans or FakePlanStore(),
+        builds=builds or FakeBuildStore(),
         logins={"yahoo": lambda: account},
         captures={"yahoo": lambda: sync},
         renewals={"yahoo": renewal} if renewal else {},

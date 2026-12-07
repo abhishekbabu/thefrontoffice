@@ -128,6 +128,7 @@ const TEAMS: Answer<`${typeof AT}/teams`> = [
 ];
 
 export const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
+  punted: [],
   players: WIRE,
   picks: [],
   total: 2,
@@ -141,6 +142,7 @@ export const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
 };
 
 const TRADES: Answer<`${typeof AT}/trades`> = {
+  punted: [],
   ideas: [
     {
       team_id: "2",
@@ -198,6 +200,7 @@ const standing = (rank: number, name: string, team_id: string, is_mine: boolean)
 export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standings" | "matches"> = {
   season: [
     {
+      categories: {},
       label: "Week 12",
       week: 12,
       win: null,
@@ -211,6 +214,7 @@ export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standi
       playoffs: false,
     },
     {
+      categories: {},
       label: "Week 13",
       week: 13,
       win: 0.55,

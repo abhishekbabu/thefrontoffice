@@ -9,7 +9,15 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
 from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
-from thefrontoffice.domain.models import ItemState, KeptVerdict, LoggedMove, PinnedLeague, PlannedMove, Remembered
+from thefrontoffice.domain.models import (
+    Build,
+    ItemState,
+    KeptVerdict,
+    LoggedMove,
+    PinnedLeague,
+    PlannedMove,
+    Remembered,
+)
 from thefrontoffice.domain.ports import TModel
 
 type Json = dict[str, object]
@@ -66,6 +74,19 @@ class FakePlayerListStore:
 
     def save(self, scope: str, player_ids: list[str]) -> None:
         self._saved[scope] = list(player_ids)
+
+
+class FakeBuildStore:
+    """Stands in for the build store: each league's build, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, Build] = {}
+
+    def build(self, scope: str) -> Build | None:
+        return self._saved.get(scope)
+
+    def save(self, scope: str, build: Build) -> None:
+        self._saved[scope] = build
 
 
 class FakeLeaguePinStore:

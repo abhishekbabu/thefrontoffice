@@ -4,11 +4,13 @@ Seasons are built by hand, as the counters' tests build them: three teams racing
 """
 
 import pytest
-from support.stores import FakeUntouchable
+from support.stores import FakeBuildStore, FakeUntouchable
 
+from thefrontoffice.application.builds import Builds
 from thefrontoffice.application.shopping import TARGETS_SHOWN, ShopEngine
 from thefrontoffice.domain.errors import TradingClosedError
 from thefrontoffice.domain.models import (
+    Build,
     CategoryFit,
     Fixture,
     SeasonInput,
@@ -61,8 +63,11 @@ class _Shop:
         self.closed = closed
         self.asked: list[tuple[str, str | None]] = []
 
-    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+    def shop_market(
+        self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
+    ) -> TradeMarket | None:
         self.asked.append((player_id, team_id))
+        self.build = build
         if self.closed:
             return None
         return TradeMarket(season=RACE, options=self.options, regular_weeks=3, playoff_weeks=0, measure="categories")
@@ -127,3 +132,15 @@ def test_an_untouchable_is_never_shopped_and_nothing_is_searched() -> None:
 def test_a_league_taking_no_trades_refuses_to_shop() -> None:
     with pytest.raises(TradingClosedError):
         _shop(_Shop(closed=True))
+
+
+def test_a_shop_is_priced_under_the_leagues_build_and_says_so() -> None:
+    store = FakeBuildStore()
+    Builds(store, "nba-yahoo").save("L1", Build(punted=["FG%"]))
+    provider = _Shop()
+    engine = ShopEngine(provider, marks=FakeUntouchable(), needs=lambda _: [NEEDS], builds=Builds(store, "nba-yahoo"))
+
+    shopping = engine.shop("L1", "x")
+
+    assert provider.build == Build(punted=["FG%"])
+    assert shopping.punted == ["FG%"]

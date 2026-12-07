@@ -344,6 +344,10 @@ class Trades(BaseModel):
         description="The free agent most of the two-for-ones would add to the spot they free; an idea "
         "names its own pickup only where it is someone else.",
     )
+    punted: list[str] = Field(
+        default_factory=list,
+        description="The categories the league's build punts, which your side was measured without; none for no build.",
+    )
 
 
 class Offer(BaseModel):
@@ -377,6 +381,10 @@ class OfferVerdict(BaseModel):
     untouchable: list[str] = Field(
         default_factory=list, description="Players it asks for whom you marked untouchable, by name."
     )
+    punted: list[str] = Field(
+        default_factory=list,
+        description="The categories the league's build punts, which your side was measured without; none for no build.",
+    )
 
 
 class Counter(BaseModel):
@@ -395,6 +403,10 @@ class Counters(BaseModel):
     counters: list[Counter] = Field(default_factory=list)
     measure: TradeMeasure = "points"
     ranked_by: TradeRank = "playoffs_change"
+    punted: list[str] = Field(
+        default_factory=list,
+        description="The categories the league's build punts, which your side was measured without; none for no build.",
+    )
 
 
 class ShopTarget(BaseModel):
@@ -422,3 +434,7 @@ class Shopping(BaseModel):
     measure: TradeMeasure = "points"
     ranked_by: TradeRank = "playoffs_change"
     untouchable: bool = Field(default=False, description="Whether you marked him untouchable: never shopped.")
+    punted: list[str] = Field(
+        default_factory=list,
+        description="The categories the league's build punts, which your side was measured without; none for no build.",
+    )

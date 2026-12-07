@@ -17,6 +17,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.market import (
     Week,
     build,
     counter,
+    odds,
     offer,
     shop,
 )
@@ -257,6 +258,32 @@ def test_a_playoff_week_is_measured_against_the_field() -> None:
     trade = _trade(_market(_category_league()), "M3", "B2")
 
     assert trade is not None and trade.playoff_points is not None
+
+
+def test_a_category_trade_under_a_build_punting_the_category_it_moves_gains_you_nothing() -> None:
+    """Blocks alone: a build giving them up counts none of your weeks, so no trade can gain you anything."""
+    punted = replace(_category_league(), punted=frozenset({BLOCKS.label}))
+
+    assert _trade(_market(_category_league()), "M3", "B2") is not None
+    assert _market(punted).options == ()
+
+
+def test_the_odds_are_your_chance_of_each_category_over_the_regular_weeks_left() -> None:
+    """C is far ahead on blocks, B behind: weeks 6 and 7 against B and C average out under even, and never certain."""
+    (chance,) = odds(_category_league())
+
+    assert 0.0 < chance < 1.0
+
+
+def test_in_the_last_regular_week_the_odds_are_that_weeks() -> None:
+    league = _category_league()
+
+    assert len(odds(replace(league, weeks=league.weeks[2:]))) == 1
+
+
+def test_a_points_league_or_a_season_over_has_no_odds() -> None:
+    assert odds(_league()) == []
+    assert odds(replace(_category_league(), weeks=_category_league().weeks[-1:])) == []
 
 
 ROUNDED = ("BLK", "STL", "REB")

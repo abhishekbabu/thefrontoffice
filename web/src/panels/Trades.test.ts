@@ -103,6 +103,7 @@ describe("Trades", () => {
     it.effect("names a pickup the trades share once, under the list", () =>
       Effect.gen(function* () {
         const play = yield* shown({
+          punted: [],
           ideas: [idea(0.4, 1.4), idea(0.4, 1.4, { team_id: "3", receiving: ["C"] })],
           ranked_by: "playoffs_change",
           measure: "points",
@@ -119,6 +120,7 @@ describe("Trades", () => {
     it.effect("puts each trade on a row, with the regular season's cost beside the playoff gain it buys", () =>
       Effect.gen(function* () {
         const play = yield* shown({
+          punted: [],
           ideas: [idea(1, 1.7, { points: -3.0, playoff_points: 2.5, total: -1.5, playoffs_change: -0.003 })],
           ranked_by: "total",
           measure: "points",
@@ -148,6 +150,7 @@ describe("Trades", () => {
     it.effect("counts a category league's figures in categories, and says when trading closes", () =>
       Effect.gen(function* () {
         const play = yield* shown({
+          punted: [],
           ideas: [idea(0.4, 0.12, { points: 0.07, playoff_points: -0.04, total: 0.92 })],
           ranked_by: "playoffs_change",
           measure: "categories",
@@ -166,6 +169,7 @@ describe("Trades", () => {
     it.effect("has no playoff column before the playoff weeks are projected", () =>
       Effect.gen(function* () {
         const play = yield* shown({
+          punted: [],
           ideas: [idea(0.4, 1.4, { playoff_points: null })],
           ranked_by: "playoffs_change",
           measure: "points",
@@ -190,6 +194,7 @@ const need = (team_id: string, weak: string[], spare: string[], is_mine = false)
 });
 
 const none = (deadline: string | null): Trades => ({
+  punted: [],
   ideas: [],
   ranked_by: "playoffs_change",
   measure: "points",

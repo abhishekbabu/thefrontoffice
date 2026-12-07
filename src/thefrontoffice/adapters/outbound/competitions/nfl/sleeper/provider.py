@@ -106,6 +106,7 @@ from thefrontoffice.domain.errors import (
 )
 from thefrontoffice.domain.models import (
     Action,
+    Build,
     ClaimWindow,
     CompetitionContext,
     Freshness,
@@ -820,8 +821,9 @@ class SleeperNFLProvider:
             state = replace(state, roster=self._team(state, team_id))
         return outlook.build(self.client, state, self.scoreboard.schedule(state.season), self._signable(state))
 
-    def trade_market(self, league_id: str) -> TradeMarket | None:
-        """The rest of the season, with the one-for-one trades that would help both lineups."""
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
+        """The rest of the season, with the one-for-one trades that would help both lineups. A points league has no
+        categories, so a `build` punts nothing."""
         state = self._week(league_id)
         return market.build(self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard)
 
@@ -829,7 +831,7 @@ class SleeperNFLProvider:
         """Every roster's needs: thin positions in its best lineup this week, depth, and returns with no spot."""
         return league.team_needs(self._week(league_id), datetime.now(UTC).date())
 
-    def counter_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+    def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with the counters to one offer that help your lineup (`market.counter`).
 
         Raises:
@@ -839,7 +841,7 @@ class SleeperNFLProvider:
         seed = self._season_seed(league_id, state)
         return market.counter(self.client, state, seed, offer, scoreboard=self.scoreboard)
 
-    def offer_market(self, league_id: str, offer: Offer) -> TradeMarket | None:
+    def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Sleeper ids.
 
         Raises:
@@ -849,7 +851,9 @@ class SleeperNFLProvider:
         seed = self._season_seed(league_id, state)
         return market.offer(self.client, state, seed, offer, scoreboard=self.scoreboard)
 
-    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+    def shop_market(
+        self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
+    ) -> TradeMarket | None:
         """The rest of the season with the trades giving one of your players (`market.shop`), by Sleeper ids.
 
         Raises:

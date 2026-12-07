@@ -17,6 +17,7 @@ const row = (label: string, extra: Partial<ScheduleRow> = {}): ScheduleRow => ({
   is_current: false,
   marks: [],
   playoffs: false,
+  categories: {},
   ...extra,
 });
 

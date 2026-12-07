@@ -145,8 +145,13 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was
   evaluated as an offer first (calls kept a year, 40 a league).
+- **Build** (category leagues): the categories punted, kept per league (`PUT /build`). `GET /build` ranks the 3 builds
+  your roster fits best — up to 2 punted, each one you take under half the weeks — by the share of kept categories you
+  take a week (NBA: the regular weeks left as the trades project them; else the season so far), with the free agents a
+  build lifts and the players whose value rests on what it punts (never an untouchable). The needs ranking, trades, offers,
+  counters and Shop count your weeks without the punted categories. `GET /season/profile`: each settled week by category.
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
-  far above it each is in the categories you're short of (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
+  far above it each is in the categories you're short of and your build keeps (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=`, `ids=` and `club=` filter to streamers, keepers, named players or one club's. The page (Players, with Compare,
   for daily lineups the Schedule grid, and where offered the Planner as its other modes) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double, xP and worth), over tabs Fits needs, Value, Streamers,
   Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.

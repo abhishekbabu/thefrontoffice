@@ -107,7 +107,7 @@ const week = { label: "Week 11", week: 11, win: null, date: "", detail: "", resu
 
 const busy: LeagueSchedule = {
   ...schedule,
-  season: [{ ...week, opponent: "Lizzo", is_current: true }],
+  season: [{ categories: {}, ...week, opponent: "Lizzo", is_current: true }],
   activity: [...schedule.activity, drop("Lizzo", "Their WR", { is_opponent: true }), drop("Me", "My WR", { is_mine: true }), drop("Other", "Other WR")],
 };
 

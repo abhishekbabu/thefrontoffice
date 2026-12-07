@@ -45,3 +45,7 @@ class PlayerPage(BaseModel):
             "lead the page — each with the drop it makes. Empty otherwise."
         ),
     )
+    punted: list[str] = Field(
+        default_factory=list,
+        description="The categories the league's build punts, which a wire ranked by your needs leaves out of them.",
+    )

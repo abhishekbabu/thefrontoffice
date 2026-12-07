@@ -13,6 +13,7 @@ and the spot it frees for a player due back.
 import logging
 from collections.abc import Callable
 
+from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.offers import check
 from thefrontoffice.application.season import (
     MIN_THEIR_GAIN,
@@ -48,11 +49,15 @@ a category a week, or half a point a week at a position."""
 class CounterOfferEngine:
     """Turns any CounterProvider into the counters worth sending back to an offer."""
 
-    def __init__(self, provider: CounterProvider, *, needs: Callable[[str], list[TeamNeeds]]):
+    def __init__(
+        self, provider: CounterProvider, *, needs: Callable[[str], list[TeamNeeds]], builds: Builds | None = None
+    ):
         """
         Args:
             needs: every team's needs in a league, which each counter is pitched on; none where none are read.
+            builds: each league's build, which your weeks are measured under; None measures every category.
         """
+        self.builds = builds
         self.provider = provider
         self.needs = needs
 
@@ -65,7 +70,8 @@ class CounterOfferEngine:
             TeamNotFoundError, PlayerNotFoundError: as the provider raises them.
         """
         check(offer)
-        market = self.provider.counter_market(league_id, offer)
+        build = applied(self.builds, league_id)
+        market = self.provider.counter_market(league_id, offer, build=build)
         if market is None:
             raise TradingClosedError()
         before = simulate_season(market.season)
@@ -98,6 +104,7 @@ class CounterOfferEngine:
             ],
             measure=market.measure,
             ranked_by=ranked_by,
+            punted=build.punted,
         )
 
 

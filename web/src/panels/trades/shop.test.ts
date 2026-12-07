@@ -130,6 +130,7 @@ describe("Shop a player", () => {
             asked = new URL(request.url).search;
 
             const shopped: Shopping = {
+              punted: [],
               player_id: "c",
               player: "Coward",
               targets: [target("accept", "Daniels"), target("decline", "Mitchell")],

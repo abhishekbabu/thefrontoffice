@@ -16,6 +16,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 
+from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.results import WORTH, result
 from thefrontoffice.domain.models import (
     Fixture,
@@ -188,8 +189,10 @@ class SeasonEngine:
 class MarketEngine:
     """The trades worth offering, priced against the playoff race and the playoffs after it."""
 
-    def __init__(self, provider: TradeMarketProvider):
+    def __init__(self, provider: TradeMarketProvider, *, builds: Builds | None = None):
+        """`builds` is each league's build, which your weeks are measured under; None measures every category."""
         self.provider = provider
+        self.builds = builds
 
     def trades(self, league_id: str) -> Trades:
         """The trades that would do most for you, best first; none past the deadline.
@@ -205,9 +208,10 @@ class MarketEngine:
         it — one seed, the same draws in the same order — so the difference is
         the trade and not the luck of two different sets of seasons.
         """
-        market = self.provider.trade_market(league_id)
+        build = applied(self.builds, league_id)
+        market = self.provider.trade_market(league_id, build=build)
         if market is None or not market.season.spots or not market.options:
-            return Trades()
+            return Trades(punted=build.punted)
         before = simulate_season(market.season)
         chances = {t.team_id: t.playoffs for t in before.teams}
         safe = before.playoffs >= SAFE
@@ -237,7 +241,12 @@ class MarketEngine:
             shown = sorted(worth, key=lambda idea: (-idea.playoffs_change, -idea.points))
         ranked_by: TradeRank = "total" if safe else "playoffs_change"
         return _said_once(shown[:TRADES_SHOWN]).model_copy(
-            update={"ranked_by": ranked_by, "measure": market.measure, "deadline": market.deadline}
+            update={
+                "ranked_by": ranked_by,
+                "measure": market.measure,
+                "deadline": market.deadline,
+                "punted": build.punted,
+            }
         )
 
 

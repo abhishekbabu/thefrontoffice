@@ -9,10 +9,11 @@ Also which season a date belongs to, and where a league and its teams live on Ya
 
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
+from typing import Literal
 
 from thefrontoffice.adapters.outbound.competitions import brackets
 from thefrontoffice.adapters.outbound.competitions.dates import span
-from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueRules, Team
+from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, LeagueRules, Team
 from thefrontoffice.adapters.outbound.competitions.nba.rules import PACIFIC
 from thefrontoffice.domain.models import Outcome, ScheduleRow, StandingRow, record
 
@@ -143,9 +144,42 @@ def season(
                 outcome=ended(found),
                 is_current=week == current,
                 playoffs=bool(playoff),
+                categories=_categories(found, rules) if not points else {},
             )
         )
     return rows
+
+
+Lead = Literal["mine", "theirs", "even"]
+
+LEAD_OUTCOME: dict[Lead, Outcome] = {"mine": "won", "theirs": "lost", "even": "drawn"}
+
+
+def lead(category: LeagueCategory, mine: str, theirs: str) -> Lead | None:
+    """Who is ahead, or None where either figure is not a number yet: a week to come prints a dash."""
+    try:
+        ours, other = float(mine), float(theirs)
+    except ValueError:
+        return None
+    if ours == other:
+        return "even"
+    return "mine" if (ours < other) == category.fewer_wins else "theirs"
+
+
+def _categories(found: HeadToHead | None, rules: LeagueRules) -> dict[str, Outcome]:
+    """How each category of a settled week ended for you, by the league's name; none before it is settled."""
+    if found is None or not found.settled:
+        return {}
+    return {
+        category.name: LEAD_OUTCOME[side]
+        for category in rules.categories
+        if (
+            side := lead(
+                category, found.mine.stats.get(category.stat_id, ""), found.opponent.stats.get(category.stat_id, "")
+            )
+        )
+        is not None
+    }
 
 
 EVERY_CATEGORY = "head"

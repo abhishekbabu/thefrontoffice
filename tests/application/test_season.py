@@ -9,7 +9,9 @@ from dataclasses import replace
 from datetime import date
 
 from support.simulation import FEW, odds_split
+from support.stores import FakeBuildStore
 
+from thefrontoffice.application.builds import Builds
 from thefrontoffice.application.season import (
     MarketEngine,
     SeasonEngine,
@@ -17,6 +19,7 @@ from thefrontoffice.application.season import (
     simulate_season,
 )
 from thefrontoffice.domain.models import (
+    Build,
     Fixture,
     SeasonInput,
     Stat,
@@ -175,7 +178,7 @@ class _Over:
     def season_input(self, league_id: str) -> SeasonInput | None:
         return None
 
-    def trade_market(self, league_id: str) -> TradeMarket | None:
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         return None
 
 
@@ -228,8 +231,27 @@ class _Market:
     def season_input(self, league_id: str) -> SeasonInput | None:
         return self.season
 
-    def trade_market(self, league_id: str) -> TradeMarket | None:
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
+        self.build = build
         return TradeMarket(season=self.season, options=self.options, regular_weeks=self.regular_weeks, playoff_weeks=3)
+
+
+def test_the_trades_are_priced_under_the_leagues_build_and_say_so() -> None:
+    store = FakeBuildStore()
+    Builds(store, "nba-yahoo").save("L1", Build(punted=["AST"]))
+    market = _Market(_trade("b", mine=115, theirs=101))
+
+    trades = MarketEngine(market, builds=Builds(store, "nba-yahoo")).trades("L1")
+
+    assert market.build == Build(punted=["AST"])
+    assert trades.punted == ["AST"]
+
+
+def test_without_a_build_the_trades_are_priced_on_every_category() -> None:
+    market = _Market(_trade("b", mine=115, theirs=101))
+
+    assert MarketEngine(market).trades("L1").punted == []
+    assert market.build == Build()
 
 
 def test_a_trade_that_makes_you_stronger_raises_your_playoff_chance() -> None:
@@ -465,7 +487,7 @@ class _CategoryMarket:
         self.options = options
         self.their_least, self.total_least = their_least, total_least
 
-    def trade_market(self, league_id: str) -> TradeMarket | None:
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         return TradeMarket(
             season=CATEGORY_RACE,
             options=self.options,

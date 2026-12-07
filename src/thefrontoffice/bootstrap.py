@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.platforms.yahoo.paths import ScoreboardPace
     from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionResponses, SessionState
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
+    from thefrontoffice.adapters.outbound.storage.builds import DiskBuildStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.pins import DiskLeaguePinStore
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
@@ -290,6 +291,13 @@ def _league_pins(settings: AppSettings) -> DiskLeaguePinStore:
     from thefrontoffice.adapters.outbound.storage.pins import DiskLeaguePinStore
 
     return DiskLeaguePinStore(_disk_cache(settings.item_state_dir))
+
+
+def _build_store(settings: AppSettings) -> DiskBuildStore:
+    """The build each league's manager chose, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.builds import DiskBuildStore
+
+    return DiskBuildStore(_disk_cache(settings.item_state_dir))
 
 
 def _player_lists(settings: AppSettings) -> DiskPlayerListStore:
@@ -620,6 +628,7 @@ def wiring(
         league_pins=_league_pins(settings),
         verdicts=_verdict_store(settings),
         plans=_plan_store(settings),
+        builds=_build_store(settings),
         logins=competitions.logins(),
         captures=competitions.captures(),
         renewals=competitions.renewals(),
