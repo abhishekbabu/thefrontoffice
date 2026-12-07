@@ -11,6 +11,7 @@ import { playerName } from "@/components/league/rosters/roster-table";
 import { Button } from "@/components/ui/controls/button";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { Input, SearchInput } from "@/components/ui/controls/input";
+import { Select } from "@/components/ui/controls/select";
 import { Icon } from "@/components/ui/icon";
 import { Label, Meta } from "@/components/ui/label";
 import { ListRow } from "@/components/ui/list";
@@ -172,17 +173,14 @@ const PlanFormNoDeps = Html.component({
         ),
       h.label.class("flex items-center gap-3").children(
         Label(h, { class: "w-24 shrink-0" }).children(words.drop),
-        h.select
-          .class(
-            "h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-11 max-md:text-base",
-          )
-          .attrs({ "aria-label": `${words.drop}: one of yours` })
-          .value(draft.drop_id)
-          .on("change", ({ value }) => PlanFormMessage.PickedDrop({ value }))
-          .children(
-            h.option.attrs({ value: "" }).children("Nobody"),
-            roster.map((p) => h.option.key(p.player_id).attrs({ value: p.player_id }).children(playerName(p))),
-          ),
+        Select(h, {
+          label: `${words.drop}: one of yours`,
+          value: draft.drop_id,
+          choices: roster.map((p) => ({ value: p.player_id, label: playerName(p) })),
+          empty: "Nobody",
+          onPick: (value) => PlanFormMessage.PickedDrop({ value }),
+          class: "flex-1",
+        }),
       ),
       h.div.class("flex flex-wrap items-center justify-end gap-2").children(
         model.failed && h.span.class("mr-auto text-[13px] text-destructive").children(`Not planned: ${model.failed}`),

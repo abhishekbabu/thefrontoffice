@@ -13,6 +13,7 @@ import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ExternalLink } from "@/components/ui/controls/external-link";
+import { Select } from "@/components/ui/controls/select";
 import { MARKER } from "@/components/ui/controls/tabs";
 import { ToggleChip } from "@/components/ui/controls/toggle";
 import { SortState } from "@/components/ui/data-table";
@@ -205,19 +206,13 @@ export const RostersPanel = Html.component({
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-5").children(
         teams.length > 1 &&
-          h.select
-            .class("h-9 max-w-[16rem] rounded-md border border-input bg-background px-2 text-[13px] font-medium max-md:h-11 max-md:text-base")
-            .attrs({ "aria-label": "Team" })
-            .value(selected?.team_id ?? "")
-            .on("change", ({ value }) => RostersPanelMessage.PickedTeam({ value }))
-            .children(
-              teams.map((t) =>
-                h.option
-                  .key(t.team_id)
-                  .attrs({ value: t.team_id })
-                  .children(t.is_mine ? `${t.name} (you)` : t.name),
-              ),
-            ),
+          Select(h, {
+            label: "Team",
+            value: selected?.team_id ?? "",
+            choices: teams.map((t) => ({ value: t.team_id, label: t.is_mine ? `${t.name} (you)` : t.name })),
+            onPick: (value) => RostersPanelMessage.PickedTeam({ value }),
+            class: "max-w-[16rem] max-md:max-w-full",
+          }),
         needs && needsSaid(needs) && Meta(h).children(needsSaid(needs)),
       ),
 

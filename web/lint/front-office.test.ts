@@ -1,5 +1,5 @@
 import { RuleTester } from "oxlint/plugins-dev";
-import { noIdentityBranch, noNativeTitle, semanticColor } from "./front-office";
+import { noIdentityBranch, noNativeSelect, noNativeTitle, semanticColor } from "./front-office";
 
 const tester = new RuleTester({ languageOptions: { sourceType: "module" } });
 
@@ -64,5 +64,18 @@ tester.run("no-identity-branch", noIdentityBranch, {
     { code: 'if (platform.includes("yahoo")) show();', errors: 1 },
     // `in` against one.
     { code: 'if ("sleeper" in links) show();', errors: 1 },
+  ],
+});
+
+tester.run("no-native-select", noNativeSelect, {
+  valid: [
+    { code: 'Select(h, { label: "Team", value, choices, onPick });' },
+    { code: "h.option.attrs({ value });" },
+    // A key read by its string is data, not a builder.
+    { code: 'const b = a["select"];' },
+  ],
+  invalid: [
+    { code: 'h.select.attrs({ "aria-label": "Team" });', errors: 1 },
+    { code: "html.select.children(options);", errors: 1 },
   ],
 });

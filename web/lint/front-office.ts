@@ -186,11 +186,35 @@ export const noIdentityBranch: Rule = {
   },
 };
 
+/**
+ * Every list to pick one from is `Select` (components/ui/controls/select.ts).
+ * Four were styled where they stood and drifted: the browser's arrow against
+ * the border, a different padding, width and weight in each.
+ *
+ * An element is made from its builder, `h.select`, so that is what this
+ * catches; `Select` itself is the one file allowed it (`.oxlintrc.json`).
+ */
+export const noNativeSelect: Rule = {
+  meta: { type: "problem", docs: { description: "Use the Select control, not a raw <select>." } },
+  create(context) {
+    return {
+      MemberExpression(node) {
+        if (!node.computed && node.property.type === "Identifier" && node.property.name === "select")
+          context.report({
+            node: node.property,
+            message: "Use Select (components/ui/controls/select.ts): one arrow, padding and tap target for every list.",
+          });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "front-office" },
   rules: {
     "semantic-color": semanticColor,
     "no-native-title": noNativeTitle,
     "no-identity-branch": noIdentityBranch,
+    "no-native-select": noNativeSelect,
   },
 };
