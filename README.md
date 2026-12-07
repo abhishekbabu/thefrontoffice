@@ -78,7 +78,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Each player it draws gets a floor–ceiling mark (10th–90th
   percentile of his simulated weeks, tagged "3g" where it sums games; a category league's on the
   Value column's scale) on the lineup (a day's from today on), start/sit rows and the Players picks
-  (a category league's wire ranged, not priced); a start the simulation gains on despite a lower median
+  (NBA's wire ranged over the nights its lineup would start him, not priced); a start the simulation gains on despite a lower median
   says why: behind (under 45%), "start X for the higher ceiling"; ahead (over 55%), the higher floor. In
   a category week, a start trailing in a close category he has the higher ceiling in says "Behind in 3PTM".
   Every move shows what it does to both, live on Sundays. The

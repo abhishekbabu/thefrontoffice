@@ -190,25 +190,44 @@ def categories(
     )
 
 
-def wire(players: Sequence[Player], week: Week, stats: Sequence[str], valued: Valuer) -> tuple[CategoryMove, ...]:
-    """Each free agent as a change to range rather than to price: every game his club has left that he could play
-    (`_available`), each valued on the Value column's scale. A player with none, or no game to value, is left out."""
+Score = Callable[[Sequence[NBAGameLog]], tuple[float, ...]]
+"""A free agent's recent games, each read as one figure in the league's measure."""
+
+
+def wire(
+    players: Sequence[Player], week: Week, starts: Callable[[Player], int], score: Score, error: float = 0.0
+) -> tuple[Outcomes, ...]:
+    """Each free agent to range rather than price (`MatchupInput.ranged`): the nights he would start (`starts`),
+    each drawn from his recent games as `score` reads them (`points_of`, `values_of`), his week spread by `error`
+    as the rosters' are. A player who would start none, or has no game to read, is left out."""
+    found = []
+    for p in players:
+        games, samples = starts(p), score(week.games(p))
+        if games and samples:
+            projected = _mean(samples) * games
+            found.append(Outcomes(p.player_key, p.name, projected, samples, projection_error=error, games=games))
+    return tuple(found)
+
+
+def points_of(weights: Mapping[str, float]) -> Score:
+    """A points league's reading of a game: his fantasy points under `weights`."""
+    return lambda logs: tuple(_scored(logs, weights))
+
+
+def values_of(valued: Valuer) -> Score:
+    """A category league's reading of a game: its value on the Value column's scale (`_values`)."""
+    return lambda logs: _values(logs, valued)
+
+
+def games_left(week: Week) -> Callable[[Player], int]:
+    """Every game his club has left that he could play (`_available`): where no lineup's nights can be counted."""
     nights: dict[str, list[date]] = {}
     for game in week.left:
         day = parse_day(game.date)
         if day is not None:
             for club in (game.home, game.away):
                 nights.setdefault(club.upper(), []).append(day)
-    moves = []
-    for p in players:
-        games = sum(1 for day in nights.get(p.team.upper(), []) if _available(p, day, week.returns))
-        logs = week.games(p)
-        values = _values(logs, valued)
-        if games and values:
-            moves.append(
-                CategoryMove(f"wire:{p.player_key}", (StatLines(p.player_key, _samples(logs, stats), games, values),))
-            )
-    return tuple(moves)
+    return lambda p: sum(1 for day in nights.get(p.team.upper(), []) if _available(p, day, week.returns))
 
 
 def _values(logs: Sequence[NBAGameLog], valued: Valuer) -> tuple[float, ...]:

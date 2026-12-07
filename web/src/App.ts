@@ -209,6 +209,12 @@ const AppNoDeps = AppDef.make({
     // phone the app's bar above it would be a second line saying less.
     const inLeague = active !== undefined && league !== undefined;
 
+    // Read off the address, not off the leagues arriving: decided once they had, the bar stood over the page
+    // until then and the page jumped up its height when it went. Still drawn where the address names no
+    // competition this app can open, so a phone keeps its way to Settings.
+    const leaguePage =
+      page.page === "competition" && (!AsyncResult.isSuccess(h.queries.competitions) || active !== undefined);
+
     /**
      * The column beside the rail: one `if` per state, rather than a ternary
      * chain seven levels deep inside the layout.
@@ -304,7 +310,7 @@ const AppNoDeps = AppDef.make({
                   .class(
                     cn(
                       "relative z-30 flex flex-col border-b border-border bg-card px-3 py-2 md:col-start-1 md:row-start-1 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-4",
-                      inLeague && "max-md:hidden",
+                      leaguePage && "max-md:hidden",
                     ),
                   )
                   .children(

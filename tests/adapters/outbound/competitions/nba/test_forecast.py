@@ -14,10 +14,13 @@ from thefrontoffice.adapters.outbound.competitions.nba.forecast import (
     categories,
     chase,
     entering,
+    games_left,
     moved,
     points,
+    points_of,
     starts,
     undone,
+    values_of,
     wire,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
@@ -248,21 +251,41 @@ def test_a_game_the_scale_cannot_value_leaves_a_player_unvalued() -> None:
     assert matchup is not None and matchup.mine[0].values == ()
 
 
-def test_a_free_agent_is_ranged_over_every_game_his_club_has_left_that_he_can_play() -> None:
-    logs = {
-        "Free": [_game(pts=20, reb=8), _game(pts=10, reb=2)],
-        "Hurt": [_game(pts=25, reb=5)],
-        "Idle": [_game(pts=9)],
-    }
-    free = make_player("Free", team="LAL", key="f")
-    hurt = make_player("Hurt", team="DEN", key="h", status="O")
-    idle = make_player("Idle", team="BOS", key="i")
-    back = {"h": date(2026, 2, 14)}
+WIRE_LOGS = {
+    "Free": [_game(pts=20, reb=8), _game(pts=10, reb=2)],
+    "Hurt": [_game(pts=25, reb=5)],
+    "Idle": [_game(pts=9)],
+}
+FREE = make_player("Free", team="LAL", key="f")
+HURT = make_player("Hurt", team="DEN", key="h", status="O")
+IDLE = make_player("Idle", team="BOS", key="i")
 
-    moves = wire([free, hurt, idle], _week(logs, returns=back), ("pts", "reb"), _valuer(logs))
 
-    assert [(m.key, m.lines[0].player_id, m.lines[0].games) for m in moves] == [("wire:f", "f", 3), ("wire:h", "h", 1)]
-    assert len(moves[0].lines[0].values) == 2
+def test_where_no_nights_can_be_counted_a_free_agent_starts_every_game_his_club_has_left_that_he_can_play() -> None:
+    week = _week(WIRE_LOGS, returns={"h": date(2026, 2, 14)})
+
+    starts = games_left(week)
+
+    assert [starts(p) for p in (FREE, HURT, IDLE)] == [3, 1, 0]
+
+
+def test_a_free_agent_is_ranged_over_the_nights_he_would_start_in_the_leagues_measure() -> None:
+    week = _week(WIRE_LOGS)
+    nights = {"f": 2, "h": 1, "i": 0}
+
+    found = wire([FREE, HURT, IDLE], week, lambda p: nights[p.player_key], points_of({"12": 1.0}), error=0.1)
+
+    assert [(o.player_id, o.games, o.samples) for o in found] == [("f", 2, (20.0, 10.0)), ("h", 1, (25.0,))]
+    assert (found[0].projection, found[0].projection_error) == (30.0, 0.1)
+
+
+def test_a_category_free_agent_is_read_in_value_and_one_with_no_game_to_read_is_left_out() -> None:
+    week = _week(WIRE_LOGS)
+
+    found = wire([FREE, IDLE], week, lambda p: 2, values_of(_valuer(WIRE_LOGS)))
+
+    assert [(o.player_id, len(o.samples), o.projection_error) for o in found] == [("f", 2, 0.0), ("i", 1, 0.0)]
+    assert wire([FREE], week, lambda p: 2, values_of(_valuer({}))) == ()
 
 
 def test_a_league_scoring_a_category_no_box_score_here_builds_is_not_forecast() -> None:

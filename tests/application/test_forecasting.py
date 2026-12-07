@@ -697,24 +697,34 @@ def test_a_category_change_ranges_each_player_it_moves_in_each_counting_category
     assert found["b"]["PTS"].median == 8.0
 
 
-class _CategoryWire(FakeForecast):
-    """A category week whose free agents are ranged as changes of their own: X valued, Y not."""
+class _Unpriced(FakeForecast):
+    """A week whose free agents are ranged, not priced: X over three games, Y with no game, Z with nothing to draw;
+    won on categories where `categories`."""
+
+    def __init__(self, *, categories: bool = False) -> None:
+        super().__init__()
+        self.categories = categories
 
     def matchup(self, candidates: Sequence[str]) -> MatchupInput | None:
-        lines = {"x": StatLines("x", ((1.0, 2.0, 10.0, 1.0),), 3, values=(2.0,)), "y": StatLines("y", ((1.0,) * 4,), 2)}
-        moves = tuple(CategoryMove(f"wire:{pid}", (lines[pid],)) for pid in candidates)
-        return MatchupInput(mine=(), theirs=(), categories=replace(_week((0,) * 4, (0,) * 4), moves=moves))
+        found = {
+            "x": Outcomes("x", "X", 6.0, (2.0,), games=3),
+            "y": Outcomes("y", "Y", 0.0, (2.0,), games=0),
+            "z": Outcomes("z", "Z", 0.0, (), games=2),
+        }
+        week = _week((0,) * 4, (0,) * 4) if self.categories else None
+        return MatchupInput(mine=(), theirs=(), categories=week, ranged=tuple(found[pid] for pid in candidates))
 
 
-def test_a_category_weeks_free_agents_are_ranged_and_not_priced() -> None:
-    chances, ranges = ForecastEngine(_CategoryWire()).wire("L1", ["x", "y"])
+@pytest.mark.parametrize(("won_on_categories", "unit"), [(True, "value"), (False, "")], ids=["categories", "points"])
+def test_a_free_agent_a_competition_does_not_price_is_ranged_over_his_games(won_on_categories: bool, unit: str) -> None:
+    chances, ranges = ForecastEngine(_Unpriced(categories=won_on_categories)).wire("L1", ["x", "y", "z"])
 
     assert chances == [] and set(ranges) == {"x"}
-    assert (ranges["x"].median, ranges["x"].games, ranges["x"].unit) == (6.0, 3, "value")
+    assert (ranges["x"].median, ranges["x"].games, ranges["x"].unit) == (6.0, 3, unit)
 
 
 def test_nothing_asked_and_no_matchup_range_nobody() -> None:
-    assert ForecastEngine(_CategoryWire()).wire("L1", []) == ([], {})
+    assert ForecastEngine(_Unpriced()).wire("L1", []) == ([], {})
     assert ForecastEngine(FakeForecast()).wire("L1", ["x"]) == ([], {})
 
 
