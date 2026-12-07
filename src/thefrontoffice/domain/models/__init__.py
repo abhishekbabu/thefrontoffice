@@ -88,6 +88,7 @@ from thefrontoffice.domain.models.contest import (
     ContestLine,
     ContestMove,
     Standing,
+    chased,
     locked,
     pushed,
     standing,
@@ -263,6 +264,7 @@ from thefrontoffice.domain.models.week import (
 )
 
 __all__ = [
+    "chased",
     "GridFigure",
     "GridGame",
     "GridPeriod",

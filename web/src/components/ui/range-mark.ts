@@ -27,6 +27,19 @@ export function said(range: ScoreRange): string {
   return `Floor ${figure(range.floor)} · median ${figure(range.median)} · ceiling ${figure(range.ceiling)}`;
 }
 
+/**
+ * What the range is counted in and over, where that is not one game in the league's points: "value, 3 games",
+ * "3PTM". A week's total never reads as a game's figure, nor a category's as the league's value.
+ */
+export function measured(range: ScoreRange): string {
+  return [range.unit, range.games > 1 ? `${range.games} games` : ""].filter(Boolean).join(", ");
+}
+
+/** The tag beside the mark: "3g" for a range summing several games, so it never reads beside a game's figure. */
+function tagged(range: ScoreRange): string {
+  return range.games > 1 ? `${range.games}g` : "";
+}
+
 /** Where the median sits along the track, as a share of it: the middle where the range has no width. */
 export function placed(range: ScoreRange): number {
   const width = range.ceiling - range.floor;
@@ -39,7 +52,9 @@ export function RangeMark<M>(
   h: Html.H<M>,
   { key, range, class: extra }: { key: string; range: ScoreRange; class?: string | undefined },
 ) {
-  const full = `${said(range)}, the 10th to 90th percentile of his simulated weeks`;
+  const over = measured(range);
+  const full = `${said(range)}${over ? ` (${over})` : ""}, the 10th to 90th percentile of his simulated weeks`;
+  const tag = tagged(range);
 
   return Hint(h, {
     key,
@@ -58,6 +73,7 @@ export function RangeMark<M>(
               .style({ left: `${placed(range) * 100}%` }),
           ),
           figure(range.ceiling),
+          tag && h.span.attrs({ "aria-hidden": "true", class: "text-[10px] text-muted-foreground/70" }).children(tag),
         ),
     },
   });
