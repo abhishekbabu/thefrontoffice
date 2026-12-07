@@ -38,6 +38,7 @@ def test_the_drawer_says_whose_roster_he_is_on() -> None:
     assert _detail(client, "rb2").owner != _detail(client, "qb1").owner
     assert _detail(client, "wr9").owner == FREE_AGENT
     assert [_detail(client, pid).available for pid in ("qb1", "rb2", "wr9")] == [False, False, True]
+    assert [_detail(client, pid).owner_id for pid in ("qb1", "wr9")] == ["1", ""]
 
 
 def test_his_draft_pick_is_placed_in_its_round_and_names_who_made_it() -> None:
@@ -151,7 +152,7 @@ def test_the_move_log_is_the_whole_seasons_activity_oldest_first_with_every_team
     client = league_client(
         transactions={
             1: [Transaction(kind="free_agent", roster_ids=[1], adds={"rb1": 1}, drops={}, when=1_762_000_000_000)],
-            3: [claim],
+            3: [claim, Transaction(kind="commissioner", roster_ids=[3], adds={"te9": 3}, drops={}, when=1)],
         }
     )
     client.week = 3
@@ -164,4 +165,6 @@ def test_the_move_log_is_the_whole_seasons_activity_oldest_first_with_every_team
     assert [m.what for m in log.moves] == ["Free agent", "Waiver"]
     assert log.moves[0].bid_value is None  # a free-agent add, which no bid decided
     assert (log.moves[1].bid_value, log.moves[1].at) == (9, datetime(2025, 11, 13, 2, 13, 20, tzinfo=UTC))
-    assert log.mine == "Me" and log.mine in log.teams and len(log.teams) == len(client.rosters)
+    assert [m.team_id for m in log.moves[1].moves] == ["2"]  # the roster, as a table row addresses it
+    assert [t.name for t in log.teams if t.is_mine] == ["Me"] and len(log.teams) == len(client.rosters)
+    assert {t.team_id for t in log.teams} == {str(r.roster_id) for r in client.rosters}

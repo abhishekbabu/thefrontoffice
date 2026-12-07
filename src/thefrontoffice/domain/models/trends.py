@@ -32,6 +32,14 @@ BREAKOUT_MEASURES = 2
 BREAKOUT_GAMES = 2
 """Fewest recent games a breakout rests on: one game is a night, not a role."""
 
+GATE_SLACK = 0.05
+"""How far his playing time — the first share, minutes or snaps — may slip against his season and his role still
+count as growing: a twentieth, which is a blowout's worth. Past it, more shots or targets in less time is a hot
+stretch, however far they rose."""
+
+STARTER_BEFORE = 2
+"""Fewest earlier games a new starter must have come off the bench in, so a debut is not called a promotion."""
+
 
 class Opportunity(BaseModel):
     """One share of the game, over his last few games beside his season."""
@@ -66,17 +74,37 @@ def opportunity(
     return Opportunity(label=label, recent=recent, season=season, way=way, percent=percent, run=list(run))
 
 
+def gated(measures: Sequence[Opportunity]) -> bool:
+    """Whether his playing time — the first share, the opportunity every other one is made in — held: not under his
+    season's by more than `GATE_SLACK`. None to read is no gate."""
+    if not measures:
+        return True
+    time = measures[0]
+    return time.recent >= time.season * (1 - GATE_SLACK)
+
+
 def rising(measures: Sequence[Opportunity]) -> bool:
-    """A role growing: a share up and none down. More shots in fewer minutes is a hot stretch, not more of the game."""
-    return any(m.way == "up" for m in measures) and not any(m.way == "down" for m in measures)
+    """A role growing: a share up, none down, and his playing time held (`gated`). More shots in fewer minutes is a
+    hot stretch, not more of the game."""
+    return gated(measures) and any(m.way == "up" for m in measures) and not any(m.way == "down" for m in measures)
 
 
 def breakout(measures: Sequence[Opportunity], games: int) -> bool:
-    """A role breaking out: at least `BREAKOUT_MEASURES` shares up and none down, over at least `BREAKOUT_GAMES`."""
+    """A role breaking out: rising (`rising`), with at least `BREAKOUT_MEASURES` shares up, over at least
+    `BREAKOUT_GAMES`."""
+    return games >= BREAKOUT_GAMES and rising(measures) and sum(m.way == "up" for m in measures) >= BREAKOUT_MEASURES
+
+
+def new_starter(starts: Sequence[bool], recent: int) -> bool:
+    """Whether he started every one of his last `recent` games (`starts`, oldest first) having started under half of
+    the ones before, of which there are at least `STARTER_BEFORE`: a promotion, the other reason a role grows."""
+    before, last = starts[:-recent] if recent else starts, starts[-recent:] if recent else ()
     return (
-        games >= BREAKOUT_GAMES
-        and sum(m.way == "up" for m in measures) >= BREAKOUT_MEASURES
-        and not any(m.way == "down" for m in measures)
+        bool(last)
+        and len(last) == recent
+        and all(last)
+        and len(before) >= STARTER_BEFORE
+        and sum(before) < len(before) / 2
     )
 
 
@@ -116,6 +144,9 @@ class UsageTrend(BaseModel):
     reason: RoleDependence | None = Field(
         default=None, description="The teammate whose absence his role grew in, where one is out; null otherwise."
     )
+    new_starter: bool = Field(
+        default=False, description="Whether he started each of his recent games after coming off the bench before."
+    )
 
 
 def trend(
@@ -129,8 +160,10 @@ def trend(
     team: str = "",
     status: str = "",
     reason: RoleDependence | None = None,
+    starts: Sequence[bool] = (),
 ) -> UsageTrend:
-    """A player's trend with its breakout and lift read off its measures, by this module's one rule."""
+    """A player's trend with its breakout and lift read off its measures, by this module's one rule; `starts` says
+    which of his games he started, oldest first, where the platform says (`new_starter`)."""
     return UsageTrend(
         player_id=player_id,
         name=name,
@@ -144,6 +177,7 @@ def trend(
         breakout=breakout(measures, games),
         lift=lift(measures),
         reason=reason,
+        new_starter=new_starter(starts, games),
     )
 
 
@@ -153,6 +187,10 @@ class UsageTrends(BaseModel):
     recent: str = Field(description="What the recent figures cover: 'last 5 games', 'last 3 weeks'.")
     season: str = Field(description="What they are set beside: 'season', 'last 6 wks'.")
     trends: list[UsageTrend] = Field(default_factory=list, description="Biggest lift first.")
+    wire_rising: int = Field(
+        default=0, description="Every rising role nobody holds, the board's cap aside: what the page opens on."
+    )
+    wire_breakouts: int = Field(default=0, description="How many of `wire_rising` are breaking out.")
     watchable: bool = Field(
         default=False,
         description="Whether a free agent can be starred, so the to-do list names an add once his role opens.",

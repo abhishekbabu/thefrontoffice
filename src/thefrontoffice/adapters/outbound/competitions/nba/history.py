@@ -45,9 +45,15 @@ def recent(transactions: Sequence[LeagueMove], now: datetime, mine: str = "", op
     return [_row(t, mine, opponent) for t in sorted(lately, key=lambda t: t.timestamp, reverse=True)]
 
 
+COMMISSIONER = "commish"
+"""Yahoo's kind for a move the league's commissioner made on a team's behalf."""
+
+
 def season(transactions: Sequence[LeagueMove], mine: str = "") -> list[ActivityRow]:
-    """Every move this season, oldest first: what each manager's profile is counted from."""
-    return [_row(t, mine) for t in sorted(transactions, key=lambda t: t.timestamp)]
+    """Every move this season, oldest first: what each manager's profile is counted from. A commissioner's move
+    is left out: it is the league's office acting, not the manager whose roster it moved."""
+    made = [t for t in transactions if t.kind != COMMISSIONER]
+    return [_row(t, mine) for t in sorted(made, key=lambda t: t.timestamp)]
 
 
 def pending(waiting: Sequence[LeagueMove], mine: str, opponent: str = "") -> list[ActivityRow]:
@@ -117,7 +123,9 @@ def _row(move: LeagueMove, mine: str, opponent: str = "") -> ActivityRow:
 def _moved(player: MovedPlayer) -> ActivityMove:
     """One player a move moved; in a trade the team that got him, as the team that made it otherwise."""
     change: Literal["added", "dropped"] = "dropped" if player.kind == "drop" else "added"
-    manager = player.source if change == "dropped" else player.destination
+    manager, team_id = (
+        (player.source, player.source_key) if change == "dropped" else (player.destination, player.destination_key)
+    )
     return ActivityMove(
         player_id=player.player_key,
         player=player.name,
@@ -125,6 +133,7 @@ def _moved(player: MovedPlayer) -> ActivityMove:
         team=player.team,
         change=change,
         manager=manager,
+        team_id=team_id,
     )
 
 

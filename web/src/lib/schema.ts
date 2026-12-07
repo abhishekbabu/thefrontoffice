@@ -956,6 +956,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/build/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Build Buy
+         * @description The trade the chosen build points to: the player it would sell, shopped under it. Its own request, a trade
+         *     search being seconds; kept for the day.
+         */
+        get: operations["build_buy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/accuracy": {
         parameters: {
             query?: never;
@@ -969,6 +990,27 @@ export interface paths {
          *     against what followed. Only what was kept: a week forecast before keeping began is not in it.
          */
         get: operations["accuracy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{key}/leagues/{league_id}/luck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Luck
+         * @description The season played: your record against your all-play one, every team's luck, and your lineups against the
+         *     best ones. Its own route: it reads every week played, which no other page waits on.
+         */
+        get: operations["luck"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1217,6 +1259,14 @@ export interface components {
             calls: components["schemas"]["GradedCall"][];
             /** @description How the projections fared on your players; None where the league keeps none. */
             projections: components["schemas"]["ProjectionErrors"] | null;
+            /** @description Every settled week of every league forecast, pooled: shown where this league's own buckets are too thin (`THIN`). None otherwise. */
+            pooled: components["schemas"]["Calibration"] | null;
+            /**
+             * Pooled Leagues
+             * @description The leagues `pooled` is drawn from.
+             * @default 0
+             */
+            pooled_leagues: number;
             /** @description Every finished week's matchups replayed after the fact, not the calls as made: what the live chances cannot yet show early on. None where the league's weeks cannot be rebuilt. */
             replayed: components["schemas"]["Calibration"] | null;
         };
@@ -1377,6 +1427,12 @@ export interface components {
              * @default
              */
             manager: string;
+            /**
+             * Team Id
+             * @description The same team by the platform's identifier, as a table row carries it; empty where unknown.
+             * @default
+             */
+            team_id: string;
         };
         /**
          * ActivityRow
@@ -1439,6 +1495,34 @@ export interface components {
             at: string | null;
         };
         /**
+         * BenchedStart
+         * @description Starts or points your lineups left on the bench in one week, by one player.
+         */
+        BenchedStart: {
+            /** Week */
+            week: number;
+            /** Player Id */
+            player_id: string;
+            /** Player */
+            player: string;
+            /**
+             * Lost
+             * @description What starting him would have added, counted in the season's `LineupEfficiency.unit`.
+             */
+            lost: number;
+            /**
+             * Times
+             * @description How many of the week's lineups left him out when he would have added: nights, or one.
+             * @default 1
+             */
+            times: number;
+            /**
+             * Day
+             * @description The day it happened, where the lineup is set by day and it was one day.
+             */
+            day: string | null;
+        };
+        /**
          * Build
          * @description The categories given up: weighed at nought by every ranking that reads categories, the rest at one.
          */
@@ -1450,15 +1534,28 @@ export interface components {
             punted?: string[];
         };
         /**
+         * BuildBuys
+         * @description The trade a build points to: one of yours to sell for one of theirs, priced under it. Its own read, a trade
+         *     search being seconds where the plan is not.
+         */
+        BuildBuys: {
+            /**
+             * Buys
+             * @description At most one; none for no punt, nobody to sell, or no trade worth offering.
+             */
+            buys: components["schemas"]["BuildChange"][];
+        };
+        /**
          * BuildChange
-         * @description One player a build moves: a free agent who climbs the wire under it, or one of yours whose value it drops.
+         * @description One player a build moves: a free agent who climbs the wire under it, one of yours whose value it drops, or
+         *     one of theirs a trade of him brings in.
          */
         BuildChange: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "add" | "sell";
+            kind: "add" | "sell" | "buy";
             /** Player Id */
             player_id: string;
             /** Name */
@@ -1471,9 +1568,21 @@ export interface components {
             places: number;
             /**
              * Categories
-             * @description For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on.
+             * @description For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on; to buy, the kept categories the trade lifts most.
              */
             categories: string[];
+            /**
+             * Team
+             * @description For a buy, the team he would come from; empty otherwise.
+             * @default
+             */
+            team: string;
+            /**
+             * Gives
+             * @description For a buy, who of yours the trade gives: the player to sell.
+             * @default
+             */
+            gives: string;
         };
         /**
          * BuildFit
@@ -1899,6 +2008,8 @@ export interface components {
             logs_trades: boolean;
             /** Forecasts */
             forecasts: boolean;
+            /** Reads Luck */
+            reads_luck: boolean;
             /** Reads Needs */
             reads_needs: boolean;
             /** Profiles Managers */
@@ -2882,6 +2993,26 @@ export interface components {
             theirs: number;
         };
         /**
+         * LineupEfficiency
+         * @description What your lineups got against the best they could have been.
+         */
+        LineupEfficiency: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "starts" | "pts";
+            /** Scored */
+            scored: number;
+            /** Best */
+            best: number;
+            /**
+             * Share
+             * @description `scored` over `best`, 0 to 1; None where the best scored nothing.
+             */
+            share: number | null;
+        };
+        /**
          * LoggedMove
          * @description A to-do item the manager acted on, kept as it read when suggested, with what has happened since.
          *
@@ -3000,6 +3131,12 @@ export interface components {
         ManagerProfile: {
             /** Team */
             team: string;
+            /**
+             * Team Id
+             * @description The team by the platform's identifier, which a table row or a drawer's owner joins on.
+             * @default
+             */
+            team_id: string;
             /**
              * Is Mine
              * @default false
@@ -3829,7 +3966,7 @@ export interface components {
             this_week: components["schemas"]["Stat"] | null;
             /**
              * Standing
-             * @description On the wire: how far he sits from the pool in each category the league scores, in the pool's spread and signed so more helps — a percentage by its impact on a team's rate (his rate's gap to the pool's, times his attempts a game), so a high rate on few shots does not outrank a good one on many. Empty where the competition reads none; a ranking by your needs then reads the column's own figure.
+             * @description On the wire and on a roster: how far he sits from the week's pool in each category the league scores, in the pool's spread and signed so more helps — a percentage by its impact on a team's rate (his rate's gap to the pool's, times his attempts a game), so a high rate on few shots does not outrank a good one on many. Empty where the competition reads none; a ranking by your needs then reads the column's own figure.
              */
             standing: {
                 [key: string]: number;
@@ -3976,6 +4113,12 @@ export interface components {
              * @default
              */
             owner: string;
+            /**
+             * Owner Id
+             * @description The team holding him by the platform's identifier, as a table row carries it; empty for nobody's or where unknown.
+             * @default
+             */
+            owner_id: string;
             /** @description His club's schedule over the league's playoff periods left; None where none is left or read. */
             playoff_run: components["schemas"]["PlayoffRun"] | null;
             /**
@@ -4301,6 +4444,12 @@ export interface components {
              * @description Set where the start has the lower median and is still the better start for the week's odds: `chase` (behind, the higher ceiling) or `protect` (ahead, the higher floor). None otherwise.
              */
             stance: ("chase" | "protect") | null;
+            /**
+             * Category
+             * @description In a week won on categories, the close category you trail in that the start chases with the higher ceiling in it (`contest.chased`); `start` and `sit` are then each one's range in it. Empty otherwise.
+             * @default
+             */
+            category: string;
         };
         /**
          * Refreshed
@@ -4614,6 +4763,18 @@ export interface components {
              * @description Ninetieth percentile: one week in ten he scores more.
              */
             ceiling: number;
+            /**
+             * Games
+             * @description How many games the range sums: a week of three reads as three games' total, never a game's.
+             * @default 1
+             */
+            games: number;
+            /**
+             * Unit
+             * @description What it is counted in where that is not the league's points: 'value' for a category league's value (the scale of a game's Value), or the category a range of one category is in: '3PTM'.
+             * @default
+             */
+            unit: string;
         };
         /**
          * ScoutReport
@@ -4642,6 +4803,39 @@ export interface components {
              * @description Figures read straight from the platform, never written by the model.
              */
             headline: components["schemas"]["Stat"][];
+        };
+        /**
+         * SeasonLuck
+         * @description Luck and lineup efficiency over the regular season played so far.
+         */
+        SeasonLuck: {
+            /**
+             * Weeks
+             * @description How many weeks it counts.
+             */
+            weeks: number;
+            /**
+             * Through
+             * @description The last week counted; None before any is settled.
+             */
+            through: number | null;
+            /**
+             * Fortune
+             * @description What your luck adds up to; None where there is no head-to-head record to judge.
+             */
+            fortune: ("lucky" | "unlucky" | "even") | null;
+            /**
+             * Teams
+             * @description Every team, luckiest first; yours is `mine`.
+             */
+            teams: components["schemas"]["TeamLuck"][];
+            /** @description Your lineups against the best ones; None where they cannot be read. */
+            lineup: components["schemas"]["LineupEfficiency"] | null;
+            /**
+             * Benched
+             * @description What your lineups left on the bench, by week and player, the most first.
+             */
+            benched: components["schemas"]["BenchedStart"][];
         };
         /**
          * SessionStatus
@@ -5379,6 +5573,35 @@ export interface components {
             reason: string;
         };
         /**
+         * TeamLuck
+         * @description One team's season against its schedule and against everyone.
+         */
+        TeamLuck: {
+            /** Team Id */
+            team_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+            /** @description Its head-to-head record over the weeks counted; None where it plays no head-to-heads. */
+            record: components["schemas"]["WinLoss"] | null;
+            /** @description Its record had it played every other team every week counted. */
+            all_play: components["schemas"]["WinLoss"];
+            /**
+             * Expected Wins
+             * @description The wins its all-play rate earns over the weeks it played somebody, a tie half one.
+             */
+            expected_wins: number | null;
+            /**
+             * Luck
+             * @description Wins over `expected_wins`, a tie half one: above nought the schedule helped.
+             */
+            luck: number | null;
+        };
+        /**
          * TeamNeeds
          * @description One team's needs, read against the rest of the league.
          *
@@ -5714,6 +5937,12 @@ export interface components {
             lift: number;
             /** @description The teammate whose absence his role grew in, where one is out; null otherwise. */
             reason: components["schemas"]["RoleDependence"] | null;
+            /**
+             * New Starter
+             * @description Whether he started each of his recent games after coming off the bench before.
+             * @default false
+             */
+            new_starter: boolean;
         };
         /**
          * UsageTrends
@@ -5735,6 +5964,18 @@ export interface components {
              * @description Biggest lift first.
              */
             trends: components["schemas"]["UsageTrend"][];
+            /**
+             * Wire Rising
+             * @description Every rising role nobody holds, the board's cap aside: what the page opens on.
+             * @default 0
+             */
+            wire_rising: number;
+            /**
+             * Wire Breakouts
+             * @description How many of `wire_rising` are breaking out.
+             * @default 0
+             */
+            wire_breakouts: number;
             /**
              * Watchable
              * @description Whether a free agent can be starred, so the to-do list names an add once his role opens.
@@ -5868,6 +6109,27 @@ export interface components {
              * @description Categories level, the same way.
              */
             tied: number | null;
+        };
+        /**
+         * WinLoss
+         * @description Wins, losses and ties.
+         */
+        WinLoss: {
+            /**
+             * Wins
+             * @default 0
+             */
+            wins: number;
+            /**
+             * Losses
+             * @default 0
+             */
+            losses: number;
+            /**
+             * Ties
+             * @default 0
+             */
+            ties: number;
         };
     };
     responses: never;
@@ -9945,6 +10207,83 @@ export interface operations {
             };
         };
     };
+    build_buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildBuys"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     accuracy: {
         parameters: {
             query?: never;
@@ -9964,6 +10303,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Accuracy"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    luck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonLuck"];
                 };
             };
             /** @description Bad Request */

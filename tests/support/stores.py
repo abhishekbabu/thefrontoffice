@@ -92,6 +92,16 @@ class FakeBuildStore:
         self._saved[scope] = build
 
 
+class FakeBuilds:
+    """Stands in for each league's build (`BuildSource`): the same build in every league, none punted by default."""
+
+    def __init__(self, *punted: str) -> None:
+        self.build = Build(punted=list(punted))
+
+    def of(self, league_id: str) -> Build:
+        return self.build
+
+
 class FakeLeaguePinStore:
     """Stands in for the pinned-league store: one list, in memory."""
 
@@ -233,6 +243,9 @@ class FakeForecastStore:
 
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None:
         self._saved[scope] = [f.model_dump(mode="json") for f in forecasts]
+
+    def scopes(self) -> list[str]:
+        return list(self._saved)
 
 
 class FakeReplayStore:

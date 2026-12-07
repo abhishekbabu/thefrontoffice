@@ -749,6 +749,35 @@ def test_a_classic_leagues_activity_covers_its_table() -> None:
     assert [row.who for row in activity] == ["Front Office FC"]
 
 
+def test_the_move_log_is_every_managers_transfers_all_season_each_by_its_entry() -> None:
+    log = provider(transfers=TRANSFERS).move_log(H2H_LEAGUE)
+
+    assert [(row.who, row.what) for row in log.moves] == [
+        ("Rival FC", "GW1 · 1 transfer"),
+        ("Front Office FC", "GW3 · 2 transfers"),
+        ("Rival FC", "GW4 · 1 transfer"),
+    ]
+    assert log.moves[0].at == datetime(2026, 8, 2, 12, tzinfo=UTC)
+    assert {m.team_id for m in log.moves[0].moves} == {"99"}
+    assert [t.team_id for t in log.teams if t.is_mine] == [str(ENTRY_ID)]
+
+
+def test_a_wildcards_or_free_hits_transfers_are_a_rebuild_left_out_of_the_move_log() -> None:
+    log = provider(transfers=TRANSFERS, chips_played=[ChipPlay(name="wildcard", event=3)]).move_log(H2H_LEAGUE)
+
+    assert "GW3 · 2 transfers" not in [row.what for row in log.moves]
+
+
+def test_a_manager_whose_transfers_will_not_load_keeps_his_place_in_the_move_logs_teams() -> None:
+    log = provider(transfers_error=FPLAPIError("down")).move_log(H2H_LEAGUE)
+
+    assert log.moves == [] and log.teams
+
+
+def test_an_id_naming_no_mini_league_has_an_empty_move_log() -> None:
+    assert provider(transfers=TRANSFERS).move_log("0").moves == []
+
+
 # ── what degrades and what fails ────────────────────────────────────────
 
 

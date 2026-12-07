@@ -25,6 +25,8 @@ describe("the sections", () => {
     expect(carried("planner", { finds_trades: false, draws_grid: false })).toBe("players");
     expect(carried("trends", { finds_trades: false, draws_grid: false, reads_trends: true })).toBe("trends");
     expect(carried("trends", { finds_trades: false, draws_grid: false })).toBe("players");
+    expect(carried("season", { finds_trades: false, draws_grid: false, reads_luck: true })).toBe("season");
+    expect(carried("season", { finds_trades: false, draws_grid: false, reads_luck: false })).toBe("today");
   });
 
   it("list Compare, the schedule grid and the planner under Players, rather than sections of their own", () => {

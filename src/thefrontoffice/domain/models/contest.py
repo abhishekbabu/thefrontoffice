@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from thefrontoffice.domain.models.matchup import MarginRange
+from thefrontoffice.domain.models.ranges import EVEN, ScoreRange
 
 ContestFormat = Literal["categories", "points"]
 """How the week is scored: category by category, or one total of points."""
@@ -36,6 +37,32 @@ whose weeks are drawn at random."""
 def pushed(before: Mapping[str, float], after: Mapping[str, float]) -> list[str]:
     """The categories, in `after`'s order, whose chance of winning rises from `before` to `after` by `SWING`."""
     return [name for name, win in after.items() if name in before and win - before[name] >= SWING]
+
+
+def chased(
+    chances: Mapping[str, float],
+    start: Mapping[str, ScoreRange],
+    sit: Mapping[str, ScoreRange],
+    gains: Mapping[str, float],
+) -> str | None:
+    """The category a start chases, in a week won on categories: one still close (`CLOSE`) that you trail in by more
+    than an even week's band (`EVEN`), where the start's ceiling in it tops the sat player's and the start raises
+    your chance of it by `SWING` or more — of those, the one he raises most. None where there is none.
+
+    The week's rule in one category: behind in it, the bigger week in it is what can still turn it.
+    `start` and `sit` are each one's range in each category, turned so more is better (fewest turnovers highest).
+    """
+    low, _ = CLOSE
+    found = [
+        name
+        for name, chance in chances.items()
+        if low <= chance < 0.5 - EVEN
+        and name in start
+        and name in sit
+        and start[name].ceiling > sit[name].ceiling
+        and gains.get(name, 0.0) >= SWING
+    ]
+    return max(found, key=lambda name: gains[name], default=None)
 
 
 def standing(win: float) -> Standing:

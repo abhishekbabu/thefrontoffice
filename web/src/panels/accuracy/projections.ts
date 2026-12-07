@@ -33,8 +33,9 @@ export function projectionLine(errors: Errors): string | null {
   return `${errors.source} misses most at ${worst.label}: ${worst.miss.toFixed(1)} a game, ${lean(worst)}`;
 }
 
-/** The line, then every position's and the furthest players' misses behind an expand. */
-export function Projections<M>(h: Html.H<M>, errors: Errors) {
+/** The line — left out where it already heads the page (`lead`) — then every position's and the furthest
+ * players' misses behind an expand. */
+export function Projections<M>(h: Html.H<M>, errors: Errors, lead = false) {
   const line = projectionLine(errors);
 
   if (!line) return null;
@@ -50,10 +51,11 @@ export function Projections<M>(h: Html.H<M>, errors: Errors) {
     );
 
   return [
-    h.p.key("projections").class("border-t border-border px-4 py-2 text-[13px]").children(
-      line,
-      Meta(h, { class: "ml-2" }).children(`${errors.games} games`),
-    ),
+    !lead &&
+      h.p.key("projections").class("border-t border-border px-4 py-2 text-[13px]").children(
+        line,
+        Meta(h, { class: "ml-2" }).children(`${errors.games} games`),
+      ),
     Disclosure(h, {
       summary: ["Projection error"],
       children: [

@@ -301,3 +301,50 @@ def test_the_replay_sits_apart_from_the_live_chances_and_a_failed_one_is_left_ou
     assert found.weeks is None
     assert found.replayed is not None and found.replayed.matchups == 1
     assert engine(FrontOfficeError("down")).accuracy("L1").replayed is None
+
+
+def _settled_weeks(store: FakeForecastStore, league: str, weeks: int) -> None:
+    store.save(
+        forecast_scope(KEY, league),
+        [KeptForecast(week=w, win=0.6, at=AT, result=1.0) for w in range(1, weeks + 1)],
+    )
+
+
+def test_a_league_too_thin_to_read_alone_is_shown_every_leagues_weeks_pooled() -> None:
+    store = FakeForecastStore()
+    _settled_weeks(store, "L1", 2)
+    _settled_weeks(store, "L2", 12)
+
+    thin = AccuracyEngine(key=KEY, forecasts=ForecastLog(store), weeks=None, log=None, trades=None).accuracy("L1")
+    full = AccuracyEngine(key=KEY, forecasts=ForecastLog(store), weeks=None, log=None, trades=None).accuracy("L2")
+
+    assert thin.pooled is not None and (thin.pooled.matchups, thin.pooled_leagues) == (14, 2)
+    assert (full.pooled, full.pooled_leagues) == (None, 0)
+
+
+def test_a_league_with_no_tie_to_forecast_and_nothing_kept_has_no_week_calibration() -> None:
+    def engine(found: MatchupInput | None) -> AccuracyEngine:
+        return AccuracyEngine(
+            key=KEY,
+            forecasts=ForecastLog(FakeForecastStore()),
+            weeks=None,
+            log=None,
+            trades=None,
+            matchups=lambda league_id: found,
+        )
+
+    tie = MatchupInput(mine=(outcome("a", 1, 2),), theirs=(outcome("b", 1, 2),))
+
+    assert engine(None).accuracy("L1").weeks is None
+    assert engine(tie).accuracy("L1").weeks is not None
+
+
+def test_a_league_whose_tie_cannot_be_read_is_still_read_as_forecast() -> None:
+    def failing(league_id: str) -> MatchupInput | None:
+        raise FrontOfficeError("down")
+
+    engine = AccuracyEngine(
+        key=KEY, forecasts=ForecastLog(FakeForecastStore()), weeks=None, log=None, trades=None, matchups=failing
+    )
+
+    assert engine.accuracy("L1").weeks is not None

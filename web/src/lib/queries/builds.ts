@@ -25,3 +25,16 @@ export class GetBuild extends Query.Service<GetBuild>()("api/Build", {
 }) {
   static readonly layer = this.toLayer(({ competition, league: id }) => fetching(() => api.league(competition, id).build()));
 }
+
+/** The trade the chosen build points to, asked apart from the plan: a trade search is seconds. */
+export class GetBuildBuy extends Query.Service<GetBuildBuy>()("api/BuildBuy", {
+  args: fields.league,
+  success: wire<Answer<LeagueApi["buildBuy"]>>(),
+  error: ApiError,
+  staleTime: FRESH,
+  tags: [tags.api, tags.league],
+}) {
+  static readonly layer = this.toLayer(({ competition, league: id }) =>
+    fetching(() => api.league(competition, id).buildBuy()),
+  );
+}

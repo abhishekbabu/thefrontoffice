@@ -6,10 +6,12 @@ from support.nba import make_player
 
 from thefrontoffice.adapters.outbound.competitions.nba.lineup import (
     Week,
+    best,
     needed_nights,
     nightly,
     open_nights,
     open_positions,
+    placed,
     seated,
     slots,
     starts,
@@ -131,3 +133,26 @@ def test_a_sides_adds_left_could_stream_in_the_starts_its_open_slots_leave() -> 
     week = _week("SF", "Util")
 
     assert [streamed(roster, wire, week, {}, adds) for adds in (0, 1, 2, 3)] == [0, 2, 4, 4]
+
+
+def test_the_best_lineup_seats_as_many_as_placed_and_the_most_valuable_of_them() -> None:
+    # One C slot and one Util: both centres start, worth 55, and the forward worth 20 sits.
+    eligibilities = ["C", "C", "PF"]
+
+    chosen = best(eligibilities, [30.0, 25.0, 20.0], ("C", "Util"))
+
+    assert chosen == {0, 1}
+    assert len(best(["PG", "C", "PF"], [1.0, 1.0, 1.0], ("C", "PF", "Util"))) == placed(
+        ["PG", "C", "PF"], ("C", "PF", "Util")
+    )
+
+
+def test_the_best_lineup_moves_a_player_seated_already_to_take_one_more() -> None:
+    # The guard worth most takes the G slot first; the point guard worth less still starts, as the guard moves to Util.
+    chosen = best(["SG", "PG"], [10.0, 5.0], ("G", "Util"))
+
+    assert chosen == {0, 1}
+
+
+def test_a_tie_in_value_goes_to_the_player_listed_first() -> None:
+    assert best(["C", "C"], [1.0, 1.0], ("C",)) == {0}

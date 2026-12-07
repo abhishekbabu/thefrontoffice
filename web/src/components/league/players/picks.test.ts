@@ -59,7 +59,7 @@ describe("a pick's week", () => {
 it.layer(page(), { buildPerTest: true })("a pick's row", (it) => {
   it.effect("marks the range of a pick the week was simulated for, and none for the rest", () =>
     Effect.gen(function* () {
-      const ranged = cardOf("a", { range: { floor: 6, median: 10.9, ceiling: 19 } });
+      const ranged = cardOf("a", { range: { floor: 6, median: 10.9, ceiling: 19, games: 1, unit: "" } });
       const picks = [{ card: ranged, move: undefined }, { card: cardOf("b"), move: undefined }];
 
       // SAFETY: nothing here clicks a row, so the message a click would send is never made.

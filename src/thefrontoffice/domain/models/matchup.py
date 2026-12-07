@@ -224,6 +224,13 @@ class Forecast(BaseModel):
             "carry no value (`StatLines.values`), has none."
         ),
     )
+    stat_ranges: dict[str, dict[str, dict[str, ScoreRange]]] = Field(
+        default_factory=dict,
+        description=(
+            "In a week won on categories, each priced change's key (`CategoryMove`), each player it moves, and his "
+            "range in each counting category over the games it moves, more always better; empty otherwise."
+        ),
+    )
 
 
 class PickupChance(BaseModel):

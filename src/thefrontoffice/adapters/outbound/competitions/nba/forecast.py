@@ -12,8 +12,8 @@ straight off the scoreboard.
 A points league sums each game under the league's weights; a category league
 keeps the whole box score of each game, so the stats that rise together —
 points, threes, shots — still do in the simulation. Each of those games also
-carries its value across the categories, scaled over every game either roster
-played lately, which is what a category league's player range is drawn in.
+carries its value across the categories on the Value column's own scale, which
+is what a category league's player range is drawn in.
 """
 
 import logging
@@ -35,7 +35,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     ruled_out,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.week import BENCH, Today
-from thefrontoffice.adapters.outbound.competitions.nba.worth import Valuer, category_value
+from thefrontoffice.adapters.outbound.competitions.nba.worth import Valuer
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.domain.errors import UnsupportedError
 from thefrontoffice.domain.models import (
@@ -44,8 +44,11 @@ from thefrontoffice.domain.models import (
     CategoryMove,
     MatchupInput,
     Outcomes,
+    RangeCall,
     ScoredCategory,
+    ScoreRange,
     StatLines,
+    chased,
 )
 
 logger = logging.getLogger(__name__)
@@ -129,8 +132,12 @@ def categories(
     theirs: Sequence[Player],
     week: Week,
     scored: Sequence[LeagueCategory],
+    valued: Valuer | None = None,
 ) -> MatchupInput:
     """A category week: each side's totals so far, plus every game its players have left, box score by box score.
+
+    With `valued` — the Value column's own valuer (`weighing.week_valuer`) — each game also carries its value, on
+    that column's scale, for the player's range; without it nobody is ranged rather than ranged on another scale.
 
     Raises:
         UnsupportedError: the league scores a category this app cannot build from a box score.
@@ -144,7 +151,6 @@ def categories(
     slots = active_slots(mine, theirs)
 
     played = {p.player_key: week.games(p) for p in (*mine, *theirs)}
-    valued = category_value(scored, [line(g.stats) for logs in played.values() for g in logs])
 
     def side(roster: Sequence[Player]) -> tuple[StatLines, ...]:
         worth = {p.player_key: _mean(_scored(played[p.player_key], RANKING_WEIGHTS)) for p in roster}
@@ -154,7 +160,7 @@ def categories(
                 p.player_key,
                 _samples(played[p.player_key], stats),
                 counts[p.player_key],
-                values=_values(played[p.player_key], valued),
+                values=_values(played[p.player_key], valued) if valued else (),
             )
             for p in roster
             if counts.get(p.player_key) and played[p.player_key]
@@ -184,6 +190,27 @@ def categories(
     )
 
 
+def wire(players: Sequence[Player], week: Week, stats: Sequence[str], valued: Valuer) -> tuple[CategoryMove, ...]:
+    """Each free agent as a change to range rather than to price: every game his club has left that he could play
+    (`_available`), each valued on the Value column's scale. A player with none, or no game to value, is left out."""
+    nights: dict[str, list[date]] = {}
+    for game in week.left:
+        day = parse_day(game.date)
+        if day is not None:
+            for club in (game.home, game.away):
+                nights.setdefault(club.upper(), []).append(day)
+    moves = []
+    for p in players:
+        games = sum(1 for day in nights.get(p.team.upper(), []) if _available(p, day, week.returns))
+        logs = week.games(p)
+        values = _values(logs, valued)
+        if games and values:
+            moves.append(
+                CategoryMove(f"wire:{p.player_key}", (StatLines(p.player_key, _samples(logs, stats), games, values),))
+            )
+    return tuple(moves)
+
+
 def _values(logs: Sequence[NBAGameLog], valued: Valuer) -> tuple[float, ...]:
     """Each of his recent games as one figure, its value across the league's categories (`worth.category_value`);
     none where a game cannot be valued, so his range is left out rather than drawn from some of his games."""
@@ -194,6 +221,26 @@ def _values(logs: Sequence[NBAGameLog], valued: Valuer) -> tuple[float, ...]:
 def _samples(logs: Sequence[NBAGameLog], stats: Sequence[str]) -> tuple[tuple[float, ...], ...]:
     """Each of his recent games as its figures in `stats` order."""
     return tuple(tuple(g.get(stat) for stat in stats) for g in logs)
+
+
+def chase(
+    item: Action,
+    chances: Mapping[str, float],
+    undone: Mapping[str, float],
+    ranges: Mapping[str, Mapping[str, ScoreRange]],
+) -> RangeCall | None:
+    """A start's call in the one close category you trail in that his higher ceiling in it chases (`chased`), read
+    off the week priced with the start taken back: `chances` with it, `undone` without, and each player's range in
+    each category over the game it moves (`Forecast.stat_ranges`). None where no category is so chased.
+    """
+    start, sit = ranges.get(item.player_id), ranges.get(item.replaces)
+    if not start or not sit:
+        return None
+    gains = {name: chance - undone[name] for name, chance in chances.items() if name in undone}
+    found = chased(chances, start, sit, gains)
+    if found is None:
+        return None
+    return RangeCall(start=start[found], sit=sit[found], stance="chase", category=found)
 
 
 def undone(

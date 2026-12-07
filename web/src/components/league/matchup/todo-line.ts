@@ -100,7 +100,7 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
             pickup && Meta(h, { class: "shrink-0 max-sm:hidden" }).children(...PickupMarks(h, { pickup })),
             // A start the odds turned says which end of his range it is for, in a word.
             ranges?.stance &&
-              Badge(h, { variant: "info", appearance: "pill", class: "shrink-0" }).children(STANCE[ranges.stance]),
+              Badge(h, { variant: "info", appearance: "pill", class: "shrink-0" }).children([ranges.category, STANCE[ranges.stance]].filter(Boolean).join(" ")),
             gain && h.span.class("shrink-0 font-mono text-[12px] font-semibold tabular-nums").children(gained(gain)),
             // The sign is in the words; the color only lets a cost be found at a glance.
             chance &&

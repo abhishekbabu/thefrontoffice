@@ -76,9 +76,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
   undoing it would cost. Each player it draws gets a floor–ceiling mark (10th–90th
-  percentile of his simulated weeks; a category league's in category value) on the lineup,
-  start/sit rows and the Players picks; a start the simulation gains on despite a lower median
-  says why: behind (under 45%), "start X for the higher ceiling"; ahead (over 55%), the higher floor.
+  percentile of his simulated weeks, tagged "3g" where it sums games; a category league's on the
+  Value column's scale) on the lineup (a day's from today on), start/sit rows and the Players picks
+  (a category league's wire ranged, not priced); a start the simulation gains on despite a lower median
+  says why: behind (under 45%), "start X for the higher ceiling"; ahead (over 55%), the higher floor. In
+  a category week, a start trailing in a close category he has the higher ceiling in says "Behind in 3PTM".
   Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". Under the header a Categories (or Score) card reads the week as margins: each category
@@ -148,9 +150,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   evaluated as an offer first (calls kept a year, 40 a league).
 - **Build** (category leagues): the categories punted, kept per league (`PUT /build`). `GET /build` ranks the 3 builds
   your roster fits best — up to 2 punted, each one you take under half the weeks — by the share of kept categories you
-  take a week (NBA: the regular weeks left as the trades project them; else the season so far), with the free agents a
-  build lifts and the players whose value rests on what it punts (never an untouchable). The needs ranking, trades, offers,
-  counters and Shop count your weeks without the punted categories. `GET /season/profile`: each settled week by category.
+  take a week (NBA: the regular weeks left as the week simulation plays them, past the trade deadline too; else the
+  season so far), with the free agents a build lifts and the players whose value rests on what it punts (FG% and FT% by
+  impact; never an untouchable). `GET /build/buy` shops the first of those under the build for the first target the
+  other side takes, kept for the day. The needs ranking, Value (wire and rosters), sell-high / buy-low calls, trades,
+  offers, counters and Shop all drop the punted categories. `GET /season/profile`: each settled week by category.
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of and your build keeps (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=`, `ids=` and `club=` filter to streamers, keepers, named players or one club's. The page (Players, with Compare,
@@ -201,9 +205,12 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   xP likewise, as each gameweek's stood at the deadline), and his projected line lists only what his position is played for.
 - **Trends** (`GET …/players/trends`): each player's shares of the game over his last games against his season —
   NBA minutes and usage (last 5), NFL snap %, target share and touches (last 3), FPL minutes a match and xGI/90
-  (last 4 GWs) — up or down past a per-share step, a sixth of the season and a role's floor; a breakout is two up
-  and none down over 2+ games. Yours, plus the 15 biggest rising roles on the wire and on rivals' rosters, each with
-  the hurt teammate whose work he took (NBA, NFL); Today names the top rising free agent no to-do already does.
+  (last 4 GWs) — up or down past a per-share step, a sixth of the season and a role's floor; rising only while his
+  playing time (the first share) holds within 5%, a breakout two up and none down over 2+ games. Yours, plus the 15
+  biggest rising roles on the wire and on rivals' rosters (the answer counts all of the wire's), each with the hurt
+  teammate whose work he took, read for the shown rows in one batch, else "new starter": every recent game started
+  after under half before (NBA: the five longest first quarters; NFL: half the snaps; FPL: FPL's starts). Today names
+  the top rising free agent no to-do already does.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is
@@ -254,7 +261,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   over the next 5 gameweeks: opponent, H/A and FPL's 1-5 difficulty, for only
   the players with a blank, a double, 3+ fixtures rated 4+, or a doubt; each
   gameweek a blank or double lands on the squad names who.
-- **League** (tabs Standings, Schedule, Activity, Fixtures, Accuracy): weeks played as W/L chips, then each future opponent with
+- **League** (tabs Standings, Schedule, Season, Activity, Fixtures, Accuracy): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
   the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the slots; a day
   played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid (`/grid`, wherever a
@@ -271,6 +278,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
+- **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record, all-play
+  record (against every team every week), luck (wins over the all-play rate) and lineup % (your lineups against the
+  best from the same players: starts in a category league, points otherwise; FPL's eleven after auto-subs, no
+  armband). Then the starts or points left on the bench by week and player, and every team's luck behind an expand.
+  Yahoo NBA, Sleeper NFL and FPL mini-leagues (a classic league has all-play only).
 - **Standings and Activity**: the table with PF, PA, FAAB left, waiver order and each manager's style,
   and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
@@ -278,8 +290,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Accuracy** (where weeks are forecast): each week's first non-provisional chance (and each category's) is kept and
   read against the settled week, bucketed a tenth apart as said vs won; streamers are graded on winning a category
   they were added for (the week, in a points league), trades on being ahead since. History starts with the first
-  week read after the upgrade. NFL adds how Sleeper's projections missed your players by position and player (kept pre-game
-  figures where kept, else Sleeper's served ones). Below the live record, finished weeks replayed after the fact (NFL; each week once,
+  week read after the upgrade; a league with fewer than 10 settled weeks also shows every league's pooled. How the
+  projections missed your players by position and player: Sleeper's for NFL and NBA (fantasy points, or category value
+  in a category league), FPL's xP against points; a league with no tie to forecast (FPL classic) leads on that. Below the live record, finished weeks replayed after the fact (NFL; each week once,
   kept). Each sell-high/buy-low call on your roster or a drawer is kept as first made and graded four weeks later on
   the player's recent figure: a sell is right where it fell, a buy where it rose.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an

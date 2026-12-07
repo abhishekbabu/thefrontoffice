@@ -10,7 +10,7 @@ public, so the league's activity is each member's, read one entry at a time.
 
 import logging
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from thefrontoffice.adapters.outbound.competitions.dates import at_time
@@ -34,10 +34,12 @@ from thefrontoffice.domain.models import (
     FixtureWeek,
     LeagueSchedule,
     Match,
+    MoveLog,
     Opposition,
     PlayerRef,
     ScheduleRow,
     StandingRow,
+    TeamRef,
     outcome,
 )
 
@@ -289,6 +291,42 @@ def activity(
     return [row for _, row in sorted(dated, key=lambda pair: pair[0], reverse=True)]
 
 
+def season_moves(client: FPLSource, league: MiniLeague, entry_id: int, playing: int) -> MoveLog:
+    """Every member's transfers this season, a row per gameweek, for each manager's profile.
+
+    A Wildcard's or Free Hit's transfers are left out: a rebuild on a chip is
+    not a manager adding as he usually does, and counting it would read every
+    manager who played one as a streamer. A member whose transfers will not
+    load is left out, keeping his place in the table.
+    """
+    table = client.get_standings(league.id, league.is_h2h)
+    catalog = client.get_players()
+    rows: list[ActivityRow] = []
+    for member in table:
+        try:
+            transfers = [t for t in client.get_transfers(member.entry) if t.event <= playing]
+            rebuilt = {c.event for c in client.get_chips_played(member.entry) if c.name in TRANSFER_CHIPS}
+        except FPLAPIError as e:
+            logger.warning(f"Leaving {member.entry_name}'s transfers out of the move log: {e}")
+            continue
+        by_week: dict[int, list[TransferMade]] = {}
+        for transfer in transfers:
+            if transfer.event not in rebuilt:
+                by_week.setdefault(transfer.event, []).append(transfer)
+        rows.extend(
+            _activity_row(member, event, moves, "", catalog, is_mine=member.entry == entry_id)
+            for event, moves in by_week.items()
+        )
+    return MoveLog(
+        moves=sorted(rows, key=lambda row: row.at or datetime.min.replace(tzinfo=UTC)),
+        weeks=max(1, playing),
+        teams=[
+            TeamRef(team_id=str(member.entry), name=member.entry_name, is_mine=member.entry == entry_id)
+            for member in table
+        ],
+    )
+
+
 def _activity_row(
     member: TableRow,
     event: int,
@@ -316,6 +354,7 @@ def _activity_row(
         is_mine=is_mine,
         is_opponent=is_opponent,
         moves=players,
+        at=max(t.time for t in moves),
     )
 
 
@@ -331,4 +370,5 @@ def _move(
         team=player.team if player else "",
         change=change,
         manager=member.entry_name,
+        team_id=str(member.entry),
     )

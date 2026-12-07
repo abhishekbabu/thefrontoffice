@@ -35,24 +35,41 @@ def _fit(cards: Sequence[PlayerCard], needs: TeamNeeds) -> dict[str, tuple[float
     """Each player's fit to `needs`, by id: a score to rank by, and the needs he helps, most first."""
     if needs.format == "points":
         return {card.player_id: _at(card, needs.weak) for card in cards}
-    read = {margin for card in cards for margin in card.standing}
-    spreads = {margin: spread(cards, margin) for margin in needs.weak if margin not in read}
     found: dict[str, tuple[float, list[str]]] = {}
+    for card, above in zip(cards, standings(cards, needs.weak, needs.fewer_wins), strict=True):
+        helped = sorted((m for m, z in above.items() if z > 0), key=lambda m: -above[m])
+        found[card.player_id] = (sum(above.values()), helped)
+    return found
+
+
+def standings(
+    cards: Sequence[PlayerCard],
+    margins: Sequence[str],
+    fewer_wins: Sequence[str],
+    pool: Sequence[PlayerCard] | None = None,
+) -> list[dict[str, float]]:
+    """How far each of `cards` sits from `pool` (`cards` themselves by default) in each of `margins`, in the pool's
+    spread and signed so more helps: the competition's own reading (`PlayerCard.standing`, a percentage by its
+    impact — rate gap times attempts) wherever the pool carries one, else the card's figure against the pool's.
+    A margin neither reads for a card is left out of its."""
+    pooled = cards if pool is None else pool
+    read = {margin for card in pooled for margin in card.standing}
+    spreads = {margin: spread(pooled, margin) for margin in margins if margin not in read}
+    found = []
     for card in cards:
         above: dict[str, float] = {}
-        for margin in needs.weak:
+        for margin in margins:
             if margin in read:
                 if margin in card.standing:
                     above[margin] = card.standing[margin]
                 continue
-            pool = spreads.get(margin)
-            if pool is None or margin not in card.values:
+            figures = spreads.get(margin)
+            if figures is None or margin not in card.values:
                 continue
-            mean, deviation = pool
-            sign = -1.0 if margin in needs.fewer_wins else 1.0
+            mean, deviation = figures
+            sign = -1.0 if margin in fewer_wins else 1.0
             above[margin] = sign * (card.values[margin] - mean) / deviation
-        helped = sorted((m for m, z in above.items() if z > 0), key=lambda m: -above[m])
-        found[card.player_id] = (sum(above.values()), helped)
+        found.append(above)
     return found
 
 

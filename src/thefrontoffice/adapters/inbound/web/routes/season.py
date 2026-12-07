@@ -11,14 +11,16 @@ from thefrontoffice.application.planning import plan_moves
 from thefrontoffice.domain.models import (
     Accuracy,
     Build,
+    BuildBuys,
     BuildPlan,
     CategoryProfile,
     LeagueSchedule,
     LoggedMove,
     MovePlan,
     Outlook,
+    SeasonLuck,
 )
-from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider
+from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider, SeasonResultsProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -86,8 +88,27 @@ def choose_build(key: str, league_id: str, chosen: Build, wiring: CurrentWiring)
     return wiring.build(entry, entry.open()).choose(league_id, chosen)
 
 
+@router.get("/build/buy", response_model=BuildBuys)
+def build_buy(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> BuildBuys:
+    """The trade the chosen build points to: the player it would sell, shopped under it. Its own request, a trade
+    search being seconds; kept for the day."""
+    return wiring.build(entry, provider).buys(league_id)
+
+
 @router.get("/accuracy", response_model=Accuracy)
 def accuracy(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> Accuracy:
     """How good the calls have been: each week's chance against its result, and each streamer and trade made
     against what followed. Only what was kept: a week forecast before keeping began is not in it."""
     return wiring.accuracy(entry, provider).accuracy(league_id)
+
+
+@router.get("/luck", response_model=SeasonLuck)
+def luck(
+    key: str,
+    league_id: str,
+    wiring: CurrentWiring,
+    provider: Annotated[SeasonResultsProvider, Capability(SeasonResultsProvider)],
+) -> SeasonLuck:
+    """The season played: your record against your all-play one, every team's luck, and your lineups against the
+    best ones. Its own route: it reads every week played, which no other page waits on."""
+    return wiring.luck(provider).luck(league_id)

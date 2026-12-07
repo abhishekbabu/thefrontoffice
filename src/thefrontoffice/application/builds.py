@@ -12,25 +12,29 @@ as the evidence.
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 
-from thefrontoffice.application.answers import scope
-from thefrontoffice.application.fitting import ranked, spread
+from thefrontoffice.application.answers import Answers, scope
+from thefrontoffice.application.fitting import ranked, standings
 from thefrontoffice.domain.errors import FrontOfficeError, InvalidRequestError
 from thefrontoffice.domain.models import (
     PLAYER_COLUMN,
     Build,
+    BuildBuys,
     BuildChange,
     BuildPlan,
     CategoryProfile,
     ChancesFrom,
     PlayerCard,
     PlayerQuery,
+    Shopping,
     TeamNeeds,
     category_profile,
     fits,
 )
 from thefrontoffice.domain.ports import (
+    AnswerStore,
     BuildStore,
     CategoryOddsProvider,
     CompetitionProvider,
@@ -53,6 +57,10 @@ CHANGES_SHOWN = 2
 SELL_SHARE = 0.4
 """The share of a player's value above the pool's that must sit in punted categories for him to be one to sell."""
 
+SELL_LEAST = 0.5
+"""How far above the pool, in its spread, a player must stand in the punted categories together to be one to sell:
+half a category's spread. Less is a player whose punted value is a rounding, whatever share of his it is."""
+
 
 def build_scope(key: str, league_id: str) -> str:
     """Where one league's build is kept, under the competition's registry key."""
@@ -65,6 +73,11 @@ class Builds:
     def __init__(self, store: BuildStore, key: str) -> None:
         self._store = store
         self._key = key
+
+    @property
+    def key(self) -> str:
+        """The competition's registry key the builds are kept under."""
+        return self._key
 
     def of(self, league_id: str) -> Build:
         """The build chosen for the league; none punted where none was."""
@@ -85,18 +98,26 @@ class BuildEngine:
         marks: UntouchableSource,
         odds: CategoryOddsProvider | None = None,
         needs: TeamNeedsProvider | None = None,
+        shop: Callable[[str, str], Shopping] | None = None,
+        answers: AnswerStore | None = None,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         """
         Args:
             marks: the manager's untouchables, never named to sell.
             odds: your chance of each category in the weeks left; None reads the fit off the season so far.
             needs: your team's needs, which the wire is ranked by; None names no adds or sells.
+            shop: one of your players shopped under the league's build (`ShopEngine.shop`); None names no buy.
+            answers: where a buy is kept for the day, a trade search being seconds; None searches every time.
         """
         self.provider = provider
         self.builds = builds
         self.marks = marks
         self.odds = odds
         self.needs = needs
+        self.shop = shop
+        self.answers = Answers(answers) if answers is not None else None
+        self.clock = clock
 
     def profile(self, league_id: str) -> CategoryProfile:
         """Every settled week against every category, with a record for each; empty in a points league."""
@@ -136,6 +157,46 @@ class BuildEngine:
         self.builds.save(league_id, build.within(categories))
         return self.plan(league_id)
 
+    def buys(self, league_id: str) -> BuildBuys:
+        """The trade the chosen build points to: its first player to sell (`BuildPlan.changes`), shopped under the
+        build, for the first target the other side would take — kept for the day, per build. None for no punt,
+        nobody to sell, a competition that cannot shop, or no trade worth offering."""
+        build = self.builds.of(league_id)
+        if self.shop is None or not build.punted:
+            return BuildBuys()
+        if self.answers is None:
+            return self._buys(league_id)
+        inputs = f"{','.join(build.punted)}|{self.clock().date().isoformat()}"
+        scoped = scope("buy", self.builds.key, league_id)
+        return self.answers.answer(scoped, inputs, BuildBuys, lambda: self._buys(league_id)).answer
+
+    def _buys(self, league_id: str) -> BuildBuys:
+        sell = next((change for change in self.plan(league_id).changes if change.kind == "sell"), None)
+        if sell is None or self.shop is None:
+            return BuildBuys()
+        try:
+            shopping = self.shop(league_id, sell.player_id)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the build without a buy: {e}")
+            return BuildBuys()
+        target = next((t for t in shopping.targets if t.call == "accept" and t.idea.receiving_ids), None)
+        if target is None:
+            return BuildBuys()
+        idea = target.idea
+        lifted = sorted((line for line in target.fit if line.change > 0), key=lambda line: -line.change)
+        return BuildBuys(
+            buys=[
+                BuildChange(
+                    kind="buy",
+                    player_id=idea.receiving_ids[0],
+                    name=idea.receiving[0],
+                    team=idea.team,
+                    gives=sell.name,
+                    categories=[line.name for line in lifted[:2]],
+                )
+            ]
+        )
+
     def _chances(self, league_id: str) -> tuple[dict[str, float], ChancesFrom]:
         """Your chance of each category a week: the weeks left where they can be projected, else the season so far."""
         if self.odds is not None:
@@ -173,8 +234,8 @@ class BuildEngine:
     ) -> list[BuildChange]:
         marked = self.marks.of(league_id)
         found = []
-        for card, punted, share in _resting(roster, [*pool, *roster], build, categories, mine.fewer_wins):
-            if card.player_id not in marked and share >= SELL_SHARE:
+        for card, punted, share, lost in _resting(roster, [*pool, *roster], build, categories, mine.fewer_wins):
+            if card.player_id not in marked and share >= SELL_SHARE and lost >= SELL_LEAST:
                 found.append(BuildChange(kind="sell", player_id=card.player_id, name=_name(card), categories=punted))
         return found[:CHANGES_SHOWN]
 
@@ -213,22 +274,19 @@ def _resting(
     build: Build,
     categories: Sequence[str],
     fewer_wins: Sequence[str],
-) -> list[tuple[PlayerCard, list[str], float]]:
-    """Each of `roster` with the punted categories he stands above the pool in, most first, and the share of his
-    standing above it across `categories` that sits in them — the largest share first. A player above the pool in
-    no punted category is left out."""
-    spreads = {name: read for name in categories if (read := spread(pool, name)) is not None}
+) -> list[tuple[PlayerCard, list[str], float, float]]:
+    """Each of `roster` with the punted categories he stands above the pool in, most first, the share of his
+    standing above it across `categories` that sits in them, and how far above it they put him — the largest share
+    first. Standing is read as the wire
+    reads it (`fitting.standings`): a percentage by its impact on a team's rate where the competition reads one. A
+    player above the pool in no punted category is left out."""
     found = []
-    for card in roster:
-        above = {}
-        for name, (mean, deviation) in spreads.items():
-            if name in card.values:
-                sign = -1.0 if name in fewer_wins else 1.0
-                if (z := sign * (card.values[name] - mean) / deviation) > 0:
-                    above[name] = z
+    for card, read in zip(roster, standings(roster, categories, fewer_wins, pool), strict=True):
+        above = {name: z for name, z in read.items() if z > 0}
         lost = {name: z for name, z in above.items() if not build.weight(name)}
         if lost:
-            found.append((card, sorted(lost, key=lambda name: -lost[name]), sum(lost.values()) / sum(above.values())))
+            punted = sum(lost.values())
+            found.append((card, sorted(lost, key=lambda name: -lost[name]), punted / sum(above.values()), punted))
     return sorted(found, key=lambda row: -row[2])
 
 

@@ -10,9 +10,18 @@ export type ManagerProfiles = Answer<LeagueApi["managers"]>;
 
 export type ManagerProfile = ManagerProfiles["profiles"][number];
 
-/** The team's profile, by the name its rows carry; none where the league sends none or names it otherwise. */
-export function profileOf(profiles: ManagerProfiles | undefined, team: string): ManagerProfile | undefined {
-  return profiles?.profiles.find((p) => p.team === team);
+/**
+ * The team's profile: by its id where both sides carry one, so a renamed team
+ * still finds its own; else by the name its rows carry. None where the league
+ * sends none, or for nobody's player.
+ */
+export function profileOf(
+  profiles: ManagerProfiles | undefined,
+  { id, name }: { id: string; name: string },
+): ManagerProfile | undefined {
+  const all = profiles?.profiles ?? [];
+
+  return (id ? all.find((p) => p.team_id === id) : undefined) ?? all.find((p) => p.team === name);
 }
 
 /** "1 trade", "4 trades". */

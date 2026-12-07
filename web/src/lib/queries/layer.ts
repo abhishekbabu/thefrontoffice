@@ -7,11 +7,12 @@ import {
   ListCompetitions,
   ListLeagues,
 } from "@/lib/queries/app";
-import { GetBuild, GetProfile } from "@/lib/queries/builds";
+import { GetBuild, GetBuildBuy, GetProfile } from "@/lib/queries/builds";
 import { GetTurns, OpenChat } from "@/lib/queries/chat";
 import { GetFreshness } from "@/lib/queries/freshness";
 import { GetInbox } from "@/lib/queries/inbox";
 import { GetAccuracy, GetMoves } from "@/lib/queries/moves";
+import { GetLuck } from "@/lib/queries/luck";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
 import { GetComparison, GetPlayer, GetPlayerTab, SearchPlayers } from "@/lib/queries/players";
 import { EvaluateOffer, GetCounters, GetShop, GetTradeLog, GetTrades } from "@/lib/queries/trades";
@@ -49,9 +50,11 @@ export const QueriesLayer = Layer.mergeAll(
   GetSeason.layer,
   GetProfile.layer,
   GetBuild.layer,
+  GetBuildBuy.layer,
   GetMoves.layer,
   GetPlanner.layer,
   GetAccuracy.layer,
+  GetLuck.layer,
   ListTeams.layer,
   GetTeamNeeds.layer,
   GetManagers.layer,

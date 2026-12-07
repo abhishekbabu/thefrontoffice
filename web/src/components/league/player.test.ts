@@ -315,8 +315,8 @@ describe("the player drawer", () => {
                 bid_value: null,
                 at: null,
                 moves: [
-                  { player_id: "17", player: "Josh Allen", position: "QB", team: "BUF", change: "added", manager: "Me" },
-                  { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "added", manager: "Rival" },
+                  { player_id: "17", player: "Josh Allen", position: "QB", team: "BUF", change: "added", manager: "Me", team_id: "" },
+                  { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "added", manager: "Rival", team_id: "" },
                 ],
               },
             ],

@@ -158,14 +158,23 @@ class WeekEngine:
         week's conditioned on every day before it, not a contest of the day's own games. The day as it was where
         it cannot be rebuilt.
         """
-        if self.forecast is None or summary.days is None:
+        days = summary.days
+        if self.forecast is None or days is None:
             return summary
         try:
-            found = self.forecast.day(league_id, summary.days.day)
+            found = self.forecast.day(league_id, days.day)
         except FrontOfficeError as e:
             logger.warning(f"Showing the day without its chances: {e}")
             return summary
-        return summary.model_copy(update={"contest": contest(summary, *found)}) if found else summary
+        if found is None:
+            return summary
+        summary = summary.model_copy(update={"contest": contest(summary, *found)})
+        if days.today is None or days.day < days.today:
+            # A day gone by was played: its rows show what happened, and a range of what might have is no help.
+            return summary
+        return summary.model_copy(
+            update={"mine": _ranged(summary.mine, found[0]), "opponent": _ranged(summary.opponent, found[0])}
+        )
 
     def to_do(self, league_id: str) -> WeekGlance:
         """The week's to-do list alone, exactly as `week` ranks and marks it (none where the competition has none),
@@ -234,11 +243,10 @@ class WeekEngine:
         if self.forecast is None:
             return WirePage(page=page)
         try:
-            chances = self.forecast.pickups(league_id, [p.player_id for p in page.players])
+            chances, ranges = self.forecast.wire(league_id, [p.player_id for p in page.players])
         except FrontOfficeError as e:
             logger.warning(f"Showing free agents without their chance of winning: {e}")
             return WirePage(page=page)
-        ranges = {c.player_id: c.range for c in chances if c.range is not None}
         players = [
             p.model_copy(update={"range": ranges[p.player_id]}) if p.player_id in ranges else p for p in page.players
         ]
