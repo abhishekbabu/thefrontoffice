@@ -40,7 +40,24 @@ it.layer(page(), { buildPerTest: true })("Scoreboard", (it) => {
 
       assert.include(text, "● locked 99%");
 
-      assert.include(text, "Games left 35–33");
+      // The strip above says the games left; the card does not say them again.
+      assert.notInclude(text, "Games left");
+    }),
+  );
+
+  it.effect("puts a move that flips two close categories under the first, once", () =>
+    Effect.gen(function* () {
+      const play = yield* board({
+        ...CATEGORIES,
+        lines: [line("3PTM", 0.16, "close"), line("AST", 0.43, "close"), line("PTS", 0.99, "safe")],
+        moves: [{ key: "a", title: "Shead for Gobert", flips: ["3PTM", "AST"], costs: [], win_change: null, day: null }],
+      });
+
+      const text = play.root.text();
+
+      assert.strictEqual(text.split("↳").length - 1, 1);
+
+      assert.match(text, /3PTM43–39◐ close 16%↳ Shead for Gobert flips 3PTM, AST/);
     }),
   );
 
@@ -92,8 +109,6 @@ it.layer(page(), { buildPerTest: true })("Scoreboard", (it) => {
       assert.include(summaries, "All categories · Sun 6 Dec");
 
       assert.match(play.root.text(), /BLK4–2/);
-
-      assert.notInclude(play.root.text(), "Games left");
     }),
   );
 
