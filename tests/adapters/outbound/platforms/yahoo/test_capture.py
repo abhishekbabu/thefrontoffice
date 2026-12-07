@@ -710,7 +710,7 @@ def test_read_from_a_capture_a_league_is_as_of_the_last_sync_with_nothing_stale_
     assert fresh.as_of is not None and fresh.as_of == fresh.synced_at == capture.status().synced_at
 
 
-def test_a_lookup_held_past_its_ttl_counts_as_stale_until_a_sync_carries_it(tmp_path: Path) -> None:
+def test_a_lookup_held_past_its_trust_window_counts_as_stale_until_a_sync_carries_it(tmp_path: Path) -> None:
     cache = DiskCache(tmp_path / "cache")
     capture = YahooCapture(cache, games=(GAME,), active=True)
     _sweep(capture)
@@ -724,15 +724,58 @@ def test_a_lookup_held_past_its_ttl_counts_as_stale_until_a_sync_carries_it(tmp_
     assert capture.freshness(KEY).stale == 0
 
 
-def test_a_roster_held_past_its_ttl_is_stale_and_one_never_held_is_not(tmp_path: Path) -> None:
+def _roster_aged(
+    tmp_path: Path, age: timedelta, *, sync_every: timedelta | None = None
+) -> tuple[YahooCapture, DiskCache]:
+    """A league just synced, with team t1's roster then aged `age`."""
     cache = DiskCache(tmp_path / "cache")
-    capture = YahooCapture(cache, games=(GAME,), active=True)
+    capture = YahooCapture(cache, games=(GAME,), active=True, sync_every=sync_every)
     _sweep(capture)
     roster = paths.roster("t1")
-    cache.set(roster.path, YAHOO[roster.path], now=datetime.now(UTC) - roster.ttl - timedelta(minutes=1))
+    cache.set(roster.path, YAHOO[roster.path], now=datetime.now(UTC) - age)
+    return capture, cache
+
+
+def test_a_roster_past_its_ttl_but_inside_its_trust_window_is_not_stale(tmp_path: Path) -> None:
+    roster = paths.roster("t1")
+    assert roster.trust is not None and roster.ttl < roster.trust
+
+    capture, _ = _roster_aged(tmp_path, roster.ttl + timedelta(minutes=1))
+
+    assert capture.freshness(KEY).stale == 0
+
+
+def test_a_roster_past_its_trust_window_is_stale_and_one_never_held_is_not(tmp_path: Path) -> None:
+    roster = paths.roster("t1")
+    assert roster.trust is not None
+
+    capture, cache = _roster_aged(tmp_path, roster.trust + timedelta(minutes=1))
     cache.forget(lambda key: key == paths.roster("t2").path)
 
     assert capture.freshness(KEY).stale == 1
+
+
+def test_a_read_trusted_for_good_is_never_stale(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    settings = paths.settings(KEY)
+    assert settings.trust is None
+    cache.set(settings.path, YAHOO[settings.path], now=datetime.now(UTC) - timedelta(days=60))
+
+    assert capture.freshness(KEY).stale == 0
+
+
+def test_nothing_is_stale_within_the_sync_interval_of_the_last_sync(tmp_path: Path) -> None:
+    """A roster past its trust window, which counts once no sync interval covers it, does not right after a sync."""
+    roster = paths.roster("t1")
+    assert roster.trust is not None
+    aged = roster.trust + timedelta(hours=1)
+
+    capture, _ = _roster_aged(tmp_path, aged, sync_every=timedelta(hours=2))
+    fresh = capture.freshness(KEY)
+
+    assert (fresh.stale, fresh.stale_reads) == (0, [])
 
 
 def test_what_is_stale_is_said_by_kind_with_when_the_oldest_was_read(tmp_path: Path) -> None:
@@ -740,15 +783,17 @@ def test_what_is_stale_is_said_by_kind_with_when_the_oldest_was_read(tmp_path: P
     capture = YahooCapture(cache, games=(GAME,), active=True)
     _sweep(capture)
     now = datetime.now(UTC)
+    trust = paths.roster("t1").trust
+    assert trust is not None
     for team, hours in (("t1", 5), ("t2", 3)):
         roster = paths.roster(team)
-        cache.set(roster.path, YAHOO[roster.path], now=now - roster.ttl - timedelta(hours=hours))
+        cache.set(roster.path, YAHOO[roster.path], now=now - trust - timedelta(hours=hours))
 
     fresh = capture.freshness(KEY)
 
     [rosters] = fresh.stale_reads
     assert (rosters.what, rosters.count, fresh.stale) == ("rosters", 2, 2)
-    assert rosters.since < now - paths.roster("t1").ttl - timedelta(hours=4)
+    assert rosters.since < now - trust - timedelta(hours=4)
 
 
 def test_a_league_no_sync_lists_has_nothing_stale(tmp_path: Path) -> None:

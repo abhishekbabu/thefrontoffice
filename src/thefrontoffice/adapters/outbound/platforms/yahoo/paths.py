@@ -18,44 +18,85 @@ from thefrontoffice.domain.errors import FrontOfficeError
 
 logger = logging.getLogger(__name__)
 
-# TTLs from how fast each answer actually goes stale. Waiver leaders move as
-# the league claims players, and so does whom a name search finds on waivers.
+# Each read has two ages. Its TTL is how often it is asked again, from how fast
+# the answer moves. Its trust window (`*_TRUST`) is how old a copy can be before
+# it could change a decision, which is what the freshness bar counts as stale: a
+# browser sync refetches nothing between syncs, so a TTL would flag nearly
+# everything within the hour. None trusts a copy for good.
+#
+# Waiver leaders move as the league claims players, and so does whom a name
+# search finds on waivers.
 LEADERS_TTL = timedelta(minutes=30)
 """Also how long a waiver clear date on the first page holds: a claim, or a drop putting a player on waivers,
 shows within it."""
+LEADERS_TRUST: timedelta | None = timedelta(hours=3)
+"""A claim worth making is rarely gone within three hours, and the wire's order shifts only by a game night."""
 DEEP_TTL = timedelta(hours=6)
 """The wire past its first page: who sits 200th by season rank moves slowly, and is rarely the one claimed."""
+DEEP_TRUST: timedelta | None = LEADERS_TRUST
+"""The wire as a whole: trusted as long as its first page."""
 SEARCH_TTL = LEADERS_TTL
 """A search carries each player's ownership, which moves with every claim and drop as the wire's does."""
+SEARCH_TRUST: timedelta | None = LEADERS_TRUST
+"""Whose a player is moves as the wire does."""
 TEAMS_TTL = timedelta(hours=1)
 """Short for what it is, because the team list carries each team's adds used this week."""
+TEAMS_TRUST: timedelta | None = timedelta(hours=6)
+"""Adds used move a few times a week; six hours misses at most a day's worth of them."""
 STANDINGS_TTL = timedelta(hours=1)
+STANDINGS_TRUST: timedelta | None = timedelta(hours=6)
+"""The table moves once a week closes, and records only then."""
 ROSTER_TTL = timedelta(hours=1)
+ROSTER_TRUST: timedelta | None = timedelta(hours=6)
+"""Rosters change by the league's moves, a handful a day: six hours old, a trade target or a drop is still there."""
 LEAGUES_TTL = timedelta(hours=1)
 """The league list carries the week being played, which has to turn over with the week."""
+LEAGUES_TRUST: timedelta | None = timedelta(hours=6)
+"""The week it carries turns over once a week; six hours late at most a morning's worth of it."""
 # A league's scoring is set before the season and almost never changes during it.
 SETTINGS_TTL = timedelta(days=1)
+SETTINGS_TRUST: timedelta | None = None
 SCOREBOARD_TTL = timedelta(minutes=2)
 """The week being played while games are on: it drives the "which categories
 are close" analysis and goes stale within a game night."""
+SCOREBOARD_TRUST: timedelta | None = timedelta(minutes=30)
+"""While games are on: half an hour moves a close category, not the week's whole shape."""
 QUIET_SCOREBOARD_TTL = timedelta(minutes=30)
 """The week being played when no game can be on: nothing in it moves but a stat correction."""
+QUIET_SCOREBOARD_TRUST: timedelta | None = timedelta(hours=6)
+"""With no game on, nothing moves it; a copy older than six hours may be from before the last game night ended."""
 SETTLING_TTL = timedelta(hours=6)
 """Last week's, while the stat corrections Yahoo applies after a week closes still land."""
+SETTLING_TRUST: timedelta | None = None
+"""A week played: a correction changes no decision still to be made."""
 AHEAD_TTL = timedelta(days=7)
 """A week to come: only who plays whom, which is set until the playoff bracket is drawn."""
+AHEAD_TRUST: timedelta | None = None
 FINAL_TTL = timedelta(days=365)
 """A week closed and settled: it will never change, so it is never asked for again this season."""
+FINAL_TRUST: timedelta | None = None
 AVERAGES_TTL = timedelta(hours=3)
 """A player's averages move once a game night, and only for those who played in it."""
+AVERAGES_TRUST: timedelta | None = timedelta(hours=24)
+"""A day's games move a month's average by a fraction; a day old, it still ranks players the same."""
+ASKED_TRUST: timedelta | None = AVERAGES_TRUST
+"""A read a page asked for that no sync has carried, known only by its path: trusted as long as the longest
+window that ever runs out, since what kind of read it is is not known."""
 TRANSACTIONS_TTL = timedelta(hours=1)
 """The league's moves: one request carries the season's, read only when a player's history is opened."""
+TRANSACTIONS_TRUST: timedelta | None = timedelta(hours=6)
+"""As rosters: the moves that make them."""
 PENDING_TTL = timedelta(minutes=5)
 """Your claims and offers still waiting: they move only when somebody acts, and a refresh drops them at once."""
+PENDING_TRUST: timedelta | None = TRANSACTIONS_TRUST
+"""Claims process once a day, and an offer waits days for an answer."""
 PLAYED_TTL = timedelta(days=7)
 """A week once played stands, bar the stat corrections Yahoo makes in the days after it."""
+PLAYED_TRUST: timedelta | None = None
 DAY_AHEAD_TTL = timedelta(minutes=10)
 """A day to come: only who is slotted where, which the manager can change at any moment."""
+DAY_AHEAD_TRUST: timedelta | None = ROSTER_TRUST
+"""Who is slotted where, as a roster says it."""
 DAY_STANDS = time(6)
 """When a day's lines stand, the morning after it on the league's own clock: every game final, the night's
 corrections in. A copy read before then is never served for it once it has passed."""
@@ -86,6 +127,10 @@ class YahooRead:
     ttl: timedelta
     league: str = ""
     """The league it is scoped to, or empty for a request naming its own subject."""
+
+    trust: timedelta | None = None
+    """How old a copy can be before it could change a decision, and the freshness bar calls it stale; None never.
+    Not when it is asked again, which is `ttl`."""
 
     keep_on_failure: bool = False
     """Serve the stored copy, however old, when a refresh fails: stale beats nothing for a score."""
@@ -156,7 +201,9 @@ def leagues(game_code: str, season: int) -> YahooRead:
     Filtered by game code and season rather than by game key, which the SDK
     resolves against a hardcoded table that stops at its last release.
     """
-    return YahooRead(f"{LEAGUES_PREFIX}game_codes={game_code};seasons={season}/leagues", LEAGUES_TTL)
+    return YahooRead(
+        f"{LEAGUES_PREFIX}game_codes={game_code};seasons={season}/leagues", LEAGUES_TTL, trust=LEAGUES_TRUST
+    )
 
 
 _WEEK = re.compile(r"^scoreboard;week=(\d+)$")
@@ -197,21 +244,21 @@ def _stood(path: str, now: datetime | None) -> bool:
 
 
 def settings(league_key: str) -> YahooRead:
-    return YahooRead("settings", SETTINGS_TTL, league=league_key)
+    return YahooRead("settings", SETTINGS_TTL, league=league_key, trust=SETTINGS_TRUST)
 
 
 def teams(league_key: str) -> YahooRead:
-    return YahooRead("teams", TEAMS_TTL, league=league_key)
+    return YahooRead("teams", TEAMS_TTL, league=league_key, trust=TEAMS_TRUST)
 
 
 def standings(league_key: str) -> YahooRead:
     """The table: the teams list carries none, so a reader built from it ranks nobody."""
-    return YahooRead("standings", STANDINGS_TTL, league=league_key)
+    return YahooRead("standings", STANDINGS_TTL, league=league_key, trust=STANDINGS_TRUST)
 
 
 def transactions(league_key: str) -> YahooRead:
     """Every move the league has made this season, newest first: adds, drops and trades, in one response."""
-    return YahooRead("transactions", TRANSACTIONS_TTL, league=league_key)
+    return YahooRead("transactions", TRANSACTIONS_TTL, league=league_key, trust=TRANSACTIONS_TRUST)
 
 
 PENDING = ("waiver", "pending_trade")
@@ -224,12 +271,13 @@ def pending(league_key: str, team_key: str) -> list[YahooRead]:
     Yahoo lists them only to the team's own manager, so only your team's are asked for.
     """
     return [
-        YahooRead(f"transactions;types={kind};team_key={team_key}", PENDING_TTL, league=league_key) for kind in PENDING
+        YahooRead(f"transactions;types={kind};team_key={team_key}", PENDING_TTL, league=league_key, trust=PENDING_TRUST)
+        for kind in PENDING
     ]
 
 
 def roster(team_key: str) -> YahooRead:
-    return YahooRead(f"team/{team_key}/roster", ROSTER_TTL)
+    return YahooRead(f"team/{team_key}/roster", ROSTER_TTL, trust=ROSTER_TRUST)
 
 
 def played_roster(team_key: str, week: int) -> YahooRead:
@@ -237,7 +285,9 @@ def played_roster(team_key: str, week: int) -> YahooRead:
 
     Asked for only once the week is over, so no copy held was read while it was being played.
     """
-    return YahooRead(f"team/{team_key}/roster;week={week}/players/stats;type=week;week={week}", PLAYED_TTL)
+    return YahooRead(
+        f"team/{team_key}/roster;week={week}/players/stats;type=week;week={week}", PLAYED_TTL, trust=PLAYED_TRUST
+    )
 
 
 def day_roster(team_key: str, day: date, now: datetime | None = None) -> YahooRead:
@@ -252,16 +302,16 @@ def day_roster(team_key: str, day: date, now: datetime | None = None) -> YahooRe
     on = day.isoformat()
     query = f"team/{team_key}/roster;date={on}/players/stats;type=date;date={on}"
     if now is None or day == now.date():
-        return YahooRead(query, SCOREBOARD_TTL)
+        return YahooRead(query, SCOREBOARD_TTL, trust=SCOREBOARD_TRUST)
     if day > now.date():
-        return YahooRead(query, DAY_AHEAD_TTL)
+        return YahooRead(query, DAY_AHEAD_TTL, trust=DAY_AHEAD_TRUST)
     stands = datetime.combine(day + timedelta(days=1), DAY_STANDS, tzinfo=now.tzinfo)
-    return YahooRead(query, max(now - stands, SCOREBOARD_TTL), settled=True)
+    return YahooRead(query, max(now - stands, SCOREBOARD_TTL), settled=True, trust=PLAYED_TRUST)
 
 
 def roster_averages(team_key: str, average: Average) -> YahooRead:
     """A team's roster, each player with his averages over `average`: one read for the whole roster."""
-    return YahooRead(f"team/{team_key}/roster/players/stats;type={average}", AVERAGES_TTL)
+    return YahooRead(f"team/{team_key}/roster/players/stats;type={average}", AVERAGES_TTL, trust=AVERAGES_TRUST)
 
 
 @dataclass(frozen=True)
@@ -309,12 +359,12 @@ def scoreboard(league_key: str, week: int, current: int | None = None, live: boo
     being played is not known, any week is read as that one.
     """
     if current is None or week == current:
-        ttl = SCOREBOARD_TTL if live else QUIET_SCOREBOARD_TTL
+        ttl, trust = (SCOREBOARD_TTL, SCOREBOARD_TRUST) if live else (QUIET_SCOREBOARD_TTL, QUIET_SCOREBOARD_TRUST)
     elif week > current:
-        ttl = AHEAD_TTL
+        ttl, trust = AHEAD_TTL, AHEAD_TRUST
     else:
-        ttl = SETTLING_TTL if week == current - 1 else FINAL_TTL
-    return YahooRead(f"scoreboard;week={week}", ttl, league=league_key, keep_on_failure=True)
+        ttl, trust = (SETTLING_TTL, SETTLING_TRUST) if week == current - 1 else (FINAL_TTL, FINAL_TRUST)
+    return YahooRead(f"scoreboard;week={week}", ttl, league=league_key, keep_on_failure=True, trust=trust)
 
 
 def player_page(
@@ -325,6 +375,7 @@ def player_page(
     sort_type: Timeframe | None,
     ttl: timedelta = LEADERS_TTL,
     start: int = 0,
+    trust: timedelta | None = LEADERS_TRUST,
     average: Average | None = None,
 ) -> YahooRead:
     """A page of the league's players, filtered and sorted, `start` places down the order.
@@ -343,7 +394,8 @@ def player_page(
         params["start"] = str(start)
     params["out"] = "ownership,percent_owned"
     stats = f"/stats;type={average}" if average else ""
-    return YahooRead("players;" + ";".join(f"{k}={v}" for k, v in params.items()) + stats, ttl, league=league_key)
+    query = "players;" + ";".join(f"{k}={v}" for k, v in params.items()) + stats
+    return YahooRead(query, ttl, league=league_key, trust=trust)
 
 
 RECENT_AVERAGE = Average.LAST_MONTH
@@ -368,6 +420,7 @@ def available(league_key: str, depth: int, sort_type: Timeframe = Timeframe.SEAS
             sort_type,
             ttl=DEEP_TTL if start else LEADERS_TTL,
             start=start,
+            trust=DEEP_TRUST if start else LEADERS_TRUST,
             average=RECENT_AVERAGE,
         )
         for start in range(0, depth, PAGE)
@@ -392,7 +445,14 @@ def search(league_key: str, query: str) -> YahooRead:
     """Players whose name holds `query`, rostered or not, each with his ownership (`out=ownership`): the day
     one on waivers clears them, as a page of the wire carries it."""
     term = " ".join(_PATH_SYNTAX.sub(" ", query).split())
-    return YahooRead(f"players;search={term};out=ownership", SEARCH_TTL, league=league_key, search=term, standing=True)
+    return YahooRead(
+        f"players;search={term};out=ownership",
+        SEARCH_TTL,
+        league=league_key,
+        search=term,
+        standing=True,
+        trust=SEARCH_TRUST,
+    )
 
 
 def by_keys(league_key: str, player_keys: list[str]) -> YahooRead:
@@ -404,6 +464,7 @@ def by_keys(league_key: str, player_keys: list[str]) -> YahooRead:
         league=league_key,
         player_keys=tuple(player_keys),
         standing=True,
+        trust=ROSTER_TRUST,
     )
 
 
@@ -415,6 +476,7 @@ def averages(league_key: str, player_keys: list[str], average: Average) -> list[
             AVERAGES_TTL,
             league=league_key,
             player_keys=tuple(batch),
+            trust=AVERAGES_TRUST,
         )
         for batch in (player_keys[i : i + PAGE] for i in range(0, len(player_keys), PAGE))
     ]
