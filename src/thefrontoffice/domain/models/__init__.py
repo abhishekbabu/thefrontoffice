@@ -12,11 +12,15 @@ from thefrontoffice.domain.models.accuracy import (
     CallKind,
     GradedCall,
     KeptForecast,
+    ProjectedGame,
+    ProjectionErrors,
+    ProjectionMiss,
     calibrate_categories,
     calibrate_weeks,
     grade_streamers,
     grade_trades,
     grades,
+    projection_errors,
 )
 from thefrontoffice.domain.models.activity import ActivityMove, ActivityRow
 from thefrontoffice.domain.models.answers import (
@@ -286,6 +290,10 @@ __all__ = [
     "Drift",
     "GradedCall",
     "KeptForecast",
+    "ProjectedGame",
+    "ProjectionErrors",
+    "ProjectionMiss",
+    "projection_errors",
     "calibrate_categories",
     "calibrate_weeks",
     "grade_streamers",

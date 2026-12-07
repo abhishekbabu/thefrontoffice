@@ -23,13 +23,15 @@ from thefrontoffice.domain.models import (
     Forecast,
     GradedCall,
     KeptForecast,
+    ProjectionErrors,
     calibrate_categories,
     calibrate_weeks,
     grade_streamers,
     grade_trades,
     grades,
+    projection_errors,
 )
-from thefrontoffice.domain.ports import ForecastStore, WeekBrowsingProvider
+from thefrontoffice.domain.ports import ForecastStore, ProjectionHistoryProvider, WeekBrowsingProvider
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +80,8 @@ class AccuracyEngine:
     """One league's record: its weeks' chances against their results, and its calls against what followed.
 
     `forecasts` is None for a competition whose weeks are not forecast, `weeks` for one whose settled weeks
-    cannot be opened (its forecasts then stay unsettled), `log` where no moves are kept, and `trades` for one
-    whose trades made cannot be read back.
+    cannot be opened (its forecasts then stay unsettled), `log` where no moves are kept, `trades` for one
+    whose trades made cannot be read back, and `projections` for one that keeps no projections from before games.
     """
 
     def __init__(
@@ -90,7 +92,9 @@ class AccuracyEngine:
         weeks: WeekBrowsingProvider | None,
         log: DecisionLog | None,
         trades: ReviewTradesEngine | None,
+        projections: ProjectionHistoryProvider | None = None,
     ) -> None:
+        self.projections = projections
         self.key = key
         self.forecasts = forecasts
         self.weeks = weeks
@@ -111,7 +115,17 @@ class AccuracyEngine:
             categories=calibrate_categories(kept),
             grades=grades(calls),
             calls=calls,
+            projections=self._projections(league_id),
         )
+
+    def _projections(self, league_id: str) -> ProjectionErrors | None:
+        if self.projections is None:
+            return None
+        try:
+            return projection_errors(*self.projections.projected_games(league_id))
+        except FrontOfficeError as e:
+            logger.warning(f"Showing no projection error: {e}")
+            return None
 
     def _settled(self, league_id: str) -> list[KeptForecast]:
         """The kept forecasts, each week the league now shows settled given its result, and kept so."""

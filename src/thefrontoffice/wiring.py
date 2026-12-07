@@ -49,6 +49,7 @@ from thefrontoffice.domain.ports import (
     OfferProvider,
     PlatformSync,
     PlayerListStore,
+    ProjectionHistoryProvider,
     RosterPlanStore,
     SeasonProvider,
     SessionRenewal,
@@ -453,6 +454,7 @@ class Wiring:
             weeks=provider if isinstance(provider, WeekBrowsingProvider) else None,
             log=self.log,
             trades=self.trade_log(entry, provider) if isinstance(provider, TradeLogProvider) else None,
+            projections=provider if isinstance(provider, ProjectionHistoryProvider) else None,
         )
 
     def inbox(self) -> InboxEngine:

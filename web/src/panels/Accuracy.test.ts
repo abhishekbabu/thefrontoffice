@@ -25,6 +25,7 @@ const ACCURACY: Accuracy = {
     ],
   },
   categories: null,
+  projections: null,
   grades: [{ kind: "streamer", made: 12, graded: 10, hits: 7 }],
   calls: [
     {
@@ -72,6 +73,17 @@ describe("the accuracy page", () => {
         const play = yield* opened(ACCURACY);
 
         yield* play.expect(Locator.text("All calls (1)")).toExist();
+      }),
+    );
+
+    it.effect("names where the projections miss most, with every position behind an expand", () =>
+      Effect.gen(function* () {
+        const miss = { label: "TE", player_id: "", games: 9, miss: 6.04, lean: -0.4 };
+        const play = yield* opened({ ...ACCURACY, projections: { source: "Sleeper", games: 30, positions: [miss], players: [] } });
+
+        assert.include(play.root.text(), "Sleeper misses most at TE: 6.0 a game, −40%");
+
+        yield* play.expect(Locator.text("Projection error")).toExist();
       }),
     );
 

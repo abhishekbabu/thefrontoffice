@@ -46,6 +46,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     PlayoffRun,
+    ProjectedGame,
     RangeSearch,
     Remembered,
     RenewedSession,
@@ -540,6 +541,19 @@ class WeekBrowsingProvider(Protocol):
         Raises:
             NotFoundError: the season has no such week.
         """
+        ...
+
+
+@runtime_checkable
+class ProjectionHistoryProvider(Protocol):
+    """A competition that keeps its projections from before each game, and can set your players' games beside them.
+
+    What the accuracy page reads its projection error from; one without it leaves that out.
+    """
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        """Whose projections they are ('Sleeper'), and each game your players have played this season beside what
+        it projected for him, where it projected anything."""
         ...
 
 

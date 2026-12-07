@@ -272,7 +272,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Accuracy** (where weeks are forecast): each week's first non-provisional chance (and each category's) is kept and
   read against the settled week, bucketed a tenth apart as said vs won; streamers are graded on winning a category
   they were added for (the week, in a points league), trades on being ahead since. History starts with the first
-  week read after the upgrade.
+  week read after the upgrade. NFL adds how Sleeper's projections missed your players by position and player (kept pre-game
+  figures where kept, else Sleeper's served ones).
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.
