@@ -60,6 +60,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    UsageTrends,
 )
 
 TModel = TypeVar("TModel", bound=BaseModel)
@@ -834,6 +835,15 @@ class TeamNeedsProvider(Protocol):
 
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
         """Every team's needs against the rest of the league, yours first."""
+        ...
+
+
+@runtime_checkable
+class UsageTrendProvider(Protocol):
+    """A competition whose players' shares of the game can be read game by game: minutes, snaps, touches."""
+
+    def usage_trends(self, league_id: str) -> UsageTrends:
+        """Your players' trends, and the biggest rising roles on the wire and on the league's other rosters."""
         ...
 
 

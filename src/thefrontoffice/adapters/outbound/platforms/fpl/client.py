@@ -72,6 +72,9 @@ SETTLED_SUMMARY_TTL = timedelta(days=7)
 SEASON_FIXTURES_TTL = timedelta(hours=1)
 # A gameweek over is over, bar a bonus point confirmed a day late.
 RESULTS_TTL = timedelta(hours=12)
+RESULTS_KEY = "results_xgi_"
+"""A finished gameweek's results are kept under this, by gameweek: named for the xGI they first kept, so a copy
+trimmed before it is read again rather than read as nought."""
 
 
 def _order(value: Any) -> int | None:
@@ -151,7 +154,7 @@ def _trim_live(data: Any) -> dict[str, Any]:
 
 
 def _kept_stats(stats: dict[str, Any]) -> dict[str, Any]:
-    return {key: stats.get(key) for key in ("total_points", "minutes", "bonus")}
+    return {key: stats.get(key) for key in ("total_points", "minutes", "bonus", "expected_goal_involvements")}
 
 
 def _kept_explain(element: dict[str, Any]) -> list[dict[str, Any]]:
@@ -178,6 +181,7 @@ def _live(data: Any) -> dict[int, LiveStat]:
             minutes=int(stats.get("minutes") or 0),
             matches=len(explain),
             bonus=int(stats.get("bonus") or 0),
+            involvements=_number(stats.get("expected_goal_involvements")),
             defending=sum(
                 int(s.get("points") or 0)
                 for match in explain
@@ -414,11 +418,10 @@ class FPLClient:
         Raises:
             FPLAPIError: a gameweek would not load — a hole in a run is not a run with nothing in it.
         """
+        keys = {week: f"{RESULTS_KEY}{week}" for week in gameweeks}
         batch = self._api.cached_many(
-            {f"results_{week}": f"{BASE_URL}/event/{week}/live/" for week in gameweeks},
-            RESULTS_TTL,
-            keep=_trim_live,
-        ).rekeyed({week: f"results_{week}" for week in gameweeks})
+            {key: f"{BASE_URL}/event/{week}/live/" for week, key in keys.items()}, RESULTS_TTL, keep=_trim_live
+        ).rekeyed(keys)
         if batch.failures:
             missing = ", ".join(f"GW{week}" for week in sorted(batch.failures))
             raise FPLAPIError(f"FPL results would not load for {missing}.")

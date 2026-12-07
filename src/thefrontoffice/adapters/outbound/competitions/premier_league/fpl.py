@@ -38,6 +38,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
     pregame,
     prompt,
     teammates,
+    trends,
     views,
     worth,
 )
@@ -80,6 +81,7 @@ from thefrontoffice.domain.models import (
     Stat,
     Summary,
     TeamRef,
+    UsageTrends,
 )
 from thefrontoffice.domain.ports import LeagueRef, UntouchableSource
 
@@ -247,6 +249,16 @@ class FPLProvider:
         squad = self._roster(self.entry_id)
         roles = teammates.read(self.client, [player for _, player in squad.picked])
         return views.squad_cards(squad, self._value(), roles.dependences)
+
+    def usage_trends(self, league_id: str) -> UsageTrends:
+        """Minutes a match and xGI per 90 over the last four gameweeks beside the season: your squad's, and the
+        biggest rising roles in the market (`trends.board`).
+
+        Raises:
+            FPLAPIError: a finished gameweek's results would not load.
+        """
+        squad = self._roster(self.entry_id)
+        return trends.board(self.client, {player.id for _, player in squad.picked})
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the mini-league, yours first.

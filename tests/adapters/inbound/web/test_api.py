@@ -76,6 +76,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    UsageTrends,
 )
 from thefrontoffice.domain.ports import LeagueRef
 
@@ -1396,6 +1397,35 @@ def test_a_competition_without_a_move_log_refuses_profiles() -> None:
     from thefrontoffice.domain.models import Summary
 
     response = _client(_SummaryProvider(Summary())).get("/api/competitions/nfl-sleeper/leagues/L1/teams/managers")
+
+    assert response.json()["code"] == "unsupported"
+
+
+class _TrendProvider(_SummaryProvider):
+    def usage_trends(self, league_id: str) -> UsageTrends:
+        from thefrontoffice.domain.models.trends import opportunity, trend
+
+        minutes = opportunity("Min", 31.0, 21.0, step=4.0, run=[20.0, 31.0])
+        return UsageTrends(
+            recent="last 5 games",
+            season="season",
+            trends=[trend(player_id="p1", name="Kel'el Ware", held="free", games=5, measures=[minutes])],
+        )
+
+
+def test_usage_trends_come_back_as_the_provider_reads_them() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    board = _client(_TrendProvider(Summary())).get("/api/competitions/nba-yahoo/leagues/L1/players/trends").json()
+
+    [row] = board["trends"]
+    assert (row["player_id"], row["held"], row["measures"][0]["way"]) == ("p1", "free", "up")
+
+
+def test_a_competition_that_reads_no_trends_refuses_them() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    response = _client(_SummaryProvider(Summary())).get("/api/competitions/nba-yahoo/leagues/L1/players/trends")
 
     assert response.json()["code"] == "unsupported"
 

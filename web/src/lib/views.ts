@@ -8,7 +8,7 @@
  * Every page a league has, in the navigation's order: the five sections'
  * own, the League page's tabs, and Compare, which the navigation does not
  * list — it opens from a player, a to-do item or Players — and the schedule
- * grid and the Planner, Players' other modes.
+ * grid, the Planner and usage trends, Players' other modes.
  */
 export const VIEWS = [
   "today",
@@ -23,6 +23,7 @@ export const VIEWS = [
   "compare",
   "grid",
   "planner",
+  "trends",
 ] as const;
 
 /**
@@ -46,6 +47,7 @@ export const VIEW_LABELS: Record<View, string> = {
   compare: "Compare",
   grid: "Schedule grid",
   planner: "Planner",
+  trends: "Trends",
 };
 
 /**
@@ -63,12 +65,18 @@ export const RENAMED: ReadonlyMap<string, View> = new Map([
 /**
  * Whether a competition offers a page at all: only one that finds trades has a
  * Trades page, and only one that draws a schedule grid a schedule
- * grid, only one whose moves can be planned over periods a Planner, and only one whose weeks are forecast an
- * accuracy page. The rest every competition has, if only
- * to say it is empty.
+ * grid, only one whose moves can be planned over periods a Planner, only one whose weeks are forecast an
+ * accuracy page, and only one that reads its players' shares of the game usage trends. The rest every
+ * competition has, if only to say it is empty.
  */
 export function offers(
-  competition: { finds_trades: boolean; draws_grid: boolean; plans_moves?: boolean | undefined; forecasts?: boolean | undefined },
+  competition: {
+    finds_trades: boolean;
+    draws_grid: boolean;
+    plans_moves?: boolean | undefined;
+    forecasts?: boolean | undefined;
+    reads_trends?: boolean | undefined;
+  },
   view: View,
 ): boolean {
   if (view === "trades") return competition.finds_trades;
@@ -76,6 +84,8 @@ export function offers(
   if (view === "planner") return competition.plans_moves ?? false;
 
   if (view === "accuracy") return competition.forecasts ?? false;
+
+  if (view === "trends") return competition.reads_trends ?? false;
 
   return view !== "grid" || competition.draws_grid;
 }

@@ -78,6 +78,9 @@ class Competition(BaseModel):
     searches_players: bool
     """Whether any player can be found by name, rostered or not: who a comparison adds."""
 
+    reads_trends: bool
+    """Whether players' shares of the game can be read over their last games against their season: Players' Trends."""
+
     refreshes: bool
     """Whether a league's kept platform reads can be dropped, so its pages read the platform again."""
 

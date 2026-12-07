@@ -55,7 +55,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import club_nigh
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import Teammate
 from thefrontoffice.adapters.outbound.competitions.nba.week import ScheduleSource
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading, kept_value
-from thefrontoffice.adapters.outbound.competitions.nba.yahoo import drawn, reads, scouting, trading, weighing
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo import drawn, reads, scouting, trading, trending, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
@@ -110,6 +110,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    UsageTrends,
     WeekRange,
     pushed,
 )
@@ -964,6 +965,12 @@ class YahooNBAProvider:
         in a points league, and IL returns with no spot."""
         league = self._league(league_id)
         return trading.team_needs(self.feeds, self._yahoo_for(league), league)
+
+    def usage_trends(self, league_id: str) -> UsageTrends:
+        """Minutes and usage over each player's last five games beside his season: yours, and the biggest rising roles
+        on the wire and on every other roster (`trending.board`)."""
+        league = self._league(league_id)
+        return trending.board(self.feeds, self._yahoo_for(league), league)
 
     def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with the counters to one offer both sides gain on (`market.counter`).
