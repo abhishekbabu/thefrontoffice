@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, Outlook, PlayerCard, TeamRef } from "@/lib/types";
 import { RostersPanel, askedTeam } from "@/panels/Rosters";
+import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { role } from "@/test/players";
@@ -59,8 +60,11 @@ const week = (n: number, more: Partial<Week> = {}): Week => ({
 const NO_GRID = { run_weeks: [], runs: [], clear: 0, warnings: [] };
 
 /** A league's teams and your roster, with the weeks ahead where the competition plans them. */
-function rosters(mine: PlayerCard, outlook?: Outlook) {
+function rosters(mine: PlayerCard, outlook?: Outlook, drops: readonly string[] = []) {
   server.use(
+    http.get("*/leagues/:league/week", () =>
+      HttpResponse.json({ actions: drops.map((drop) => actionOf({ key: `drop-${drop}`, drop })) }),
+    ),
     http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
     http.get("*/leagues/:league/roster", () => HttpResponse.json([mine])),
     http.get("*/leagues/:league/untouchables", () => HttpResponse.json({ player_ids: ["u"] })),
@@ -79,7 +83,7 @@ const opened = (at: Competition) =>
 
 describe("Rosters", () => {
   it.layer(page("/nfl-sleeper/R1/rosters"), { buildPerTest: true })("a league's rosters", (it) => {
-    it.effect("opens on yours and shows anybody else's from the chips", () =>
+    it.effect("opens on yours and shows anybody else's from the team picker", () =>
       Effect.gen(function* () {
         rosters(card("a", "Lamb"));
 
@@ -94,7 +98,7 @@ describe("Rosters", () => {
 
         assert.notInclude(play.root.text(), "6-4");
 
-        yield* play.click(HtmlLocator.role("button", { name: /Rival/ }));
+        yield* play.change(HtmlLocator.label("Team"), "2");
 
         // The team is in the address, which the shell hands back as the route.
         const route = yield* Router.currentRoute(AppRoute);
@@ -435,5 +439,94 @@ describe("Rosters", () => {
         assert.notInclude(play.root.text(), "TE");
       }),
     );
+
+    it.effect("flags a strong call and the to-do list's drop, and lists both to act on", () =>
+      Effect.gen(function* () {
+        const market = (strong: boolean) => ({
+          call: "sell_high" as const,
+          recent: 17.7,
+          season: 12.0,
+          prior: 13.5,
+          inflated: false,
+          measure: "value",
+          trend: "up" as const,
+          strong,
+          label: "Sell high",
+          reasons: "17.7 value lately · 12.0 season",
+        });
+
+        const sell = { ...card("s", "Anunoby"), columns: { Player: "Anunoby", Trade: "Sell high" }, market: market(true) };
+
+        const lean = { ...card("l", "Spencer"), columns: { Player: "Spencer", Trade: "" }, market: market(false) };
+
+        const drop = { ...card("d", "Gobert"), columns: { Player: "Gobert", Trade: "" } };
+
+        rosters(roled(sell), undefined, ["d"]);
+
+        server.use(http.get("*/leagues/:league/roster", () => HttpResponse.json([sell, lean, drop].map(roled))));
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("Act on")).toExist();
+
+        // A chip in the table and a line to act on, each: the lean gets neither.
+        assert.lengthOf(play.root.all(Locator.text("Sell high", { exact: true })), 2);
+
+        assert.lengthOf(play.root.all(Locator.text("Drop", { exact: true })), 2);
+
+        assert.include(play.root.text(), "12.0 → 17.7 value");
+      }),
+    );
+
+    it.effect("groups a phone's roster into starting, bench and out", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        const rows = [
+          { ...card("a", "Lamb"), lineup: "starter" as const },
+          { ...card("b", "Nacua"), lineup: "bench" as const },
+          { ...card("c", "Chet"), lineup: "reserve" as const, ruled_out: true },
+        ];
+
+        server.use(http.get("*/leagues/:league/roster", () => HttpResponse.json(rows)));
+
+        const text = (yield* opened(competition)).root.text();
+
+        assert.include(text, "Starting · 1");
+
+        assert.include(text, "Bench · 1");
+
+        assert.include(text, "Out · 1");
+      }),
+    );
+
+    it.effect("folds the per-stat columns behind a toggle", () =>
+      Effect.gen(function* () {
+        rosters({ ...card("a", "Lamb"), columns: { Player: "Lamb", Value: "9.1", PTS: "20.1" }, folded: ["PTS"] });
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("Value")).toExist();
+
+        yield* play.expect(Locator.text("PTS")).toBeAbsent();
+
+        yield* play.click(HtmlLocator.role("button", { name: "Stats" }));
+
+        yield* play.expect(Locator.text("PTS")).toExist();
+      }),
+    );
+
+    it.effect("keeps an empty plan list to one line", () =>
+      Effect.gen(function* () {
+        rosters(card("a", "Lamb"));
+
+        const play = yield* opened(competition);
+
+        yield* play.expect(Locator.text("Plans (0)")).toExist();
+      }),
+    );
   });
 });
+
+/** A row whose Trade column carries its role, as the server's do. */
+const roled = (row: PlayerCard): PlayerCard => ({ ...row, roles: { Player: "player", Trade: "market" } });

@@ -117,8 +117,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   player on an IL slot neither moves nor is moved for; a full roster taking two
   for one drops its least valuable player. Leagues counting every category in the
   table, or a best game only, are not searched. About 2s for the page on a cached
-  10-team league. **Evaluate an offer** (NBA, NFL) prices an offer received —
-  partner, then players picked from both rosters — the same way, unfiltered: accept
+  10-team league. **Got an offer?** (NBA, NFL) prices an offer received —
+  one form: team, they give, you give — the same way, unfiltered: accept
   where a found trade would be offered, decline where it costs the odds (or, once
   safe, the total), close otherwise; in categories, each category's weekly chance
   and its move, and any untouchable it asks for. Under the call, up to 5 counters: an add-on
@@ -128,7 +128,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   points a week at a position) and a spot freed for a player due back. **Shop a player** (NBA, NFL)
   lists, for one of yours, up to 8 trades giving him, with every team or one, that both sides gain on
   (12 at most priced), each called as an offer would be, accepts first, and pitched the same way; an
-  untouchable is never shopped. **Trades made** lists your
+  untouchable is never shopped. The Trades page opens on it, shopping your sell-high whose last games run
+  furthest over his season (`?shop=<id>` names another, `?team=<id>` one team). Under it the **Needs map**
+  ranks every team by how its Spare meets your Short and its Short your Spare (up to 3); a row shops with
+  that team. No trade worth offering is one line, not a card. **Trades made** lists your
   trades this season, newest first: each side's scoring since (NFL: fantasy points
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was
@@ -187,7 +190,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   link to it, and it can be carried over to this page. A measure over each
   player's latest games shares one row whatever his window ("82% (last 3)"
   beside "46% (last 2)").
-- **Rosters**: any team's squad, yours by default, each player with his Playoffs run as on the wire
+- **Rosters**: any team's squad, yours by default (a team picker), the table first: status carries the return day
+  and role, a chip only for a strong call or a drop the to-do list makes, per-stat columns behind Stats, and the lock
+  toggled on your own rows; on a phone, Act on then Starting / Bench / Out. Plans, Returns and the weeks ahead
+  follow, Plans and Returns folded to a line. Each player with his Playoffs run as on the wire
   (NBA: his club's games over the playoff weeks left, each weighed ±10% by the opponent's defense of his
   position, against the median club's; also in his drawer), a Trade call (Sell high, Hold, Buy low;
   NBA, NFL) — his last few games (NBA 5, NFL 3) 20%+ over his season and last season (NBA 10+ games,
@@ -201,8 +207,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
   on season rates a game or, in a points league, positions on fantasy points a game (a player eligible
   at several split across them), NFL positions in its best lineup's projection — and players due back from
-  an injured slot within 7 days with no open spot (No room); the League table shows each team's in a
-  Needs column, two margins a side, in full on hover. A Returns card dates each hurt
+  an injured slot within 7 days with no open spot (No room); the Trades page's Needs map shows each team's. A Returns card dates each hurt
   player, then lists under each player every hurt teammate his role hangs on (soonest first, undated
   last, "unsure" where the source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. The Planned card, and the drawer of one of yours or of a player to be had,
@@ -222,8 +227,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   over the next 5 gameweeks: opponent, H/A and FPL's 1-5 difficulty, for only
   the players with a blank, a double, 3+ fixtures rated 4+, or a doubt; each
   gameweek a blank or double lands on the squad names who.
-- **Schedule and Fixtures**: your season week by week, a future opponent with
-  their record now. A week's real games grouped by kickoff, each naming your
+- **Schedule and Fixtures**: weeks played as W/L chips, then each future opponent with
+  their record now and, where the season is simulated, your chance of winning that week. A week's real games grouped by kickoff, each naming your
   players and your opponent's in it, with the week's byes (FPL: blanks) on one
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the

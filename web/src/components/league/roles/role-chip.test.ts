@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roleText, soonestReturn, surname } from "@/components/league/roles/role-chip";
+import { roleShort, roleText, soonestReturn, surname } from "@/components/league/roles/role-chip";
 import { role } from "@/test/players";
 
 describe("a role chip", () => {
@@ -33,5 +33,13 @@ describe("a role chip", () => {
   it("reads a surname past a suffix", () => {
     expect(surname("Marvin Harrison Jr.")).toBe("Harrison");
     expect(surname("Bowers")).toBe("Bowers");
+  });
+});
+
+describe("a role in a status cell", () => {
+  it("dates a boost by the return that ends it, and names whom he needs or sits behind", () => {
+    expect(roleShort(role("boosted"))).toContain("12 Dec");
+    expect(roleShort(role("leans"))).toContain("Bowers");
+    expect(roleShort(role("behind"))).toContain("Bowers");
   });
 });

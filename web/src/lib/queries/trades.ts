@@ -48,6 +48,19 @@ export class EvaluateOffer extends Query.Service<EvaluateOffer>()("api/Offer", {
   );
 }
 
+/** One of your players shopped: the trades giving him, accepts first, with every team or one. */
+export class GetShop extends Query.Service<GetShop>()("api/Shop", {
+  args: { ...fields.league, player_id: Schema.String, team_id: Schema.NullOr(Schema.String) },
+  success: wire<Answer<LeagueApi["shop"]>>(),
+  error: ApiError,
+  staleTime: FRESH,
+  tags: [tags.api, tags.league],
+}) {
+  static readonly layer = this.toLayer(({ competition, league: id, ...asked }) =>
+    fetching(() => api.league(competition, id).shop(asked)),
+  );
+}
+
 /** The counters to an offer received worth sending back, best first. */
 export class GetCounters extends Query.Service<GetCounters>()("api/Counters", {
   args: {

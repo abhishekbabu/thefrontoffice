@@ -86,7 +86,7 @@ describe("why the call is what it is", () => {
   });
 });
 
-describe("Evaluate an offer", () => {
+describe("Got an offer?", () => {
   it.layer(page("/nba-yahoo/L1/trades"), { buildPerTest: true })("the card", (it) => {
     it.effect("asks for the players picked from both rosters and shows the call", () =>
       Effect.gen(function* () {
@@ -112,13 +112,13 @@ describe("Evaluate an offer", () => {
 
         const play = yield* HtmlPlay.make(OfferCard, { competition, league });
 
-        yield* play.click(HtmlLocator.role("button", { name: /Rival/ }));
+        yield* play.change(HtmlLocator.label("Team"), "2");
 
-        yield* play.click(HtmlLocator.role("button", { name: "Reaves" }));
+        yield* play.change(HtmlLocator.label("They give"), "m");
 
-        yield* play.click(HtmlLocator.role("button", { name: "McDaniels" }));
+        yield* play.change(HtmlLocator.label("You give"), "r");
 
-        yield* play.click(HtmlLocator.role("button", { name: "Evaluate" }));
+        yield* play.click(HtmlLocator.role("button", { name: "Verdict" }));
 
         yield* play.expect(Locator.text("Decline")).toExist();
 
@@ -132,6 +132,26 @@ describe("Evaluate an offer", () => {
 
         // Both sides of the deal, each with when a hurt one is due back.
         assert.include(play.root.text(), "back ~12 Dec");
+      }),
+    );
+
+    it.effect("takes a player back off a side before the call", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
+          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves"), card("b", "Buzelis")])),
+          http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
+        );
+
+        const play = yield* HtmlPlay.make(OfferCard, { competition, league });
+
+        yield* play.change(HtmlLocator.label("Team"), "2");
+
+        yield* play.change(HtmlLocator.label("You give"), "b");
+
+        yield* play.click(HtmlLocator.role("button", { name: "Take Buzelis off" }));
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Take Buzelis off" })).toBeAbsent();
       }),
     );
 
@@ -160,13 +180,13 @@ describe("Evaluate an offer", () => {
 
         const play = yield* HtmlPlay.make(OfferCard, { competition: { ...competition, counters_offers: true }, league });
 
-        yield* play.click(HtmlLocator.role("button", { name: /Rival/ }));
+        yield* play.change(HtmlLocator.label("Team"), "2");
 
-        yield* play.click(HtmlLocator.role("button", { name: "Reaves" }));
+        yield* play.change(HtmlLocator.label("They give"), "m");
 
-        yield* play.click(HtmlLocator.role("button", { name: "McDaniels" }));
+        yield* play.change(HtmlLocator.label("You give"), "r");
 
-        yield* play.click(HtmlLocator.role("button", { name: "Evaluate" }));
+        yield* play.click(HtmlLocator.role("button", { name: "Verdict" }));
 
         yield* play.expect(Locator.text("Lifts their weak FT%")).toExist();
 

@@ -1,3 +1,4 @@
+import { Router } from "@effect/ui";
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
@@ -173,6 +174,75 @@ describe("Trades", () => {
         });
 
         assert.isFalse(headers(play).some((head) => head.includes("Playoffs")));
+      }),
+    );
+  });
+});
+
+const need = (team_id: string, weak: string[], spare: string[], is_mine = false) => ({
+  team_id,
+  team: `Team ${team_id}`,
+  is_mine,
+  format: "categories",
+  weak,
+  spare,
+  crunch: [],
+});
+
+const none = (deadline: string | null): Trades => ({
+  ideas: [],
+  ranked_by: "playoffs_change",
+  measure: "points",
+  deadline,
+  pickup: "",
+});
+
+describe("the rest of the page", () => {
+  it.layer(page(AT), { buildPerTest: true })("Trades", (it) => {
+    it.effect("says in a line, not a card, that no trade is worth offering", () =>
+      Effect.gen(function* () {
+        server.use(http.get("*/trades", () => HttpResponse.json(none("2027-02-25"))));
+
+        const play = yield* HtmlPlay.make(TradesPanel, { competition, league, route: Option.getOrThrow(AppRoute.parse(AT)) });
+
+        yield* play.expect(Locator.text("No trades worth offering · deadline")).toExist();
+
+        assert.notInclude(play.root.text(), "0 found");
+      }),
+    );
+
+    it.effect("maps every team's needs, best fit first, and a team shops with it", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/trades", () => HttpResponse.json(none(null))),
+          http.get("*/teams/needs", () =>
+            HttpResponse.json([
+              need("1", ["AST", "ST"], ["REB"], true),
+              need("3", ["PTS"], ["3PTM"]),
+              need("2", ["REB"], ["AST"]),
+            ]),
+          ),
+        );
+
+        const play = yield* HtmlPlay.make(TradesPanel, {
+          competition: { ...competition, reads_needs: true },
+          league,
+          route: Option.getOrThrow(AppRoute.parse(AT)),
+        });
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Shop with Team 2" })).toExist();
+
+        const rows = play.root.all(HtmlLocator.role("button", { name: /Shop with/ })).map(Locator.textOf);
+
+        assert.isTrue(rows[0]?.startsWith("Team 2"));
+
+        assert.include(play.root.text(), "you're short AST ST");
+
+        yield* play.click(HtmlLocator.role("button", { name: "Shop with Team 2" }));
+
+        const router = yield* Router.Router;
+
+        assert.include(router.location().url, "team=2");
       }),
     );
   });

@@ -139,6 +139,7 @@ def _season_rows(
         rows.append(
             ScheduleRow(
                 label=gw.name,
+                week=gw.id,
                 date=at_time(gw.deadline),
                 opponent=tie.opponent_name if tie else "",
                 detail="" if tie else ("no tie" if league.is_h2h else ""),

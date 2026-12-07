@@ -27,6 +27,7 @@ class ScheduleRow(BaseModel):
     """One week of your own season, played or still to come."""
 
     label: str = Field(description="What the league calls the week: 'Week 3', 'GW 12'.")
+    week: int = Field(default=0, description="Its number in the season, as a simulated season numbers it.")
     date: str = Field(default="", description="When it is played, in the reader's words: 'Sep 14', 'Sat 13 Sep'.")
     opponent: str = Field(default="", description="Who you play. Empty on a bye, which is not an opponent named 'bye'.")
     detail: str = Field(default="", description="Their record, or however the league identifies them.")
@@ -45,6 +46,13 @@ class ScheduleRow(BaseModel):
     )
     playoffs: bool = False
     """A bracket week rather than the regular season, so the two can be read apart."""
+    win: float | None = Field(
+        default=None,
+        description=(
+            "Your chance of winning it, for a week not yet decided in a simulated season: the week's own "
+            "forecast for the week being played, the season's simulation for those after it. None otherwise."
+        ),
+    )
 
 
 class TeamRef(BaseModel):

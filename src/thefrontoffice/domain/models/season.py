@@ -83,6 +83,10 @@ class PlayoffOdds(BaseModel):
     with_win: float | None = Field(default=None, description="Your chance if you win this week; None on a bye.")
     with_loss: float | None = Field(default=None, description="Your chance if you lose this week; None on a bye.")
     simulations: int
+    weeks: dict[int, float] = Field(
+        default_factory=dict,
+        description="Your chance of winning each regular-season week still to play, by week; none on a bye.",
+    )
 
 
 class WeekAhead(BaseModel):
