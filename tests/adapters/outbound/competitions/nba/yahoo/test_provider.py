@@ -2115,7 +2115,7 @@ def test_a_points_week_is_simulated_in_fantasy_points_on_top_of_yahoos_live_tota
     assert matchup.theirs[0].floor == 575.8
 
 
-def _valued(league: Any = None) -> YahooNBAProvider:
+def _valued(league: Any = None, slots: dict[str, int] | None = None) -> YahooNBAProvider:
     """`_simulated`, with every player's form read, so the Value column has a scale, and Waiver One on the wire."""
     slate = [
         ScheduledGame(week=1, date=day, home="LAL", away="DEN", status="pre_game")
@@ -2128,7 +2128,9 @@ def _valued(league: Any = None) -> YahooNBAProvider:
     names = ("Roster One", "Their Team One", "Waiver One")
     form = {"Roster One": _line(24), "Their Team One": _line(12, reb=9), "Waiver One": _line(8, reb=2)}
     nba = FakeNBA(slate=slate, logs=dict.fromkeys(names, played), stats=form)
-    return nba_provider(FakeYahoo(), nba=nba, league=league)
+    yahoo = FakeYahoo(weights={"12": 1.0, "15": 1.2}) if league is POINTS_LEAGUE else FakeYahoo()
+    yahoo.slots = slots or {}
+    return nba_provider(yahoo, nba=nba, league=league)
 
 
 def test_a_category_weeks_games_are_valued_on_the_value_columns_scale_and_the_wire_ranged() -> None:
@@ -2139,15 +2141,32 @@ def test_a_category_weeks_games_are_valued_on_the_value_columns_scale_and_the_wi
 
     assert week is not None and week.categories is not None
     assert all(len(line.values) == 2 for line in (*week.categories.mine, *week.categories.theirs))
-    assert wired is not None and wired.categories is not None
-    [move] = wired.categories.moves
-    assert (move.key, move.lines[0].games, len(move.lines[0].values)) == ("wire:waiver-one", 2, 2)
+    assert wired is not None
+    [ranged] = wired.ranged
+    assert (ranged.player_id, ranged.games, len(ranged.samples)) == ("waiver-one", 2, 2)
     ranges = ForecastEngine(provider).wire("466.l.1", ["waiver-one"])[1]
     assert (ranges["waiver-one"].unit, ranges["waiver-one"].games) == ("value", 2)
 
 
-def test_a_points_leagues_wire_and_a_week_without_an_opponent_are_not_simulated() -> None:
-    assert _simulated(FakeYahoo(), POINTS_LEAGUE).matchup_input("466.l.1", candidates=["x"]) is None
+def test_a_points_leagues_free_agent_is_ranged_in_fantasy_points() -> None:
+    provider = _valued(POINTS_LEAGUE)
+
+    chances, ranges = ForecastEngine(provider).wire("466.l.1", ["waiver-one"])
+
+    # Two games of 20+5×1.2=26 and 10+10×1.2=22 points: two nights, so 44 to 52 before the form spread.
+    found = ranges["waiver-one"]
+    assert chances == [] and (found.unit, found.games) == ("", 2)
+    assert 40 < found.floor <= found.median <= found.ceiling < 58
+
+
+def test_a_free_agent_is_ranged_only_over_the_nights_the_lineup_would_start_him() -> None:
+    full, open_ = _valued(slots={"Util": 1}), _valued(slots={"Util": 2})
+
+    assert ForecastEngine(full).wire("466.l.1", ["waiver-one"])[1] == {}
+    assert ForecastEngine(open_).wire("466.l.1", ["waiver-one"])[1]["waiver-one"].games == 2
+
+
+def test_a_week_without_an_opponent_is_not_simulated() -> None:
     assert _simulated(FakeYahoo(matchup_dates=None)).matchup_input("466.l.1") is None
     between = replace(yahoo_league(), current_week=None)
     assert _simulated(FakeYahoo(), between).matchup_input("466.l.1") is None

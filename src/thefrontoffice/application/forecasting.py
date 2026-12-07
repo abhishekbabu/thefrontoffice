@@ -14,7 +14,6 @@ lots of random noise — which is what makes a "+2.8% to win" worth reading.
 import logging
 import random
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
 from datetime import date
 from functools import lru_cache
 from operator import add
@@ -393,6 +392,23 @@ def ranked(actions: list[Action] | None, forecast: Forecast, matchup: MatchupInp
     )
 
 
+WIRE_DRAWS = 2_000
+"""Weeks a free agent is ranged over: as many as a category week plays, the 10th and 90th percentile settled to a
+tenth of a game's worth, in a few milliseconds a player."""
+
+
+def ranged(matchup: MatchupInput, draws: int = WIRE_DRAWS) -> dict[str, ScoreRange]:
+    """Each of `matchup.ranged`, his range over his games, each drawn on dice of his own (seeded by him) so a page's
+    other players never move it: in the league's value where the week is won on categories, else its points."""
+    unit = VALUE if matchup.categories is not None else ""
+    found = {}
+    for outcomes in matchup.ranged:
+        if outcomes.games > 0 and outcomes.samples:
+            rng = random.Random(f"{matchup.seed}:{outcomes.player_id}")
+            found[outcomes.player_id] = _spread(_draw(outcomes, rng, draws), outcomes.games, unit)
+    return found
+
+
 def _ranged(action: Action, forecast: Forecast, names: Mapping[str, str]) -> Action:
     """A start/sit with both players' ranges (`RangeCall`), and the odds' stance where they turned it: the start
     has the lower median, his ceiling (behind) or floor (ahead) is the higher, and the simulation prices it a gain.
@@ -546,17 +562,16 @@ class ForecastEngine:
     def wire(self, league_id: str, player_ids: list[str]) -> tuple[list[PickupChance], dict[str, ScoreRange]]:
         """`pickups`, and each free agent's range over his games this week.
 
-        A week won on categories prices no pickup — a pickup there turns on the add budget as much as on the week —
-        but ranges each candidate its competition draws games for (`CategoryMove`), in the league's value.
+        A competition that prices no pickup — one there turns on the add budget as much as on the week — ranges its
+        candidates instead (`MatchupInput.ranged`), in a category league's value or the league's points.
         """
         if not player_ids:
             return [], {}
         matchup = self.provider.matchup_input(league_id, candidates=player_ids)
         if matchup is None:
             return [], {}
-        if matchup.categories is not None:
-            moved = replace(matchup.categories, mine=(), theirs=())
-            return [], _valued(moved, matchup.seed, CATEGORY_SIMULATIONS)
+        if matchup.ranged:
+            return [], ranged(matchup)
         if not matchup.moves:
             return [], {}
         chances = pickup_chances(simulate(matchup), matchup)

@@ -520,6 +520,23 @@ class YahooNBAProvider:
             (roster, theirs),
         ).model_copy(update={"note": nba_week.not_final(self.games.unscheduled(found.start, found.end))})
 
+    def _starting(
+        self,
+        yahoo: YahooSource,
+        found: Pairing,
+        week: nba_forecast.Week,
+        roster: Sequence[Player],
+        candidates: Sequence[Player],
+    ) -> Callable[[Player], int]:
+        """How many nights a free agent added to `roster` would start (`lineup.open_nights`): he plays, and its
+        lineup seats one more with him. Where lineups are set for the week, or the settings list no slots, every
+        game his club has left that he could play (`forecast.games_left`)."""
+        daily = self._daily(yahoo, found, week.left, (roster, candidates))
+        if daily is None:
+            return nba_forecast.games_left(week)
+        lineup, backs = daily
+        return lambda p: len(nba_lineup.open_nights(p, roster, lineup, backs))
+
     def _daily(
         self,
         yahoo: YahooSource,
@@ -890,8 +907,8 @@ class YahooNBAProvider:
         """This week's matchup, ready to simulate (`forecast`): what each side has, and every game still to come.
 
         None between seasons and in a week without an opponent. The wire is not priced in basketball — a pickup's
-        worth here turns on the add budget as much as on this week — so `candidates` are only ranged: in a category
-        league, each as a change of his games left in (`forecast.wire`); a points league's are None.
+        worth here turns on the add budget as much as on this week — so `candidates` are only ranged
+        (`MatchupInput.ranged`), each over the nights your lineup would start him (`forecast.wire`).
 
         Raises:
             UnsupportedError: the league scores something a box score here cannot build.
@@ -899,7 +916,7 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         week = league.current_week
-        if not week or (candidates and league.by_points):
+        if not week:
             return None
         yahoo = self._yahoo_for(league)
         team = yahoo.get_user_team()
@@ -976,15 +993,19 @@ class YahooNBAProvider:
         )
         if league.by_points and not rules.weights:
             raise UnsupportedError(league.name, "a forecast without the points its settings would sum")
+        score: nba_forecast.Score | None = None
         if league.by_points:
             matchup = nba_forecast.points(found, mine, theirs, week_left, rules.weights)
+            score = nba_forecast.points_of(rules.weights)
         else:
             scaled = weighing.week_valuer(self.feeds, yahoo, None, found)
             valued = scaled[0] if scaled else None
             matchup = nba_forecast.categories(found, mine, theirs, week_left, rules.categories, valued)
-            if candidates and valued and matchup.categories is not None:
-                moves = nba_forecast.wire(candidates, week_left, matchup.categories.stats, valued)
-                matchup = replace(matchup, categories=replace(matchup.categories, moves=moves))
+            score = nba_forecast.values_of(valued) if valued else None
+        if candidates and score is not None:
+            starts = self._starting(yahoo, found, week_left, mine, candidates)
+            error = nba_forecast.FORM_ERROR if league.by_points else 0.0
+            matchup = replace(matchup, ranged=nba_forecast.wire(candidates, week_left, starts, score, error))
         # Games the NBA has yet to schedule are games nobody is drawn for: the chance is read off a short week.
         return replace(matchup, provisional=bool(self.games.unscheduled(found.start, found.end)))
 

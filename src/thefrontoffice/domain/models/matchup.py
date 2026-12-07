@@ -76,6 +76,9 @@ class MatchupInput:
     seed: int = 0
     categories: CategoryMatchup | None = None
     """A week won category by category, simulated in place of `mine` and `theirs`, which are then empty."""
+    ranged: tuple[Outcomes, ...] = ()
+    """Players to range but not price — free agents a competition does not price — each over the games he would
+    start, drawn from his own games in the league's measure (a category league's value, on its Value column's scale)."""
     provisional: bool = False
     """Whether games are still to be added to the week — a schedule not yet final — so any forecast of it runs short."""
 
