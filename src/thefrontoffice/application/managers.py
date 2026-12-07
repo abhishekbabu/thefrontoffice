@@ -23,6 +23,7 @@ import statistics
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 
+from thefrontoffice.application.results import quantile
 from thefrontoffice.domain.models import (
     ActivityRow,
     ManagerProfile,
@@ -133,7 +134,7 @@ def bid_guide(moves: Sequence[ActivityRow]) -> list[PositionBids]:
 def suggest(bids: Sequence[int], share: float = BEAT_SHARE) -> tuple[int, float]:
     """The least whole bid above `share` of `bids`, and the share of them it is in fact above (ties lift it)."""
     ordered = sorted(bids)
-    beaten = ordered[max(0, math.ceil(share * len(ordered)) - 1)]
+    beaten = quantile(ordered, share)
     bid = beaten + 1
     return bid, round(sum(b < bid for b in ordered) / len(ordered), 2)
 
@@ -149,11 +150,8 @@ def _receivers(row: ActivityRow) -> list[str]:
 
 
 def _quantile(values: Sequence[float], q: float) -> float:
-    """The nearest-rank `q` quantile; 0 for none."""
-    if not values:
-        return 0.0
-    ordered = sorted(values)
-    return ordered[max(0, math.ceil(q * len(ordered)) - 1)]
+    """The `q` quantile of `values` (`results.quantile`); 0 for none."""
+    return quantile(sorted(values), q) if values else 0.0
 
 
 def _mean_gap(rows: Sequence[ActivityRow]) -> float | None:

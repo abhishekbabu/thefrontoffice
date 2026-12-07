@@ -10,7 +10,7 @@ import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
 
-const NBA = competitionOf({ key: "nba-yahoo", forecasts: true });
+const NBA = competitionOf({ key: "nba-yahoo", forecasts: true, grades_calls: true });
 const AT = "/nba-yahoo/L1/accuracy";
 
 const ACCURACY: Accuracy = {
