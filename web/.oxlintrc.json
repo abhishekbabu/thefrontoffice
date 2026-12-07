@@ -20,6 +20,7 @@
   "rules": {
     "front-office/semantic-color": "error",
     "front-office/no-native-title": "error",
+    "front-office/no-native-select": "error",
 
     // Type-aware: the promise and `any` mistakes tsc lets through.
     "typescript/await-thenable": "error",
@@ -103,6 +104,11 @@
       // competition, sport or platform they show (the building-a-feature skill).
       "files": ["src/panels/**", "src/components/**"],
       "rules": { "front-office/no-identity-branch": "error" }
+    },
+    {
+      // The one control allowed to draw a native list (front-office/no-native-select).
+      "files": ["src/components/ui/controls/select.ts"],
+      "rules": { "front-office/no-native-select": "off" }
     },
     {
       // A test's fixtures are a competition's, named as one.

@@ -11,6 +11,7 @@ import { Cause, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/controls/icon-button";
+import { Select } from "@/components/ui/controls/select";
 import { Meta } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
 import { Busy, CardNote } from "@/components/ui/state";
@@ -133,17 +134,14 @@ export const ShopCard = Html.component({
       error: AsyncResult.isFailure(h.queries.mine) ? Cause.squash(h.queries.mine.cause) : null,
       children: [
         h.div.class("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3").children(
-          h.select
-            .class(
-              "h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-11 max-md:text-base",
-            )
-            .attrs({ "aria-label": "Player to shop" })
-            .value(player ?? "")
-            .on("change", ({ value }) => ShopMessage.PickedPlayer({ value }))
-            .children(
-              player === undefined && h.option.attrs({ value: "" }).children("Pick one of yours"),
-              mine.map((p) => h.option.key(p.player_id).attrs({ value: p.player_id }).children(named(p))),
-            ),
+          Select(h, {
+            label: "Player to shop",
+            value: player ?? "",
+            choices: mine.map((p) => ({ value: p.player_id, label: named(p) })),
+            empty: player === undefined ? "Pick one of yours" : undefined,
+            onPick: (value) => ShopMessage.PickedPlayer({ value }),
+            class: "max-w-full",
+          }),
           card?.market && Meta(h).children(`${card.market.label} · ${card.market.reasons}`),
           team !== undefined &&
             teamName !== undefined &&

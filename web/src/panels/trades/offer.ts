@@ -9,6 +9,7 @@ import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Button } from "@/components/ui/controls/button";
 import { IconButton } from "@/components/ui/controls/icon-button";
+import { Select } from "@/components/ui/controls/select";
 import { Meta } from "@/components/ui/label";
 import { ListCard } from "@/components/ui/list";
 import { Verdict } from "@/components/ui/verdict";
@@ -125,12 +126,13 @@ export const OfferCard = Html.component({
       children: [
         h.div.class("flex flex-col gap-3 p-4").children(
           h.div.class("flex flex-wrap items-start gap-2").children(
-            Pick(h, {
+            Select(h, {
               label: "Team",
-              choices: teams.map((t) => ({ id: t.team_id, name: t.name })),
+              choices: teams.map((t) => ({ value: t.team_id, label: t.name })),
               value: model.team ?? "",
               empty: "Team",
-              pick: (value) => OfferMessage.PickedTeam({ value }),
+              onPick: (value) => OfferMessage.PickedTeam({ value }),
+              class: PICK,
             }),
             model.team !== null &&
               Side(h, {
@@ -176,36 +178,8 @@ export const OfferCard = Html.component({
   },
 });
 
-const SELECT =
-  "h-9 min-w-0 max-w-[14rem] rounded-md border border-input bg-background px-2 text-[13px] max-md:h-11 max-md:max-w-full max-md:text-base";
-
-/** A list to pick one from, opening on its label. */
-function Pick<M>(
-  h: Html.H<M>,
-  {
-    label,
-    choices,
-    value,
-    empty,
-    pick,
-  }: {
-    label: string;
-    choices: readonly { id: string; name: string }[];
-    value: string;
-    empty: string;
-    pick: (value: string) => M;
-  },
-) {
-  return h.select
-    .class(SELECT)
-    .attrs({ "aria-label": label })
-    .value(value)
-    .on("change", ({ value }) => pick(value))
-    .children(
-      h.option.attrs({ value: "" }).children(empty),
-      choices.map((c) => h.option.key(c.id).attrs({ value: c.id }).children(c.name)),
-    );
-}
+/** An offer's lists sit side by side on a wide screen and take the row on a phone. */
+const PICK = "max-w-[14rem] max-md:max-w-full";
 
 /** One side of the offer: a list to add a player from, and each added one with a control to take him off. */
 function Side<M>(
@@ -230,12 +204,15 @@ function Side<M>(
     .key(key)
     .class("flex flex-col gap-1")
     .children(
-      Pick(h, {
+      Select(h, {
         label,
-        choices: players.filter((p) => !picked.includes(p.player_id)).map((p) => ({ id: p.player_id, name: named(p) })),
+        choices: players
+          .filter((p) => !picked.includes(p.player_id))
+          .map((p) => ({ value: p.player_id, label: named(p) })),
         value: "",
         empty: picked.length > 0 ? `${label} +` : label,
-        pick,
+        onPick: pick,
+        class: PICK,
       }),
       players
         .filter((p) => picked.includes(p.player_id))
