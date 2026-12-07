@@ -394,6 +394,8 @@ class Wiring:
             marks=self.untouchable(entry),
             odds=provider if isinstance(provider, CategoryOddsProvider) else None,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
+            shop=self.shop(entry, provider).shop if isinstance(provider, ShopProvider) else None,
+            answers=self.answers,
         )
 
     def market(self, entry: CompetitionEntry, provider: TradeMarketProvider) -> MarketEngine:

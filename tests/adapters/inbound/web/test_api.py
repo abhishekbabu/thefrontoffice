@@ -1754,4 +1754,5 @@ def test_a_points_league_has_no_build_and_an_empty_profile(client: TestClient) -
     league = "/api/competitions/nfl-sleeper/leagues/L1"
 
     assert client.get(f"{league}/build").json()["categories"] == []
+    assert client.get(f"{league}/build/buy").json() == {"buys": []}
     assert client.get(f"{league}/season/profile").json() == {"weeks": [], "totals": []}

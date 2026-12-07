@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from thefrontoffice.application.accuracy import ForecastLog
+from thefrontoffice.application.builds import Builds
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.untouchables import UntouchableMarks
@@ -513,6 +514,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         fallback_weekly_adds=settings.yahoo_max_weekly_adds,
         forecast=remembered,
         untouchable=_untouchable(entry),
+        builds=Builds(_build_store(settings), entry.key),
         days=_day_log(settings),
         projected=_game_projection_log(settings),
         freshness=lambda league_key: _yahoo_capture(settings).freshness(league_key),

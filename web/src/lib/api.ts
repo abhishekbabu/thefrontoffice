@@ -150,6 +150,9 @@ export function leagueApi(key: string, league: string) {
     /** Keep a build for the league; answered with the plan under it. */
     chooseBuild: (build: components["schemas"]["Build"]) =>
       settle(client.PUT("/api/competitions/{key}/leagues/{league_id}/build", { params: { path: at }, body: build })),
+    /** The trade the chosen build points to: the player it would sell, shopped under it; kept for the day. */
+    buildBuy: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/build/buy", { params: { path: at } })),
     /** How good the calls have been: each week's chance against its result, each streamer and trade graded. */
     accuracy: () =>
       settle(client.GET("/api/competitions/{key}/leagues/{league_id}/accuracy", { params: { path: at } })),

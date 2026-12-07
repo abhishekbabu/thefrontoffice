@@ -16,7 +16,7 @@ from thefrontoffice.adapters.outbound.competitions.nba import strength as nba_st
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.form import BoxScores, missed
-from thefrontoffice.adapters.outbound.competitions.nba.model import Player, PrintedLine
+from thefrontoffice.adapters.outbound.competitions.nba.model import LeagueCategory, Player, PrintedLine
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
     SCOUTED,
@@ -167,6 +167,17 @@ def judged_on(league: YahooLeague, rules: LeagueSettings) -> tuple[nba_strength.
     return nba_strength.scored(rules.categories)
 
 
+def weighed_on(league: YahooLeague, rules: LeagueSettings) -> tuple[nba_strength.Scored, ...]:
+    """The categories a week is played on, whether or not the table counts it as one result; none in a points league.
+
+    Raises:
+        UnsupportedError: a league scoring only a best game, whose week no total settles.
+    """
+    if rules.best_game:
+        raise UnsupportedError(league.name, "a week's chances where only each player's best game scores")
+    return () if league.by_points else nba_strength.scored(rules.categories)
+
+
 def roster_averages(yahoo: YahooSource, team_key: str) -> dict[str, YahooLine]:
     """Each of a team's players' averages over the last month, in one read; none where it will not load.
 
@@ -235,14 +246,20 @@ def doubts(players: Sequence[Player], reports: Sequence[InjuryReport], scores: B
 
 
 def valuer(
-    yahoo: YahooSource, weights: Mapping[str, float] | None, lines: list[Line]
+    yahoo: YahooSource, weights: Mapping[str, float] | None, lines: list[Line], punted: frozenset[str] = frozenset()
 ) -> tuple[nba_worth.Valuer, dict[str, nba_worth.Scale]]:
     """What a game is worth in the league's scoring, and each category's scale: fantasy points under `weights`, or
-    a category league's value scaled across `lines` (`worth.category_value`)."""
+    a category league's value scaled across `lines` (`worth.category_value`), the categories your build `punted`
+    weighed at nought."""
     if weights:
         return nba_worth.points_value(weights), {}
-    scored = yahoo.settings().categories
+    scored = kept(yahoo.settings().categories, punted)
     return nba_worth.category_value(scored, lines), nba_worth.scales(scored, lines)
+
+
+def kept[C: LeagueCategory](categories: Sequence[C], punted: frozenset[str]) -> list[C]:
+    """The league's categories less those your build `punted`, by the league's name: what a value a game weighs."""
+    return [category for category in categories if category.name not in punted]
 
 
 def carried(players: Sequence[Player]) -> dict[str, PrintedLine]:

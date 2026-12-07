@@ -18,7 +18,7 @@ import { Meta } from "@/components/ui/label";
 import { ListHeading, ListRow } from "@/components/ui/list";
 import { Busy } from "@/components/ui/state";
 import { ApiError, api } from "@/lib/api";
-import { GetBuild } from "@/lib/queries/builds";
+import { GetBuild, GetBuildBuy } from "@/lib/queries/builds";
 import { fetching, type Answer, type LeagueApi } from "@/lib/queries/cache";
 import { GetFreeAgents } from "@/lib/queries/free-agents";
 import { EvaluateOffer, GetCounters, GetShop, GetTrades } from "@/lib/queries/trades";
@@ -42,6 +42,7 @@ class ChooseBuild extends Command.Service<ChooseBuild>()("league/ChooseBuild", {
     success._tag === "SucceededChoose" ? [GetBuild.set({ competition, league }, success.plan)] : [],
   invalidates: ({ competition, league }) => [
     GetBuild.entry({ competition, league }),
+    GetBuildBuy.entry({ competition, league }),
     GetFreeAgents,
     GetTrades,
     GetShop,
@@ -66,6 +67,7 @@ const BuildCardNoDeps = Html.component({
   message: BuildCardMessage,
   queries: {
     plan: { query: GetBuild, args: ({ props }) => ({ competition: props.competition, league: props.league }) },
+    buy: { query: GetBuildBuy, args: ({ props }) => ({ competition: props.competition, league: props.league }) },
   },
   restore: false,
 }).make({
@@ -94,6 +96,9 @@ const BuildCardNoDeps = Html.component({
     const [best, ...others] = plan.fits;
     const chosen = plan.build.punted ?? [];
     const saving = h.isRunning(ChooseBuild);
+    // The buy arrives on its own, a trade search being seconds; the rest of the card does not wait on it.
+    const buys = chosen.length && AsyncResult.isSuccess(h.queries.buy) ? h.queries.buy.value.buys : [];
+    const changes = [...plan.changes, ...buys];
 
     return Card(h).children(
       CardHeader(h).children(
@@ -134,16 +139,16 @@ const BuildCardNoDeps = Html.component({
         ),
         model.failed && h.p.attrs({ class: "text-[12.5px] text-destructive", role: "alert" }).children(`Not saved: ${model.failed}`),
       ),
-      plan.changes.length > 0 &&
+      changes.length > 0 &&
         h.div.class("flex flex-col").children(
           ListHeading(h).children(`Under ${named(chosen)}`),
-          plan.changes.map((change) =>
+          changes.map((change) =>
           ListRow(h)
             .key(`${change.kind}-${change.player_id}`)
             .children(
               h.span.class("w-10 shrink-0 font-mono text-[11px] uppercase text-muted-foreground").children(change.kind),
               h.span.class("flex-1 truncate").children(change.name),
-              Meta(h).children(change.kind === "add" ? climbed(change) : `${change.categories.join(", ")} lost`),
+              Meta(h).children(said(change)),
             ),
           ),
         ),
@@ -156,6 +161,15 @@ export const BuildCard = BuildCardNoDeps.pipe(Component.provide(ChooseBuild.laye
 /** A build as it is said: 'punt FG% + AST', or 'no punt'. */
 export function named(punted: readonly string[]): string {
   return punted.length ? `punt ${punted.join(" + ")}` : "no punt";
+}
+
+/** What a change does, after the player: an add's climb, a sell's lost categories, a buy's team and who it gives. */
+function said(change: BuildPlan["changes"][number]): string {
+  if (change.kind === "add") return climbed(change);
+
+  if (change.kind === "buy") return `from ${change.team} for ${change.gives}`;
+
+  return `${change.categories.join(", ")} lost`;
 }
 
 /** An add's climb, with the first two needs he helps: '↑ 18 · 3PTM, ST'. */

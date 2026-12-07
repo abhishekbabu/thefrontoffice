@@ -114,7 +114,7 @@ from thefrontoffice.domain.models import (
     WeekRange,
     pushed,
 )
-from thefrontoffice.domain.ports import LeagueRef, UntouchableSource
+from thefrontoffice.domain.ports import BuildSource, LeagueRef, UntouchableSource
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +144,7 @@ class YahooNBAProvider:
         fallback_weekly_adds: int,
         forecast: Callable[[MatchupInput], Forecast],
         untouchable: UntouchableSource,
+        builds: BuildSource,
         days: nba_day.DayLog,
         projected: pregame.GameProjectionLog,
         freshness: Callable[[str], Freshness],
@@ -157,7 +158,8 @@ class YahooNBAProvider:
         real games inside a matchup week. `forecast` plays a matchup out — the
         same simulation the week's chance comes from — so a category league's
         pickups weigh the categories still in play. `untouchable` is who the manager
-        will not let go, which no drop or trade idea names. `days` is the app's own
+        will not let go, which no drop or trade idea names. `builds` is each league's build, whose punted categories a
+        value a game — the wire's Value, a roster's, and the call on a player's price — weighs at nought. `days` is the app's own
         record of each day: statuses and minutes that neither platform keeps for long. `projected` is its record of
         each game's projected line as first read before tip-off, which Sleeper does not serve back. `freshness` says how
         current a league's reads are, by its key, from what is kept of Yahoo.
@@ -171,6 +173,7 @@ class YahooNBAProvider:
         self.fallback_weekly_adds = fallback_weekly_adds
         self.forecast = forecast
         self.untouchable = untouchable
+        self.builds = builds
         self.days = days
         self._freshness = freshness
         self.feeds = Feeds(form=form, games=games, sleeper=sleeper, espn=espn, projected=projected)
@@ -1135,7 +1138,8 @@ class YahooNBAProvider:
         weights = reads.weights(league, yahoo)
         splits = self._splits(players, weights, reports, wire)
         scored = [] if weights else yahoo.settings().categories
-        readings = weighing.valued(self.feeds, yahoo, league, players, weights)
+        punted = self._punted(league)
+        readings = weighing.valued(self.feeds, yahoo, league, players, weights, punted)
         hurt = reads.injuries(players, reports)
         rows = views.cards(
             players, recent, reads.returns(players, reports), weights is not None, splits, scored, readings, wire=wire
@@ -1144,10 +1148,15 @@ class YahooNBAProvider:
         if not wire:
             # Read as Yahoo lists a roster: starters slot by slot in the league's own order, then bench, then IL.
             rows = views.in_lineup(rows, list(yahoo.settings().slots))
-            rows = weighing.with_market(self.feeds, yahoo, rows, players, weights)
+            rows = views.standing(rows, readings, scored)
+            rows = weighing.with_market(self.feeds, yahoo, rows, players, weights, punted)
         else:
             rows = views.standing(self._termed(yahoo, league, rows, readings, weights), readings, scored)
         return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
+
+    def _punted(self, league: YahooLeague) -> frozenset[str]:
+        """The categories the league's build gives up, by the league's name: none in a points league."""
+        return frozenset(self.builds.of(league.league_key).punted)
 
     def _termed(
         self,
@@ -1162,7 +1171,7 @@ class YahooNBAProvider:
         (`actions.droppable`), his form and his role. Enrichment: unmarked where your roster cannot be read."""
         try:
             roster = yahoo.roster(yahoo.get_user_team().team_key)
-            mine = weighing.valued(self.feeds, yahoo, league, roster, weights)
+            mine = weighing.valued(self.feeds, yahoo, league, roster, weights, self._punted(league))
         except FrontOfficeError as e:
             logger.warning(f"Showing the wire without streamer or keeper calls: {e}")
             return rows
@@ -1244,7 +1253,7 @@ class YahooNBAProvider:
             )
         )
         run = playoff_runs(self.feeds, yahoo, league, [player], weights).get(player_id)
-        shown = self._with_call(yahoo, shown, player, weights)
+        shown = self._with_call(yahoo, shown, player, weights, self._punted(league))
         # Sleeper's record on him: a points league's fantasy points, a category league's points, against the line
         # kept before each game.
         value = nba_worth.points_value(weights) if weights else lambda line: line.get(POINTS.label)
@@ -1254,7 +1263,12 @@ class YahooNBAProvider:
         )
 
     def _with_call(
-        self, yahoo: YahooSource, detail: PlayerDetail, player: Player, weights: Mapping[str, float] | None
+        self,
+        yahoo: YahooSource,
+        detail: PlayerDetail,
+        player: Player,
+        weights: Mapping[str, float] | None,
+        punted: frozenset[str],
     ) -> PlayerDetail:
         """His drawer with the call his roster row makes (`weighing.market_figures`): a category league's value
         scaled across his owner's roster, as that row's is. Enrichment: unchanged where it will not load."""
@@ -1270,7 +1284,7 @@ class YahooNBAProvider:
         except FrontOfficeError as e:
             logger.warning(f"Showing {player.name} without a price: {e}")
             return detail
-        found = weighing.market_figures(self.feeds, yahoo, pool, weights)
+        found = weighing.market_figures(self.feeds, yahoo, pool, weights, punted)
         if found is None:
             return detail
         return market_reads.with_call(detail, found.figures.get(player.player_key), found.measure, found.margin)
