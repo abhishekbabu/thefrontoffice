@@ -239,8 +239,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   gameweek a blank or double lands on the squad names who.
 - **League** (tabs Standings, Schedule, Activity, Fixtures): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
-  the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the
-  slots), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid is the league's fantasy week club by club:
+  the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the slots; a day
+  played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid is the league's fantasy week club by club:
   each day's opponent (`@` away; `+`/`−` a defense in the league's softest/toughest quarter against every position), games,
   Fits (games on a day your lineup has a slot open; with a position chip, one that position can fill by the league's slots, preset from Free agents' position filter), Off (games on a day fewer clubs play than the week's median day) and
   back-to-backs, the clubs your and your opponent's players are on, and each day's clubs playing and both lineups' starts;

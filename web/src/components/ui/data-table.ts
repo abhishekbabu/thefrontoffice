@@ -41,7 +41,7 @@ export type SortState = typeof SortState.Type;
  * Measured once per table element, which is keyed by its columns: a different
  * competition or league gets a new one, a sort never does.
  */
-const FreezeWidths = Mount.make("FreezeWidths", {}, (table: HTMLTableElement) =>
+const FreezeWidths = Mount.make("FreezeWidths", { args: { fit: Schema.Boolean } }, (table: HTMLTableElement, { fit }) =>
   Effect.sync(() => {
     const cells = [...(table.tHead?.rows[0]?.cells ?? [])];
     const sizes = cells.map((cell) => cell.getBoundingClientRect().width);
@@ -55,9 +55,16 @@ const FreezeWidths = Mount.make("FreezeWidths", {}, (table: HTMLTableElement) =>
 
     table.style.tableLayout = "fixed";
 
-    table.style.minWidth = `${Math.ceil(total)}px`;
+    // `fit`: a table that must not scroll on a laptop takes its container's width where that is
+    // narrower, and its long cells truncate; under `FIT_FLOOR` it scrolls like any other.
+    const room = table.parentElement?.clientWidth ?? total;
+
+    table.style.minWidth = `${Math.ceil(fit ? Math.min(total, Math.max(room, FIT_FLOOR)) : total)}px`;
   }).pipe(Effect.as(Component.noop)),
 );
+
+/** The narrowest a fitted table squeezes to before it scrolls instead: past it every column reads as a letter. */
+const FIT_FLOOR = 720;
 
 const SortHeaderMessage = UiSchema.TaggedEnum({ RequestedOpenTip: {}, RequestedCloseTip: {}, ClickedHeader: {} });
 
@@ -165,12 +172,15 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
     detail,
     hints = {},
     dense: tight,
+    fit,
   }: {
     rows: R[];
     /** What a column measures, by its heading, where the heading alone would mislead: said on hover. */
     hints?: Record<string, string> | undefined;
     /** Narrow cell padding however few the columns: a table that has to fit beside the rail. */
     dense?: boolean | undefined;
+    /** Squeeze to the container, long cells truncating, rather than scroll: a table that must fit a laptop. */
+    fit?: boolean | undefined;
     /**
      * A full-width line under a row, where there is one. For a note about the
      * row that a cell is too narrow to hold — the model's call on a player —
@@ -240,7 +250,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
   return Table(h)
     .attr("data-stack", "")
     .key(columns.join("|"))
-    .onMount(FreezeWidths({}))
+    .onMount(FreezeWidths({ fit: fit ?? false }))
     .children(
       h.thead.children(
         h.tr.children(

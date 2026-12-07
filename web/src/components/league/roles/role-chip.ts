@@ -58,7 +58,7 @@ export function roleShort(role: RoleDependence): string {
 
   const back = soonestReturn(role);
 
-  return back ? `boost until ${dayMonth(back)}` : `boost: ${names} out`;
+  return back ? `boost → ${dayMonth(back)}` : `boost: ${names} out`;
 }
 
 /** A role that ends on a return warns; one behind a teammate is plain; one that needs him is information. */
@@ -77,8 +77,13 @@ export function RoleChip<M>(h: Html.H<M>, { id, role, short = false }: { id: str
   const badge = Badge(h, {
     variant: VARIANTS[role.direction],
     appearance: "label",
-    class: short ? "inline-block max-w-[4.5rem] truncate align-bottom" : undefined,
+    // In full, truncating only where its cell runs out of room.
+    class: short ? "block max-w-full truncate px-1.5" : undefined,
   }).children(text);
 
-  return Hint(h, { key: `role-${id}`, props: { label: note, name: `${text}. ${note}` }, slots: { content: badge } });
+  return Hint(h, {
+    key: `role-${id}`,
+    props: { label: note, name: `${text}. ${note}`, class: short ? "min-w-0 max-w-full" : undefined },
+    slots: { content: badge },
+  });
 }
