@@ -391,3 +391,30 @@ class Counters(BaseModel):
     counters: list[Counter] = Field(default_factory=list)
     measure: TradeMeasure = "points"
     ranked_by: TradeRank = "playoffs_change"
+
+
+class ShopTarget(BaseModel):
+    """One trade giving the player shopped: who you would get, from whom, and the call on it as an offer."""
+
+    call: OfferCall = Field(description="The call this trade would get as an offer received: accept, close, decline.")
+    idea: TradeIdea
+    fit: list[CategoryFit] = Field(
+        default_factory=list,
+        description="Each category a week is won on, weakest first, as the trade moves your chance of taking it; "
+        "empty in a points league.",
+    )
+    pitch: list[str] = Field(
+        default_factory=list,
+        description="What it does for the other side, from its needs: the weak margins it lifts, the spot it frees.",
+    )
+
+
+class Shopping(BaseModel):
+    """Where one of your players could go: the trades giving him, accepts first, each priced as an offer is."""
+
+    player_id: str
+    player: str = Field(default="", description="His name, as the trades list him; empty where none was found.")
+    targets: list[ShopTarget] = Field(default_factory=list)
+    measure: TradeMeasure = "points"
+    ranked_by: TradeRank = "playoffs_change"
+    untouchable: bool = Field(default=False, description="Whether you marked him untouchable: never shopped.")

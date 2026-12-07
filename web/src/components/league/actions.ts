@@ -6,6 +6,7 @@ import { AssistantProvider } from "@/components/league/assistant-provider";
 import { BestTrade } from "@/components/league/best-trade";
 import type { MoveBudget } from "@/components/league/moves/budget";
 import { Row, URGENCY, rowName } from "@/components/league/action-row";
+import { TodoLine, summed } from "@/components/league/matchup/todo-line";
 import { Agreed, VerdictLine, WhyButton, askWhy } from "@/components/league/verdicts";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/controls/button";
@@ -124,6 +125,12 @@ export const ActionListProps = Schema.Struct({
   decides: Schema.optional(Schema.Boolean),
   /** Whether each item offers "Why?" of the assistant: only where a model is configured. */
   asks: Schema.optional(Schema.Boolean),
+  /** Each item on one line, the rest of it behind the line: where the page has more than the list to show. */
+  compact: Schema.optional(Schema.Boolean),
+  /** The card's title; "To do" unless the page says otherwise. */
+  title: Schema.optional(Schema.String),
+  /** Whether the header totals what the items add: where they are counted in one unit the week is won on. */
+  sums: Schema.optional(Schema.Boolean),
 });
 
 export type ActionListProps = typeof ActionListProps.Type;
@@ -192,19 +199,22 @@ const ActionListNoDeps = Html.component({
     });
   },
   view: (h, model) => {
-    const { actions, suggested = [], budget = [], decides = false, asks = false, competition } = h.props;
+    const { actions, suggested = [], budget = [], decides = false, asks = false, compact = false, competition } = h.props;
     const busy = h.isRunning(DecideItem);
     const shown = actions.filter((action) => !action.mark.hidden);
     const hidden = actions.filter((action) => action.mark.hidden);
     const count = shown.length + suggested.length;
     const trades = offers(competition, "trades");
+    const total = h.props.sums ? summed(shown.map((action) => action.gain)) : null;
 
     return h.div.class("contents").children(
       model.failed !== null && ErrorNote(h, { error: model.failed, class: "m-0" }),
       Card(h).children(
         CardHeader(h).children(
-          h.span("To do"),
-          h.span.class("flex items-center gap-3").children(h.slots.aside, count > 0 && h.span(String(count))),
+          h.span(h.props.title ?? "To do"),
+          h.span
+            .class("flex items-center gap-3")
+            .children(h.slots.aside, total ? h.span.class("text-foreground").children(total) : count > 0 && h.span(String(count))),
         ),
         count === 0 &&
           CardNote(h).children(hidden.length ? "Nothing left. The rest is hidden below." : "Nothing to do."),
@@ -229,6 +239,31 @@ const ActionListNoDeps = Html.component({
               : controls;
 
             const agreed = action.verdict?.decision === "AGREE";
+
+            if (compact) {
+              return TodoLine(h, {
+                key: action.key || `${action.kind}-${action.title}`,
+                badge: URGENCY[action.urgency],
+                title: action.title,
+                reason: action.reason,
+                when: lockLabel(action.deadline, action.when, model.now),
+                pickup: action.pickup,
+                gain: action.gain,
+                chance: action.chance,
+                budget: SPENDS.has(action.kind) ? budget : [],
+                claim: action.claim,
+                evidence: action.evidence,
+                players: action.players,
+                // An overrule is read without opening the line; an agreement is a chip inside it.
+                below: action.verdict && !agreed ? [VerdictLine(h, { verdict: action.verdict, stale: action.stale })] : undefined,
+                children: [
+                  action.mark.resurfaced && Label(h, { as: "div" }).children("back: changed since dismissed"),
+                  h.span
+                    .class("flex flex-wrap items-center gap-2")
+                    .children(agreed && Agreed(h, { stale: action.stale }), OpenPlayers(h, action), below),
+                ],
+              });
+            }
 
             return Row(h, {
               key: action.key || `${action.kind}-${action.title}`,
@@ -267,7 +302,15 @@ const ActionListNoDeps = Html.component({
             });
           }),
           suggested.map((move, i) =>
-            Row(h, {
+            compact
+              ? TodoLine(h, {
+                  key: `suggested-${move.player}-${i}`,
+                  badge: { label: "Watch", variant: "muted" },
+                  // "Joan Beringer · 3 games left, 4.5 BLK": the figure on the line, the reasoning behind it.
+                  title: [move.title, move.metric].filter(Boolean).join(" · "),
+                  reason: move.rationale,
+                })
+              : Row(h, {
               key: `suggested-${move.player}-${i}`,
               badge: { label: "Suggested", variant: "info" },
               title: move.title,
@@ -311,6 +354,26 @@ export function opener<M>(
 }
 
 type Message = typeof ActionListMessage.Type;
+
+/** The players an item weighs, side by side, or the one it is about: a compact line's way to the drawer. */
+function OpenPlayers(h: Html.H<Message>, action: Action) {
+  const open = opener<Message>(
+    action,
+    (id) => ActionListMessage.ClickedPlayer({ id }),
+    (comparing) => ActionListMessage.ClickedCompare({ comparing }),
+  );
+
+  const many = action.players.length > 1;
+
+  return (
+    open !== undefined &&
+    IconButton(h, {
+      key: `open-${action.key || action.title}`,
+      props: { label: many ? "Compare side by side" : "Open player", icon: many ? "git-compare-arrows" : "maximize-2" },
+      onEmit: { Clicked: () => open },
+    })
+  );
+}
 
 /**
  * Dismiss or snooze one item. Dismiss hides it until it changes; snooze

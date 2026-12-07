@@ -504,6 +504,21 @@ def test_the_schedule_carries_the_leagues_moves_lately_yours_marked() -> None:
     assert (row.what, row.who, row.detail, row.is_mine) == ("Drop", "My Team", "-Jaxson Hayes", True)
 
 
+def test_the_schedule_marks_the_moves_of_the_team_you_play_this_week() -> None:
+    yahoo = FakeYahoo()
+    now = int(datetime.now(UTC).timestamp())
+    theirs = MovedPlayer("478.p.1", "Jaxson Hayes", "C", "UTA", kind="drop", source="Their Team", destination="waivers")
+    other = MovedPlayer("478.p.2", "Brook Lopez", "C", "LAC", kind="drop", source="Rival", destination="waivers")
+    yahoo.moves = [
+        YahooTransaction(kind="drop", timestamp=now, players=(theirs,)),
+        YahooTransaction(kind="drop", timestamp=now - 1, players=(other,)),
+    ]
+
+    rows = nba_provider(yahoo).schedule("").activity
+
+    assert [(row.who, row.is_opponent) for row in rows] == [("Their Team", True), ("Rival", False)]
+
+
 def _waiting_claim(player_key: str, name: str) -> YahooTransaction:
     added = MovedPlayer(player_key, name, "C", "UTA", kind="add", source="waivers", destination="team")
     return YahooTransaction(kind="waiver", timestamp=0, players=(added,), clears=date(2026, 11, 25))

@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import market_reads
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
-from thefrontoffice.adapters.outbound.competitions.nba import actions, playoff_streams
+from thefrontoffice.adapters.outbound.competitions.nba import actions, playoff_streams, views
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
@@ -572,4 +572,5 @@ def with_market(
     found = market_figures(feeds, yahoo, players, weights)
     if found is None:
         return list(rows)
-    return market_reads.with_reads(rows, found.figures, found.measure, found.margin)
+    anchor = views.FANTASY_POINTS if weights else views.VALUE
+    return market_reads.with_reads(rows, found.figures, found.measure, found.margin, anchor)

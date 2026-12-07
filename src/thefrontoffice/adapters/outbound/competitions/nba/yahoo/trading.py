@@ -147,6 +147,24 @@ def counter(
     return nba_market.counter(found, offered) if found is not None else None
 
 
+def shop(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    player_id: str,
+    team_id: str | None,
+    days: nba_day.DayLog | None = None,
+) -> TradeMarket | None:
+    """The rest of the season with the trades giving one of your players (`market.shop`); None when `market` is.
+
+    Raises:
+        TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
+        UnsupportedError, PlatformError: as `market` raises them.
+    """
+    found = _league(feeds, yahoo, league, frozenset(), days)
+    return nba_market.shop(found, player_id, team_id) if found is not None else None
+
+
 def _league(
     feeds: Feeds,
     yahoo: YahooSource,

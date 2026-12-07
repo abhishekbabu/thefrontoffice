@@ -254,6 +254,23 @@ def test_an_offer_is_countered_from_the_leagues_own_rosters_leaving_untouchables
     assert not any("m1" in o.giving_ids for o in market.options)
 
 
+def test_a_player_is_shopped_from_the_leagues_own_rosters_each_trade_giving_him() -> None:
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0})
+    provider = nba_provider(yahoo, nba=_market_nba(), league=_market_league("headpoint"))
+
+    market = provider.shop_market("", "m3")
+
+    assert market is not None and market.options
+    assert all("m3" in o.giving_ids for o in market.options)
+
+
+def test_past_the_trade_deadline_no_player_is_shopped() -> None:
+    yahoo = _market_yahoo()
+    yahoo.trade_end = date(2020, 2, 25)
+
+    assert nba_provider(yahoo, nba=_market_nba(), league=_market_league()).shop_market("", "m1") is None
+
+
 def test_past_the_trade_deadline_no_offer_is_priced() -> None:
     yahoo = _market_yahoo()
     yahoo.trade_end = date(2020, 2, 25)

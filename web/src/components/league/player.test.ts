@@ -31,6 +31,8 @@ const ALLEN_CARD: PlayerCard = {
   pickup: null,
   claim: null,
   ruled_out: false,
+  lineup: null,
+  folded: [],
   expected_return: null,
   dependence: null,
   dependences: [],
@@ -155,6 +157,8 @@ describe("the player drawer", () => {
           prior: 17.2,
           inflated: false,
           measure: "pts",
+          trend: "up",
+          strong: true,
           label: "Sell high",
           reasons: "24.1 pts lately · 18.0 season · 17.2 last season",
         } as const;
@@ -264,6 +268,7 @@ describe("the player drawer", () => {
                 what: "Trade",
                 detail: "+Josh Allen · +Bad RB",
                 is_mine: true,
+                is_opponent: false,
                 bid: "",
                 moves: [
                   { player_id: "17", player: "Josh Allen", position: "QB", team: "BUF", change: "added", manager: "Me" },

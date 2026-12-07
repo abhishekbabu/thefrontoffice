@@ -897,6 +897,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/trades/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shop
+         * @description Where one of your players could go: the trades giving him, with every team or `team_id`, each called as an
+         *     offer would be.
+         *
+         *     Its own request: it plays the season out once per target, seconds the page should not wait on.
+         */
+        get: operations["shop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades/log": {
         parameters: {
             query?: never;
@@ -1204,6 +1227,11 @@ export interface components {
              */
             is_mine: boolean;
             /**
+             * Is Opponent
+             * @default false
+             */
+            is_opponent: boolean;
+            /**
              * Moves
              * @description Each player it moved, for the move's own page. Empty where unknown.
              */
@@ -1479,6 +1507,8 @@ export interface components {
             evaluates_offers: boolean;
             /** Counters Offers */
             counters_offers: boolean;
+            /** Shops Players */
+            shops_players: boolean;
             /** Logs Trades */
             logs_trades: boolean;
             /** Reads Needs */
@@ -2323,6 +2353,19 @@ export interface components {
              */
             measure: string;
             /**
+             * Trend
+             * @description Which way his last few games run against his season, by the call's own margin.
+             * @default flat
+             * @enum {string}
+             */
+            trend: "up" | "down" | "flat";
+            /**
+             * Strong
+             * @description Whether the call is one to act on rather than a lean: a run twice the margin a call needs, or a dated role and a hot run agreeing. A roster flags only these.
+             * @default false
+             */
+            strong: boolean;
+            /**
              * Label
              * @description The call in words: 'Sell high'.
              */
@@ -2829,6 +2872,16 @@ export interface components {
             tones: {
                 [key: string]: "neutral" | "good" | "warning";
             };
+            /**
+             * Lineup
+             * @description Where his manager's lineup has him: starting, on the bench, or in a reserve slot (IR, IL) that costs no roster spot. Null off a roster, or where the platform does not say.
+             */
+            lineup: ("starter" | "bench" | "reserve") | null;
+            /**
+             * Folded
+             * @description Columns a compact table may tuck behind a toggle: the per-stat figures a headline column already weighs, such as a category league's nine categories beside its Value. Empty where every column leads.
+             */
+            folded: string[];
             /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
             expected_return: components["schemas"]["ExpectedReturn"] | null;
             /** @description Whether his price is one to sell high, hold or buy low, and the figures it rests on; null where too few games are read. */
@@ -2857,7 +2910,7 @@ export interface components {
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
              */
             readonly roles: {
-                [key: string]: "player" | "status" | "slot" | "opponent";
+                [key: string]: "player" | "status" | "slot" | "opponent" | "market";
             };
         };
         /**
@@ -3518,6 +3571,63 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        };
+        /**
+         * ShopTarget
+         * @description One trade giving the player shopped: who you would get, from whom, and the call on it as an offer.
+         */
+        ShopTarget: {
+            /**
+             * Call
+             * @description The call this trade would get as an offer received: accept, close, decline.
+             * @enum {string}
+             */
+            call: "accept" | "close" | "decline";
+            idea: components["schemas"]["TradeIdea"];
+            /**
+             * Fit
+             * @description Each category a week is won on, weakest first, as the trade moves your chance of taking it; empty in a points league.
+             */
+            fit: components["schemas"]["CategoryFit"][];
+            /**
+             * Pitch
+             * @description What it does for the other side, from its needs: the weak margins it lifts, the spot it frees.
+             */
+            pitch: string[];
+        };
+        /**
+         * Shopping
+         * @description Where one of your players could go: the trades giving him, accepts first, each priced as an offer is.
+         */
+        Shopping: {
+            /** Player Id */
+            player_id: string;
+            /**
+             * Player
+             * @description His name, as the trades list him; empty where none was found.
+             * @default
+             */
+            player: string;
+            /** Targets */
+            targets: components["schemas"]["ShopTarget"][];
+            /**
+             * Measure
+             * @default points
+             * @enum {string}
+             */
+            measure: "points" | "categories";
+            /**
+             * Ranked By
+             * @default playoffs_change
+             * @enum {string}
+             */
+            ranked_by: "playoffs_change" | "total";
+            /**
+             * Untouchable
+             * @description Whether you marked him untouchable: never shopped.
+             * @default false
+             */
+            untouchable: boolean;
         };
         /**
          * Side
@@ -8103,6 +8213,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Counters"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    shop: {
+        parameters: {
+            query: {
+                player_id: string;
+                team_id?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shopping"];
                 };
             };
             /** @description Bad Request */

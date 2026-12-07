@@ -129,16 +129,16 @@ def played_today(yahoo: YahooSource, team_keys: list[str], day: date) -> dict[st
     return {p.player_key: p for players in rosters.values() for p in players}
 
 
-def activity(yahoo: YahooSource, team: YahooTeam) -> list[ActivityRow]:
+def activity(yahoo: YahooSource, team: YahooTeam, opponent: str = "") -> list[ActivityRow]:
     """Your team's moves still waiting, then the league's moves lately, newest first; none where Yahoo would not
-    give them, rather than no table."""
-    waiting = history.pending(pending(yahoo, team.team_key), team.name)
+    give them, rather than no table. `opponent` names the team you play this week, empty on a bye."""
+    waiting = history.pending(pending(yahoo, team.team_key), team.name, opponent)
     try:
         transactions = yahoo.transactions()
     except FrontOfficeError as e:
         logger.warning(f"Showing the league without its activity, Yahoo would not give its moves: {e}")
         return waiting
-    return [*waiting, *history.recent(transactions, datetime.now(UTC), team.name)]
+    return [*waiting, *history.recent(transactions, datetime.now(UTC), team.name, opponent)]
 
 
 def pending(yahoo: YahooSource, team_key: str) -> list[YahooTransaction]:

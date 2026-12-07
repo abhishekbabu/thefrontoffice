@@ -833,6 +833,16 @@ class SleeperNFLProvider:
         seed = self._season_seed(league_id, state)
         return market.offer(self.client, state, seed, offer, scoreboard=self.scoreboard)
 
+    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+        """The rest of the season with the trades giving one of your players (`market.shop`), by Sleeper ids.
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
+        """
+        state = self._week(league_id)
+        seed = self._season_seed(league_id, state)
+        return market.shop(self.client, state, seed, player_id, team_id, scoreboard=self.scoreboard)
+
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your roster made this season, each side's fantasy points in the weeks since."""
         return history.trades(self.client, self._week(league_id))

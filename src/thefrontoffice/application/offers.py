@@ -55,7 +55,7 @@ class EvaluateOfferEngine:
         idea = priced(market, before, option, names)
         safe = before.playoffs >= SAFE
         least = MIN_TOTAL_GAIN if market.least_total_gain is None else market.least_total_gain
-        call = _call(idea, safe=safe, least=least)
+        call = offer_call(idea, safe=safe, least=least)
         logger.info(f"Offer from {idea.team}: {call} ({idea.playoffs_change:+.3f} playoff chance)")
         marked = self.marks.of(league_id)
         given = [name for pid, name in zip(option.giving_ids, option.giving, strict=True) if pid in marked]
@@ -65,7 +65,7 @@ class EvaluateOfferEngine:
             idea=idea,
             measure=market.measure,
             decided_by=decided_by,
-            fit=_weakest_first(option.fit),
+            fit=weakest_first(option.fit),
             untouchable=given,
         )
         self.verdicts.keep(league_id, offer, verdict)
@@ -85,7 +85,7 @@ def check(offer: Offer) -> None:
         raise InvalidRequestError(reasons)
 
 
-def _call(idea: TradeIdea, *, safe: bool, least: float) -> OfferCall:
+def offer_call(idea: TradeIdea, *, safe: bool, least: float) -> OfferCall:
     """Accept what a trade found would be offered for; decline what costs the figure the call reads; the rest is close.
 
     On the bubble that figure is your playoff chance, and once it is safe your
@@ -99,6 +99,6 @@ def _call(idea: TradeIdea, *, safe: bool, least: float) -> OfferCall:
     return "decline" if losing or costs else "close"
 
 
-def _weakest_first(fit: tuple[CategoryFit, ...]) -> list[CategoryFit]:
+def weakest_first(fit: tuple[CategoryFit, ...]) -> list[CategoryFit]:
     """The categories you lose most often first: those are what a trade for a category is for."""
     return sorted(fit, key=lambda line: line.before)

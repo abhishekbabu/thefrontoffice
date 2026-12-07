@@ -10,6 +10,8 @@ const card = (id: string, name: string, extra: Partial<PlayerCard> = {}): Player
   pickup: null,
   claim: null,
   ruled_out: false,
+  lineup: null,
+  folded: [],
   expected_return: null,
   dependence: null,
   dependences: [],

@@ -614,15 +614,17 @@ class YahooNBAProvider:
         row = next((row for row in standings if row.is_mine), None)
         headline = places.season(row.record, row.rank, len(standings)) if row else []
         season = []
+        opponent = ""
         current = league.current_week
         if current:
             weeks = list(range(league.first_week, league.last_week(current) + 1))
             records = {row.team_id: row.record for row in standings}
-            season = nba_league.season(
-                yahoo.season(mine, weeks), yahoo.settings(), current, records, points=league.by_points
-            )
+            pairings = yahoo.season(mine, weeks)
+            season = nba_league.season(pairings, yahoo.settings(), current, records, points=league.by_points)
+            playing = pairings.get(current)
+            opponent = playing.opponent.name if playing else ""
         return LeagueSchedule(
-            headline=headline, season=season, standings=standings, activity=reads.activity(yahoo, team)
+            headline=headline, season=season, standings=standings, activity=reads.activity(yahoo, team, opponent)
         )
 
     def build_context(self, league_id: str = "") -> CompetitionContext:
@@ -872,6 +874,16 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days)
+
+    def shop_market(self, league_id: str, player_id: str, team_id: str | None = None) -> TradeMarket | None:
+        """The rest of the season with the trades giving one of your players (`market.shop`), by Yahoo keys.
+
+        Raises:
+            TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
+            UnsupportedError, PlatformError: as `trade_market` raises them.
+        """
+        league = self._league(league_id)
+        return trading.shop(self.feeds, self._yahoo_for(league), league, player_id, team_id, days=self.days)
 
     def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:
         """Each player's games from the start of `week` on, in the league's scoring: fantasy points, or a

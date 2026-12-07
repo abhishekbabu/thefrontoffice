@@ -20,6 +20,7 @@ from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.application.plans import RosterPlans
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
+from thefrontoffice.application.shopping import ShopEngine
 from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
 from thefrontoffice.application.trading import TradeEngine
 from thefrontoffice.application.untouchables import UntouchableMarks
@@ -47,6 +48,7 @@ from thefrontoffice.domain.ports import (
     RosterPlanStore,
     SeasonProvider,
     SessionRenewal,
+    ShopProvider,
     SubjectProvider,
     TeamNeedsProvider,
     TradeLogProvider,
@@ -380,6 +382,11 @@ class Wiring:
         """The counters to an offer, each pitched on its partner's needs where the competition reads them."""
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
         return CounterOfferEngine(provider, needs=needs)
+
+    def shop(self, entry: CompetitionEntry, provider: ShopProvider) -> ShopEngine:
+        """One of your players shopped, each target pitched on its team's needs where the competition reads them."""
+        needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
+        return ShopEngine(provider, marks=self.untouchable(entry), needs=needs)
 
     def kept_verdicts(self, entry: CompetitionEntry) -> KeptVerdicts:
         """One competition's calls on offers, per league, as the trade log reads them back."""
