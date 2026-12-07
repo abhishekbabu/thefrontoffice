@@ -17,7 +17,7 @@ import { PlayerActions } from "@/components/league/drawer/actions";
 import { PickupVerdict } from "@/components/league/drawer/pickup";
 import { bidFor } from "@/components/league/managers/bids";
 import { ownerSaid, profileOf } from "@/components/league/managers/profiles";
-import { LatestHeadline, PlayerVerdict } from "@/components/league/drawer/verdict";
+import { LatestHeadline, PlayerVerdict, unsaid } from "@/components/league/drawer/verdict";
 import { MoveRow } from "@/components/league/move";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
 import { RoleChip } from "@/components/league/roles/role-chip";
@@ -250,10 +250,10 @@ export const PlayerDrawer = Html.component({
                         // When it was said, so a note from a fortnight ago reads as one.
                         detail.note_date && h.span.class("whitespace-nowrap opacity-75").children(` · ${detail.note_date}`),
                       ),
-                    detail.dependences.length > 0 &&
+                    unsaid(detail).length > 0 &&
                       h.div
                         .class("mt-1.5 flex flex-wrap gap-1.5")
-                        .children(detail.dependences.map((role, i) => RoleChip(h, { id: `${detail.player_id}-${i}`, role }))),
+                        .children(unsaid(detail).map((role, i) => RoleChip(h, { id: `${detail.player_id}-${i}`, role }))),
                     // No figure to lead with: why not, as a sentence rather than a blank cell.
                     !detail.headline &&
                       detail.headline_label &&
