@@ -12,19 +12,23 @@ from thefrontoffice.adapters.outbound.competitions.nba.forecast import (
     active_slots,
     board,
     categories,
+    chase,
     entering,
     moved,
     points,
     starts,
     undone,
+    wire,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     CATEGORIES,
     FIELD_GOALS,
     POINTS,
     TURNOVERS,
+    line,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.week import Today
+from thefrontoffice.adapters.outbound.competitions.nba.worth import Valuer, category_value
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     MatchupSide,
@@ -33,7 +37,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooPlayer,
 )
 from thefrontoffice.domain.errors import UnsupportedError
-from thefrontoffice.domain.models import Action
+from thefrontoffice.domain.models import Action, ScoreRange
 
 NIGHTS = ("2026-02-12", "2026-02-13", "2026-02-14")
 
@@ -200,6 +204,15 @@ def test_each_player_brings_his_recent_box_scores_and_the_games_he_would_start()
     assert matchup.theirs == ()
 
 
+def _valuer(logs: Mapping[str, list[NBAGameLog]]) -> Valuer:
+    """A Value column's valuer, scaled over a pool of each player's average game, as the column's is."""
+    pool = [
+        line({k: sum(g.stats.get(k, 0.0) for g in games) for g in games for k in g.stats}, len(games))
+        for games in logs.values()
+    ]
+    return category_value(NINE, pool)
+
+
 def test_each_game_carries_its_value_across_the_categories_for_his_range() -> None:
     star = make_player("Star", team="DEN", key="s", selected_position="C")
     rival = make_player("Rival", team="LAL", key="r", selected_position="C")
@@ -208,20 +221,48 @@ def test_each_game_carries_its_value_across_the_categories_for_his_range() -> No
         "Rival": [_game(pts=12, fgm=5, fga=12, reb=6)],
     }
 
-    matchup = categories(_pairing(), [star], [rival], _week(logs), NINE).categories
+    valued = _valuer(logs)
+
+    matchup = categories(_pairing(), [star], [rival], _week(logs), NINE, valued).categories
 
     assert matchup is not None
     (mine,), (theirs,) = matchup.mine, matchup.theirs
-    assert len(mine.values) == len(mine.samples) == 2 and len(theirs.values) == 1
-    assert mine.values[0] > mine.values[1] > theirs.values[0]
+    # On the Value column's own scale: each game is what that column's valuer makes of it.
+    assert mine.values == tuple(valued(line(g.stats)) for g in logs["Star"])
+    assert len(theirs.values) == 1 and mine.values[0] > mine.values[1]
 
 
-def test_games_nobody_differs_in_leave_a_player_unvalued_and_unranged() -> None:
+def test_without_the_value_columns_scale_nobody_is_valued() -> None:
     star = make_player("Star", team="DEN", key="s", selected_position="C")
 
-    matchup = categories(_pairing(), [star], [], _week({"Star": [_game(pts=30)]}), NINE).categories
+    matchup = categories(_pairing(), [star], [], _week({"Star": [_game(pts=30), _game(pts=10)]}), NINE).categories
 
     assert matchup is not None and matchup.mine[0].values == ()
+
+
+def test_a_game_the_scale_cannot_value_leaves_a_player_unvalued() -> None:
+    star = make_player("Star", team="DEN", key="s", selected_position="C")
+
+    matchup = categories(_pairing(), [star], [], _week({"Star": [_game(pts=30)]}), NINE, _valuer({})).categories
+
+    assert matchup is not None and matchup.mine[0].values == ()
+
+
+def test_a_free_agent_is_ranged_over_every_game_his_club_has_left_that_he_can_play() -> None:
+    logs = {
+        "Free": [_game(pts=20, reb=8), _game(pts=10, reb=2)],
+        "Hurt": [_game(pts=25, reb=5)],
+        "Idle": [_game(pts=9)],
+    }
+    free = make_player("Free", team="LAL", key="f")
+    hurt = make_player("Hurt", team="DEN", key="h", status="O")
+    idle = make_player("Idle", team="BOS", key="i")
+    back = {"h": date(2026, 2, 14)}
+
+    moves = wire([free, hurt, idle], _week(logs, returns=back), ("pts", "reb"), _valuer(logs))
+
+    assert [(m.key, m.lines[0].player_id, m.lines[0].games) for m in moves] == [("wire:f", "f", 3), ("wire:h", "h", 1)]
+    assert len(moves[0].lines[0].values) == 2
 
 
 def test_a_league_scoring_a_category_no_box_score_here_builds_is_not_forecast() -> None:
@@ -259,6 +300,25 @@ def test_a_points_league_weighting_a_stat_no_box_score_here_counts_is_not_foreca
 
 def _start(into: str, out: str, key: str = "start") -> Action:
     return Action(kind="lineup", urgency="now", title="", reason="", player_id=into, replaces=out, key=key)
+
+
+def _ranged(ceiling: float, unit: str) -> ScoreRange:
+    return ScoreRange(floor=0.0, median=ceiling / 2, ceiling=ceiling, unit=unit)
+
+
+def test_a_start_behind_in_a_close_category_is_called_on_his_range_in_it() -> None:
+    ranges = {
+        "s": {"3PTM": _ranged(5, "3PTM"), "REB": _ranged(4, "REB")},
+        "b": {"3PTM": _ranged(2, "3PTM"), "REB": _ranged(11, "REB")},
+    }
+    chances, undone = {"3PTM": 0.3, "REB": 0.6}, {"3PTM": 0.22, "REB": 0.66}
+
+    call = chase(_start("s", "b"), chances, undone, ranges)
+
+    assert call is not None and (call.category, call.stance) == ("3PTM", "chase")
+    assert (call.start.ceiling, call.sit.ceiling) == (5, 2)
+    assert chase(_start("s", "x"), chances, undone, ranges) is None
+    assert chase(_start("s", "b"), {"3PTM": 0.6}, {"3PTM": 0.5}, ranges) is None
 
 
 def test_a_start_undone_takes_the_bench_players_game_off_and_puts_the_starters_back_where_he_plays() -> None:

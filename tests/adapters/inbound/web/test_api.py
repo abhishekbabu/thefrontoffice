@@ -75,6 +75,7 @@ from thefrontoffice.domain.models import (
     StatTable,
     Summary,
     TeamNeeds,
+    TeamRef,
     TradeLog,
     TradeMarket,
     TradeProposal,
@@ -1383,7 +1384,11 @@ def test_a_competition_that_reads_no_needs_refuses_them() -> None:
 class _MoveLogProvider(_SummaryProvider):
     def move_log(self, league_id: str) -> MoveLog:
         claim = ActivityMove(player_id="p", player="P", position="WR", change="added", manager="Them")
-        return MoveLog(moves=[ActivityRow(what="Waiver", moves=[claim], bid_value=8)], weeks=2, teams=["Me", "Them"])
+        return MoveLog(
+            moves=[ActivityRow(what="Waiver", moves=[claim], bid_value=8)],
+            weeks=2,
+            teams=[TeamRef(team_id="1", name="Me"), TeamRef(team_id="2", name="Them")],
+        )
 
 
 def test_each_managers_profile_and_the_leagues_bids_come_from_its_move_log() -> None:
@@ -1756,6 +1761,7 @@ def test_a_points_league_has_no_build_and_an_empty_profile(client: TestClient) -
     league = "/api/competitions/nfl-sleeper/leagues/L1"
 
     assert client.get(f"{league}/build").json()["categories"] == []
+    assert client.get(f"{league}/build/buy").json() == {"buys": []}
     assert client.get(f"{league}/season/profile").json() == {"weeks": [], "totals": []}
 
 

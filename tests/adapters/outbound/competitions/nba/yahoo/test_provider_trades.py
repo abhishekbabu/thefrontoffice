@@ -320,6 +320,28 @@ def test_past_the_trade_deadline_there_is_no_market() -> None:
     assert _trade_market(yahoo) is None
 
 
+def test_past_the_trade_deadline_the_category_odds_still_read_the_weeks_left() -> None:
+    yahoo = _market_yahoo()
+    yahoo.trade_end = date(2020, 2, 25)
+    provider = nba_provider(yahoo, nba=_market_nba(), league=_market_league())
+
+    assert list(provider.category_odds("")) == [c.name for c in yahoo.settings().categories]
+
+
+def test_a_league_counting_every_category_still_has_category_odds() -> None:
+    provider = nba_provider(_market_yahoo(), nba=_market_nba(), league=_market_league("head"))
+
+    assert provider.category_odds("")
+
+
+def test_a_best_game_league_has_no_category_odds() -> None:
+    yahoo = _market_yahoo()
+    yahoo.best_game = True
+
+    with pytest.raises(UnsupportedError):
+        nba_provider(yahoo, nba=_market_nba(), league=_market_league()).category_odds("")
+
+
 def test_between_seasons_and_in_the_playoffs_there_is_no_market() -> None:
     assert _trade_market(_market_yahoo(), _market_league(current=None)) is None
     assert _trade_market(_market_yahoo(), _market_league(current=19)) is None

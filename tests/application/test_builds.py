@@ -1,20 +1,27 @@
 """Tests for a league's build — kept, fitted and what it changes: `application/builds.py`."""
 
+from datetime import UTC, datetime
+
 import pytest
-from support.stores import FakeBuildStore, FakeUntouchable
+from support.stores import FakeAnswers, FakeBuildStore, FakeUntouchable
 from support.wiring import FakeCompetition
 
 from thefrontoffice.application.builds import BuildEngine, Builds, applied
-from thefrontoffice.domain.errors import InvalidRequestError, UnsupportedError
+from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError, UnsupportedError
 from thefrontoffice.domain.models import (
     PLAYER_COLUMN,
     Build,
+    CategoryFit,
     LeagueSchedule,
+    OfferCall,
     PlayerCard,
     PlayerPage,
     PlayerQuery,
     ScheduleRow,
+    Shopping,
+    ShopTarget,
     TeamNeeds,
+    TradeIdea,
 )
 
 ODDS = {"FG%": 0.2, "PTS": 0.6, "REB": 0.55, "AST": 0.3, "BLK": 0.6}
@@ -184,6 +191,25 @@ def test_punting_assists_names_the_player_whose_value_rests_on_them_to_sell() ->
     assert [(s.player_id, s.categories) for s in sells] == [("guard", ["AST"])]
 
 
+class _Shooters(_League):
+    """Two of yours shooting .600: a specialist on two shots a night, a big on twelve — as the competition reads
+    them, the big's FG% moves a team's rate and the specialist's does not."""
+
+    def roster(self, league_id: str) -> list[PlayerCard]:
+        rare = _card("specialist", REB=3.0, **{"FG%": 0.6}).model_copy(update={"standing": {"FG%": 0.1, "REB": -0.5}})
+        big = _card("big", REB=10.0, **{"FG%": 0.6}).model_copy(update={"standing": {"FG%": 2.0, "REB": 0.4}})
+        return [rare, big]
+
+
+def test_a_sell_reads_a_percentage_by_its_impact_not_the_bare_rate() -> None:
+    plan = _engine(_Shooters(), odds=_Odds({"FG%": 0.3, "REB": 0.6, "AST": 0.3, "PTS": 0.6, "BLK": 0.6})).choose(
+        "L1", Build(punted=["FG%"])
+    )
+
+    sells = [change.player_id for change in plan.changes if change.kind == "sell"]
+    assert sells == ["big"]
+
+
 def test_an_untouchable_is_never_named_to_sell() -> None:
     plan = _engine(marked=("guard",)).choose("L1", Build(punted=["AST"]))
 
@@ -203,3 +229,91 @@ def test_without_your_needs_a_build_names_no_changes() -> None:
     plan = _engine(needs=False).choose("L1", Build(punted=["AST"]))
 
     assert plan.changes == []
+
+
+# ── what a build buys ───────────────────────────────────────────────────
+
+
+def _target(call: OfferCall, name: str) -> ShopTarget:
+    idea = TradeIdea(
+        team_id="t.2",
+        team="Lizzo",
+        giving=["Guard"],
+        receiving=[name],
+        giving_ids=["guard"],
+        receiving_ids=[name.lower()],
+        playoffs=0.6,
+        playoffs_change=0.04,
+        their_playoffs_change=0.01,
+        points=0.3,
+        their_points=0.2,
+        total=3.0,
+    )
+    fit = [
+        CategoryFit(name="REB", before=0.55, standing="close", change=0.06),
+        CategoryFit(name="BLK", before=0.6, standing="close", change=0.03),
+        CategoryFit(name="PTS", before=0.6, standing="close", change=-0.02),
+    ]
+    return ShopTarget(call=call, idea=idea, fit=fit)
+
+
+class _Shop:
+    def __init__(self, *targets: ShopTarget, closed: bool = False) -> None:
+        self.targets = list(targets)
+        self.closed = closed
+        self.asked: list[str] = []
+
+    def __call__(self, league_id: str, player_id: str) -> Shopping:
+        self.asked.append(player_id)
+        if self.closed:
+            raise TradingClosedError()
+        return Shopping(player_id=player_id, targets=self.targets)
+
+
+def _buying(shop: _Shop, *, answers: FakeAnswers | None = None, day: int = 7) -> BuildEngine:
+    store = FakeBuildStore()
+    Builds(store, "nba-yahoo").save("L1", Build(punted=["AST"]))
+    return BuildEngine(
+        _League(),
+        builds=Builds(store, "nba-yahoo"),
+        marks=FakeUntouchable(),
+        odds=_Odds(),
+        needs=_Needs(),
+        shop=shop,
+        answers=answers,
+        clock=lambda: datetime(2026, 12, day, tzinfo=UTC),
+    )
+
+
+def test_a_build_buys_the_first_target_the_other_side_takes_for_its_player_to_sell() -> None:
+    shop = _Shop(_target("decline", "Bad"), _target("accept", "Wing"))
+
+    (buy,) = _buying(shop).buys("L1").buys
+
+    assert shop.asked == ["guard"]
+    assert (buy.kind, buy.name, buy.team, buy.gives) == ("buy", "Wing", "Lizzo", "Guard")
+    assert buy.categories == ["REB", "BLK"]
+
+
+def test_a_buy_is_kept_for_the_day_and_searched_again_the_next() -> None:
+    shop, answers = _Shop(_target("accept", "Wing")), FakeAnswers()
+
+    _buying(shop, answers=answers).buys("L1")
+    _buying(shop, answers=answers).buys("L1")
+    _buying(shop, answers=answers, day=8).buys("L1")
+
+    assert shop.asked == ["guard", "guard"]
+
+
+def test_no_trade_worth_offering_or_trading_closed_buys_nothing() -> None:
+    assert _buying(_Shop(_target("decline", "Bad"))).buys("L1").buys == []
+    assert _buying(_Shop(closed=True)).buys("L1").buys == []
+
+
+def test_no_punt_or_no_shop_buys_nothing() -> None:
+    assert _engine().buys("L1").buys == []
+    shop = _Shop(_target("accept", "Wing"))
+    engine = _buying(shop)
+    engine.builds.save("L1", Build())
+    assert engine.buys("L1").buys == []
+    assert shop.asked == []

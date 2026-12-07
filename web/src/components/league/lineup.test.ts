@@ -76,7 +76,7 @@ it.layer(page(), { buildPerTest: true })("lineups", (it) => {
 
     it.effect("marks the range of each player the week was simulated for, and none for the rest", () =>
       Effect.gen(function* () {
-        const ranged = { ...spot("Tyson"), range: { floor: 7, median: 9.7, ceiling: 13 } };
+        const ranged = { ...spot("Tyson"), range: { floor: 7, median: 9.7, ceiling: 13, games: 1, unit: "" } };
         const play = yield* drawn((h) => LineupCard(h, { title: "You", lineup: [ranged, spot("Olave")], bench: [] }));
 
         assert.lengthOf(play.root.all(Locator.attr("data-median", "")), 1);

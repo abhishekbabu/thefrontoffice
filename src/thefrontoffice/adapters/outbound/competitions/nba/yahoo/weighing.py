@@ -175,6 +175,7 @@ def read_week(
     also: Sequence[Player] | None = None,
     averages: Mapping[str, PrintedLine] | None = None,
     days: nba_day.DayLog | None = None,
+    punted: frozenset[str] = frozenset(),
 ) -> dict[str, Reading]:
     """Each of `players`' week between `start` and `end`, by Yahoo's key (`worth.read`), and `also`'s.
 
@@ -184,7 +185,7 @@ def read_week(
     His games are his club's left, none while he is ruled out, or those from
     the day ESPN expects him back — none for a player out several games whose
     return the report leaves open (`reads.doubts`). A category league values a game across
-    the categories it scores, scaled over `players` alone.
+    the categories it scores, less any your build `punted`, scaled over `players` alone.
 
     With the day log (`days`), each injury ESPN's report gives is kept as it is seen (`day.record_injuries`), so a
     keeper's history keeps its body part once the report drops it, and a missed night his record calls rest is no
@@ -207,7 +208,7 @@ def read_week(
     per_game = (
         nba_worth.per_game(stats[p.player_key], projected[p.player_key]) for p in unique if p.player_key in pool
     )
-    value, found = reads.valuer(yahoo, weights, [line for line in per_game if line])
+    value, found = reads.valuer(yahoo, weights, [line for line in per_game if line], punted)
     readings = (
         nba_worth.read(
             p,
@@ -434,9 +435,10 @@ def valued(
     league: YahooLeague,
     players: Sequence[Player],
     weights: Mapping[str, float] | None,
+    punted: frozenset[str] = frozenset(),
 ) -> dict[str, Reading]:
     """Each of `players`' week, a category league's read on the week's own scale: the pool the to-do list weighs,
-    so a value reads alike.
+    so a value reads alike — less the categories your build `punted`.
 
     That pool is both rosters of this week's matchup and the top of the wire
     (`decide`); `players` are read on it without joining it. A points league's
@@ -453,13 +455,13 @@ def valued(
         if found is None:
             return {}
         if weights:
-            return read_week(feeds, yahoo, weights, players, found.start, found.end)
+            return read_week(feeds, yahoo, weights, players, found.start, found.end, punted=punted)
         pool = [
             *yahoo.roster(team.team_key),
             *yahoo.roster(found.opponent.team_key),
             *reads.wire(yahoo, reads.STREAM_DEPTH),
         ]
-        return read_week(feeds, yahoo, None, pool, found.start, found.end, players)
+        return read_week(feeds, yahoo, None, pool, found.start, found.end, players, punted=punted)
     except FrontOfficeError as e:
         logger.warning(f"Showing players without their value a game: {e}")
         return {}
@@ -518,10 +520,15 @@ class Market:
 
 
 def market_figures(
-    feeds: Feeds, yahoo: YahooSource, players: Sequence[Player], weights: Mapping[str, float] | None
+    feeds: Feeds,
+    yahoo: YahooSource,
+    players: Sequence[Player],
+    weights: Mapping[str, float] | None,
+    punted: frozenset[str] = frozenset(),
 ) -> Market | None:
     """Each player's last few games, this season and last, a game in the league's scoring — fantasy points, or a
-    category league's value scaled across `players`' seasons; none for one with too few games.
+    category league's value scaled across `players`' seasons, less the categories your build `punted`; none for one
+    with too few games.
 
     None where the seasons will not load.
     """
@@ -539,7 +546,7 @@ def market_figures(
     if weights:
         value, measure, margin = nba_worth.points_value(weights), "pts", None
     else:
-        scored = yahoo.settings().categories
+        scored = reads.kept(yahoo.settings().categories, punted)
         value, measure, margin = (
             nba_worth.category_value(scored, [found for found in now.values() if found]),
             "value",
@@ -564,12 +571,13 @@ def with_market(
     rows: Sequence[PlayerCard],
     players: Sequence[Player],
     weights: Mapping[str, float] | None,
+    punted: frozenset[str] = frozenset(),
 ) -> list[PlayerCard]:
-    """Each row with the call on his price (`market_reads`) from his figures (`market_figures`).
+    """Each row with the call on his price (`market_reads`) from his figures (`market_figures`), under your build.
 
     Enrichment: rows unchanged where the seasons will not load.
     """
-    found = market_figures(feeds, yahoo, players, weights)
+    found = market_figures(feeds, yahoo, players, weights, punted)
     if found is None:
         return list(rows)
     anchor = views.FANTASY_POINTS if weights else views.VALUE

@@ -28,7 +28,7 @@ from support.nba import (
 )
 from support.nba import yahoo_team as _yahoo_team
 from support.reports import MOCK_NBA_REPORT
-from support.stores import FakeAnswers, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
+from support.stores import FakeAnswers, FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
@@ -65,6 +65,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooTeam,
     YahooTransaction,
 )
+from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.domain.errors import (
     InvalidRequestError,
@@ -277,6 +278,7 @@ def _two_league_provider(auth: FakeYahooAuth | None = None) -> YahooNBAProvider:
         fallback_weekly_adds=3,
         forecast=FakeForecast(),
         untouchable=FakeUntouchable(),
+        builds=FakeBuilds(),
         days=FakeDayLog(),
         projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
@@ -329,6 +331,7 @@ def test_a_refresh_drops_the_league_it_names_and_no_other() -> None:
         forecast=FakeForecast(),
         fallback_weekly_adds=3,
         untouchable=FakeUntouchable(),
+        builds=FakeBuilds(),
         days=FakeDayLog(),
         projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
@@ -508,18 +511,34 @@ def test_the_schedule_carries_the_leagues_moves_lately_yours_marked() -> None:
 
 def test_the_move_log_is_every_move_this_season_oldest_first_with_every_team() -> None:
     yahoo = FakeYahoo()
-    added = MovedPlayer("478.p.1", "Jaxson Hayes", "C", "UTA", kind="add", source="waivers", destination="Their Team")
+    added = MovedPlayer(
+        "478.p.1",
+        "Jaxson Hayes",
+        "C",
+        "UTA",
+        kind="add",
+        source="waivers",
+        destination="Their Team",
+        destination_key="t.2",
+    )
     dropped = MovedPlayer("478.p.2", "Brook Lopez", "C", "LAC", kind="drop", source="My Team", destination="waivers")
+    forced = MovedPlayer("478.p.3", "Kris Dunn", "PG", "LAC", kind="add", source="freeagents", destination="Their Team")
     yahoo.moves = [
         YahooTransaction(kind="add", timestamp=1_795_000_000, players=(added,), bid="7"),
         YahooTransaction(kind="drop", timestamp=1_700_000_000, players=(dropped,)),
+        YahooTransaction(kind="commish", timestamp=1_795_000_001, players=(forced,)),
     ]
 
     log = nba_provider(yahoo).move_log("")
 
     assert [row.what for row in log.moves] == ["Drop", "Waiver"]
     assert (log.moves[1].bid_value, log.moves[1].at) == (7, datetime.fromtimestamp(1_795_000_000, UTC))
-    assert (log.weeks, log.mine, set(log.teams)) == (5, "My Team", {"My Team", "Their Team"})
+    assert [m.team_id for m in log.moves[1].moves] == ["t.2"]
+    assert log.weeks == 5
+    assert {(t.team_id, t.name, t.is_mine) for t in log.teams} == {
+        ("t.1", "My Team", True),
+        ("t.2", "Their Team", False),
+    }
 
 
 def test_the_schedule_marks_the_moves_of_the_team_you_play_this_week() -> None:
@@ -681,6 +700,43 @@ def test_a_category_drawer_reads_his_value_across_his_owners_roster() -> None:
 
     assert detail.market is not None and detail.market.measure == "value"
     assert detail.market == row.market
+
+
+def test_a_build_punting_the_category_his_run_is_in_takes_the_call_off_it() -> None:
+    """His hot run is all points: punting PTS, his last five are worth what his season is, so no price to sell."""
+    held = replace(make_player("Mine One", key="m1"), owner="My Team")
+    yahoo = FakeYahoo(roster=[held, make_player("Mine Two", key="m2")])
+    nba = _hot("Mine One")
+    for season, games in (("2026", 20), ("2025", 70)):
+        nba.seasons[("Mine Two", season)] = NBASeason(
+            player_id="q", season=season, games=games, minutes=0.0, totals={"pts": 10.0 * games}
+        )
+
+    def call(builds: FakeBuilds) -> str | None:
+        [row] = [r for r in nba_provider(yahoo, nba=nba, builds=builds).roster("") if r.player_id == "m1"]
+        return row.market.call if row.market else None
+
+    assert call(FakeBuilds()) == "sell_high"
+    assert call(FakeBuilds("PTS")) != "sell_high"
+
+
+def test_a_build_reweighs_the_wires_value_without_the_punted_categories() -> None:
+    """A scorer and a rebounder: punting PTS takes the scorer's value with it, and the rebounder leads the wire."""
+    scorer, rebounder = make_player("Scorer", key="s1"), make_player("Rebounder", key="r1")
+    nba = FakeNBA(
+        stats={
+            "Scorer": _form(pts=30.0, reb=2.0),
+            "Rebounder": _form(pts=6.0, reb=12.0),
+        }
+    )
+
+    def order(builds: FakeBuilds) -> list[str]:
+        yahoo = FakeYahoo(available=[scorer, rebounder])
+        page = nba_provider(yahoo, nba=nba, builds=builds).free_agents("", PlayerQuery())
+        return [card.player_id for card in page.players]
+
+    assert order(FakeBuilds("PTS"))[0] == "r1"
+    assert order(FakeBuilds("REB"))[0] == "s1"
 
 
 def test_a_player_nobody_holds_has_no_call_in_his_drawer() -> None:
@@ -2056,8 +2112,39 @@ def test_a_points_week_is_simulated_in_fantasy_points_on_top_of_yahoos_live_tota
     assert matchup.theirs[0].floor == 575.8
 
 
-def test_the_wire_and_a_week_without_an_opponent_are_not_simulated() -> None:
-    assert _simulated(FakeYahoo()).matchup_input("466.l.1", candidates=["x"]) is None
+def _valued(league: Any = None) -> YahooNBAProvider:
+    """`_simulated`, with every player's form read, so the Value column has a scale, and Waiver One on the wire."""
+    slate = [
+        ScheduledGame(week=1, date=day, home="LAL", away="DEN", status="pre_game")
+        for day in ("2026-02-12", "2026-02-14")
+    ]
+    played = [
+        NBAGameLog(player_id="p", date="2026-02-01", opponent="BOS", stats={"pts": 20.0, "reb": 5.0}),
+        NBAGameLog(player_id="p", date="2026-01-30", opponent="NYK", stats={"pts": 10.0, "reb": 10.0}),
+    ]
+    names = ("Roster One", "Their Team One", "Waiver One")
+    form = {"Roster One": _line(24), "Their Team One": _line(12, reb=9), "Waiver One": _line(8, reb=2)}
+    nba = FakeNBA(slate=slate, logs=dict.fromkeys(names, played), stats=form)
+    return nba_provider(FakeYahoo(), nba=nba, league=league)
+
+
+def test_a_category_weeks_games_are_valued_on_the_value_columns_scale_and_the_wire_ranged() -> None:
+    provider = _valued()
+
+    week = provider.matchup_input("466.l.1")
+    wired = provider.matchup_input("466.l.1", candidates=["waiver-one"])
+
+    assert week is not None and week.categories is not None
+    assert all(len(line.values) == 2 for line in (*week.categories.mine, *week.categories.theirs))
+    assert wired is not None and wired.categories is not None
+    [move] = wired.categories.moves
+    assert (move.key, move.lines[0].games, len(move.lines[0].values)) == ("wire:waiver-one", 2, 2)
+    ranges = ForecastEngine(provider).wire("466.l.1", ["waiver-one"])[1]
+    assert (ranges["waiver-one"].unit, ranges["waiver-one"].games) == ("value", 2)
+
+
+def test_a_points_leagues_wire_and_a_week_without_an_opponent_are_not_simulated() -> None:
+    assert _simulated(FakeYahoo(), POINTS_LEAGUE).matchup_input("466.l.1", candidates=["x"]) is None
     assert _simulated(FakeYahoo(matchup_dates=None)).matchup_input("466.l.1") is None
     between = replace(yahoo_league(), current_week=None)
     assert _simulated(FakeYahoo(), between).matchup_input("466.l.1") is None
@@ -2973,3 +3060,40 @@ def test_a_past_day_is_the_week_as_it_stood_entering_it_and_today_or_later_the_w
     assert provider.day_matchup("", WEEK_DAY) == now
     assert provider.day_matchup("", date(2026, 3, 1)) is None
     assert nba_provider(yahoo, nba=nba, league=POINTS_LEAGUE).day_matchup("", WEEK_DAY - timedelta(days=1)) is None
+
+
+def _kept_games() -> tuple[FakeNBA, FakeGameProjectionLog]:
+    """Two games of Mine One's, thirty and twenty, each with a line of 25 points kept before tip-off."""
+    days = [date(2026, 11, 30), date(2026, 12, 2)]
+    at = datetime(2026, 11, 29, tzinfo=UTC)
+    logs = [
+        NBAGameLog(player_id="s1", date=day.isoformat(), opponent="BOS", stats={"pts": scored})
+        for day, scored in zip(days, (30.0, 20.0), strict=True)
+    ]
+    kept = FakeGameProjectionLog({day: {"s1": Kept({"pts": 25.0}, at)} for day in days})
+    return FakeNBA(logs={"Mine One": logs}), kept
+
+
+def test_a_points_leagues_projection_error_is_read_in_its_fantasy_points() -> None:
+    nba, projected = _kept_games()
+    yahoo = FakeYahoo(roster=[make_player("Mine One", "PG,SG", key="m1")], weights=WEIGHTS)
+
+    source, games = nba_provider(yahoo, nba=nba, projected=projected, league=POINTS_LEAGUE).projected_games("")
+
+    assert source == "Sleeper"
+    assert [(g.player_id, g.position, g.projected, g.scored) for g in games] == [
+        ("m1", "PG", 25.0, 30.0),
+        ("m1", "PG", 25.0, 20.0),
+    ]
+
+
+def test_a_category_leagues_projection_error_is_read_in_category_value_not_points() -> None:
+    nba, projected = _kept_games()
+    yahoo = FakeYahoo(roster=[make_player("Mine One", key="m1")])
+
+    _, games = nba_provider(yahoo, nba=nba, projected=projected).projected_games("")
+
+    # Valued across the spread of the games themselves: the 30 above the line, the 20 below, by as much.
+    assert [g.scored > g.projected for g in games] == [True, False]
+    assert games[0].scored - games[0].projected == pytest.approx(games[1].projected - games[1].scored)
+    assert games[0].projected != 25.0

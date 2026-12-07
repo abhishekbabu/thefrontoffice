@@ -549,6 +549,30 @@ def test_a_day_reads_the_weeks_margins_as_they_stood_entering_it() -> None:
     assert [(line.name, line.win, line.standing) for line in shown.contest.lines] == [("PTS", 0.0, "lost")]
 
 
+class _RangedDays(_Days):
+    """`_Days`, with W's games from the day on valued, so the day's rebuild ranges him."""
+
+    def day_matchup(self, league_id: str, day: date) -> MatchupInput | None:
+        scored = (ScoredCategory("PTS", "pts"),)
+        lines = (StatLines("w", ((10.0,), (20.0,)), 2, values=(1.0, 2.0)),)
+        week = CategoryMatchup(("pts",), scored, lines, (), (90.0,), (100.0,))
+        return MatchupInput(mine=(), theirs=(), categories=week)
+
+
+def _day_of(today: date) -> Summary:
+    spot = Spot(player_id="w", player="W", detail="", value="")
+    days = DayRange(day=DAY, first=date(2026, 11, 23), last=date(2026, 11, 29), today=today)
+    return Summary(days=days, mine=Side(name="Mine", lineup=[spot]))
+
+
+def test_today_and_a_day_to_come_range_each_player_from_the_day_on_and_a_day_gone_by_none() -> None:
+    engine = _engine(_RangedDays())
+
+    for today, ranged in ((DAY, True), (date(2026, 11, 24), True), (date(2026, 11, 26), False)):
+        mine = engine.day("L1", _day_of(today)).mine
+        assert mine is not None and (mine.lineup[0].range is not None) is ranged
+
+
 def test_a_day_without_a_rebuild_or_a_forecast_is_the_day_alone() -> None:
     assert _engine(_Categories()).day("L1", SHOWN).contest is None
     assert _engine(_Days(), simulated=False).day("L1", SHOWN).contest is None

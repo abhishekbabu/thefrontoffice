@@ -100,7 +100,7 @@ describe("a page's drawers", () => {
             bid: "",
             bid_value: null,
             at: null,
-            moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me" }],
+            moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me", team_id: "" }],
           }),
         );
 
@@ -135,7 +135,7 @@ describe("a page's drawers", () => {
             bid: "",
             bid_value: null,
             at: null,
-            moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me" }],
+            moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me", team_id: "" }],
           }),
         );
 

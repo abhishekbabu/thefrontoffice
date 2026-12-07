@@ -24,7 +24,7 @@ const valued = (name: string): MovePlayer => ({
 it.layer(page(), { buildPerTest: true })("a row's ranges", (it) => {
   it.effect("sets the start's range and the sat player's beside the reason", () =>
     Effect.gen(function* () {
-      const ranges = { start: { floor: 6, median: 10.9, ceiling: 19 }, sit: { floor: 7, median: 11.4, ceiling: 13 }, stance: "chase" as const };
+      const ranges = { start: { floor: 6, median: 10.9, ceiling: 19, games: 1, unit: "" }, sit: { floor: 7, median: 11.4, ceiling: 13, games: 1, unit: "" }, stance: "chase" as const, category: "" };
 
       const play = yield* HtmlPlay.make(
         showing((h) =>

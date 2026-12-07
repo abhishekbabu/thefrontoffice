@@ -74,9 +74,10 @@ it.layer(page(), { buildPerTest: true })("a to-do line", (it) => {
   it.effect("tags a start the odds turned with the end of his range it is for, both ranges inside", () =>
     Effect.gen(function* () {
       const ranges = (stance: "chase" | null) => ({
-        start: { floor: 6, median: 10.9, ceiling: 19 },
-        sit: { floor: 7, median: 11.4, ceiling: 13 },
+        start: { floor: 6, median: 10.9, ceiling: 19, games: 1, unit: "" },
+        sit: { floor: 7, median: 11.4, ceiling: 13, games: 1, unit: "" },
         stance,
+        category: stance ? "3PTM" : "",
       });
 
       const line = <M>(h: Html.H<M>, key: string, stance: "chase" | null) =>
@@ -89,7 +90,7 @@ it.layer(page(), { buildPerTest: true })("a to-do line", (it) => {
 
       const [turned, plain] = play.root.all(Locator.tag("summary")).map((summary) => Locator.textOf(summary));
 
-      assert.include(turned, "ceiling");
+      assert.include(turned, "3PTM ceiling");
 
       assert.notInclude(plain, "ceiling");
 

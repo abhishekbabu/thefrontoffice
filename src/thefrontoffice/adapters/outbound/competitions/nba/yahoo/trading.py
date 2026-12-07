@@ -119,13 +119,16 @@ def market(
 
 
 def odds(feeds: Feeds, yahoo: YahooSource, league: YahooLeague, days: nba_day.DayLog | None = None) -> dict[str, float]:
-    """Your chance of taking each category a regular-season week left, by the league's name (`market.odds`); none
-    in a points league, or where `market` is None.
+    """Your chance of taking each category a regular-season week left, by the league's name (`market.odds`), from the
+    same week simulation the trades are priced on — read past the trade deadline too, and in a league whose table
+    counts every category, neither of which changes a week's chances; none in a points league, between seasons or
+    once the regular season is over.
 
     Raises:
-        UnsupportedError, PlatformError: as `market` raises them.
+        UnsupportedError: a league scoring only a best game.
+        PlatformError: the schedule would not load.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days)
+    found = _league(feeds, yahoo, league, frozenset(), days, pricing=False)
     if found is None:
         return {}
     names = [category.name for category in yahoo.settings().categories]
@@ -197,18 +200,21 @@ def _league(
     untouchable: frozenset[str],
     days: nba_day.DayLog | None,
     build: Build | None = None,
+    *,
+    pricing: bool = True,
 ) -> nba_market.League | None:
     """Everything a trade is measured against, read once, your weeks on the categories `build` keeps; None where
-    the league takes no trade now."""
+    the league takes no trade now. Not `pricing` a trade — reading a week's chances only — the deadline and a
+    table counting every category do not matter, and only the regular season being over does."""
     current = league.current_week
     if not current:
         return None
     rules = yahoo.settings()
     if not rules.playoff_start_week or current >= rules.playoff_start_week:
         return None
-    if rules.trade_end is not None and datetime.now(PACIFIC).date() > rules.trade_end:
+    if pricing and rules.trade_end is not None and datetime.now(PACIFIC).date() > rules.trade_end:
         return None
-    categories = reads.judged_on(league, rules)
+    categories = reads.judged_on(league, rules) if pricing else reads.weighed_on(league, rules)
     mine = yahoo.get_user_team().team_key
     standings = yahoo.standings()
     drawn = yahoo.matchups(list(range(current, league.last_week(current) + 1)))

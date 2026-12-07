@@ -403,6 +403,8 @@ class Wiring:
             marks=self.untouchable(entry),
             odds=provider if isinstance(provider, CategoryOddsProvider) else None,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
+            shop=self.shop(entry, provider).shop if isinstance(provider, ShopProvider) else None,
+            answers=self.answers,
         )
 
     def market(self, entry: CompetitionEntry, provider: TradeMarketProvider) -> MarketEngine:
@@ -464,6 +466,7 @@ class Wiring:
             log=self.log,
             trades=self.trade_log(entry, provider) if isinstance(provider, TradeLogProvider) else None,
             projections=provider if isinstance(provider, ProjectionHistoryProvider) else None,
+            matchups=provider.matchup_input if isinstance(provider, ForecastProvider) else None,
             replays=Replays(self.replays, provider, entry.key)
             if self.replays is not None and isinstance(provider, ForecastProvider)
             else None,

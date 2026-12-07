@@ -5,6 +5,7 @@ import type { PositionBids } from "@/components/league/managers/bids";
 export function profileOf(team: string, overrides: Partial<ManagerProfile> = {}): ManagerProfile {
   return {
     team,
+    team_id: "",
     is_mine: false,
     trades: 0,
     adds: 0,

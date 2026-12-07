@@ -17,6 +17,10 @@ class ActivityMove(BaseModel):
     team: str = Field(default="", description="His real-world club.")
     change: Literal["added", "dropped"]
     manager: str = Field(default="", description="Whose roster gained or lost him: two in a trade.")
+    team_id: str = Field(
+        default="",
+        description="The same team by the platform's identifier, as a table row carries it; empty where unknown.",
+    )
 
 
 class ActivityRow(BaseModel):

@@ -15,18 +15,31 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueMove, 
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
 from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.domain.errors import PlatformError
-from thefrontoffice.domain.models import ActivityRow, MoveLog, Stat, TradeLog
+from thefrontoffice.domain.models import ActivityRow, MoveLog, Stat, TeamRef, TradeLog
 
 logger = logging.getLogger(__name__)
 
 FREE_AGENT = "Free agent"
 """Whose roster a player nobody holds is on."""
 
+COMMISSIONER = "commissioner"
+"""Sleeper's kind for a move the league's commissioner made on a team's behalf."""
+
 
 def owner(state: Week, player_id: str) -> str:
     """The team holding him, by its manager's name, or "Free agent"."""
-    holder = next((team for team in state.rosters if player_id in team.player_ids), None)
+    holder = _holder(state, player_id)
     return state.team_name(holder) if holder else FREE_AGENT
+
+
+def owner_id(state: Week, player_id: str) -> str:
+    """The roster holding him, by its id; empty for a free agent."""
+    holder = _holder(state, player_id)
+    return str(holder.roster_id) if holder else ""
+
+
+def _holder(state: Week, player_id: str) -> Team | None:
+    return next((team for team in state.rosters if player_id in team.player_ids), None)
 
 
 def moves(client: NFLSource, state: Week, player_id: str) -> list[ActivityRow]:
@@ -48,18 +61,25 @@ def season(client: NFLSource, state: Week) -> MoveLog:
     """Every completed move in the league this season, oldest first, as the league's activity shows each.
 
     A week whose moves would not load is left out, as `moves` leaves one out: the
-    profiles count a little less rather than none.
+    profiles count a little less rather than none. A commissioner's move is left
+    out too: it is the league's office acting, not the manager whose roster it moved.
     """
     by_roster = {team.roster_id: team for team in state.rosters}
     batch = client.get_transactions_bulk(state.league.league_id, list(range(1, state.week + 1)))
     for week, error in batch.failures.items():
         logger.warning(f"Leaving week {week} out of the league's move log: {error}")
-    moved = [t for ts in batch.values.values() for t in ts]
+    moved = [t for ts in batch.values.values() for t in ts if t.kind != COMMISSIONER]
     return MoveLog(
         moves=[row for _, row in sorted(activity_rows(moved, state, by_roster), key=lambda pair: pair[0])],
         weeks=max(1, state.week),
-        teams=[state.team_name(team) for team in state.rosters],
-        mine=state.team_name(state.roster),
+        teams=[
+            TeamRef(
+                team_id=str(team.roster_id),
+                name=state.team_name(team),
+                is_mine=team.roster_id == state.roster.roster_id,
+            )
+            for team in state.rosters
+        ],
     )
 
 

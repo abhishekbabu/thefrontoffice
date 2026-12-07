@@ -14,6 +14,7 @@ lots of random noise — which is what makes a "+2.8% to win" worth reading.
 import logging
 import random
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date
 from functools import lru_cache
 from operator import add
@@ -83,17 +84,20 @@ def simulate(matchup: MatchupInput, simulations: int = SIMULATIONS) -> Forecast:
         simulations=simulations,
         moves=moves,
         best_move=best if best and moves[best] > win else "",
-        ranges={o.player_id: _spread(draws[o.player_id]) for o in everyone if o.samples},
+        ranges={o.player_id: _spread(draws[o.player_id], o.games) for o in everyone if o.samples and o.games > 0},
     )
 
 
-def _spread(draws: Sequence[float]) -> ScoreRange:
-    """A player's simulated weeks as his floor, median and ceiling: their 10th, 50th and 90th percentile."""
+def _spread(draws: Sequence[float], games: int = 1, unit: str = "") -> ScoreRange:
+    """A player's simulated weeks as his floor, median and ceiling: their 10th, 50th and 90th percentile, over
+    `games` games, in `unit` where it is not the league's points."""
     ordered = sorted(draws)
     return ScoreRange(
         floor=round(quantile(ordered, 0.1), 1),
         median=round(quantile(ordered, 0.5), 1),
         ceiling=round(quantile(ordered, 0.9), 1),
+        games=games,
+        unit=unit,
     )
 
 
@@ -238,7 +242,39 @@ def categories(matchup: CategoryMatchup, seed: int = 0, simulations: int = CATEG
         projected=projected,
         swung=swung,
         ranges=_valued(matchup, seed, simulations),
+        stat_ranges={move.key: _by_category(matchup, move, seed, simulations) for move in matchup.moves},
     )
+
+
+VALUE = "value"
+"""The unit a category week's ranges are in (`StatLines.values`): the league's value, on its Value column's scale."""
+
+
+def _by_category(
+    matchup: CategoryMatchup, move: CategoryMove, seed: int, simulations: int
+) -> dict[str, dict[str, ScoreRange]]:
+    """Each player `move` moves, his games in it ranged category by category: what he adds to each counting category
+    over them, turned so more is better (fewest turnovers highest). A percentage is left out: a player adds makes
+    and attempts to it, not a figure of his own."""
+    index = {stat: i for i, stat in enumerate(matchup.stats)}
+    counted = [c for c in matchup.categories if not c.attempts]
+    found: dict[str, dict[str, ScoreRange]] = {}
+    for line in move.lines:
+        games = abs(line.games)
+        if not games or not line.samples:
+            continue
+        rng = random.Random(f"{seed}:{move.key}:{line.player_id}")
+        picks = rng.choices(line.samples, k=simulations * games)
+        weeks = [picks[i : i + games] for i in range(0, len(picks), games)]
+        found[line.player_id] = {
+            c.name: _spread(
+                [(-1.0 if c.fewer_wins else 1.0) * sum(game[index[c.made]] for game in week) for week in weeks],
+                games,
+                c.name,
+            )
+            for c in counted
+        }
+    return found
 
 
 def _valued(matchup: CategoryMatchup, seed: int, simulations: int) -> dict[str, ScoreRange]:
@@ -250,7 +286,7 @@ def _valued(matchup: CategoryMatchup, seed: int, simulations: int) -> dict[str, 
     for line in lines:
         if line.values and line.games > 0 and line.player_id not in ranges:
             week = Outcomes(line.player_id, "", 0.0, line.values, games=line.games)
-            ranges[line.player_id] = _spread(_draw(week, rng, simulations))
+            ranges[line.player_id] = _spread(_draw(week, rng, simulations), line.games, VALUE)
     return ranges
 
 
@@ -365,7 +401,8 @@ def _ranged(action: Action, forecast: Forecast, names: Mapping[str, str]) -> Act
     week's start, chosen on categories — keeps the provider's reason, and one priced at a loss is not the start.
     """
     start, sit = forecast.ranges.get(action.player_id), forecast.ranges.get(action.replaces)
-    if start is None or sit is None:
+    if start is None or sit is None or action.ranges is not None:
+        # A call the competition made already — a category week's start, read in the category it chases — stands.
         return action
     gains = action.win_change is not None and action.win_change > 0
     lean = turned(start, sit, forecast.win) if gains else None
@@ -504,12 +541,26 @@ class ForecastEngine:
 
         Empty where there is no opponent to play, or none of them could start.
         """
+        return self.wire(league_id, player_ids)[0]
+
+    def wire(self, league_id: str, player_ids: list[str]) -> tuple[list[PickupChance], dict[str, ScoreRange]]:
+        """`pickups`, and each free agent's range over his games this week.
+
+        A week won on categories prices no pickup — a pickup there turns on the add budget as much as on the week —
+        but ranges each candidate its competition draws games for (`CategoryMove`), in the league's value.
+        """
         if not player_ids:
-            return []
+            return [], {}
         matchup = self.provider.matchup_input(league_id, candidates=player_ids)
-        if matchup is None or not matchup.moves:
-            return []
-        return pickup_chances(simulate(matchup), matchup)
+        if matchup is None:
+            return [], {}
+        if matchup.categories is not None:
+            moved = replace(matchup.categories, mine=(), theirs=())
+            return [], _valued(moved, matchup.seed, CATEGORY_SIMULATIONS)
+        if not matchup.moves:
+            return [], {}
+        chances = pickup_chances(simulate(matchup), matchup)
+        return chances, {c.player_id: c.range for c in chances if c.range is not None}
 
     def backtest(
         self,

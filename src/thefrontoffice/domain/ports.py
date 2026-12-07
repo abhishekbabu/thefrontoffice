@@ -162,6 +162,10 @@ class ForecastStore(Protocol):
 
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None: ...
 
+    def scopes(self) -> list[str]:
+        """Every scope anything was saved under, across competitions: what a pooled read goes through."""
+        ...
+
 
 class ReplayStore(Protocol):
     """Where each league's finished weeks, replayed after the fact, are kept: a week is replayed once."""
@@ -211,6 +215,14 @@ class RosterPlanStore(Protocol):
         ...
 
     def save(self, scope: str, moves: list[PlannedMove]) -> None: ...
+
+
+class BuildSource(Protocol):
+    """The build each league's manager chose, which a provider weighs a category league's values under."""
+
+    def of(self, league_id: str) -> Build:
+        """The league's build; none punted where none was chosen."""
+        ...
 
 
 class UntouchableSource(Protocol):

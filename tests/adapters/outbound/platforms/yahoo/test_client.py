@@ -199,20 +199,24 @@ def _owned_xml(ownership: str) -> str:
 
 
 def test_a_player_carries_his_full_size_headshot_and_whose_roster_he_is_on(tmp_path: Path) -> None:
-    held = "<ownership_type>team</ownership_type><owner_team_name>Injury Prone</owner_team_name>"
+    held = (
+        "<ownership_type>team</ownership_type><owner_team_key>466.l.1.t.4</owner_team_key>"
+        "<owner_team_name>Injury Prone</owner_team_name>"
+    )
     client, _ = _client(tmp_path, _owned_xml(held))
 
     [player] = client.players(["466.p.0"])
 
     assert player.image_url == "https://s.yimg.com/xe/i/us/sp/v/nba_cutout/6169.1.png"
-    assert player.owner == "Injury Prone"
+    assert (player.owner, player.owner_key) == ("Injury Prone", "466.l.1.t.4")
 
 
 @pytest.mark.parametrize(("kind", "owner"), [("freeagents", "Free agent"), ("waivers", "Waivers"), ("other", "")])
 def test_a_player_nobody_holds_reads_as_the_wire_he_is_on(tmp_path: Path, kind: str, owner: str) -> None:
     client, _ = _client(tmp_path, _owned_xml(f"<ownership_type>{kind}</ownership_type>"))
 
-    assert client.players(["466.p.0"])[0].owner == owner
+    [player] = client.players(["466.p.0"])
+    assert (player.owner, player.owner_key) == (owner, "")
 
 
 def test_a_headshot_yahoo_serves_unresized_is_kept_as_it_is() -> None:
@@ -472,7 +476,10 @@ def _moved_xml(key: str, name: str, kind: str, source: str, destination: str) ->
     def end(side: str, value: str) -> str:
         if value in ("freeagents", "waivers"):
             return f"<{side}_type>{value}</{side}_type>"
-        return f"<{side}_type>team</{side}_type><{side}_team_name>{value}</{side}_team_name>"
+        return (
+            f"<{side}_type>team</{side}_type><{side}_team_key>k.{value}</{side}_team_key>"
+            f"<{side}_team_name>{value}</{side}_team_name>"
+        )
 
     return (
         f"<player><player_key>{key}</player_key><name><full>{name}</full></name>"
@@ -511,6 +518,8 @@ def test_the_leagues_moves_are_one_read_each_player_with_where_he_went(tmp_path:
     assert (added.name, added.kind, added.source, added.destination) == ("Brook Lopez", "add", "waivers", "Kalshi")
     assert (dropped.kind, dropped.source, dropped.destination) == ("drop", "Kalshi", "waivers")
     assert (trade.players[0].source, trade.players[0].destination) == ("Giddey", "Justin")
+    assert (trade.players[0].source_key, trade.players[0].destination_key) == ("k.Giddey", "k.Justin")
+    assert (added.source_key, added.destination_key) == ("", "k.Kalshi")  # off the wire: no team it left
     assert ctx.requests == [("transactions", "466.l.123")]
 
 

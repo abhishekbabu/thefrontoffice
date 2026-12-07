@@ -349,3 +349,17 @@ def test_his_header_sets_fpls_xp_record_on_him_from_each_gameweek_kept_at_the_de
 
     [record] = detail.track_record
     assert (record.source, record.games, record.miss, record.lean) == ("FPL xP", 2, 5.0, 0.0)
+
+
+def test_the_squads_projection_error_reads_each_finished_gameweek_against_its_kept_xp_in_one_batch() -> None:
+    """Twelve and two against seven kept for each, from one batch of match logs for the whole squad."""
+    kept = FakeProjectionLog({("2026", 1): {"8": 7.0}, ("2026", 2): {"8": 7.0}})
+    fake = FakeFPL(finished=2, games={8: [game(1, 12), game(2, 2)]})
+
+    source, games = FPLProvider(ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=kept).projected_games(
+        LEAGUE_ID
+    )
+
+    assert source == "FPL xP"
+    assert [(g.player_id, g.week, g.projected, g.scored) for g in games] == [("8", 1, 7.0, 12.0), ("8", 2, 7.0, 2.0)]
+    assert len(fake.summary_requests) == 1

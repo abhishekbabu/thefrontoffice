@@ -235,7 +235,7 @@ class PlayerCard(BaseModel):
     standing: dict[str, float] = Field(
         default_factory=dict,
         description=(
-            "On the wire: how far he sits from the pool in each category the league scores, in the pool's spread and "
+            "On the wire and on a roster: how far he sits from the week's pool in each category the league scores, in the pool's spread and "
             "signed so more helps — a percentage by its impact on a team's rate (his rate's gap to the pool's, times "
             "his attempts a game), so a high rate on few shots does not outrank a good one on many. Empty where the "
             "competition reads none; a ranking by your needs then reads the column's own figure."
@@ -463,6 +463,11 @@ class PlayerDetail(BaseModel):
             "Whose roster he is on in this league — a team's name, or 'Free agent'. Empty where "
             "the league has no such thing, as in FPL, where any number of managers can hold one player."
         ),
+    )
+    owner_id: str = Field(
+        default="",
+        description="The team holding him by the platform's identifier, as a table row carries it; empty for nobody's "
+        "or where unknown.",
     )
     playoff_run: PlayoffRun | None = Field(
         default=None,
