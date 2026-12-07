@@ -37,9 +37,11 @@ def rows(
     strength: Strengths,
     held: Mapping[str, tuple[int, int]] | None = None,
     clubs: Iterable[str] = (),
+    by_period: Sequence[Strengths] | None = None,
 ) -> list[GridRow]:
     """A row per club with a game among `fixtures` (and per club in `clubs`, playing or not), alphabetical, with its
-    games in each period and the rostered players each side has on it (`held`, yours then theirs)."""
+    games in each period and the rostered players each side has on it (`held`, yours then theirs). Each opponent is
+    read by `strength`, or by its period's own in `by_period` where the ranks differ week to week."""
     held = held or {}
     games: dict[str, list[list[GridGame]]] = defaultdict(lambda: [[] for _ in periods])
     for club in clubs:
@@ -48,8 +50,9 @@ def rows(
         if not 0 <= at < len(periods):
             continue
         home, away = home.upper(), away.upper()
-        games[home][at].append(GridGame(opponent=away, home=True, strength=strength(away)))
-        games[away][at].append(GridGame(opponent=home, home=False, strength=strength(home)))
+        read = by_period[at] if by_period is not None else strength
+        games[home][at].append(GridGame(opponent=away, home=True, strength=read(away)))
+        games[away][at].append(GridGame(opponent=home, home=False, strength=read(home)))
     return [
         GridRow(club=club, yours=held.get(club, (0, 0))[0], theirs=held.get(club, (0, 0))[1], games=found)
         for club, found in sorted(games.items())
@@ -125,21 +128,32 @@ def with_figures(found: Sequence[GridRow], figures: Mapping[str, Callable[[GridR
 
 
 def matchup_strengths(
-    allowed: Mapping[tuple[str, str], Matchup], defenses: Mapping[str, Defense], positions: Sequence[str]
+    allowed: Mapping[tuple[str, str], Matchup],
+    defenses: Mapping[str, Defense],
+    positions: Sequence[str],
+    basis: str = "",
 ) -> Strengths:
     """How hard each club is to face from the defense-vs-position ranks (`matchups`): against every position at once
-    (`defenses`), then against each of `positions` it has a record at."""
+    (`defenses`), then against each of `positions` it has a record at. `basis` says, after each, what a rank is read
+    as of where it is not the period's own: 'rank as of W14'."""
+
+    def said(detail: str) -> str:
+        return f"{detail} · {basis}" if basis else detail
 
     def strength(club: str) -> list[GridStrength]:
         found = []
         if (overall := defenses.get(club)) is not None:
             found.append(
-                GridStrength(rank=overall.rank, scale=overall.defenses, detail=overall.describe(), tone=overall.tone)
+                GridStrength(
+                    rank=overall.rank, scale=overall.defenses, detail=said(overall.describe()), tone=overall.tone
+                )
             )
         for position in positions:
             if (m := allowed.get((club, position))) is not None:
                 found.append(
-                    GridStrength(position=position, rank=m.rank, scale=m.defenses, detail=m.allowed_to(), tone=m.tone)
+                    GridStrength(
+                        position=position, rank=m.rank, scale=m.defenses, detail=said(m.allowed_to()), tone=m.tone
+                    )
                 )
         return found
 

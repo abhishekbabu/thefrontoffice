@@ -262,9 +262,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid (`/grid`, wherever a
   competition draws one) leads with its answer in a line, then every club across the league's lineup periods — the
   NFL's weeks from the one shown through the fantasy final (playoff weeks starred, each opponent's rank against the
-  position picked, byes and a playoff run in a word), FPL's fixture ticker over the next 6 gameweeks (FPL's difficulty
+  position picked as it stood entering that week — a week after the next one, as of the latest played, said so — each
+  week's fantasy opponent and the clubs they hold, byes and a playoff run in a word), FPL's fixture ticker over the next 6 gameweeks (FPL's difficulty
   per match, blanks, doubles, Σ, your squad's clubs), or a daily league's fantasy week, every day of it (a day with no games says so): each day's opponent (`@` away; `+`/`−` a defense in the league's
-  softest/toughest quarter against every position, or against the positions picked), games,
+  softest/toughest quarter against every position, or against the positions picked by their average rank), games,
   Fits (games on a day your lineup has a slot open; with position chips, one any picked position can fill by the league's slots, preset from Free agents' position filter, G or F as its positions), Off (games on a day fewer clubs play than the week's median day) and
   back-to-backs, the clubs your and your opponent's players are on, and each day's clubs playing and both lineups' starts;
   day chips keep the clubs playing every day checked, and a club opens its free agents. A week's real games grouped by kickoff, each naming your
@@ -280,7 +281,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   read against the settled week, bucketed a tenth apart as said vs won; streamers are graded on winning a category
   they were added for (the week, in a points league), trades on being ahead since. History starts with the first
   week read after the upgrade. NFL adds how Sleeper's projections missed your players by position and player (kept pre-game
-  figures where kept, else Sleeper's served ones).
+  figures where kept, else Sleeper's served ones). Below the live record, finished weeks replayed after the fact (NFL; each week once,
+  kept). Each sell-high/buy-low call on your roster or a drawer is kept as first made and graded four weeks later on
+  the player's recent figure: a sell is right where it fell, a buy where it rose.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

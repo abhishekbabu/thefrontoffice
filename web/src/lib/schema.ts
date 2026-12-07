@@ -329,7 +329,8 @@ export interface paths {
          *     The columns are the competition's own vocabulary — FPL sends Price and xGI,
          *     football sends Depth — so the client reads whatever keys arrive rather
          *     than being taught each competition. Ordered here, by the rule a page of
-         *     the wire is, so a column sorts alike on every table.
+         *     the wire is, so a column sorts alike on every table. Each call on a
+         *     player's price is kept for the accuracy page as it first appears.
          */
         get: operations["roster"];
         put?: never;
@@ -369,7 +370,7 @@ export interface paths {
         };
         /**
          * Player
-         * @description Everything worth knowing about one player, when someone asks.
+         * @description Everything worth knowing about one player, when someone asks; the call on his price kept as on a roster.
          */
         get: operations["player"];
         put?: never;
@@ -1216,6 +1217,8 @@ export interface components {
             calls: components["schemas"]["GradedCall"][];
             /** @description How the projections fared on your players; None where the league keeps none. */
             projections: components["schemas"]["ProjectionErrors"] | null;
+            /** @description Every finished week's matchups replayed after the fact, not the calls as made: what the live chances cannot yet show early on. None where the league's weeks cannot be rebuilt. */
+            replayed: components["schemas"]["Calibration"] | null;
         };
         /**
          * Action
@@ -1374,6 +1377,12 @@ export interface components {
              * @default
              */
             manager: string;
+            /**
+             * Team Id
+             * @description The same team by the platform's identifier, as a table row carries it; empty where unknown.
+             * @default
+             */
+            team_id: string;
         };
         /**
          * ActivityRow
@@ -1581,7 +1590,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "streamer" | "trade";
+            kind: "streamer" | "trade" | "market";
             /** Made */
             made: number;
             /** Graded */
@@ -2294,7 +2303,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "streamer" | "trade";
+            kind: "streamer" | "trade" | "market";
             /**
              * Title
              * @description As it was listed: 'Add Ware, drop Clarke'; a trade's sides: 'Kyrie → Ware'.
@@ -2425,6 +2434,19 @@ export interface components {
              * @description The positions a pickup could start at in it: each a slot left open can take. Empty where none.
              */
             fits: string[];
+            /**
+             * Facing
+             * @description Your fantasy opponent in it, where the league's schedule says; empty where not.
+             * @default
+             */
+            facing: string;
+            /**
+             * Against
+             * @description That opponent's rostered players on each club, by club; empty where `facing` is.
+             */
+            against: {
+                [key: string]: number;
+            };
         };
         /**
          * GridRow
@@ -2984,6 +3006,12 @@ export interface components {
         ManagerProfile: {
             /** Team */
             team: string;
+            /**
+             * Team Id
+             * @description The team by the platform's identifier, which a table row or a drawer's owner joins on.
+             * @default
+             */
+            team_id: string;
             /**
              * Is Mine
              * @default false
@@ -3959,6 +3987,12 @@ export interface components {
              * @default
              */
             owner: string;
+            /**
+             * Owner Id
+             * @description The team holding him by the platform's identifier, as a table row carries it; empty for nobody's or where unknown.
+             * @default
+             */
+            owner_id: string;
             /** @description His club's schedule over the league's playoff periods left; None where none is left or read. */
             playoff_run: components["schemas"]["PlayoffRun"] | null;
             /**

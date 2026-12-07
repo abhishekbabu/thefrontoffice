@@ -24,6 +24,7 @@ from support.stores import (
 from thefrontoffice.application.accuracy import ForecastLog
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
+from thefrontoffice.application.market_calls import MarketLog
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings
 from thefrontoffice.domain.errors import FrontOfficeError, PlayerNotFoundError, TeamNotFoundError
@@ -254,6 +255,7 @@ def wiring(
     renewal: SessionRenewal | None = None,
     log: DecisionLog | None = None,
     forecasts: ForecastLog | None = None,
+    markets: MarketLog | None = None,
     syncs: Mapping[str, Callable[[], PlatformSync | None]] | None = None,
 ) -> Wiring:
     """A wiring over `entries` (or a whole `registry`'s), with fakes for everything else."""
@@ -278,4 +280,5 @@ def wiring(
         env=env or EnvFile(ABSENT, settings=AppSettings(_env_file=None)),
         log=log,
         forecasts=forecasts,
+        markets=markets,
     )

@@ -1051,8 +1051,7 @@ class YahooNBAProvider:
         return MoveLog(
             moves=history.season(yahoo.transactions(), mine),
             weeks=max(1, current - league.first_week + 1),
-            teams=[team.name for team in yahoo.teams()],
-            mine=mine,
+            teams=[TeamRef(team_id=team.team_key, name=team.name, is_mine=team.is_mine) for team in yahoo.teams()],
         )
 
     def trades_made(self, league_id: str) -> TradeLog:

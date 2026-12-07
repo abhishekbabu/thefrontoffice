@@ -1,21 +1,36 @@
 """Tests for keeping each week's forecast and grading the calls kept: `application/accuracy.py`."""
 
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 
-from support.stores import FakeForecastStore, FakeMoveStore, FakeVerdictStore
+from support.simulation import outcome
+from support.stores import (
+    FakeForecastStore,
+    FakeMarketCallStore,
+    FakeMoveStore,
+    FakeReplayStore,
+    FakeVerdictStore,
+)
 
 from thefrontoffice.application.accuracy import KEPT, AccuracyEngine, ForecastLog, forecast_scope
 from thefrontoffice.application.decisions import DecisionLog, log_scope
+from thefrontoffice.application.market_calls import MarketLog
+from thefrontoffice.application.replays import Replays
 from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
 from thefrontoffice.domain.errors import FrontOfficeError, NotFoundError
 from thefrontoffice.domain.models import (
+    MARKET_WAIT,
     CategoryLine,
     Forecast,
     KeptForecast,
     LoggedMove,
     LoggedTrade,
     MarginRange,
+    MarketRead,
+    MatchupInput,
     MovedPlayer,
+    PlayedMatchup,
+    PlayerDetail,
     ProjectedGame,
     Slate,
     Summary,
@@ -227,3 +242,62 @@ def test_projections_that_fail_to_read_leave_the_error_out_rather_than_failing_t
     )
 
     assert engine.accuracy("L1").projections is None
+
+
+class _Player:
+    """A league whose every player's drawer reads 20 a game lately, called hold."""
+
+    def player(self, league_id: str, player_id: str) -> PlayerDetail:
+        return PlayerDetail(
+            player_id=player_id,
+            name=player_id.upper(),
+            position="PG",
+            team="BOS",
+            market=MarketRead(call="hold", recent=20.0, season=20.0, measure="pts"),
+        )
+
+
+def test_market_calls_are_graded_on_his_drawers_figure_once_the_wait_has_passed() -> None:
+    store = FakeMarketCallStore()
+    MarketLog(store, clock=lambda: AT).observe(
+        KEY, "L1", [("k", "Kyrie", MarketRead(call="sell_high", recent=30.0, season=22.0, measure="pts"))]
+    )
+    markets = MarketLog(store, clock=lambda: AT + MARKET_WAIT)
+
+    found = AccuracyEngine(
+        key=KEY, forecasts=None, weeks=None, log=None, trades=None, markets=markets, players=_Player().player
+    ).accuracy("L1")
+
+    assert [(c.kind, c.hit, c.since) for c in found.calls] == [("market", True, -10.0)]
+    assert found.since == AT
+
+
+class _Replays:
+    def __init__(self, error: FrontOfficeError | None = None) -> None:
+        self.error = error
+
+    def matchup_input(self, league_id: str, candidates: Sequence[str] = ()) -> MatchupInput | None:
+        return None
+
+    def played_weeks(self, league_id: str) -> list[int]:
+        return [2]
+
+    def played_matchups(
+        self, league_id: str, week: int, settings: Mapping[str, float] | None = None
+    ) -> list[PlayedMatchup]:
+        if self.error:
+            raise self.error
+        matchup = MatchupInput(mine=(outcome("a", 20, 30, 40),), theirs=(outcome("b", 0, 5, 10),), seed=1)
+        return [PlayedMatchup(week=week, matchup=matchup, mine=31.0, theirs=6.0)]
+
+
+def test_the_replay_sits_apart_from_the_live_chances_and_a_failed_one_is_left_out() -> None:
+    def engine(error: FrontOfficeError | None = None) -> AccuracyEngine:
+        replays = Replays(FakeReplayStore(), _Replays(error), KEY)
+        return AccuracyEngine(key=KEY, forecasts=None, weeks=None, log=None, trades=None, replays=replays)
+
+    found = engine().accuracy("L1")
+
+    assert found.weeks is None
+    assert found.replayed is not None and found.replayed.matchups == 1
+    assert engine(FrontOfficeError("down")).accuracy("L1").replayed is None
