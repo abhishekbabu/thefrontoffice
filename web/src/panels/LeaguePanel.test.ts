@@ -67,7 +67,7 @@ describe("the league table", () => {
 
         const router = yield* Router.Router;
 
-        assert.strictEqual(router.location().url, "/nfl-sleeper/L1/rosters?team=4");
+        assert.strictEqual(router.location().url, "/nfl-sleeper/L1/roster?team=4");
       }),
     );
 

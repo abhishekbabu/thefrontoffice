@@ -10,7 +10,7 @@ import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { SyncNow } from "@/components/league/freshness/sync-now";
-import { Refresh } from "@/components/league/page-header";
+import { Refresh } from "@/components/league/freshness/refresh";
 import { Badge } from "@/components/ui/badge";
 import { Hint } from "@/components/ui/overlays/hint";
 import { RemedyAction } from "@/components/ui/error-note";

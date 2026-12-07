@@ -9,7 +9,7 @@
  */
 import { Route as Routes } from "@effect/ui";
 import { Option, Schema } from "effect";
-import { DEFAULT_VIEW, VIEWS, type View } from "@/lib/views";
+import { DEFAULT_VIEW, RENAMED, VIEWS, type View } from "@/lib/views";
 
 /**
  * What a page shows that is not where it is: `?week=5`, `?day=2026-11-03`,
@@ -58,6 +58,9 @@ export type Route =
 
 const isView = (value: string | undefined): value is View => VIEWS.some((view) => view === value);
 
+/** The page a view's word names: today's word, or one an older version wrote (`RENAMED`). */
+const viewOf = (word: string): View | undefined => (isView(word) ? word : RENAMED.get(word));
+
 /** The page a matched address is. */
 export function pageOf(route: AppRoute): Route {
   return AppRoute.match(route, {
@@ -82,7 +85,9 @@ export function pageOf(route: AppRoute): Route {
       // Narrowed rather than cast: a view nobody wrote — a typo, or a slug from a
       // version that had one more tab — is not a View, and saying so here means
       // no reader downstream has to defend against a value of the wrong shape.
-      view: isView(params.view) ? params.view : DEFAULT_VIEW,
+      // A word an older version wrote is the page it became, which the shell then
+      // writes back into the address: a bookmark of /matchup opens Today.
+      view: viewOf(params.view) ?? DEFAULT_VIEW,
     }),
     // Too deep to be a page: the landing page, as an address nobody wrote.
     Elsewhere: (): Route => ({ page: "landing" }),

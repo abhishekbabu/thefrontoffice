@@ -462,7 +462,7 @@ def test_the_assistant_is_asked_with_what_is_on_screen() -> None:
     chat = FakeChat(reply="Because he has no fixture.")
     client = _client(ai=FakeAI(chat=chat))
 
-    on_screen = [{"kind": "page", "key": "matchup"}, {"kind": "task", "key": ITEM.key}]
+    on_screen = [{"kind": "page", "key": "today"}, {"kind": "task", "key": ITEM.key}]
     body = client.post(
         f"/api/chats/{_opened(client)}/turns", json={"message": "Why bench him?", "on_screen": on_screen}
     ).json()
@@ -485,7 +485,7 @@ def test_a_turn_keeps_the_question_not_the_briefing_that_rode_with_it() -> None:
     chat_id = _opened(client)
 
     body = client.post(
-        f"/api/chats/{chat_id}/turns", json={"message": "Why?", "on_screen": [{"kind": "page", "key": "matchup"}]}
+        f"/api/chats/{chat_id}/turns", json={"message": "Why?", "on_screen": [{"kind": "page", "key": "today"}]}
     )
 
     assert [t["text"] for t in body.json() if t["role"] == "you"] == ["Why?"]

@@ -4074,7 +4074,7 @@ export interface components {
             kind: "task" | "player" | "page";
             /**
              * Key
-             * @description The to-do item's key, the player's id, or one of ('matchup', 'schedule', 'fixtures', 'team', 'trades', 'free-agents', 'league').
+             * @description The to-do item's key, the player's id, or one of ('today', 'roster', 'players', 'trades', 'standings', 'schedule', 'activity', 'fixtures', 'compare').
              */
             key: string;
         };

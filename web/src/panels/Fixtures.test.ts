@@ -244,7 +244,8 @@ describe("the Fixtures page", () => {
 
         yield* play.expect(Locator.text("Players in action")).toExist();
 
-        assert.isBelow(play.root.text().indexOf("Players in action"), play.root.text().indexOf("Fixtures"));
+        // The games' card, not the League tab of that name in the header above both.
+        assert.isBelow(play.root.text().indexOf("Players in action"), play.root.text().lastIndexOf("Fixtures"));
       }),
     );
 

@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { LEAGUE_TABS, SECTION, SECTION_OF, SECTIONS } from "./sections";
+import { VIEWS } from "@/lib/views";
+
+describe("the sections", () => {
+  it("are five, each opening on a page of its own", () => {
+    expect(SECTIONS).toHaveLength(5);
+
+    for (const section of SECTIONS) expect(SECTION_OF[SECTION[section].opens]).toBe(section);
+  });
+
+  it("put every League tab under League, the table first", () => {
+    expect(LEAGUE_TABS.map((tab) => SECTION_OF[tab])).toEqual(LEAGUE_TABS.map(() => "league"));
+    expect(SECTION.league.opens).toBe(LEAGUE_TABS[0]);
+  });
+
+  it("list Compare under Players, rather than a section of its own", () => {
+    expect(SECTION_OF.compare).toBe("players");
+
+    expect(VIEWS.filter((view) => !Object.values(SECTION).some((s) => s.opens === view) && !LEAGUE_TABS.some((t) => t === view))).toEqual([
+      "compare",
+    ]);
+  });
+});

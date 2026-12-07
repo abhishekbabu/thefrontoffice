@@ -1,12 +1,12 @@
 /**
- * The shell: the rail of competitions, leagues and views, and the page beside it.
+ * The shell: the rail of a league's five sections, and the page beside it.
  *
  * The root holds the route. The first arrives through props and every later
  * change as a message, so navigation is in the message log; the rail and the
  * page read the same value, so the shell reads the address rather than
  * rendering a subtree per route.
  */
-import { Command, Router, UiSchema, type View as Views } from "@effect/ui";
+import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -16,17 +16,15 @@ import { Freshness } from "@/components/league/freshness/lazy";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Icon } from "@/components/ui/icon";
-import { Label } from "@/components/ui/label";
 import { TipGroup } from "@/components/ui/overlays/tooltip";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Loading } from "@/components/ui/state";
 import { GetCapabilities, ListCompetitions, ListLeagues } from "@/lib/queries/app";
 import { AppRoute, href, pageOf } from "@/lib/route";
 import { Mode, PaintMode, systemMode } from "@/lib/theme";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DEFAULT_VIEW, VIEWS, VIEW_LABELS, type View, offers } from "@/lib/views";
-import { RailBlocked, RevealInBar, barItem, railItem } from "@/rail";
+import { DEFAULT_VIEW, type View, offers } from "@/lib/views";
+import { SectionLinks, railItem } from "@/rail";
 import { Assistant, Landing, NothingConnected, PANELS, SettingsPanel, WIDTH } from "@/pages";
 
 export const AppMessage = UiSchema.TaggedEnum({
@@ -196,18 +194,13 @@ const AppNoDeps = AppDef.make({
     const path = AppRoute.printPath(route);
     const menuOpen = model.menuAt === path;
     const competitions = AsyncResult.isSuccess(h.queries.competitions) ? h.queries.competitions.value : [];
-    const leagues = AsyncResult.isSuccess(h.queries.leagues) ? h.queries.leagues.value : [];
     const active = activeOf(route, h.queries.competitions);
     const league = active ? leagueOf(route, h.queries.leagues) : undefined;
     const view = viewOf(route, active);
     const ai = AsyncResult.isSuccess(h.queries.capabilities) && h.queries.capabilities.value.ai;
-    const views = active ? VIEWS.filter((v) => offers(active, v)) : [];
-
-    // How many platforms carry each sport, so the rail names the platform only
-    // where it distinguishes something.
-    const sportCounts = new Map<string, number>();
-
-    for (const s of competitions) sportCounts.set(s.sport, (sportCounts.get(s.sport) ?? 0) + 1);
+    // A league's page carries its own heading, the league switcher, so on a
+    // phone the app's bar above it would be a second line saying less.
+    const inLeague = active !== undefined && league !== undefined;
 
     /**
      * The column beside the rail: one `if` per state, rather than a ternary
@@ -255,13 +248,16 @@ const AppNoDeps = AppDef.make({
         .key(key)
         .attrs({ "data-page": WIDTH[view], class: "animate-rise" })
         .children(
-          // Above every league page, so a figure read weeks ago never passes for today's.
+          // Above every league page, so a figure read weeks ago never passes for
+          // today's. On a phone it is the dot beside the league's name instead.
           active.dates_reads &&
-            Freshness(h, {
-              key: `freshness:${active.key}:${league.league_id}`,
-              props: { competition: active, league: league.league_id },
-              fallback: () => h.div.class("hidden"),
-            }),
+            h.div.class("max-md:hidden").children(
+              Freshness(h, {
+                key: `freshness:${active.key}:${league.league_id}`,
+                props: { competition: active, league: league.league_id },
+                fallback: () => h.div.class("hidden"),
+              }),
+            ),
           PANELS[view](h, {
             key,
             props: { competition: active, league, route },
@@ -275,9 +271,9 @@ const AppNoDeps = AppDef.make({
       // page scroll takes the rail with it, so the competition you are on and the
       // way back leave the screen exactly when a long table makes you want them.
       //
-      // On a phone the rail is a bar over the page instead, its links behind a
-      // menu button: beside the page it left a 390px screen 180px for content.
-      // The views, which are what a thumb moves between, are a bar below it.
+      // On a phone the rail is a bar over the page instead (off a league page,
+      // whose own header is the bar there), its links behind a menu button.
+      // The sections, which are what a thumb moves between, are a bar below it.
       "grid h-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1",
     );
 
@@ -290,7 +286,10 @@ const AppNoDeps = AppDef.make({
               page_.children(
                 h.nav
                   .class(
-                    "relative z-30 flex flex-col border-b border-border bg-card px-3 py-2 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-4",
+                    cn(
+                      "relative z-30 flex flex-col border-b border-border bg-card px-3 py-2 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-4",
+                      inLeague && "max-md:hidden",
+                    ),
                   )
                   .children(
                     h.div.class("flex items-center justify-between gap-2").children(
@@ -350,62 +349,14 @@ const AppNoDeps = AppDef.make({
                         ),
                       })
                       .children(
-                        // Competition, not sport: these are the NBA, the NFL and the Premier
-                        // League. "League" is taken by the group below, which holds the
-                        // fantasy leagues you actually play in.
-                        Group(h, "Competition", [
-                          AsyncResult.isInitial(h.queries.competitions) && Skeleton(h, "mx-2 h-7"),
-                          ...competitions.map((s) => {
-                            // Two platforms under one sport need telling apart; one does not.
-                            const label = (sportCounts.get(s.sport) ?? 0) > 1 ? s.label : s.name;
-
-                            return !s.blocked
-                              ? RailLink(h, { to: `/${s.key}`, active: s.key === active?.key }).key(s.key).children(label)
-                              : RailBlocked(h, {
-                                  key: s.key,
-                                  props: { reason: s.blocked.detail },
-                                  slots: {
-                                    content: [
-                                      label,
-                                      h.span
-                                        .class("font-mono text-[10px] opacity-60")
-                                        .children(s.configured ? "blocked" : "off"),
-                                    ],
-                                  },
-                                });
-                          }),
-                        ]),
-                        // Broadest choice to narrowest: the competition, then which of its
-                        // leagues, then what to look at in it.
-                        active &&
-                          leagues.length > 1 &&
-                          Group(
-                            h,
-                            "League",
-                            leagues.map((l) =>
-                              RailLink(h, {
-                                to: href(active.key, l.league_id, view),
-                                active: l.league_id === league?.league_id,
-                              })
-                                .key(l.league_id)
-                                .children(h.span.class("truncate").children(l.name)),
-                            ),
-                          ),
-                        // Only once there is a league to address: a tab that cannot be linked
-                        // to yet would render as a control that does nothing.
-                        // On a phone the views are the bottom bar instead.
-                        active &&
-                          league &&
-                          Group(
-                            h,
-                            "View",
-                            views.map((v) =>
-                              RailLink(h, { to: href(active.key, league.league_id, v), active: v === view })
-                                .key(v)
-                                .children(VIEW_LABELS[v]),
-                            ),
-                            "max-md:hidden",
-                          ),
+                        // The league's five sections. Which league is the page's own
+                        // heading, the switcher; on a phone the sections are the bottom bar.
+                        // Only once there is a league to address: a link that cannot be
+                        // written yet would render as a control that does nothing.
+                        inLeague &&
+                          h.nav
+                            .attrs({ "aria-label": "Sections", class: "flex flex-col gap-0.5 max-md:hidden" })
+                            .children(SectionLinks(h, { competition: active, league: league.league_id, view, bar: false })),
                         h.div.class("mt-auto flex items-center gap-1").children(
                           RailLink(h, { to: AppRoute.print(AppRoute.Settings()), active: page.page === "settings", class: "flex-1" }).children(
                             h.span
@@ -426,7 +377,7 @@ const AppNoDeps = AppDef.make({
                   ),
                 // Room at the foot of every page for the assistant's button, which floats
                 // over the bottom right: the last row scrolls clear of it.
-                h.main.class("min-w-0 overflow-y-auto pb-20").children(
+                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 md:row-start-1").children(
                   // Settings is a place you go and come back from, so it earns the
                   // same rise in as every other view.
                   h.div
@@ -441,28 +392,15 @@ const AppNoDeps = AppDef.make({
                     key: "assistant",
                     props: { route: page, competition: active ?? null, league: league ?? null },
                   }),
-                // A phone's views, under the thumb. Scrolls sideways within itself
-                // when a competition offers more than fit, never the page.
-                active &&
-                  league &&
+                // A phone's sections, under the thumb: five, an equal share each, so
+                // every one is on screen with nothing to scroll.
+                inLeague &&
                   h.nav
-                    .onMount(RevealInBar({}))
                     .attrs({
-                      "aria-label": "Views",
-                      class: "flex overflow-x-auto overscroll-x-contain border-t border-border bg-card md:hidden",
+                      "aria-label": "Sections",
+                      class: "row-start-3 flex border-t border-border bg-card md:hidden",
                     })
-                    .children(
-                      views.map((v) =>
-                        h.a
-                          .key(v)
-                          .attrs({
-                            href: href(active.key, league.league_id, v),
-                            class: barItem(v === view),
-                            "aria-current": v === view ? "page" : undefined,
-                          })
-                          .children(VIEW_LABELS[v]),
-                      ),
-                    ),
+                    .children(SectionLinks(h, { competition: active, league: league.league_id, view, bar: true })),
               ),
           }),
       }),
@@ -472,11 +410,6 @@ const AppNoDeps = AppDef.make({
 
 export const App = AppNoDeps;
 
-
-function Group<C extends Views.Children<AppMessage>>(h: Html.H<AppMessage>, label: string, children: C, extra?: string) {
-  return h.div.class(cn("flex flex-col gap-0.5", extra)).children(Label(h, { as: "p", class: "px-2 pb-1.5" }).children(label), children);
-}
-
 /**
  * A rail item that goes somewhere, which is most of them.
  *
@@ -485,5 +418,5 @@ function Group<C extends Views.Children<AppMessage>>(h: Html.H<AppMessage>, labe
  * hover is only half of one. The Router follows a click on it in the page.
  */
 function RailLink(h: Html.H<AppMessage>, { to, active, class: extra }: { to: string; active: boolean; class?: string }) {
-  return h.a.attrs({ href: to, class: railItem(active, false, extra), "aria-current": active ? "page" : undefined });
+  return h.a.attrs({ href: to, class: railItem(active, extra), "aria-current": active ? "page" : undefined });
 }

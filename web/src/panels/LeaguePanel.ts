@@ -41,7 +41,7 @@ export const LeaguePanel = Html.component({
         Router.push(
           AppRoute,
           AppRoute.View({
-            params: { competition: $.props.competition.key, league: $.props.league.league_id, view: "rosters" },
+            params: { competition: $.props.competition.key, league: $.props.league.league_id, view: "roster" },
             search: { team },
           }),
         ).pipe(Command.asNoop),
@@ -52,7 +52,7 @@ export const LeaguePanel = Html.component({
     const standings = Option.getOrUndefined(AsyncResult.value(h.queries.schedule))?.standings;
 
     return h.div.class("contents").children(
-      LeagueHeader(h, { competition, league }),
+      LeagueHeader(h, { competition, league, tab: "standings" }),
       QueryState(h, h.queries.schedule, { lines: 6 }),
       standings !== undefined && standings.length === 0 && Empty(h, { title: "No table" }),
       standings !== undefined &&

@@ -46,12 +46,12 @@ ACTIVITY_SHOWN = 15
 """League moves a briefing lists, most recent first."""
 
 PAGE_NAMES = {
-    "matchup": "the matchup — lineup, opponent and to-do list",
+    "today": "the matchup — lineup, opponent and to-do list",
     "schedule": "their season — week by week, and the trade deadline",
     "fixtures": "the real games of the week",
-    "league": "the league — standings, rosters and activity",
-    "team": "their roster",
-    "free-agents": "the free agents",
+    "standings": "the league table",
+    "roster": "their roster",
+    "players": "the free agents",
 }
 
 Briefing = tuple[str, str]
@@ -172,11 +172,11 @@ class AskEngine:
             # A page with no league facts behind it. Saying which it is still
             # tells the model where the manager is looking.
             return f"the {page} page", ""
-        if page == "matchup":
+        if page == "today":
             facts = self._week_text(league_id)
-        elif page in ("league", "schedule", "fixtures"):
+        elif page in ("standings", "schedule", "fixtures"):
             facts = _schedule_text(self.provider.schedule(league_id))
-        elif page == "team":
+        elif page == "roster":
             # The table, and what each row rests on — role, matchup, news —
             # which the table's columns cannot carry.
             facts = briefing.sections(

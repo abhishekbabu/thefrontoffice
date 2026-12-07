@@ -129,6 +129,7 @@ export const FixturesPanel = Html.component({
       LeagueHeader(h, {
         competition,
         league,
+        tab: "fixtures",
         children: [
           shown &&
             WeekStepper(h, {
