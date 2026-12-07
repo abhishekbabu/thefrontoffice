@@ -20,6 +20,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     fits,
     line,
     playable_from,
+    plays_ended,
     printed,
     status_word,
     stranded,
@@ -162,3 +163,9 @@ def test_a_player_on_waivers_reads_as_when_he_clears_them() -> None:
 
 def test_a_claim_says_where_you_stand_in_the_waiver_order() -> None:
     assert "#7" in clears(make_player("A", waiver_date=date(2026, 11, 25)), priority=7)
+
+
+def test_plays_ended_counts_a_free_throw_as_part_of_a_trip() -> None:
+    """Shots and turnovers end a play each; a trip to the line takes about two attempts."""
+    game = {"fga": 10.0, "fta": 5.0, "to": 2.0}
+    assert plays_ended(game.__getitem__) == pytest.approx(14.2)

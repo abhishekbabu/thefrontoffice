@@ -254,15 +254,20 @@ def grades(calls: Sequence[GradedCall]) -> list[CallGrade]:
     ]
 
 
-def _miss(label: str, games: Sequence[ProjectedGame], player_id: str = "") -> ProjectionMiss:
-    projected = sum(g.projected for g in games)
-    return ProjectionMiss(
-        label=label,
-        player_id=player_id,
-        games=len(games),
-        miss=sum(abs(g.scored - g.projected) for g in games) / len(games),
-        lean=sum(g.scored for g in games) / projected - 1 if projected else 0.0,
+def miss_and_lean(games: Sequence[tuple[float, float]]) -> tuple[float, float]:
+    """How far a source's projections landed from `games` (each what he scored and what it projected), on average,
+    and which way: its lean, scored over projected less one, so +0.1 reads 10% low. One the drawer's record and the
+    accuracy page read alike; `games` is never empty."""
+    projected = sum(p for _, p in games)
+    return (
+        sum(abs(scored - p) for scored, p in games) / len(games),
+        sum(scored for scored, _ in games) / projected - 1 if projected else 0.0,
     )
+
+
+def _miss(label: str, games: Sequence[ProjectedGame], player_id: str = "") -> ProjectionMiss:
+    miss, lean = miss_and_lean([(g.scored, g.projected) for g in games])
+    return ProjectionMiss(label=label, player_id=player_id, games=len(games), miss=miss, lean=lean)
 
 
 def projection_errors(source: str, games: Sequence[ProjectedGame]) -> ProjectionErrors:

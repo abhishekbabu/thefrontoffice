@@ -191,9 +191,9 @@ def test_a_players_response_is_read_once_per_copy_and_the_oldest_copy_goes_first
         return run
 
     at = datetime(2026, 12, 7, tzinfo=UTC)
-    a, b, c = ("a", at, 1), ("b", at, 2), ("c", at, 3)
+    a, b, c = (("player list", "", name, at, n) for n, name in enumerate("abc"))
     for key in (a, a, b, a, c, b, a):
-        parsed.get(key, read(key[0]))
+        parsed.get(key, read(key[2]))
 
     # `a` read once while held; `c` pushed out `b`, the least recently asked for, then `b` pushed out `a`.
     assert reads == ["a", "b", "c", "b", "a"]
@@ -453,6 +453,28 @@ def test_a_roster_says_where_each_player_sits_and_what_ails_them(tmp_path: Path)
     )
     assert (benched.slot, benched.status) == ("BN", "")
     assert ctx.requests == [("team/nba.l.123.t.1/roster", False)]
+
+
+def test_a_roster_and_the_settings_are_read_once_per_copy_and_a_refreshed_copy_again(tmp_path: Path) -> None:
+    client, _ = _client(tmp_path, roster_xml(rostered_xml("Before", "BN")))
+    first = client.roster("nba.l.123.t.1")
+    first.clear()  # each caller's list is its own
+
+    again = client.roster("nba.l.123.t.1")
+    _stored(tmp_path, paths.roster("nba.l.123.t.1").path, roster_xml(rostered_xml("After", "BN")), timedelta(0))
+    refreshed = _client(tmp_path)[0].roster("nba.l.123.t.1")
+
+    assert [p.name for p in again] == ["Before"]
+    assert [p.name for p in refreshed] == ["After"]
+
+
+def test_one_scoreboard_read_for_two_teams_is_read_for_each(tmp_path: Path) -> None:
+    client, _ = _client(tmp_path, scoreboard_xml())
+
+    mine, theirs, nobody = (client.pairing(team, 5) for team in ("t1", "t2", "t9"))
+
+    assert mine is not None and theirs is not None and nobody is None
+    assert (mine.mine.team_key, theirs.mine.team_key) == ("t1", "t2")
 
 
 def test_a_week_played_reads_each_roster_as_it_ended_with_each_players_line(tmp_path: Path) -> None:
