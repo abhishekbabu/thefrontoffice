@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.application import comparing
+from thefrontoffice.application.market_calls import card_reads
 from thefrontoffice.domain.errors import InvalidRequestError
 from thefrontoffice.domain.models import (
     MAX_COMPARED,
@@ -28,15 +29,26 @@ router = APIRouter(prefix=LEAGUE)
 
 
 @router.get("/roster", response_model=list[PlayerCard])
-def roster(key: str, league_id: str, order: Annotated[PlayerOrder, Query()], provider: Provider) -> list[PlayerCard]:
+def roster(
+    key: str,
+    league_id: str,
+    order: Annotated[PlayerOrder, Query()],
+    wiring: CurrentWiring,
+    entry: Entry,
+    provider: Provider,
+) -> list[PlayerCard]:
     """One card per player, with per-competition columns rendered generically, in the order asked.
 
     The columns are the competition's own vocabulary — FPL sends Price and xGI,
     football sends Depth — so the client reads whatever keys arrive rather
     than being taught each competition. Ordered here, by the rule a page of
-    the wire is, so a column sorts alike on every table.
+    the wire is, so a column sorts alike on every table. Each call on a
+    player's price is kept for the accuracy page as it first appears.
     """
-    return order.ordered(provider.roster(league_id))
+    cards = provider.roster(league_id)
+    if wiring.markets is not None:
+        wiring.markets.observe(entry.key, league_id, card_reads(cards))
+    return order.ordered(cards)
 
 
 @router.get("/players/trends", response_model=UsageTrends)
@@ -48,9 +60,14 @@ def usage_trends(
 
 
 @router.get("/players/{player_id}", response_model=PlayerDetail)
-def player(key: str, league_id: str, player_id: str, provider: Provider) -> PlayerDetail:
-    """Everything worth knowing about one player, when someone asks."""
-    return provider.player(league_id, player_id)
+def player(
+    key: str, league_id: str, player_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider
+) -> PlayerDetail:
+    """Everything worth knowing about one player, when someone asks; the call on his price kept as on a roster."""
+    detail = provider.player(league_id, player_id)
+    if wiring.markets is not None:
+        wiring.markets.observe(entry.key, league_id, [(detail.player_id, detail.name, detail.market)])
+    return detail
 
 
 @router.get("/players/{player_id}/tabs/{tab}", response_model=PlayerDetail)
