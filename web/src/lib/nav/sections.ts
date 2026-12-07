@@ -37,9 +37,9 @@ export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures", "ac
  */
 export function carried(
   view: View,
-  competition: { finds_trades: boolean; draws_grid: boolean; plans_moves?: boolean | undefined; forecasts?: boolean | undefined },
+  competition: Parameters<typeof offers>[0],
 ): View {
-  const mode = view === "grid" || view === "planner";
+  const mode = view === "grid" || view === "planner" || view === "trends";
   const page = view === "compare" || (mode && !offers(competition, view)) ? SECTION.players.opens : view;
 
   return offers(competition, page) ? page : DEFAULT_VIEW;
@@ -59,4 +59,5 @@ export const SECTION_OF: Record<View, Section> = {
   compare: "players",
   grid: "players",
   planner: "players",
+  trends: "players",
 };

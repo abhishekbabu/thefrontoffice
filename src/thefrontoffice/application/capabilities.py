@@ -28,6 +28,7 @@ from thefrontoffice.domain.ports import (
     TradeLogProvider,
     TradeMarketProvider,
     TradeProvider,
+    UsageTrendProvider,
     WeekBrowsingProvider,
     WireProvider,
 )
@@ -59,6 +60,7 @@ CAPABILITIES: Mapping[type[object], Capability] = {
     TeamNeedsProvider: Capability("reading each team's needs", flag="reads_needs"),
     MoveLogProvider: Capability("profiling each manager's moves", flag="profiles_managers"),
     PlayerSearchProvider: Capability("finding players by name", flag="searches_players"),
+    UsageTrendProvider: Capability("reading usage trends", flag="reads_trends"),
     PlayerTabProvider: Capability("a player's deferred tabs"),
     LeagueRefreshProvider: Capability("refreshing a league", flag="refreshes"),
     FreshnessProvider: Capability("saying how current a league is", flag="dates_reads"),

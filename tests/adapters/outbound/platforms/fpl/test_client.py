@@ -627,7 +627,13 @@ LIVE_GW1 = {
     "elements": [
         {
             "id": 10,
-            "stats": {"total_points": 8, "minutes": 90, "bonus": 1, "influence": "40.2"},
+            "stats": {
+                "total_points": 8,
+                "minutes": 90,
+                "bonus": 1,
+                "influence": "40.2",
+                "expected_goal_involvements": "0.62",
+            },
             "explain": [
                 {
                     "fixture": 1,
@@ -650,14 +656,22 @@ def _live_client(tmp_path: Path) -> tuple[FPLClient, FakeSession]:
     return FPLClient(cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT, session=session), session
 
 
-def test_results_read_each_players_points_minutes_matches_and_defensive_contributions(tmp_path: Path) -> None:
+def test_results_read_each_players_points_minutes_matches_xgi_and_defensive_contributions(tmp_path: Path) -> None:
     client, _ = _live_client(tmp_path)
 
     week = client.get_results([1])[1]
 
-    assert week[10] == LiveStat(points=8, minutes=90, matches=2, bonus=1, defending=2)
+    assert week[10] == LiveStat(points=8, minutes=90, matches=2, bonus=1, involvements=0.62, defending=2)
     assert week[11] == LiveStat(points=0, minutes=0, matches=0)
     assert len(week) == 2  # a row without an id is nobody
+
+
+def test_kept_results_still_read_their_xgi(tmp_path: Path) -> None:
+    client, session = _live_client(tmp_path)
+    client.get_results([1])
+    again = FPLClient(cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT, session=session)
+
+    assert again.get_results([1])[1][10].involvements == 0.62
 
 
 def test_a_gameweek_whose_results_will_not_load_is_refused_not_read_as_empty(tmp_path: Path) -> None:

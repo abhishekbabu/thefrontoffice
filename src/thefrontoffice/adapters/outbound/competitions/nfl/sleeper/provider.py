@@ -51,6 +51,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     pregame,
     prompt,
     stash,
+    trends,
     tuning,
     views,
 )
@@ -138,6 +139,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    UsageTrends,
     WeekRange,
     urgency_rank,
 )
@@ -836,6 +838,11 @@ class SleeperNFLProvider:
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
         """Every roster's needs: thin positions in its best lineup this week, depth, and returns with no spot."""
         return league.team_needs(self._week(league_id), datetime.now(UTC).date())
+
+    def usage_trends(self, league_id: str) -> UsageTrends:
+        """Snap share, target share and touches over each player's last three games beside his season: yours, and the
+        biggest rising roles on the wire and the league's other rosters (`trends.board`)."""
+        return trends.board(self._week(league_id))
 
     def counter_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with the counters to one offer that help your lineup (`market.counter`).

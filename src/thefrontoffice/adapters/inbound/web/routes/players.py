@@ -18,10 +18,11 @@ from thefrontoffice.domain.models import (
     RosterPlan,
     UntouchableMark,
     Untouchables,
+    UsageTrends,
     Watchlist,
     WatchMark,
 )
-from thefrontoffice.domain.ports import PlayerSearchProvider, PlayerTabProvider
+from thefrontoffice.domain.ports import PlayerSearchProvider, PlayerTabProvider, UsageTrendProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -36,6 +37,14 @@ def roster(key: str, league_id: str, order: Annotated[PlayerOrder, Query()], pro
     the wire is, so a column sorts alike on every table.
     """
     return order.ordered(provider.roster(league_id))
+
+
+@router.get("/players/trends", response_model=UsageTrends)
+def usage_trends(
+    key: str, league_id: str, provider: Annotated[UsageTrendProvider, Capability(UsageTrendProvider)]
+) -> UsageTrends:
+    """Whose share of the game is moving: yours, and the biggest rising roles on the wire and the league's rosters."""
+    return provider.usage_trends(league_id)
 
 
 @router.get("/players/{player_id}", response_model=PlayerDetail)

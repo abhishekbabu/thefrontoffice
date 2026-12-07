@@ -9,6 +9,7 @@ import { DayStepper, dayAsked, stepDay } from "@/components/league/day-stepper";
 import { DrawerState, Drawers, comparisonDrawer, playerDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
 import { Lineups } from "@/components/league/matchup/lineups";
+import { RisingRole } from "@/components/league/players/rising";
 import { Scoreboard } from "@/components/league/matchup/scoreboard";
 import { staleVerdicts } from "@/components/league/verdicts";
 import { WeekPane, WeekStepper, stepWeek, weekShown } from "@/components/league/week-stepper";
@@ -368,6 +369,17 @@ const MatchupPanelNoDeps = Html.component({
                             onEmit: { Clicked: () => MatchupMessage.ClickedJudge() },
                           }),
                         ),
+                    },
+                  }),
+                // The wire's top rising role, where the to-do list does not already name him.
+                shown.actions &&
+                  competition.reads_trends &&
+                  RisingRole(h, {
+                    key: "rising",
+                    props: {
+                      competition: competition.key,
+                      league: league.league_id,
+                      named: shown.actions.flatMap((action) => action.players.map((p) => p.player_id)),
                     },
                   }),
               ),

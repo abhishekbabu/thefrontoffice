@@ -223,6 +223,7 @@ from thefrontoffice.domain.models.season import (
 )
 from thefrontoffice.domain.models.trade_log import KeptVerdict, LoggedTrade, LogMeasure, TradedSide, TradeLog
 from thefrontoffice.domain.models.trade_value import MarketCall, MarketRead, Trend
+from thefrontoffice.domain.models.trends import Holder, Opportunity, TrendWay, UsageTrend, UsageTrends
 from thefrontoffice.domain.models.values import Better, Stat, Tone
 from thefrontoffice.domain.models.watch import Watchlist, WatchMark
 from thefrontoffice.domain.models.week import (
@@ -501,4 +502,9 @@ __all__ = [
     "PlanOption",
     "PlanPeriod",
     "PlanStep",
+    "Holder",
+    "Opportunity",
+    "TrendWay",
+    "UsageTrend",
+    "UsageTrends",
 ]

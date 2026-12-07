@@ -103,6 +103,7 @@ def test_each_flag_says_whether_the_competition_implements_the_port_behind_it() 
         "reads_needs": False,
         "profiles_managers": False,
         "searches_players": False,
+        "reads_trends": False,
         "refreshes": False,
         "dates_reads": False,
         "forecasts": False,

@@ -5,11 +5,13 @@ import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
-import type { Side, Summary } from "@/lib/types";
+import type { Action, Side, Summary } from "@/lib/types";
 import { JudgedAt, MatchupPanel, undated } from "@/panels/Matchup";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
+import { actionOf } from "@/test/actions";
 import { server } from "@/test/server";
+import { trendOf } from "@/test/trends";
 
 const summary = (extra: Partial<Summary>): Summary => ({
   headline: [],
@@ -328,6 +330,64 @@ describe("the week just played", () => {
         const { route } = yield* Router.props(AppRoute);
 
         assert.include(JSON.stringify(route), '"week":5');
+      }),
+    );
+  });
+});
+
+describe("the wire's rising role", () => {
+  const competition = competitionOf({ key: "nba-yahoo", reads_trends: true });
+
+  const board = {
+    recent: "last 5 games",
+    season: "season",
+    watchable: true,
+    trends: [trendOf("ware", { name: "Kel'el Ware" }), trendOf("jovic", { name: "Nikola Jovic", breakout: false })],
+  };
+
+  const open = (actions: Action[]) => {
+    server.use(
+      http.get("*/api/capabilities", () => HttpResponse.json({ ai: false })),
+      http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
+      http.get("*/week", () => HttpResponse.json(summary({ actions }))),
+      http.get("*/players/trends", () => HttpResponse.json(board)),
+    );
+
+    return HtmlPlay.make(
+      MatchupPanel,
+      Effect.map(Router.props(AppRoute), ({ route }) => ({ competition, league: leagueOf("L1"), route })),
+    );
+  };
+
+  it.layer(page("/nba-yahoo/L1"), { buildPerTest: true })("under the to-do list", (it) => {
+    it.effect("names the top one, opening the trends", () =>
+      Effect.gen(function* () {
+        const play = yield* open([]);
+
+        yield* play
+          .expect(HtmlLocator.role("link", { name: "Breaking out: Kel'el Ware. Open usage trends" }))
+          .toHaveAttribute("href", "/nba-yahoo/L1/trends");
+      }),
+    );
+
+    it.effect("passes over one the to-do list already names", () =>
+      Effect.gen(function* () {
+        const ware = {
+          side: "in" as const,
+          player_id: "ware",
+          name: "Kel'el Ware",
+          position: "C",
+          team: "MIA",
+          held: "free agent" as const,
+          figures: [],
+          as_of: null,
+        };
+
+        const play = yield* open([actionOf({ key: "add-ware", players: [ware] })]);
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Rising role: Nikola Jovic. Open usage trends" })).toExist();
+
+        yield* play.expect(HtmlLocator.role("link", { name: /Kel'el Ware\. Open usage trends/ })).toBeAbsent();
       }),
     );
   });

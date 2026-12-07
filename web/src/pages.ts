@@ -23,6 +23,7 @@ export const PANELS = {
   compare: Component.lazy("ComparePanel", () => import("@/panels/Compare").then((m) => m.ComparePanel)),
   grid: Component.lazy("GridPanel", () => import("@/panels/Grid").then((m) => m.GridPanel)),
   planner: Component.lazy("PlannerPanel", () => import("@/panels/Planner").then((m) => m.PlannerPanel)),
+  trends: Component.lazy("TrendsPanel", () => import("@/panels/Trends").then((m) => m.TrendsPanel)),
 };
 
 /** Only where a model is configured, and then after the page it docks beside. */
@@ -52,6 +53,7 @@ export const WIDTH: Record<View, "reading" | "full" | "wide"> = {
   compare: "reading",
   grid: "full",
   planner: "reading",
+  trends: "reading",
 };
 
 /** Nothing is configured — say what to set rather than showing an empty shell. */

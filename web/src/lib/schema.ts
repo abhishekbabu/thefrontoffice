@@ -340,6 +340,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/players/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage Trends
+         * @description Whose share of the game is moving: yours, and the biggest rising roles on the wire and the league's rosters.
+         */
+        get: operations["usage_trends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/players/{player_id}": {
         parameters: {
             query?: never;
@@ -1882,6 +1902,8 @@ export interface components {
             profiles_managers: boolean;
             /** Searches Players */
             searches_players: boolean;
+            /** Reads Trends */
+            reads_trends: boolean;
             /** Refreshes */
             refreshes: boolean;
             /** Dates Reads */
@@ -3389,6 +3411,37 @@ export interface components {
              * @description The categories the league's build punts, which your side was measured without; none for no build.
              */
             punted: string[];
+        };
+        /**
+         * Opportunity
+         * @description One share of the game, over his last few games beside his season.
+         */
+        Opportunity: {
+            /**
+             * Label
+             * @description What it counts, short: 'Min', 'Snap %', 'xGI/90'.
+             */
+            label: string;
+            /** Recent */
+            recent: number;
+            /** Season */
+            season: number;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "up" | "down" | "flat";
+            /**
+             * Percent
+             * @description Whether the figures are shares of one, shown as percentages.
+             * @default false
+             */
+            percent: boolean;
+            /**
+             * Run
+             * @description Each recent game's figure, oldest first: the row's sparkline.
+             */
+            run: number[];
         };
         /**
          * Opposition
@@ -5585,6 +5638,94 @@ export interface components {
             player_ids: string[];
         };
         /**
+         * UsageTrend
+         * @description One player's shares of the game, which way each moved, and why where it is known.
+         */
+        UsageTrend: {
+            /**
+             * Player Id
+             * @description His id on the league's platform: what Add and Watch act on.
+             */
+            player_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Position
+             * @default
+             */
+            position: string;
+            /**
+             * Team
+             * @default
+             */
+            team: string;
+            /**
+             * Status
+             * @description His injury status in the platform's words; empty when fit.
+             * @default
+             */
+            status: string;
+            /**
+             * Held
+             * @enum {string}
+             */
+            held: "mine" | "rival" | "free";
+            /**
+             * Games
+             * @description The recent games the figures rest on.
+             */
+            games: number;
+            /**
+             * Measures
+             * @description His shares, the one that matters most first.
+             */
+            measures: components["schemas"]["Opportunity"][];
+            /**
+             * Rising
+             * @description Whether his role is growing, if not yet breaking out (`rising`).
+             */
+            rising: boolean;
+            /**
+             * Breakout
+             * @description Whether his role is breaking out (`breakout`).
+             */
+            breakout: boolean;
+            /**
+             * Lift
+             * @description How far his shares moved together (`lift`): the board's order.
+             */
+            lift: number;
+            /** @description The teammate whose absence his role grew in, where one is out; null otherwise. */
+            reason: components["schemas"]["RoleDependence"] | null;
+        };
+        /**
+         * UsageTrends
+         * @description A league's board of usage trends: yours, the rising roles on the wire, and the league's.
+         */
+        UsageTrends: {
+            /**
+             * Recent
+             * @description What the recent figures cover: 'last 5 games', 'last 3 weeks'.
+             */
+            recent: string;
+            /**
+             * Season
+             * @description What they are set beside: 'season', 'last 6 wks'.
+             */
+            season: string;
+            /**
+             * Trends
+             * @description Biggest lift first.
+             */
+            trends: components["schemas"]["UsageTrend"][];
+            /**
+             * Watchable
+             * @description Whether a free agent can be starred, so the to-do list names an add once his role opens.
+             * @default false
+             */
+            watchable: boolean;
+        };
+        /**
          * WatchMark
          * @description Starring one player, or clearing his star, as the page sends it.
          */
@@ -7041,6 +7182,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerCard"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    usage_trends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageTrends"];
                 };
             };
             /** @description Bad Request */

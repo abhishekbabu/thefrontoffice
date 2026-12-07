@@ -154,7 +154,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of and your build keeps (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=`, `ids=` and `club=` filter to streamers, keepers, named players or one club's. The page (Players, with Compare,
-  for daily lineups the Schedule grid, and where offered the Planner as its other modes) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double, xP and worth), over tabs Fits needs, Value, Streamers,
+  Trends, for daily lineups the Schedule grid, and where offered the Planner as its other modes) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double, xP and worth), over tabs Fits needs, Value, Streamers,
   Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle. Where
   waivers take blind bids, a Bid column suggests the least bid above 70% of the league's past winning bids at his
   position (every position's where it has under 5), which his drawer's verdict repeats.
@@ -199,6 +199,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   miss a game and lean over his last 6 projected games (pre-game figure where kept; NBA too,
   from each game's line kept before tip-off, in fantasy points or a category league's points; FPL's
   xP likewise, as each gameweek's stood at the deadline), and his projected line lists only what his position is played for.
+- **Trends** (`GET …/players/trends`): each player's shares of the game over his last games against his season —
+  NBA minutes and usage (last 5), NFL snap %, target share and touches (last 3), FPL minutes a match and xGI/90
+  (last 4 GWs) — up or down past a per-share step, a sixth of the season and a role's floor; a breakout is two up
+  and none down over 2+ games. Yours, plus the 15 biggest rising roles on the wire and on rivals' rosters, each with
+  the hurt teammate whose work he took (NBA, NFL); Today names the top rising free agent no to-do already does.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is
