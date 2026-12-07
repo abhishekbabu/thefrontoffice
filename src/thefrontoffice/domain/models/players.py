@@ -215,6 +215,14 @@ class PlayerCard(BaseModel):
         default=None,
         description="On the wire: when a claim on him clears and the games it misses, where he is on waivers.",
     )
+    this_week: Stat | None = Field(
+        default=None,
+        description=(
+            "On the wire, where a week is one game or a gameweek's fixtures: whether he plays and what he is projected "
+            "for — 'vs BUF' and '12.4 proj', 'Bye', 'Double' and '9.2 xP' — toned warning where he plays nothing and "
+            "good for a double. Null where the competition says it in its columns (games left, value) instead."
+        ),
+    )
     standing: dict[str, float] = Field(
         default_factory=dict,
         description=(

@@ -194,7 +194,14 @@ describe("the Fixtures page", () => {
       Effect.gen(function* () {
         const browsing = competitionOf({ key: "nfl-sleeper", browses_weeks: true });
         const weeks = { week: 11, current: 11, first: 1, last: 17 };
-        const slate = (week: number): Slate => ({ games: [game({ label: `Week ${week}` })], byes: [], note: "", lineup: [] });
+
+        const slate = (week: number): Slate => ({
+          games: [game({ label: `Week ${week}` })],
+          byes: [],
+          note: "",
+          lineup: [],
+          days: [],
+        });
 
         server.use(
           // Only the summary's week range: the page reads nothing else of it, and the rest is the Matchup page's.
@@ -235,30 +242,39 @@ describe("the Fixtures page", () => {
       return HtmlPlay.make(FixturesPanel, { competition, league: LEAGUE, route: Option.getOrThrow(AppRoute.parse(AT)) });
     };
 
-    it.effect("leads with each day's players, yours against your opponent's, where lineups are set by the day", () =>
+    it.effect("leads with each day's starts, yours against your opponent's, where the slate counts them", () =>
       Effect.gen(function* () {
         const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true });
-        const slate: Slate = { games: [game({ yours: [lamb], theirs: [lamb] })], byes: [], note: "", lineup: [] };
+
+        const slate: Slate = {
+          games: [game({ yours: [lamb], theirs: [lamb] })],
+          byes: [],
+          note: "",
+          lineup: [],
+          days: [{ label: "Mon 1 Dec", yours: 7, theirs: 4 }],
+        };
 
         const play = yield* open(daily, slate);
 
-        yield* play.expect(Locator.text("Players in action")).toExist();
+        yield* play.expect(Locator.text("Starts by day")).toExist();
+
+        assert.match(play.root.text(), /You7Opp4±\+3/);
 
         // The games' card, not the League tab of that name in the header above both.
-        assert.isBelow(play.root.text().indexOf("Players in action"), play.root.text().lastIndexOf("Fixtures"));
+        assert.isBelow(play.root.text().indexOf("Starts by day"), play.root.text().lastIndexOf("Fixtures"));
       }),
     );
 
-    it.effect("shows no day grid where lineups are set for the week", () =>
+    it.effect("shows no day grid where the slate counts no days", () =>
       Effect.gen(function* () {
-        const weekly = competitionOf({ key: "nfl-sleeper", browses_weeks: true });
-        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [] };
+        const daily = competitionOf({ key: "nfl-sleeper", browses_weeks: true, browses_days: true });
+        const slate: Slate = { games: [game({ yours: [lamb] })], byes: [], note: "", lineup: [], days: [] };
 
-        const play = yield* open(weekly, slate);
+        const play = yield* open(daily, slate);
 
         yield* play.expect(Locator.text("Fixtures")).toExist();
 
-        assert.notInclude(play.root.text(), "Players in action");
+        assert.notInclude(play.root.text(), "Starts by day");
       }),
     );
 
@@ -274,7 +290,7 @@ describe("the Fixtures page", () => {
           flags: [],
         };
 
-        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run] };
+        const slate: Slate = { games: [game()], byes: [], note: "", lineup: [run], days: [] };
 
         const play = yield* open(weekly, slate);
 

@@ -39,7 +39,7 @@ const FixturesPanelMessage = UiSchema.TaggedEnum({
  * The real games a fantasy week is made of, by kickoff, with whose players are in each and who has a bye.
  *
  * Led by what the week means for your lineup: where lineups are set a day at
- * a time, how many of your players and your opponent's play each day; where
+ * a time, how many games your lineup and your opponent's can start each day; where
  * the competition rates its fixtures, how hard each of your starters' is.
  *
  * Where the competition pages through the season, so does this: the same
@@ -123,6 +123,7 @@ export const FixturesPanel = Html.component({
     const byes = (browses && slate?.byes) || [];
     const note = (browses && slate?.note) || "";
     const lineup = (browses && slate?.lineup) || [];
+    const daily = (browses && slate?.days) || [];
     const game = model.game;
 
     return h.div.class("contents").children(
@@ -159,7 +160,7 @@ export const FixturesPanel = Html.component({
           },
           slots: {
             content: h.div.class("flex flex-col gap-4").children(
-              competition.browses_days && DayGrid(h, { games: rows }),
+              daily.length > 0 && DayGrid(h, { lineup: daily }),
               lineup.length > 0 &&
                 LineupFixtures(h, { runs: lineup, onOpen: (id) => FixturesPanelMessage.ClickedLineupPlayer({ id }) }),
               Games(h, { rows, byes, note, onOpen: (open) => FixturesPanelMessage.ClickedGame({ game: open }) }),

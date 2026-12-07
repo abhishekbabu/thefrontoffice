@@ -8,7 +8,7 @@ Everything here reads the bootstrap catalog every other call already reads,
 so depth costs nothing.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from thefrontoffice.adapters.outbound.competitions.premier_league.news import expected_return
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import (
@@ -28,6 +28,7 @@ from thefrontoffice.domain.models import (
     STATUS_COLUMN,
     PlayerCard,
     RoleDependence,
+    Stat,
 )
 
 
@@ -54,14 +55,31 @@ def squad_cards(
     ]
 
 
-def market_card(player: Player, value: Value) -> PlayerCard:
+def market_card(player: Player, value: Value, fixtures: Mapping[str, int] | None = None) -> PlayerCard:
+    """One player on the market; `fixtures` is each club's matches in the gameweek to come, where they loaded."""
     return PlayerCard(
         player_id=str(player.id),
         ruled_out=not plays(player),
         expected_return=expected_return(player),
+        this_week=gameweek(player, fixtures[player.team]) if fixtures is not None and player.team in fixtures else None,
         columns=_market_columns(player, value),
         values=_market_values(player, value),
     )
+
+
+def gameweek(player: Player, matches: int) -> Stat:
+    """His gameweek as a pick reads it: 'Blank' toned warning, '1 fixture', or 'Double' toned good, and his xP."""
+    said = (
+        "Blank"
+        if matches == 0
+        else "1 fixture"
+        if matches == 1
+        else "Double"
+        if matches == 2
+        else f"{matches} fixtures"
+    )
+    tone = "warning" if matches == 0 else "good" if matches > 1 else "neutral"
+    return Stat(label=said, value=f"{player.expected_points:.1f} xP", tone=tone)
 
 
 WORTH_COLUMN = "Worth"

@@ -139,6 +139,43 @@ test("a league's page opens on one compact header: the switcher, the dot, the pa
   expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
 });
 
+test("a daily league's header is one line: the switcher, the freshness dot, a week's stepper and a day's", async ({ page }) => {
+  await serveApi(page);
+
+  await page.goto("/nba-yahoo/D1");
+
+  const header = page.locator("main header").first();
+  const switcher = header.getByRole("button", { name: /switch league/ });
+  const week = header.getByRole("group", { name: "Week" });
+  const day = header.getByRole("group", { name: "Day" });
+
+  await expect(day.getByText("Sat 5", { exact: true })).toBeVisible();
+
+  await expect(week.getByText("Wk 7", { exact: true })).toBeVisible();
+
+  await expect(header.getByRole("button", { name: "Live" })).toBeVisible();
+
+  // One line: each control's middle within a few pixels of the switcher's (a second line sits 40+ below), and the bar a line tall.
+  const middle = async (at: typeof switcher) => {
+    const box = await at.boundingBox();
+
+    return box ? Math.round(box.y + box.height / 2) : NaN;
+  };
+
+  const line = await middle(switcher);
+
+  for (const control of [week, day]) expect(Math.abs((await middle(control)) - line)).toBeLessThanOrEqual(8);
+
+  expect((await header.boundingBox())?.height).toBeLessThan(70);
+
+  // Another day than today: its label is the way back, a full finger's size.
+  await expect(day.getByRole("button", { name: /Back to today/ })).toBeVisible();
+
+  expect(await overflow(page)).toBe(0);
+
+  expect(await smallTargets(page, "main header")).toEqual([]);
+});
+
 test("a free agent's drawer, its watchlist star included, has no target under 44px", async ({ page }) => {
   await serveApi(page);
 

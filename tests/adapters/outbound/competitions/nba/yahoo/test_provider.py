@@ -1145,6 +1145,20 @@ def test_a_weeks_real_games_are_those_inside_its_dates_marked_where_you_have_pla
     assert games[1].yours == games[1].theirs == []
 
 
+def test_a_weeks_days_count_who_each_lineup_can_start_and_none_without_daily_slots() -> None:
+    """Two PF slots: you have an LAL forward and one on the injured list, they an LAL forward ruled out with no return."""
+    slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="GSW")]
+    yahoo = FakeYahoo(roster=[make_player("Mine", key="mine"), make_player("Hurt", key="hurt", selected_position="IL")])
+    yahoo.others["t.2"] = [make_player("Theirs", key="theirs", status="O")]
+    yahoo.slots = {"PF": 2, "BN": 2, "IL": 1}
+
+    [day] = nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).days
+
+    assert (day.yours, day.theirs) == (1, 0)
+    yahoo.weekly_lineups = True
+    assert nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).days == []
+
+
 def test_a_week_with_no_matchup_has_no_dates_to_list_games_by() -> None:
     assert nba_provider(FakeYahoo(matchup_dates=None)).games_of("", 5).games == []
 

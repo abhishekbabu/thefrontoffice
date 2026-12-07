@@ -3,18 +3,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { kickoff } from "@/lib/times";
-import type { Match } from "@/lib/types";
+import type { Match, Slate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** How far above the week's usual day a day must be to read as heavy, or below it as light. */
 const HEAVY = 1.25;
 const LIGHT = 0.75;
 
-/** One day of the week as the grid reads it: how many of your players play on it, and of your opponent's. */
-export interface Day {
-  label: string;
-  yours: number;
-  theirs: number;
+/** One day of the week as the server counts it (`Slate.days`). */
+type LineupDay = Slate["days"][number];
+
+/** One day of the week as the grid reads it: the games each lineup can start on it, and how full yours is. */
+export interface Day extends LineupDay {
   load: "heavy" | "light" | "";
 }
 
@@ -22,45 +22,32 @@ export interface Day {
 export const slot = (game: Match) => (game.kickoff ? kickoff(game.kickoff) : game.label);
 
 /**
- * The week's days in order, each with how many players of yours and of your
- * opponent's have a game on it, a player counted once a day. A day is heavy
- * or light against your own usual day this week, which is what a stream or a
- * benching is weighed against.
+ * The week's days, each as the server counts it (`Slate.days`): the players
+ * of each side who can play, none injured or ruled out, as many as the
+ * lineup's slots seat. A day is heavy or light against your own usual day
+ * this week, which is what a stream or a benching is weighed against.
  */
-export function days(games: readonly Match[]): Day[] {
-  const by = new Map<string, { yours: Set<string>; theirs: Set<string> }>();
+export function days(week: readonly LineupDay[]): Day[] {
+  const usual = week.reduce((sum, day) => sum + day.yours, 0) / Math.max(week.length, 1);
 
-  for (const game of games) {
-    const day = by.get(slot(game)) ?? { yours: new Set<string>(), theirs: new Set<string>() };
-
-    for (const p of game.yours) day.yours.add(p.player_id);
-
-    for (const p of game.theirs) day.theirs.add(p.player_id);
-
-    by.set(slot(game), day);
-  }
-
-  const counted = [...by].map(([label, day]) => ({ label, yours: day.yours.size, theirs: day.theirs.size }));
-  const usual = counted.reduce((sum, day) => sum + day.yours, 0) / Math.max(counted.length, 1);
-
-  return counted.map((day) => ({
+  return week.map((day) => ({
     ...day,
     load: usual > 0 && day.yours >= usual * HEAVY ? "heavy" : usual > 0 && day.yours <= usual * LIGHT ? "light" : "",
   }));
 }
 
 /**
- * Your players against your opponent's, day by day: where the week's games
- * fall, so a heavy day reads as a crowded lineup and a light one as a gap to stream into.
+ * Your starts against your opponent's, day by day: where the week's games
+ * fall, so a heavy day reads as a full lineup and a light one as a gap to stream into.
  *
  * Each day's lead is said as a signed figure as well as by weight, and a heavy
  * or light day says so in a word, so none of it rests on color.
  */
-export function DayGrid<M>(h: Html.H<M>, { games }: { games: readonly Match[] }) {
-  const week = days(games);
+export function DayGrid<M>(h: Html.H<M>, { lineup }: { lineup: readonly LineupDay[] }) {
+  const week = days(lineup);
 
   return Card(h).children(
-    CardHeader(h).children(h.span("Players in action"), h.span(`${week.length} days`)),
+    CardHeader(h).children(h.span("Starts by day"), h.span(`${week.length} days`)),
     h.div.class("overflow-x-auto").children(
       h.table.class("w-full border-collapse text-[13px] tabular-nums").children(
         h.thead.children(
@@ -123,5 +110,5 @@ export function DayGrid<M>(h: Html.H<M>, { games }: { games: readonly Match[] })
   );
 }
 
-/** "+2", "−1", "0": a lead in players, either way. */
+/** "+2", "−1", "0": a lead in starts, either way. */
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");

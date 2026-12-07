@@ -36,3 +36,10 @@ export function dayLabel(day: string): string {
 
   return `${WEEKDAYS[when.getUTCDay()]} ${when.getUTCDate()} ${MONTHS[when.getUTCMonth()]}`;
 }
+
+/** "Tue 24": a day inside a week already named beside it, where the month adds nothing. */
+export function weekdayLabel(day: string): string {
+  const when = new Date(`${day}T00:00:00Z`);
+
+  return `${WEEKDAYS[when.getUTCDay()]} ${when.getUTCDate()}`;
+}

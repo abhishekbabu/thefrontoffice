@@ -144,7 +144,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=` and `ids=` filter to streamers, keepers or named players. The page (Players, with Compare as its
-  second mode) opens on the top 3–5 of that ranking, each with its drop, over tabs Fits needs, Value, Streamers,
+  second mode) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double and xP), over tabs Fits needs, Value, Streamers,
   Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.
   By Value, best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
@@ -239,8 +239,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   gameweek a blank or double lands on the squad names who.
 - **League** (tabs Standings, Schedule, Activity, Fixtures): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
-  how many of your players and your opponent's play each day (daily lineups) or each starter's fixture difficulty
-  (FPL). A week's real games grouped by kickoff, each naming your
+  the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the
+  slots) or each starter's fixture difficulty (FPL). A week's real games grouped by kickoff, each naming your
   players and your opponent's in it, with the week's byes (FPL: blanks) on one
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
@@ -595,7 +595,7 @@ Set `YAHOO_SOURCE=browser` (no client id or secret needed), then in
    network. Allow it: that's how the page reaches the app on `127.0.0.1`.
 
 A banner on the page shows progress and the result (`Synced 5 leagues`). Run it
-again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are stale, and "Sync needed" once it is older than `YAHOO_SYNC_MINUTES` (red once a session expires). The app
+again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are old enough to change a decision (none within `YAHOO_SYNC_MINUTES` of a sync), and "Sync needed" once it is older than `YAHOO_SYNC_MINUTES` (red once a session expires). The app
 reads only the sync in this mode and never calls Yahoo, and a sync older than
 30 days is refused as stale.
 

@@ -113,6 +113,19 @@ class Match(BaseModel):
     )
 
 
+class LineupDay(BaseModel):
+    """One day of a week where lineups are set a day at a time: how many games each side's lineup can start on it."""
+
+    label: str = Field(description="The day, already formatted, as the games' own labels give it.")
+    yours: int = Field(
+        description=(
+            "Your players who can play that day — none in an injured slot or ruled out for it — as many as your "
+            "lineup's slots seat."
+        )
+    )
+    theirs: int = Field(description="Your opponent's, counted the same way.")
+
+
 class Slate(BaseModel):
     """The real games one fantasy week is made of, and the clubs with none in it."""
 
@@ -130,6 +143,13 @@ class Slate(BaseModel):
         description=(
             "Your starters' matches that week, one week each, hardest first, where the competition rates its "
             "fixtures; empty elsewhere."
+        ),
+    )
+    days: list[LineupDay] = Field(
+        default_factory=list,
+        description=(
+            "Each day of the week with games, in order, and the games each side's lineup can start on it, where "
+            "lineups are set a day at a time; empty elsewhere."
         ),
     )
 
