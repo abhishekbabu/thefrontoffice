@@ -17,7 +17,7 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions import adds_plan
 from thefrontoffice.adapters.outbound.competitions.nba.actions import droppable
-from thefrontoffice.adapters.outbound.competitions.nba.lineup import seated
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import by_night, chosen, slot_count
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
 from thefrontoffice.adapters.outbound.competitions.nba.outlook import Window
 from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, ruled_out
@@ -51,18 +51,11 @@ def inputs(
     players = {p.player_key: p for p in [*wire, *roster]}
     per_game = {key: v for key, r in readings.items() if (v := game_value(r)) is not None}
     playing = [{key: nights(p, w.games, returns.get(key)) for key, p in players.items()} for w in windows]
-    active = [p for p in roster if p.slot not in INJURED_SLOTS]
-    slots = sum(1 for p in active if p.slot and p.slot != "BN") or len(active)
+    slots = slot_count(roster)
 
     def value(k: int, ids: Sequence[str]) -> float:
-        by_night: dict[date, list[Player]] = {}
-        for pid in ids:
-            player = players[pid]
-            if pid in owned and player.slot in INJURED_SLOTS:
-                continue
-            for night in playing[k].get(pid, []):
-                by_night.setdefault(night, []).append(player)
-        return round(sum(_seated(found, lineup, slots, per_game) for found in by_night.values()), 2)
+        held = (players[pid] for pid in ids if not (pid in owned and players[pid].slot in INJURED_SLOTS))
+        return round(sum(_seated(found, lineup, slots, per_game) for found in by_night(held, playing[k]).values()), 2)
 
     def worth(p: Player) -> float:
         return per_game.get(p.player_key, 0.0) * sum(len(week.get(p.player_key, [])) for week in playing)
@@ -88,10 +81,5 @@ def _seated(playing: Sequence[Player], lineup: Sequence[str], slots: int, per_ga
     """What one night's best lineup is worth: its players seated best first while a slot still takes them; without
     the league's slots, the best `slots` of them."""
     ranked = sorted(playing, key=lambda p: (-per_game.get(p.player_key, 0.0), p.player_key))
-    if not lineup:
-        return sum(per_game.get(p.player_key, 0.0) for p in ranked[:slots])
-    chosen: list[Player] = []
-    for player in ranked:
-        if seated([*chosen, player], lineup) > len(chosen):
-            chosen.append(player)
-    return sum(per_game.get(p.player_key, 0.0) for p in chosen)
+    started = chosen(ranked, lineup) if lineup else ranked[:slots]
+    return sum(per_game.get(p.player_key, 0.0) for p in started)

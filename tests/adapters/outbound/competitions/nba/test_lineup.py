@@ -7,12 +7,15 @@ from support.nba import make_player
 from thefrontoffice.adapters.outbound.competitions.nba.lineup import (
     Week,
     best,
+    by_night,
+    chosen,
     needed_nights,
     nightly,
     open_nights,
     open_positions,
     placed,
     seated,
+    slot_count,
     slots,
     starts,
     streamed,
@@ -156,3 +159,32 @@ def test_the_best_lineup_moves_a_player_seated_already_to_take_one_more() -> Non
 
 def test_a_tie_in_value_goes_to_the_player_listed_first() -> None:
     assert best(["C", "C"], [1.0, 1.0], ("C",)) == {0}
+
+
+def test_the_lineup_starts_the_best_first_and_a_later_one_only_where_he_still_fits() -> None:
+    """A centre offered after two centres sits with one C and a Util; a guard offered after them still starts."""
+    first, second, third, guard = (
+        _player("A", "C", "LAL"),
+        _player("B", "C", "LAL"),
+        _player("C", "C", "LAL"),
+        _player("D", "PG", "LAL"),
+    )
+    assert chosen([first, second, third, guard], ("C", "Util", "PG")) == [first, second, guard]
+
+
+def test_the_lineup_keeps_whoever_it_was_offered_first_on_a_tie_for_a_slot() -> None:
+    first, second = _player("A", "SF", "LAL"), _player("B", "SF", "LAL")
+    assert chosen([second, first], ("SF",)) == [second]
+
+
+def test_each_night_lists_who_plays_it() -> None:
+    a, b = _player("A", "C", "LAL"), _player("B", "PG", "BOS")
+    assert by_night([a, b], {"A": [MON, TUE], "B": [MON]}) == {MON: [a, b], TUE: [a]}
+
+
+def test_a_roster_starts_its_filled_slots_or_every_active_player_where_it_sets_none() -> None:
+    set_today = [_player("A", "C", "LAL", slot="C"), _player("B", "PG", "LAL", slot="BN")]
+    unset = [_player("A", "C", "LAL", slot=""), _player("B", "PG", "LAL", slot="")]
+    hurt = [_player("C", "SF", "LAL", slot="IL")]
+    assert slot_count([*set_today, *hurt]) == 1
+    assert slot_count([*unset, *hurt]) == 2

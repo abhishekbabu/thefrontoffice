@@ -67,6 +67,29 @@ def best(eligibilities: Sequence[str], values: Sequence[float], lineup: Sequence
     return _seat(eligibilities, lineup, order)
 
 
+def chosen(players: Sequence[Player], lineup: Sequence[str]) -> list[Player]:
+    """The players of `players`, offered in their order (best first), the lineup starts: each kept where it seats
+    him beside those before — `best`'s matching, in the caller's order and keeping it."""
+    kept = _seat([p.position for p in players], lineup, range(len(players)))
+    return [player for index, player in enumerate(players) if index in kept]
+
+
+def by_night(players: Iterable[Player], days: Mapping[str, Sequence[date]]) -> dict[date, list[Player]]:
+    """Each night, the players of `players` who play it, from `days`, each one's nights by Yahoo key."""
+    found: dict[date, list[Player]] = {}
+    for player in players:
+        for night in days.get(player.player_key, []):
+            found.setdefault(night, []).append(player)
+    return found
+
+
+def slot_count(roster: Sequence[Player]) -> int:
+    """How many a lineup starts as `roster` is set today: its active slots filled, or every active player where it
+    sets none — the stand-in where the league lists no slots."""
+    active = [p for p in roster if p.slot not in INJURED_SLOTS]
+    return sum(1 for p in active if p.slot and p.slot != "BN") or len(active)
+
+
 def _seat(eligibilities: Sequence[str], lineup: Sequence[str], order: Iterable[int]) -> set[int]:
     """The players of `order`, by index, a lineup seats when each is offered in turn and kept wherever he still fits:
     an augmenting path moves those already seated to free a slot he can take, and never unseats one."""

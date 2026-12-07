@@ -27,7 +27,7 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.injuries import approximately
 from thefrontoffice.adapters.outbound.competitions.nba.actions import acquire, droppable, streams_over
-from thefrontoffice.adapters.outbound.competitions.nba.lineup import seated
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import by_night, seated, slot_count
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
 from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, ruled_out
 from thefrontoffice.adapters.outbound.competitions.nba.strength import club_nights, nights
@@ -83,7 +83,7 @@ def build(
     if not windows:
         return Outlook(measure="games")
     active = [p for p in roster if p.slot not in INJURED_SLOTS]
-    slots = sum(1 for p in active if p.slot and p.slot != "BN") or len(active)
+    slots = slot_count(roster)
     regulars = _regulars(active, readings, slots)
     days = {w.week: {p.player_key: _days(p, w, returns.get(p.player_key)) for p in [*roster, *wire]} for w in windows}
     starts = {w.week: _starts(active, days[w.week], slots, lineup) for w in windows}
@@ -133,11 +133,8 @@ def _days(player: Player, window: Window, back: date | None) -> list[date]:
 def _starts(active: Sequence[Player], days: Mapping[str, list[date]], slots: int, lineup: Sequence[str]) -> int:
     """The games daily lineups can start: each day, the most of the active players playing that `lineup`'s slots
     seat at once (`lineup.seated`); without them, never more than `slots`."""
-    by_day: dict[date, list[Player]] = {}
-    for p in active:
-        for day in days.get(p.player_key, []):
-            by_day.setdefault(day, []).append(p)
-    return sum(seated(playing, lineup) if lineup else min(len(playing), slots) for playing in by_day.values())
+    found = by_night(active, days).values()
+    return sum(seated(playing, lineup) if lineup else min(len(playing), slots) for playing in found)
 
 
 def _missing(player: Player, window: Window, days: Mapping[str, list[date]], back: date | None) -> str:
@@ -237,14 +234,11 @@ def _fitted(
     and those it would start one fewer without `drop`. As read, every game his club plays, without `lineup`."""
     if not lineup:
         return pickup, drop
-    by_night: dict[date, list[Player]] = {}
-    for p in active:
-        for day in days.get(p.player_key, []):
-            by_night.setdefault(day, []).append(p)
+    playing = by_night(active, days)
     key = drop.player.player_key
 
     def without(night: date) -> list[Player]:
-        return [p for p in by_night.get(night, []) if p.player_key != key]
+        return [p for p in playing.get(night, []) if p.player_key != key]
 
     opened = sum(
         1
@@ -252,7 +246,7 @@ def _fitted(
         if seated([*without(night), pickup.player], lineup) > seated(without(night), lineup)
     )
     needed = sum(
-        1 for night in days.get(key, []) if seated(by_night.get(night, []), lineup) > seated(without(night), lineup)
+        1 for night in days.get(key, []) if seated(playing.get(night, []), lineup) > seated(without(night), lineup)
     )
     return replace(pickup, games=opened), replace(drop, games=needed)
 
