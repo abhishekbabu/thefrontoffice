@@ -154,7 +154,8 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
           .children(
             name,
             lock,
-            chip && RoleChip(h, { id: row.player_id, role: chip }),
+            // The status cell's few words, as Roster and Trends say it; the whole reading is its hint.
+            chip && RoleChip(h, { id: row.player_id, role: chip, short: true }),
             row.as_of && AsOf(h, row.as_of),
             beside,
           );

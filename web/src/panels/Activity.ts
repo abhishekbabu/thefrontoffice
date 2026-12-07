@@ -195,9 +195,13 @@ function ActivityLine<M>(h: Html.H<M>, { move, onOpen }: { move: ActivityRow; on
 
   return ListRow(h, { current: move.is_mine, onClick: move.moves.length ? onOpen : undefined, class: "items-center py-2" }).children(
     Meta(h, { class: "w-12 shrink-0" }).children(move.when),
-    h.span.class("w-28 min-w-0 shrink-0 truncate sm:w-44").children(move.who),
-    move.is_opponent && Badge(h, { variant: "warn", appearance: "label", class: "shrink-0" }).children("opp"),
-    Badge(h, { variant: "muted", appearance: "label", class: "shrink-0 max-sm:hidden" }).children(move.what),
+    // Columns that hold their width whatever a row carries, so every move starts at the same place:
+    // the opponent's tag sits with his name, and the kind of move has one width for all of them.
+    h.span.class("flex w-28 min-w-0 shrink-0 items-center gap-1.5 sm:w-44").children(
+      h.span.class("min-w-0 truncate").children(move.who),
+      move.is_opponent && Badge(h, { variant: "warn", appearance: "label", class: "shrink-0" }).children("opp"),
+    ),
+    Badge(h, { variant: "muted", appearance: "label", class: "w-20 shrink-0 justify-center max-sm:hidden" }).children(move.what),
     h.span.class("min-w-0 flex-1 truncate font-mono text-[12px]").children(
       plain
         ? h.span.class("text-muted-foreground").children(move.detail)
