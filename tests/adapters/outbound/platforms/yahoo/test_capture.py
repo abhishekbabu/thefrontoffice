@@ -36,7 +36,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.capture import (
     YahooCapture,
     YahooGame,
 )
-from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooClient
+from thefrontoffice.adapters.outbound.platforms.yahoo.client import Parsed, YahooClient
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooCaptureMissingError
 from thefrontoffice.adapters.outbound.platforms.yahoo.session import SessionState
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import Average, Timeframe, YahooLeague
@@ -250,7 +250,7 @@ def test_todays_lines_are_read_from_what_the_sync_carried(tmp_path: Path) -> Non
     }
     _sweep(capture, {**YAHOO, **tonight})
 
-    rosters = YahooClient(LEAGUE, responses=capture).day_rosters(["t1", "t2"], today)
+    rosters = YahooClient(LEAGUE, parsed=Parsed(), responses=capture).day_rosters(["t1", "t2"], today)
 
     assert {team: [p.name for p in players] for team, players in rosters.items()} == {
         "t1": ["My Center"],
@@ -265,7 +265,7 @@ def test_the_reader_reads_everything_it_needs_from_a_sweep(tmp_path: Path) -> No
     """The plan and the reader name each response alike, so nothing a sweep fetched is missed."""
     capture = _capture(tmp_path)
     _sweep(capture)
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     mine = yahoo.get_user_team()
     matchup = yahoo.get_matchup(mine.team_key)
@@ -294,7 +294,7 @@ def test_the_reader_reads_everything_it_needs_from_a_sweep(tmp_path: Path) -> No
 
 
 def test_nothing_synced_yet_is_an_error_not_an_empty_league(tmp_path: Path) -> None:
-    yahoo = YahooClient(LEAGUE, responses=_capture(tmp_path))
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=_capture(tmp_path))
 
     with pytest.raises(YahooCaptureMissingError):
         yahoo.teams()
@@ -306,7 +306,7 @@ def test_a_read_the_last_sync_did_not_carry_asks_for_the_sync_again_naming_it(tm
     """A sync from before the table was planned, say."""
     capture = _capture(tmp_path)
     _sweep(capture, {path: xml for path, xml in YAHOO.items() if path != paths.standings(KEY).path})
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     with pytest.raises(YahooCaptureMissingError, match=re.escape(paths.standings(KEY).path)):
         yahoo.standings()
@@ -317,14 +317,14 @@ def test_a_capture_older_than_its_ttl_no_longer_stands_in_for_yahoo(tmp_path: Pa
     cache.set(paths.teams(KEY).path, YAHOO[paths.teams(KEY).path], now=datetime.now(UTC) - CAPTURE_TTL * 2)
 
     with pytest.raises(YahooCaptureMissingError):
-        YahooClient(LEAGUE, responses=_capture(tmp_path)).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=_capture(tmp_path)).teams()
 
 
 def test_a_player_is_found_by_key_among_every_player_the_league_captured(tmp_path: Path) -> None:
     """A lookup no plan could make is answered from the rosters and pages held, off any roster slot."""
     capture = _capture(tmp_path)
     _sweep(capture)
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
     guard = yahoo.roster("t2")[0]
 
     [found] = yahoo.players([guard.player_key, "466.p.unknown"])
@@ -335,7 +335,7 @@ def test_a_player_is_found_by_key_among_every_player_the_league_captured(tmp_pat
 def test_a_player_found_by_key_says_whose_roster_he_is_on(tmp_path: Path) -> None:
     capture = _capture(tmp_path)
     _sweep(capture)
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
     guard = yahoo.roster("t2")[0]
 
     [found] = yahoo.players([guard.player_key])
@@ -366,7 +366,7 @@ def test_a_player_ruled_out_in_a_lookup_held_from_long_ago_reads_as_the_latest_r
         _held_copy(cache, read, "O", "Heel", at=datetime.now(UTC) - timedelta(days=10))
     capture = YahooCapture(cache, games=(GAME,), active=True)
     _sweep(capture, healthy)
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     [found] = yahoo.players(["466.p.11"])
     [searched] = yahoo.search_players("guard")
@@ -392,7 +392,7 @@ def test_every_player_a_lookup_held_out_is_read_as_the_latest_roster_has_him(tmp
         cache.set(paths.by_keys(KEY, [keys[name]]).path, held, now=datetime.now(UTC) - timedelta(days=10))
     capture = YahooCapture(cache, games=(GAME,), active=True)
     _sweep(capture, back)
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     found = {name: yahoo.players([key])[0] for name, key in keys.items()}
 
@@ -408,7 +408,7 @@ def test_a_lookup_held_since_the_last_sync_says_where_he_stands(tmp_path: Path) 
     _sweep(capture)
     _held_copy(cache, paths.by_keys(KEY, ["466.p.11"]), "O", "Ankle", at=datetime.now(UTC) + timedelta(minutes=1))
 
-    [found] = YahooClient(LEAGUE, responses=capture).players(["466.p.11"])
+    [found] = YahooClient(LEAGUE, parsed=Parsed(), responses=capture).players(["466.p.11"])
 
     assert (found.status, found.injury_note) == ("O", "Ankle")
 
@@ -422,7 +422,7 @@ def test_a_free_agent_held_by_key_since_the_last_sync_is_still_nobodys(tmp_path:
         cache, paths.by_keys(KEY, ["466.p.11"]), "", "", at=datetime.now(UTC) + timedelta(minutes=1), ownership=nobodys
     )
 
-    [found] = YahooClient(LEAGUE, responses=capture).players(["466.p.11"])
+    [found] = YahooClient(LEAGUE, parsed=Parsed(), responses=capture).players(["466.p.11"])
 
     assert (found.owner, found.waiver_date) == ("Free agent", None)
 
@@ -432,7 +432,7 @@ def test_averages_no_sync_carried_are_none_rather_than_an_error(tmp_path: Path) 
     capture = _capture(tmp_path)
     _sweep(capture)
 
-    averages = YahooClient(LEAGUE, responses=capture).averages(["466.p.11"], (paths.RECENT_AVERAGE,))
+    averages = YahooClient(LEAGUE, parsed=Parsed(), responses=capture).averages(["466.p.11"], (paths.RECENT_AVERAGE,))
 
     assert averages == {paths.RECENT_AVERAGE: {}}
 
@@ -441,7 +441,9 @@ def test_a_lookup_held_in_a_league_no_sync_lists_is_served_as_held(tmp_path: Pat
     cache = DiskCache(tmp_path / "cache")
     _held_copy(cache, paths.by_keys(KEY, ["466.p.11"]), "O", "Heel", at=datetime.now(UTC))
 
-    [found] = YahooClient(LEAGUE, responses=YahooCapture(cache, games=(GAME,), active=True)).players(["466.p.11"])
+    [found] = YahooClient(LEAGUE, parsed=Parsed(), responses=YahooCapture(cache, games=(GAME,), active=True)).players(
+        ["466.p.11"]
+    )
 
     assert found.status == "O"
 
@@ -454,7 +456,7 @@ def test_a_player_on_a_page_held_from_before_his_roster_reads_as_the_roster_has_
     page = paths.available(KEY, 50)[0].path
     cache.set(page, players_xml("Their Guard", first=11), now=datetime.now(UTC) - timedelta(days=3))
 
-    [found] = YahooClient(LEAGUE, responses=capture).players(["466.p.11"])
+    [found] = YahooClient(LEAGUE, parsed=Parsed(), responses=capture).players(["466.p.11"])
 
     assert (found.status, found.owner) == ("GTD", "Theirs")
 
@@ -464,7 +466,7 @@ def test_a_player_found_by_key_keeps_the_day_the_page_said_he_clears_waivers(tmp
     waiting = players_xml("Free Agent", "Waiver Wire", waivers={"Waiver Wire": "2026-11-25"})
     capture = _capture(tmp_path)
     _sweep(capture, {**YAHOO, first_page: waiting})
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     found = {p.name: p for p in yahoo.players(["466.p.0", "466.p.1"])}
 
@@ -476,7 +478,7 @@ def test_a_player_found_by_key_keeps_the_day_the_page_said_he_clears_waivers(tmp
 def test_a_name_search_matches_part_of_a_name_as_yahoo_does(tmp_path: Path) -> None:
     capture = _capture(tmp_path)
     _sweep(capture)
-    yahoo = YahooClient(LEAGUE, responses=capture)
+    yahoo = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     assert [p.name for p in yahoo.search_players("wire")] == ["Waiver Wire"]
     assert [p.name for p in yahoo.search_players("hand")] == ["Hot Hand"]
@@ -485,7 +487,7 @@ def test_a_name_search_matches_part_of_a_name_as_yahoo_does(tmp_path: Path) -> N
 
 def test_a_lookup_in_a_league_never_synced_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(YahooCaptureMissingError):
-        YahooClient(LEAGUE, responses=_capture(tmp_path)).players(["466.p.1"])
+        YahooClient(LEAGUE, parsed=Parsed(), responses=_capture(tmp_path)).players(["466.p.1"])
 
 
 # ── storing ─────────────────────────────────────────────────────────────
@@ -518,7 +520,7 @@ def test_a_refused_or_unreadable_response_is_reported_and_not_stored(tmp_path: P
 
     assert (receipt.stored, len(receipt.errors), receipt.leagues) == (0, 2, [])
     with pytest.raises(YahooCaptureMissingError):
-        YahooClient(LEAGUE, responses=capture).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=capture).teams()
 
 
 def test_a_sync_fetched_signed_out_is_refused_whole(tmp_path: Path) -> None:
@@ -605,7 +607,7 @@ def test_a_day_no_sync_carried_is_asked_for_by_the_next_and_read_once_it_has(tmp
     capture = _capture(tmp_path)
     _sweep(capture)
     gone = paths.day_roster("t1", date(2025, 12, 1))
-    client = YahooClient(LEAGUE, responses=capture)
+    client = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     with pytest.raises(YahooCaptureMissingError, match="Run the sync bookmark"):
         client.day_rosters(["t1"], date(2025, 12, 1))
@@ -632,7 +634,7 @@ def test_averages_by_key_held_past_their_ttl_are_refreshed_by_the_next_sync_and_
     then = datetime.now(UTC) - timedelta(days=10)
     line = league_players_xml(averaged_xml("466.p.11", "average_season", {"12": "15.7"}))
     cache.set(read.path, line, now=then)
-    client = YahooClient(LEAGUE, responses=capture)
+    client = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     held = client.averages(["466.p.11"], (Average.SEASON,))[Average.SEASON]["466.p.11"]
 
@@ -653,7 +655,7 @@ def test_averages_by_key_within_their_ttl_are_not_asked_for_again(tmp_path: Path
     [read] = paths.averages(KEY, ["466.p.11"], Average.SEASON)
     cache.set(read.path, league_players_xml(averaged_xml("466.p.11", "average_season", {"12": "15.7"})))
 
-    YahooClient(LEAGUE, responses=capture).averages(["466.p.11"], (Average.SEASON,))
+    YahooClient(LEAGUE, parsed=Parsed(), responses=capture).averages(["466.p.11"], (Average.SEASON,))
 
     assert read.path not in _planned(capture)
 
@@ -664,7 +666,7 @@ def test_a_lookup_by_key_held_past_its_ttl_is_asked_for_once_however_often_it_is
     _sweep(capture)
     read = paths.by_keys(KEY, ["466.p.11"])
     _held_copy(cache, read, "", "", at=datetime.now(UTC) - timedelta(days=10))
-    client = YahooClient(LEAGUE, responses=capture)
+    client = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
 
     for _ in range(3):
         client.players(["466.p.11"])
@@ -717,7 +719,7 @@ def test_a_lookup_held_past_its_trust_window_counts_as_stale_until_a_sync_carrie
     [read] = paths.averages(KEY, ["466.p.11"], Average.SEASON)
     line = league_players_xml(averaged_xml("466.p.11", "average_season", {"12": "15.7"}))
     cache.set(read.path, line, now=datetime.now(UTC) - timedelta(days=10))
-    YahooClient(LEAGUE, responses=capture).averages(["466.p.11"], (Average.SEASON,))
+    YahooClient(LEAGUE, parsed=Parsed(), responses=capture).averages(["466.p.11"], (Average.SEASON,))
 
     assert capture.freshness(KEY).stale == 1
     _hand_over(capture, _answer(read.path, {read.path: line}))
@@ -834,7 +836,7 @@ def test_a_rosters_averages_held_past_their_ttl_carry_the_day_they_were_printed(
     capture = YahooCapture(cache, games=(GAME,), active=True)
     _sweep(capture)
     read = paths.roster_averages("t1", paths.RECENT_AVERAGE)
-    client = YahooClient(LEAGUE, responses=capture)
+    client = YahooClient(LEAGUE, parsed=Parsed(), responses=capture)
     averaged = roster_xml(averaged_xml("466.p.9", "average_last_month", {"12": "20"}))
     cache.set(read.path, averaged)
     fresh = client.roster_averages("t1", paths.RECENT_AVERAGE)
@@ -855,7 +857,7 @@ def test_a_days_lines_held_past_their_ttl_carry_the_day_they_were_printed(tmp_pa
     then = datetime.now(UTC) - read.ttl - timedelta(hours=1)
     cache.set(read.path, roster_xml(rostered_xml("My Center", "C", stats={"12": "31"})), now=then)
 
-    [center] = YahooClient(LEAGUE, responses=capture).day_rosters(["t1"], today)["t1"]
+    [center] = YahooClient(LEAGUE, parsed=Parsed(), responses=capture).day_rosters(["t1"], today)["t1"]
 
     assert (center.as_of, center.line.as_of) == (then, then)
 

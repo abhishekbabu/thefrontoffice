@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.platforms.yahoo.auth import YahooAuth
     from thefrontoffice.adapters.outbound.platforms.yahoo.budget import Breaker, Budget, Refresher
     from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
+    from thefrontoffice.adapters.outbound.platforms.yahoo.client import Parsed
     from thefrontoffice.adapters.outbound.platforms.yahoo.paths import ScoreboardPace
     from thefrontoffice.adapters.outbound.platforms.yahoo.session import Renewals, SessionResponses, SessionState
     from thefrontoffice.adapters.outbound.storage.answers import DiskAnswerStore
@@ -211,6 +212,15 @@ def _yahoo_breaker(host: str, credential: str) -> Breaker:
 
 def _yahoo_budget_for(host: str, credential: str) -> Budget:
     return replace(_yahoo_budget(host), breaker=_yahoo_breaker(host, credential))
+
+
+@functools.cache
+def _yahoo_parsed() -> Parsed:
+    """The Yahoo responses already read, one store for the process: every league's client reads through it, so a
+    response a page asks for many times is parsed once."""
+    from thefrontoffice.adapters.outbound.platforms.yahoo.client import Parsed
+
+    return Parsed()
 
 
 @functools.cache
@@ -522,7 +532,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
     pace = _nba_pace(lambda day: bool(schedule.games_between(day, day)))
     return _nba()(
         auth=leagues,
-        yahoo_for=lambda league: YahooClient(league, responses=responses(), pace=pace),
+        yahoo_for=lambda league: YahooClient(league, responses=responses(), parsed=_yahoo_parsed(), pace=pace),
         form=SleeperNBAForm(sleeper),
         games=schedule,
         sleeper=sleeper,

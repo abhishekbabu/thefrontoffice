@@ -72,7 +72,7 @@ def _client(
 ) -> tuple[YahooClient, FakeContext]:
     ctx = FakeContext(response, error, answers)
     live = LiveResponses(ctx, cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT)
-    return YahooClient(league, responses=live), ctx
+    return YahooClient(league, parsed=Parsed(), responses=live), ctx
 
 
 def _stored(tmp_path: Path, path: str, xml: str, age: timedelta) -> None:
@@ -999,7 +999,7 @@ def test_the_week_being_played_holds_longer_while_no_game_can_be_on(tmp_path: Pa
     quiet = ScoreboardPace(UTC, time(0), time(23, 59), games_on=lambda _: False)
     live = LiveResponses(ctx, cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT)
 
-    YahooClient(LEAGUE, responses=live, pace=quiet).pairing("t1", 5)
+    YahooClient(LEAGUE, parsed=Parsed(), responses=live, pace=quiet).pairing("t1", 5)
 
     assert ctx.requests == []
 
@@ -1013,7 +1013,7 @@ def test_a_day_settled_is_read_from_the_copy_kept_since_it_stood_on_the_leagues_
     pace = ScoreboardPace(UTC, time(0), time(23, 59), clock=lambda: now)
     live = LiveResponses(ctx, cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT)
 
-    rosters = YahooClient(LEAGUE, responses=live, pace=pace).day_rosters(["t1"], gone)
+    rosters = YahooClient(LEAGUE, parsed=Parsed(), responses=live, pace=pace).day_rosters(["t1"], gone)
 
     assert [p.name for p in rosters["t1"]] == ["A B"]
     assert ctx.requests == []
@@ -1032,7 +1032,7 @@ class RecordingRefresh:
 def _refreshing(tmp_path: Path, response: str) -> tuple[YahooClient, FakeContext, RecordingRefresh]:
     ctx, refresher = FakeContext(response), RecordingRefresh()
     live = LiveResponses(ctx, cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT, refresher=refresher)
-    return YahooClient(LEAGUE, responses=live), ctx, refresher
+    return YahooClient(LEAGUE, parsed=Parsed(), responses=live), ctx, refresher
 
 
 TEAMS = teams_xml(team_xml("t1", "Mine", mine=True))
