@@ -72,6 +72,7 @@ class Appearance:
     carries: float = 0.0
     carry_share: float | None = None
     """His share of his club's carries that game; None where it ran none."""
+    receptions: float = 0.0
     receiving_yards: float = 0.0
     pass_attempts: float = 0.0
     passing_yards: float = 0.0
@@ -81,6 +82,11 @@ class Appearance:
     def opportunities(self) -> float:
         """Targets and carries: the touches a back's or receiver's points are made from."""
         return self.targets + self.carries
+
+    @property
+    def touches(self) -> float:
+        """Carries and catches: the times the ball was his."""
+        return self.carries + self.receptions
 
     @property
     def game(self) -> int:
@@ -258,6 +264,7 @@ def _appearances(lines: Sequence[GameLine], scoring: str) -> tuple[dict[str, tup
             target_share=targets / thrown if thrown else None,
             carries=carries,
             carry_share=carries / ran if ran else None,
+            receptions=game.stats.get("rec", 0.0),
             receiving_yards=game.stats.get("rec_yd", 0.0),
             pass_attempts=game.stats.get("pass_att", 0.0),
             passing_yards=game.stats.get("pass_yd", 0.0),

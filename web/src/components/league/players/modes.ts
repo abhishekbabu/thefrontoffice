@@ -1,6 +1,7 @@
 /**
  * The Players page's modes: the wire, players side by side, and — where the
- * competition draws one — the schedule grid, and — where moves can be planned over periods — the Planner.
+ * competition draws one — the schedule grid, where moves can be planned over periods the Planner, and where
+ * players' shares of the game are read their usage trends.
  *
  * Compare is a mode of Players rather than a page of its own: you bring it
  * players from the wire, a drawer or the to-do list. Each mode keeps its own
@@ -11,18 +12,19 @@ import { pressable } from "@/lib/motion/press";
 import { AppRoute, href } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
-export type PlayersMode = "players" | "compare" | "grid" | "planner";
+export type PlayersMode = "players" | "compare" | "grid" | "planner" | "trends";
 
 const MODES: { id: PlayersMode; label: string }[] = [
   { id: "players", label: "Free agents" },
   { id: "compare", label: "Compare" },
+  { id: "trends", label: "Trends" },
   { id: "grid", label: "Schedule grid" },
   { id: "planner", label: "Planner" },
 ];
 
 /**
  * A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`, the
- * Planner only where `planner`,
+ * Planner only where `planner`, Trends only where `trends`,
  * counting Fits for `position` where one is filtered to (`?position=`).
  */
 export function PlayersModes<M>(
@@ -33,6 +35,7 @@ export function PlayersModes<M>(
     current,
     grid = false,
     planner = false,
+    trends = false,
     position = "",
   }: {
     competition: string;
@@ -40,10 +43,11 @@ export function PlayersModes<M>(
     current: PlayersMode;
     grid?: boolean | undefined;
     planner?: boolean | undefined;
+    trends?: boolean | undefined;
     position?: string | undefined;
   },
 ) {
-  const offered = MODES.filter((mode) => (mode.id === "grid" ? grid : mode.id === "planner" ? planner : true));
+  const offered = MODES.filter((mode) => (mode.id === "grid" ? grid : mode.id === "planner" ? planner : mode.id === "trends" ? trends : true));
 
   const link = (mode: PlayersMode) =>
     mode === "grid" && position

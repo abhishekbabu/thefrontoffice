@@ -1438,3 +1438,17 @@ def test_the_schedule_grid_runs_from_the_week_being_played_through_the_fantasy_f
 def test_a_schedule_grid_from_a_week_outside_the_season_is_refused() -> None:
     with pytest.raises(NotFoundError):
         nfl_provider(_week_five()).schedule_grid("L1", 0)
+
+
+def test_usage_trends_read_the_weeks_game_lines_with_who_holds_each_player() -> None:
+    """Good RB is yours and Bad RB a rival's; both are read from the lines the week's evidence holds."""
+    lines = [
+        game_line(pid, w, position="RB", team="BUF", off_snp=snaps, tm_off_snp=60.0, rush_att=carries)
+        for w in range(1, 6)
+        for pid, snaps, carries in (("rb1", 30.0, 10.0), ("rb2", 15.0 if w < 3 else 45.0, 4.0 if w < 3 else 16.0))
+    ]
+
+    board = nfl_provider(at_week(7, game_lines=lines)).usage_trends("L1")
+
+    assert [(t.name, t.held) for t in board.trends] == [("Bad RB", "rival"), ("Good RB", "mine")]
+    assert board.trends[0].breakout

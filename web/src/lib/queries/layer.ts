@@ -18,6 +18,7 @@ import { EvaluateOffer, GetCounters, GetShop, GetTradeLog, GetTrades } from "@/l
 import { GetManagers } from "@/lib/queries/managers";
 import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetPlanner } from "@/lib/queries/planner";
+import { GetUsageTrends } from "@/lib/queries/trends";
 import { GetPlans } from "@/lib/queries/plans";
 import { GetOutlook, GetRoster, GetSeason, GetTeamRoster, GetUntouchables, ListTeams } from "@/lib/queries/teams";
 import { GetWatchlist } from "@/lib/queries/watch";
@@ -54,6 +55,7 @@ export const QueriesLayer = Layer.mergeAll(
   ListTeams.layer,
   GetTeamNeeds.layer,
   GetManagers.layer,
+  GetUsageTrends.layer,
   GetTeamRoster.layer,
   GetOutlook.layer,
   GetTrades.layer,

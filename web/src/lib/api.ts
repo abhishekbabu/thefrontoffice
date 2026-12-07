@@ -204,6 +204,9 @@ export function leagueApi(key: string, league: string) {
         }),
       ),
     teams: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams", { params: { path: at } })),
+    /** Whose share of the game is moving: yours, and the rising roles on the wire and the league's rosters. */
+    trends: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/players/trends", { params: { path: at } })),
     /** Every team's needs, yours first. */
     needs: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/needs", { params: { path: at } })),
     /** How each manager plays, from the season's moves, and what blind bids have won. */

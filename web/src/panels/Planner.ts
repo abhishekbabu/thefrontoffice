@@ -50,6 +50,7 @@ export const PlannerPanel = Html.component({
           current: "planner",
           grid: competition.draws_grid,
           planner: true,
+          trends: competition.reads_trends,
         }),
       ),
       QueryState(h, h.queries.plan, { lines: 6 }),
