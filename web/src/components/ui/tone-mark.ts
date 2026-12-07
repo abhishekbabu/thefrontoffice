@@ -13,6 +13,9 @@ type Tone = Stat["tone"];
 /** The default marks: a sign for good and for a warning, nothing for neutral. */
 export const SIGNS: Readonly<Record<Tone, string>> = { good: "+", warning: "−", neutral: "" };
 
+/** No mark at all, where the value is itself a word or letter that says its tone ("right", "W", "soft"). */
+export const UNMARKED: Readonly<Record<Tone, string>> = { good: "", warning: "", neutral: "" };
+
 export function ToneMark<M>(
   h: Html.H<M>,
   {

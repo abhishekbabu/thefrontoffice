@@ -9,14 +9,11 @@
 import type { Html } from "@effect/ui/html";
 import { nextSort, SortHeader, sortLabel, type SortState } from "@/components/ui/data-table";
 import { PINNED, pinStyle, Table, Td, Th } from "@/components/ui/table";
-import { ToneMark } from "@/components/ui/tone-mark";
+import { ToneMark, UNMARKED } from "@/components/ui/tone-mark";
 import { cn } from "@/lib/utils";
 import { type Day, type Row, type ScheduleGrid, strengthOf } from "@/panels/grid/counts";
 
 type Game = Row["games"][number][number];
-
-/** A word carries the run's state on its own: no sign beside it. */
-const WORDS = { good: "", warning: "", neutral: "" };
 
 /** One game: the opponent, "@" away, its rank where the league numbers cells, marked soft or tough, said in full. */
 function GameCell<M>(h: Html.H<M>, game: Game, picked: readonly string[], numbered: boolean) {
@@ -198,7 +195,7 @@ export function GridTable<M>(
                 Td(h, "px-2")
                   .key("run")
                   .children(
-                    row.run && ToneMark(h, { value: row.run.value, tone: row.run.tone, label: `${row.run.value} run`, marks: WORDS }),
+                    row.run && ToneMark(h, { value: row.run.value, tone: row.run.tone, label: `${row.run.value} run`, marks: UNMARKED }),
                   ),
               row.games.map((games, i) =>
                 Td(h, cn("px-2 text-right", ground(i)))
