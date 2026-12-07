@@ -7,59 +7,47 @@
  * (`sticky`), which is also all a phone shows before the days.
  */
 import type { Html } from "@effect/ui/html";
-import { nextSort, SortHeader, type SortState } from "@/components/ui/data-table";
-import { Table, Td, Th } from "@/components/ui/table";
-import { toneText } from "@/lib/tone";
+import { nextSort, SortHeader, sortLabel, type SortState } from "@/components/ui/data-table";
+import { PINNED, pinStyle, Table, Td, Th } from "@/components/ui/table";
+import { ToneMark } from "@/components/ui/tone-mark";
 import { cn } from "@/lib/utils";
 import type { Cell, Grid, GridRow } from "@/panels/grid/counts";
 
 /**
- * The columns pinned at the left, each at the sum of the widths before it: the
- * club, then its three headline figures, Games headed "G" to leave a phone room
- * for a day beside them. Each width holds its heading with its sort arrow.
+ * The columns pinned at the left: the club, then its three headline figures,
+ * Games headed "G" to leave a phone room for a day beside them. Each width
+ * holds its heading with its sort arrow; the offsets follow from them
+ * (`pinStyle`).
  */
-const PINNED = [
-  { column: "Team", label: "Team", at: "left-0 w-[5.5rem] min-w-[5.5rem]" },
-  { column: "Games", label: "G", at: "left-[5.5rem] w-12 min-w-12" },
-  { column: "Fits", label: "Fits", at: "left-[8.5rem] w-16 min-w-16" },
-  { column: "Off", label: "Off", at: "left-[12.5rem] w-14 min-w-14" },
+const PINS = [
+  { column: "Team", label: "Team" },
+  { column: "Games", label: "G" },
+  { column: "Fits", label: "Fits" },
+  { column: "Off", label: "Off" },
 ] as const;
 
-/** What a heading measures, said on hover and to a screen reader beside its sort. */
-const HINTS = new Map([
-  ["Team", "Club"],
-  ["Games", "Games this week"],
-  ["Fits", "Games on a night your lineup has a slot open"],
-  ["Off", "Games on an off-night: fewer teams play than on the week's usual day"],
-  ["B2B", "Games the night after another"],
-]);
+const WIDTHS = ["5.5rem", "3rem", "4rem", "3.5rem"];
 
-const STICKY = "sticky z-10 bg-card";
+/** What a heading measures, said on hover and to a screen reader beside its sort. */
+const HINTS = {
+  Team: "Club",
+  Games: "Games this week",
+  Fits: "Games on a night your lineup has a slot open",
+  Off: "Games on an off-night: fewer teams play than on the week's usual day",
+  B2B: "Games the night after another",
+};
 
 /** "Mon 30 Nov" as a day column heads it: "Mon 30". */
 const short = (label: string) => label.split(" ").slice(0, 2).join(" ");
 
-/** The mark a defense's tone carries beside the club, so softness never rests on colour alone. */
-const MARK: Record<Cell["tone"], string> = { good: "+", warning: "−", neutral: "" };
-
-/** What a heading's sort does next, by the column's whole name rather than its short heading. */
-function sortLabel(column: string, sort: SortState | null) {
-  const said = HINTS.get(column);
-  const hint = said ? `${said}. ` : "";
-
-  if (sort?.column !== column) return `${hint}Sort by ${column}, most first`;
-
-  return hint + (sort.descending ? `Sort by ${column}, fewest first` : `Clear sorting by ${column}`);
-}
-
 /** One day's game: the opponent, "@" away, its defense marked "+" soft or "−" tough and said in full to a reader. */
 function GameCell<M>(h: Html.H<M>, cell: Cell) {
-  return h.span
-    .attrs({
-      "aria-label": `${cell.away ? "at" : "vs"} ${cell.opponent}${cell.defense ? `, ${cell.defense}` : ""}`,
-      class: cn("font-mono text-[12px]", toneText(cell.tone)),
-    })
-    .children(`${cell.away ? "@" : ""}${cell.opponent}`, MARK[cell.tone] && h.sup.class("ml-px").children(MARK[cell.tone]));
+  return ToneMark(h, {
+    value: `${cell.away ? "@" : ""}${cell.opponent}`,
+    tone: cell.tone,
+    label: `${cell.away ? "at" : "vs"} ${cell.opponent}${cell.defense ? `, ${cell.defense}` : ""}`,
+    class: "font-mono text-[12px]",
+  });
 }
 
 /** A club and whose players it carries: "Y2" yours, "O1" your opponent's, in words to a reader. */
@@ -106,7 +94,7 @@ export function GridTable<M>(
       key: column,
       props: {
         column: label,
-        label: sortLabel(column, sort),
+        label: sortLabel(column, sort, HINTS),
         side: "right",
         active: sort?.column === column,
         descending: sort?.descending ?? false,
@@ -128,8 +116,8 @@ export function GridTable<M>(
 
   const summary = (label: string, figure: (i: number) => string) =>
     h.tr.key(label).children(
-      Th(h, cn(STICKY, "left-0 px-2 text-right"))
-        .attr("colspan", "4")
+      Th(h, cn(PINNED, "left-0 px-2 text-right"))
+        .attr("colspan", String(PINS.length))
         .children(label),
       Th(h, "px-2"),
       grid.days.map((day, i) =>
@@ -144,9 +132,10 @@ export function GridTable<M>(
     .children(
       h.thead.children(
         h.tr.key("head").children(
-          PINNED.map((pin) =>
-            Th(h, cn(STICKY, pin.at, "p-0"))
+          PINS.map((pin, i) =>
+            Th(h, cn(PINNED, "p-0"))
               .key(pin.column)
+              .style(pinStyle(WIDTHS, i))
               .children(heading(pin.column, pin.label)),
           ),
           Th(h, "w-12 p-0").key("B2B").children(heading("B2B")),
@@ -167,10 +156,10 @@ export function GridTable<M>(
             .key(row.club)
             .class("transition-colors hover:bg-muted motion-reduce:transition-none")
             .children(
-              Td(h, cn(STICKY, PINNED[0].at, "px-2")).children(ClubLink(h, row, clubHref(row.club))),
-              Td(h, cn(STICKY, PINNED[1].at, "px-2 text-right")).children(String(row.games)),
-              Td(h, cn(STICKY, PINNED[2].at, "px-2 text-right font-semibold")).children(String(row.fits)),
-              Td(h, cn(STICKY, PINNED[3].at, "px-2 text-right")).children(String(row.offNights)),
+              Td(h, cn(PINNED, "px-2")).style(pinStyle(WIDTHS, 0)).children(ClubLink(h, row, clubHref(row.club))),
+              Td(h, cn(PINNED, "px-2 text-right")).style(pinStyle(WIDTHS, 1)).children(String(row.games)),
+              Td(h, cn(PINNED, "px-2 text-right font-semibold")).style(pinStyle(WIDTHS, 2)).children(String(row.fits)),
+              Td(h, cn(PINNED, "px-2 text-right")).style(pinStyle(WIDTHS, 3)).children(String(row.offNights)),
               Td(h, "px-2 text-right").children(String(row.backToBacks)),
               row.cells.map((cell, i) =>
                 Td(h, cn("px-2 text-right", offGround(i)))

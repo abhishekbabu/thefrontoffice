@@ -126,7 +126,7 @@ const TEAMS: Answer<`${typeof AT}/teams`> = [
   { team_id: "2", name: "Rival", detail: "8-4", url: "", is_mine: false },
 ];
 
-const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
+export const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
   players: WIRE,
   picks: [],
   total: 2,
