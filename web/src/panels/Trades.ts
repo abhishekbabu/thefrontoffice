@@ -1,4 +1,4 @@
-import { UiSchema } from "@effect/ui";
+import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -14,13 +14,16 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
 import { traded } from "@/lib/comparing";
 import { percent, percentPoints, signed } from "@/lib/format";
+import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetTrades } from "@/lib/queries/trades";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, TradeIdea, Trades } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
 import { TradeLogCard } from "@/panels/trades/log";
+import { NeedsMap } from "@/panels/trades/needs-map";
 import { OfferCard } from "@/panels/trades/offer";
+import { ShopCard } from "@/panels/trades/shop";
 
 /**
  * Half a point — of playoff chance, or of starters' points a week — below
@@ -35,11 +38,16 @@ type Measure = Trades["measure"];
 
 const TradesPanelMessage = UiSchema.TaggedEnum({
   ClickedTrade: { comparing: Comparing },
+  ClickedNeedsTeam: { team: Schema.String },
   RequestedOpenDrawers: { open: DrawerState },
   RequestedCloseDrawers: {},
 });
 
 /**
+ * Trades, started from a player: shop one of yours (your strongest sell-high
+ * by default, or `?shop=<id>`), weigh an offer received, read every team's
+ * needs against yours, then the trades the search found and those you made.
+ *
  * The trades worth offering, and the day trading closes where the league's settings name one.
  *
  * The trades that would do most for you, with who to offer each to and why he might say yes.
@@ -65,11 +73,23 @@ export const TradesPanel = Html.component({
       query: GetTrades,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
     },
+    needs: {
+      query: GetTeamNeeds,
+      args: ({ props }) =>
+        props.competition.reads_needs ? { competition: props.competition.key, league: props.league.league_id } : undefined,
+    },
   },
 }).make({
   init: () => ({ drawer: null }),
   update: {
     ClickedTrade: ($, { comparing }) => $.evolve({ drawer: comparisonDrawer(comparing.ids, comparing) }),
+    // A team on the map is shopped with: the shop sits at the top of the page.
+    ClickedNeedsTeam: ($, { team }) =>
+      $.run(
+        Router.PatchSearch.make({ route: $.props.route, patch: { team }, history: "push", scroll: true }).pipe(
+          Command.asNoop,
+        ),
+      ),
     RequestedOpenDrawers: ($, { open }) => $.evolve({ drawer: open }),
     RequestedCloseDrawers: ($) => $.evolve({ drawer: null }),
   },
@@ -92,15 +112,24 @@ export const TradesPanel = Html.component({
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-col gap-4 p-5").children(
+        competition.shops_players &&
+          ShopCard(h, {
+            props: { competition, league, route: h.props.route },
+            onEmit: { RequestedCompare: ({ comparing }) => TradesPanelMessage.ClickedTrade({ comparing }) },
+          }),
         competition.evaluates_offers &&
           OfferCard(h, { key: "offer", props: { competition, league } }),
-        ListCard(h, {
+        AsyncResult.isSuccess(h.queries.needs) &&
+          NeedsMap(h, { needs: h.queries.needs.value, onTeam: (team) => TradesPanelMessage.ClickedNeedsTeam({ team }) }),
+        // None found is an answer worth a line, not a card.
+        ideas?.length === 0
+          ? Meta(h, { as: "p", class: "px-1" }).children(`No trades worth offering${closes}.`)
+          : ListCard(h, {
           title: "Trades worth offering",
           count: ideas ? `${ideas.length} found${closes}` : undefined,
           loading: AsyncResult.isInitial(result),
           error: AsyncResult.isFailure(result) ? Cause.squash(result.cause) : null,
           children: [
-            ideas?.length === 0 && CardNote(h).children("No trades worth offering."),
             ideas !== undefined &&
               ideas.length > 0 &&
               Table(h).children(

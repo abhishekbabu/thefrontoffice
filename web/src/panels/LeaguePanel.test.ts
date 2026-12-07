@@ -97,40 +97,13 @@ describe("the league table", () => {
       }),
     );
 
-    it.effect("says what each team needs, where the competition reads needs", () =>
-      Effect.gen(function* () {
-        answering([standing(1, "Rival", "4"), standing(2, "Mine", "5", { is_mine: true })]);
-
-        server.use(
-          http.get("*/teams/needs", () =>
-            HttpResponse.json([
-              need("4", ["QB", "TE", "K"], ["WR"], [{ player_id: "x", name: "Lamb", detail: "back ~12 Dec" }]),
-              need("5", [], []),
-            ]),
-          ),
-        );
-
-        const play = yield* opened({ ...NFL, reads_needs: true });
-
-        yield* play.expect(Locator.text("Short QB, TE… · Spare WR · 1 no room")).toExist();
-
-        const full = play.root.all(Locator.attr("aria-label", "Team 4: Short: QB, TE, K · Spare: WR · No room: Lamb back ~12 Dec"));
-
-        assert.lengthOf(full, 1);
-
-        const heads = play.root.all(HtmlLocator.role("columnheader")).map(Locator.textOf);
-
-        assert.include(heads, "Needs");
-      }),
-    );
-
-    it.effect("leaves needs out where the competition does not read them", () =>
+    it.effect("leaves needs to the Trades page, even where the competition reads them", () =>
       Effect.gen(function* () {
         answering([standing(1, "Rival", "4")]);
 
         server.use(http.get("*/teams/needs", () => HttpResponse.json([need("4", ["QB"], [])])));
 
-        const play = yield* table;
+        const play = yield* opened({ ...NFL, reads_needs: true });
 
         const heads = play.root.all(HtmlLocator.role("columnheader")).map(Locator.textOf);
 
