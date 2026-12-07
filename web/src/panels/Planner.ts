@@ -45,14 +45,7 @@ export const PlannerPanel = Html.component({
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("px-5 pt-4 max-md:px-4").children(
-        PlayersModes(h, {
-          competition: competition.key,
-          league: league.league_id,
-          current: "planner",
-          grid: competition.draws_grid,
-          planner: true,
-          trends: competition.reads_trends,
-        }),
+        PlayersModes(h, { competition, league: league.league_id, current: "planner" }),
       ),
       QueryState(h, h.queries.plan, { lines: 6 }),
       plan !== undefined && !plan.span && Empty(h, { title: "Nothing left to plan" }),

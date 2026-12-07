@@ -141,14 +141,7 @@ export const TrendsPanel = Html.component({
       h.div
         .class("px-5 pt-4")
         .children(
-          PlayersModes(h, {
-            competition: competition.key,
-            league: league.league_id,
-            current: "trends",
-            grid: competition.draws_grid,
-            planner: competition.plans_moves,
-            trends: competition.reads_trends,
-          }),
+          PlayersModes(h, { competition, league: league.league_id, current: "trends" }),
         ),
       h.div.class("flex flex-col gap-4 p-5").children(
         board === null
