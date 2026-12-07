@@ -186,6 +186,7 @@ from thefrontoffice.domain.models.planner import (
 )
 from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
+    CALL_COLUMN,
     CLUB_COLUMN,
     FIT_COLUMN,
     FORM_COLUMN,
@@ -427,6 +428,7 @@ __all__ = [
     "LineupDay",
     "LineupMove",
     "LoggedMove",
+    "CALL_COLUMN",
     "FORM_COLUMN",
     "MARKET_COLUMN",
     "MAX_COMPARED",

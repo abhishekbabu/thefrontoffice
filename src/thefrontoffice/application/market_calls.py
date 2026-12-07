@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from thefrontoffice.application.answers import scope
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
+    CALL_COLUMN,
     FORM_COLUMN,
     MARKET_COLUMN,
     MARKET_WAIT,
@@ -43,16 +44,18 @@ def as_form(cards: Iterable[PlayerCard]) -> list[PlayerCard]:
     for card in cards:
         market = card.market.model_copy(update={"trading": False}) if card.market is not None else None
         called = market.label if market is not None else ""
+        # A competition that heads its own figure Form keeps it: the call goes beside it, headed Call.
+        header = CALL_COLUMN if FORM_COLUMN in card.columns else FORM_COLUMN
+
+        def renamed(column: str, header: str = header) -> str:
+            return header if column == MARKET_COLUMN else column
+
         columns = {
-            _renamed(name): (called if name == MARKET_COLUMN and text else text) for name, text in card.columns.items()
+            renamed(name): (called if name == MARKET_COLUMN and text else text) for name, text in card.columns.items()
         }
-        notes = {_renamed(name): note for name, note in card.notes.items()}
+        notes = {renamed(name): note for name, note in card.notes.items()}
         out.append(card.model_copy(update={"market": market, "columns": columns, "notes": notes}))
     return out
-
-
-def _renamed(column: str) -> str:
-    return FORM_COLUMN if column == MARKET_COLUMN else column
 
 
 def detail_as_form(detail: PlayerDetail) -> PlayerDetail:
