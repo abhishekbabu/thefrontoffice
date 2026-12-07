@@ -92,7 +92,7 @@ describe("the schedule grid", () => {
 
         yield* play.click(HtmlLocator.role("button", { name: /Sort by Team/ }));
 
-        yield* play.expect(HtmlLocator.role("button", { name: /Sort by Team, fewest first/ })).toExist();
+        yield* play.expect(HtmlLocator.role("button", { name: /Sort by Team, lowest first/ })).toExist();
       }),
     );
 

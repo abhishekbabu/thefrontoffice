@@ -158,6 +158,28 @@ export function nextSort(sort: SortState | null, column: string): SortState | nu
   return null;
 }
 
+/**
+ * What a sortable heading's next click does, by the column's whole name: sort
+ * it highest first, then lowest first, then clear it. `hints` say first what a
+ * column measures, where its name alone would mislead. One wording for every
+ * sortable table, so a screen reader hears the same three states everywhere.
+ */
+export function sortLabel(column: string, sort: SortState | null, hints: Readonly<Record<string, string>> = {}): string {
+  const said = hints[column];
+  const hint = said ? `${said}. ` : "";
+
+  if (sort?.column !== column) return `${hint}Sort by ${column}, highest first`;
+
+  return hint + (sort.descending ? `Sort by ${column}, lowest first` : `Clear sorting by ${column}`);
+}
+
+/**
+ * The name column, pinned while the rest of a row scrolls sideways: wherever
+ * the table is wider than its card. A phone stacks each row into a card under
+ * its name (`data-stack`, index.css), which keeps the name in view without it.
+ */
+const PINNED_NAME = "md:sticky md:left-0 md:bg-card md:group-hover:bg-muted";
+
 type Row = { player_id: string; columns: Record<string, string> };
 
 export function DataTable<M, R extends Row, D extends View.Children<M> = [], C extends View.Input<M, any> = string>(
@@ -210,21 +232,13 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
   // A league scoring nine categories sends fifteen columns: at the usual padding they truncate.
   const dense = tight ?? columns.length > 10;
 
-  const sortLabel = (column: string) => {
-    const hint = hints[column] ? `${hints[column]}. ` : "";
-
-    if (!isActive(column)) return `${hint}Sort by ${column}, highest first`;
-
-    return hint + (sort?.descending ? `Sort by ${column}, lowest first` : `Clear sorting by ${column}`);
-  };
-
   const heading = (column: string) => {
     if (onSort)
       return SortHeader(h, {
         key: column,
         props: {
           column,
-          label: sortLabel(column),
+          label: sortLabel(column, sort, hints),
           side: isNumeric(column) ? "left" : "right",
           active: isActive(column),
           descending: sort?.descending ?? false,
@@ -255,7 +269,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
       h.thead.children(
         h.tr.children(
           columns.map((column) =>
-            Th(h, cn(isNumeric(column) && "text-right", dense && "px-2", onSort && "p-0"))
+            Th(h, cn(isNumeric(column) && "text-right", dense && "px-2", onSort && "p-0", column === columns[0] && PINNED_NAME))
               .key(column)
               .children(heading(column)),
           ),
@@ -271,7 +285,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
               .attr(
                 "class",
                 cn(
-                  "animate-list-item transition-colors duration-150 hover:bg-muted motion-reduce:transition-none",
+                  "group animate-list-item transition-colors duration-150 hover:bg-muted motion-reduce:transition-none",
                   onSelect && ["cursor-pointer", pressableRow],
                 ),
               )
@@ -283,7 +297,13 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
                   // between them reads as two rows rather than one and its note.
                   return Td(
                     h,
-                    cn("truncate", dense && "px-2", isNumeric(column) && "text-right", note !== null && "border-b-0 pb-1.5"),
+                    cn(
+                      "truncate",
+                      dense && "px-2",
+                      isNumeric(column) && "text-right",
+                      note !== null && "border-b-0 pb-1.5",
+                      column === columns[0] && PINNED_NAME,
+                    ),
                   )
                     .key(column)
                     .attr("data-label", column === columns[0] ? undefined : column)

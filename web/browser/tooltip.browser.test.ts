@@ -39,7 +39,9 @@ const TRIGGERS = {
   },
   "an icon control's name": {
     path: "/nfl-sleeper/L1/players",
-    find: (page) => page.locator("main [data-tooltip-trigger]:not([data-hint]):visible").first(),
+    // An icon control, not a sortable heading: a heading sits in a pinned (sticky) table cell, whose stacking
+    // context would hold a trigger pinned for the test under the page header.
+    find: (page) => page.locator("main [data-tooltip-trigger]:not([data-hint]):not(th *):visible").first(),
     phone: true,
   },
 } satisfies Record<string, { path: string; find: (page: Page) => Locator; phone: boolean }>;
