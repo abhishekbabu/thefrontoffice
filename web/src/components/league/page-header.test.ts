@@ -95,5 +95,16 @@ describe("LeagueHeader", () => {
         yield* play.expect(refresh).toBeAbsent();
       }),
     );
+
+    it.effect("leaves the refresh to the freshness banner where the league has one, so a page has one", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(
+          showing((h) => LeagueHeader(h, { competition: { ...competition, dates_reads: true }, league })),
+          {},
+        );
+
+        yield* play.expect(refresh).toBeAbsent();
+      }),
+    );
   });
 });

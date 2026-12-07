@@ -1840,6 +1840,11 @@ export interface components {
              */
             stale: number;
             /**
+             * Stale Reads
+             * @description What those stale reads are, by kind, the oldest first.
+             */
+            stale_reads: components["schemas"]["StaleRead"][];
+            /**
              * Sync Due
              * @description Whether the person has to sync: read from their browser, there has been none, or the last is older than syncs are set to be apart. Never where the server brings the platform up to date itself.
              * @default false
@@ -3791,6 +3796,28 @@ export interface components {
              * @description When the platform printed his figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
              */
             as_of: string | null;
+        };
+        /**
+         * StaleRead
+         * @description One kind of read a league's pages stand on, held past the time it stays fresh.
+         */
+        StaleRead: {
+            /**
+             * What
+             * @description What it is, in a word or two: rosters, scoreboard, players.
+             */
+            what: string;
+            /**
+             * Count
+             * @description How many of the league's reads of this kind are stale.
+             */
+            count: number;
+            /**
+             * Since
+             * Format: date-time
+             * @description When the oldest of them was read, aware UTC.
+             */
+            since: string;
         };
         /**
          * StandingRow

@@ -80,9 +80,9 @@ function Standings<M>(
     onOpen,
   }: { rows: LeagueSchedule["standings"]; needs: readonly TeamNeeds[]; onOpen: (teamId: string) => M },
 ) {
-  // Only the columns this league fills: FPL has no waiver budget, and a league
-  // that is not simulated has no playoff chance.
-  const has = (key: "record" | "points_against" | "waiver_budget" | "waiver_order" | "playoffs") =>
+  // Only the columns this league fills: FPL has no waiver budget, a league won
+  // on categories has no points, and one that is not simulated no playoff chance.
+  const has = (key: "record" | "points" | "points_against" | "waiver_budget" | "waiver_order" | "playoffs") =>
     rows.some((row) => row[key]);
 
   const needOf = (teamId: string) => needs.find((n) => n.team_id === teamId);
@@ -96,7 +96,7 @@ function Standings<M>(
           Th(h, "w-8 text-right").children("#"),
           Th(h).children("Team"),
           has("record") && Th(h, "text-right").children("Record"),
-          Th(h, "text-right").children(has("points_against") ? "PF" : "Pts"),
+          has("points") && Th(h, "text-right").children(has("points_against") ? "PF" : "Pts"),
           has("points_against") && Th(h, "text-right").children("PA"),
           has("playoffs") && Th(h, "text-right").children("Playoffs"),
           has("waiver_budget") && Th(h, "text-right").children("FAAB"),
@@ -119,7 +119,7 @@ function Standings<M>(
                 ),
               ),
               has("record") && Td(h, "text-right font-mono").children(row.record),
-              Td(h, "text-right font-mono").children(row.points),
+              has("points") && Td(h, "text-right font-mono").children(row.points),
               has("points_against") && Td(h, "text-right font-mono").children(row.points_against),
               has("playoffs") && Td(h, "text-right font-mono text-muted-foreground").children(row.playoffs),
               has("waiver_budget") && Td(h, "text-right font-mono").children(row.waiver_budget),

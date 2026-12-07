@@ -735,6 +735,22 @@ def test_a_roster_held_past_its_ttl_is_stale_and_one_never_held_is_not(tmp_path:
     assert capture.freshness(KEY).stale == 1
 
 
+def test_what_is_stale_is_said_by_kind_with_when_the_oldest_was_read(tmp_path: Path) -> None:
+    cache = DiskCache(tmp_path / "cache")
+    capture = YahooCapture(cache, games=(GAME,), active=True)
+    _sweep(capture)
+    now = datetime.now(UTC)
+    for team, hours in (("t1", 5), ("t2", 3)):
+        roster = paths.roster(team)
+        cache.set(roster.path, YAHOO[roster.path], now=now - roster.ttl - timedelta(hours=hours))
+
+    fresh = capture.freshness(KEY)
+
+    [rosters] = fresh.stale_reads
+    assert (rosters.what, rosters.count, fresh.stale) == ("rosters", 2, 2)
+    assert rosters.since < now - paths.roster("t1").ttl - timedelta(hours=4)
+
+
 def test_a_league_no_sync_lists_has_nothing_stale(tmp_path: Path) -> None:
     assert _capture(tmp_path).freshness("466.l.9").stale == 0
 

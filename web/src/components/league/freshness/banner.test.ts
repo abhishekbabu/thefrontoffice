@@ -16,6 +16,7 @@ const fresh = (extra: Partial<Freshness> & Pick<Freshness, "session">): Freshnes
   as_of: null,
   synced_at: null,
   stale: 0,
+  stale_reads: [],
   renews: false,
   sync_due: false,
   syncs: false,
@@ -26,7 +27,18 @@ group("the freshness line", () => {
   fact("reads a capture by the sync's age and offers the sync", () => {
     const line = freshnessLine(fresh({ session: "capture", synced_at: hoursAgo(3), stale: 12 }), now);
 
-    expect([line.detail, line.variant, line.action]).toEqual(["synced 3h ago · 12 stale", "warn", "sync"]);
+    expect([line.detail, line.stale, line.variant, line.action]).toEqual(["synced 3h ago", "12 stale", "warn", "sync"]);
+  });
+
+  fact("says which reads are stale and how old the oldest of each is", () => {
+    const stale_reads = [
+      { what: "rosters", count: 2, since: hoursAgo(5) },
+      { what: "scoreboard", count: 1, since: hoursAgo(3) },
+    ];
+
+    const line = freshnessLine(fresh({ session: "ok", as_of: hoursAgo(0), stale: 3, stale_reads }), now);
+
+    expect([line.stale, line.staleWhy]).toEqual(["3 stale", "rosters ×2 5h ago · scoreboard 3h ago"]);
   });
 
   fact("asks for a sync in so many words once one is due", () => {
@@ -136,6 +148,36 @@ describe("FreshnessBanner", () => {
         yield* play.expect(HtmlLocator.role("alert")).toHaveText(/Session expired/);
 
         yield* play.expect(HtmlLocator.role("button", { name: "Refresh from Ardia" })).toExist();
+      }),
+    );
+
+    it.effect("names what is stale on the count, for hover and for a screen reader", () =>
+      Effect.gen(function* () {
+        const since = new Date(Date.now() - 2 * 3_600_000).toISOString();
+
+        server.use(
+          http.get("*/freshness", () =>
+            HttpResponse.json(fresh({ session: "live", stale: 4, stale_reads: [{ what: "rosters", count: 4, since }] })),
+          ),
+        );
+
+        const play = yield* HtmlPlay.make(banner, {});
+
+        yield* play.expect(HtmlLocator.role("button", { name: /^4 stale: rosters ×4 2h ago/ })).toExist();
+      }),
+    );
+
+    it.effect("carries the page's refresh where nothing else is offered, for a league that refreshes", () =>
+      Effect.gen(function* () {
+        server.use(http.get("*/freshness", () => HttpResponse.json(fresh({ session: "live", as_of: new Date().toISOString() }))));
+
+        const refreshing = showing((h) =>
+          FreshnessBanner(h, { key: "banner", props: { competition: { ...competition, refreshes: true }, league: "478.l.1" } }),
+        );
+
+        const play = yield* HtmlPlay.make(refreshing, {});
+
+        yield* play.expect(HtmlLocator.role("button", { name: /^Refresh/ })).toExist();
       }),
     );
   });
