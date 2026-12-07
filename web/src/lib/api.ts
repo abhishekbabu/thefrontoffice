@@ -142,6 +142,14 @@ export function leagueApi(key: string, league: string) {
     /** The moves worth making over the periods ahead, and when. */
     planner: () =>
       settle(client.GET("/api/competitions/{key}/leagues/{league_id}/planner", { params: { path: at } })),
+    /** Every settled week against every category, with each category's record; empty in a points league. */
+    profile: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/season/profile", { params: { path: at } })),
+    /** The build chosen, the builds the roster fits best, and what the chosen one changes; empty in a points league. */
+    build: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/build", { params: { path: at } })),
+    /** Keep a build for the league; answered with the plan under it. */
+    chooseBuild: (build: components["schemas"]["Build"]) =>
+      settle(client.PUT("/api/competitions/{key}/leagues/{league_id}/build", { params: { path: at }, body: build })),
     /** A team's next few weeks: your own unless another team is named. */
     outlook: (team = "") =>
       settle(

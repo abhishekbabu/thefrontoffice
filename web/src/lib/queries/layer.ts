@@ -7,6 +7,7 @@ import {
   ListCompetitions,
   ListLeagues,
 } from "@/lib/queries/app";
+import { GetBuild, GetProfile } from "@/lib/queries/builds";
 import { GetTurns, OpenChat } from "@/lib/queries/chat";
 import { GetFreshness } from "@/lib/queries/freshness";
 import { GetInbox } from "@/lib/queries/inbox";
@@ -44,6 +45,8 @@ export const QueriesLayer = Layer.mergeAll(
   GetPlans.layer,
   GetWatchlist.layer,
   GetSeason.layer,
+  GetProfile.layer,
+  GetBuild.layer,
   GetMoves.layer,
   GetPlanner.layer,
   ListTeams.layer,
