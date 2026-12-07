@@ -21,7 +21,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog,
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import MovedPlayer, YahooLeague, YahooTeam, YahooTransaction
 from thefrontoffice.domain.errors import PlayerNotFoundError, UnsupportedError
-from thefrontoffice.domain.models import Build, CompetitionContext, Offer, TradeMarket, TradeProposal
+from thefrontoffice.domain.models import Build, CompetitionContext, Offer, TradeMarket, TradeProposal, TradeWindow
 
 POINTS_STAT = POINTS.yahoo_stat
 
@@ -581,3 +581,17 @@ def test_a_points_league_is_short_of_the_positions_its_players_score_least_at_ag
 
     assert (mine.format, mine.weak, mine.spare) == ("points", ["PG"], ["C"])
     assert all((t.weak, t.spare) == (["C"], ["PG"]) for t in others)
+
+
+def _window(yahoo: FakeYahoo, league: YahooLeague | None = None) -> TradeWindow:
+    return nba_provider(yahoo, nba=_market_nba(), league=league or _market_league()).trade_window("")
+
+
+def test_the_window_is_read_off_the_leagues_settings_and_its_week() -> None:
+    passed = _market_yahoo()
+    passed.trade_end = date(2020, 2, 25)
+
+    assert _window(passed) == TradeWindow(open=False, closed_because="deadline_passed", deadline=date(2020, 2, 25))
+    assert _window(_market_yahoo()).open
+    assert _window(_market_yahoo(), _market_league(current=None)).closed_because == "no_season"
+    assert _window(_market_yahoo(), _market_league(current=19)).closed_because == "season_over"

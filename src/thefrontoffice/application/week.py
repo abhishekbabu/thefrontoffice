@@ -50,6 +50,7 @@ from thefrontoffice.domain.ports import (
     ClaimWindowProvider,
     MoveBudgetProvider,
     TeamNeedsProvider,
+    TradeMarketProvider,
     WeekProvider,
 )
 
@@ -117,8 +118,14 @@ class WeekEngine:
         needs: TeamNeedsProvider | None = None,
         builds: Builds | None = None,
         forecasts: ForecastLog | None = None,
+        trading: TradeMarketProvider | None = None,
     ):
+        """
+        Args:
+            trading: where the league's trade window is read; a trade item is dropped while it is closed.
+        """
         self.provider = provider
+        self.trading = trading
         self.builds = builds
         self.log = log
         self.forecasts = forecasts
@@ -204,6 +211,14 @@ class WeekEngine:
         if self.forecasts is not None and forecast is not None and week is not None and summary.result is None:
             self.forecasts.observe(self.key, league_id, week, forecast[0])
 
+    def _tradable(self, league_id: str, actions: list[Action] | None) -> list[Action] | None:
+        """The list without its trade items while the league takes no trades: a deadline passed is no time to sell."""
+        if actions is None or self.trading is None or not any(a.kind == "trade" for a in actions):
+            return actions
+        if self.trading.trade_window(league_id).open:
+            return actions
+        return [a for a in actions if a.kind != "trade"]
+
     def _marked(
         self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None
     ) -> list[Action] | None:
@@ -211,6 +226,7 @@ class WeekEngine:
         on, each item with the last verdict on it and the manager's decisions; first, an add for each watched player
         whose role opened."""
         actions = self._watched(league_id, actions)
+        actions = self._tradable(league_id, actions)
         if forecast is not None:
             actions = ranked(actions, *forecast)
         if actions is None:

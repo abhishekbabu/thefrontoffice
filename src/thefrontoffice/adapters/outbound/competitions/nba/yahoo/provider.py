@@ -124,6 +124,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    TradeWindow,
     UsageTrends,
     WeekRange,
     pushed,
@@ -1068,6 +1069,11 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.odds(self.feeds, self._yahoo_for(league), league, days=self.days)
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        """Whether the league takes trades now: its settings' deadline, a season under way, the regular season left."""
+        league = self._league(league_id)
+        return trading.window(self._yahoo_for(league), league)
 
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
         """Every team's needs: weak and strong categories on its season rates, or positions on fantasy points a game

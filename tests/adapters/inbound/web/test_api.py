@@ -82,6 +82,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    TradeWindow,
     UsageTrends,
 )
 from thefrontoffice.domain.ports import LeagueRef
@@ -1222,9 +1223,17 @@ def test_a_free_agent_page_reads_its_filters_from_the_query_string() -> None:
 class _SeasonProvider(_SummaryProvider):
     """A provider whose season can be simulated, or whose simulation fails."""
 
-    def __init__(self, summary: Summary | None, error: Exception | None = None) -> None:
+    def __init__(self, summary: Summary | None, error: Exception | None = None, *, closed: bool = False) -> None:
         super().__init__(summary)
         self.error = error
+        self.closed = closed
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        from datetime import date
+
+        if self.closed:
+            return TradeWindow(open=False, closed_because="deadline_passed", deadline=date(2026, 11, 22))
+        return TradeWindow(open=True)
 
     def season_input(self, league_id: str) -> SeasonInput:
         from thefrontoffice.domain.models import SeasonInput, TeamRecord
@@ -1270,8 +1279,10 @@ class _SeasonProvider(_SummaryProvider):
 
     def shop_market(
         self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
-    ) -> TradeMarket:
+    ) -> TradeMarket | None:
         self.shopped = (player_id, team_id)
+        if self.closed:
+            return None
         return self.trade_market(league_id)
 
     def trades_made(self, league_id: str) -> TradeLog:
@@ -1339,6 +1350,29 @@ def test_a_player_is_shopped_with_each_target_called_as_an_offer() -> None:
     [target] = body["targets"]
     assert (body["player"], target["call"], target["idea"]["team"]) == ("A (QB)", "accept", "Them")
     assert provider.shopped == ("a", "2")
+
+
+def test_the_trade_window_comes_back_as_the_provider_reads_it() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_SeasonProvider(Summary(), closed=True))
+    league = "/api/competitions/nfl-sleeper/leagues/L1"
+
+    window = client.get(f"{league}/trades/window").json()
+    trades = client.get(f"{league}/trades").json()
+
+    assert (window["open"], window["closed_because"], window["deadline"]) == (False, "deadline_passed", "2026-11-22")
+    assert (trades["ideas"], trades["window"]) == ([], window)
+
+
+def test_shopping_a_closed_league_is_refused_as_trading_closed() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    response = _client(_SeasonProvider(Summary(), closed=True)).get(
+        "/api/competitions/nfl-sleeper/leagues/L1/trades/shop", params={"player_id": "a"}
+    )
+
+    assert (response.status_code, response.json()["code"]) == (400, "trading_closed")
 
 
 def test_an_offer_with_an_empty_side_is_refused() -> None:

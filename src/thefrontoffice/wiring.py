@@ -406,6 +406,7 @@ class Wiring:
             odds=provider if isinstance(provider, CategoryOddsProvider) else None,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
             shop=self.shop(entry, provider).shop if isinstance(provider, ShopProvider) else None,
+            window=provider.trade_window if isinstance(provider, TradeMarketProvider) else None,
             answers=self.answers,
         )
 
@@ -461,6 +462,7 @@ class Wiring:
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
             builds=self.build_choices(entry),
             forecasts=self.forecasts if isinstance(provider, ForecastProvider) else None,
+            trading=provider if isinstance(provider, TradeMarketProvider) else None,
         )
 
     def accuracy(self, entry: CompetitionEntry, provider: CompetitionProvider) -> AccuracyEngine:

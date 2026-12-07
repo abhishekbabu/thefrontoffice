@@ -209,9 +209,12 @@ class MarketEngine:
         the trade and not the luck of two different sets of seasons.
         """
         build = applied(self.builds, league_id)
+        window = self.provider.trade_window(league_id)
+        if not window.open:
+            return Trades(window=window, punted=build.punted)
         market = self.provider.trade_market(league_id, build=build)
         if market is None or not market.season.spots or not market.options:
-            return Trades(punted=build.punted)
+            return Trades(window=window, punted=build.punted)
         before = simulate_season(market.season)
         chances = {t.team_id: t.playoffs for t in before.teams}
         safe = before.playoffs >= SAFE
@@ -244,7 +247,7 @@ class MarketEngine:
             update={
                 "ranked_by": ranked_by,
                 "measure": market.measure,
-                "deadline": market.deadline,
+                "window": window,
                 "punted": build.punted,
             }
         )

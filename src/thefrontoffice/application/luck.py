@@ -6,13 +6,16 @@ against every other each week for its all-play record, and the share of those
 it wins is what a week against one opponent was worth in expectation.
 """
 
+import statistics
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from typing import Literal
 
 from thefrontoffice.domain.models import (
     BenchedStart,
     Fortune,
+    LineupCost,
     LineupEfficiency,
     LineupPeriod,
     PlayedWeek,
@@ -38,17 +41,20 @@ def result(mine: TeamScore, theirs: TeamScore, categories: Sequence[ScoredCatego
         if mine.points is None or theirs.points is None:
             return None
         return _compare(mine.points, theirs.points)
-    won = lost = 0
+    each = by_category(mine, theirs, categories)
+    won, lost = sum(o == "win" for o in each.values()), sum(o == "loss" for o in each.values())
+    return _compare(won, lost) if each else None
+
+
+def by_category(mine: TeamScore, theirs: TeamScore, categories: Sequence[ScoredCategory]) -> dict[str, Result]:
+    """How `mine` fared against `theirs` in each category both have a figure in, by its name."""
+    found: dict[str, Result] = {}
     for category in categories:
         a, b = mine.categories.get(category.name), theirs.categories.get(category.name)
-        if a is None or b is None or a == b:
+        if a is None or b is None:
             continue
-        if (a < b) == category.fewer_wins:
-            won += 1
-        else:
-            lost += 1
-    compared = any(c.name in mine.categories and c.name in theirs.categories for c in categories)
-    return _compare(won, lost) if compared else None
+        found[category.name] = _compare(b, a) if category.fewer_wins else _compare(a, b)
+    return found
 
 
 def _compare(a: float, b: float) -> Result:
@@ -81,17 +87,29 @@ def all_play(week: PlayedWeek, categories: Sequence[ScoredCategory]) -> dict[str
     return found
 
 
+def median_results(week: PlayedWeek) -> dict[str, Result]:
+    """Each team's result against the week's median, in a league that plays it: a win in the top half."""
+    points = [score.points for score in week.scores if score.points is not None]
+    if not points:
+        return {}
+    middle = statistics.median(points)
+    return {score.team_id: _compare(score.points, middle) for score in week.scores if score.points is not None}
+
+
 def season_luck(results: SeasonResults) -> SeasonLuck:
     """Every team's record, all-play record and luck over the weeks played, and your lineups against the best.
 
     A team's expected wins count only the weeks it played somebody: each is worth
     its all-play share that week. Its luck is its wins over them, a tie half one.
+    Where the league also plays its median, that is a second result each week,
+    expected at the same all-play share.
     """
     records: dict[str, WinLoss] = {}
     plays: dict[str, WinLoss] = defaultdict(WinLoss)
     expected: dict[str, float] = defaultdict(float)
     for week in results.weeks:
         everyone = all_play(week, results.categories)
+        medians = median_results(week) if results.median else {}
         by_id = {score.team_id: score for score in week.scores}
         for score in week.scores:
             weekly = everyone[score.team_id]
@@ -106,9 +124,12 @@ def season_luck(results: SeasonResults) -> SeasonLuck:
             outcome = result(score, opponent, results.categories) if opponent is not None else None
             if outcome is None:
                 continue
-            records[score.team_id] = _add(records.get(score.team_id, WinLoss()), outcome)
+            outcomes = [outcome, *([medians[score.team_id]] if score.team_id in medians else [])]
             games = weekly.wins + weekly.losses + weekly.ties
-            expected[score.team_id] += _wins(weekly) / games if games else 0.5
+            for each in outcomes:
+                records[score.team_id] = _add(records.get(score.team_id, WinLoss()), each)
+                expected[score.team_id] += _wins(weekly) / games if games else 0.5
+    costs = lineup_costs(results)
     teams = [
         _team(team_id, results, plays.get(team_id, WinLoss()), records.get(team_id), expected.get(team_id))
         for team_id in results.names
@@ -120,8 +141,9 @@ def season_luck(results: SeasonResults) -> SeasonLuck:
         through=max((w.week for w in results.weeks), default=None),
         fortune=fortune(mine.luck) if mine is not None and mine.luck is not None else None,
         teams=teams,
-        lineup=efficiency(results.lineups, results.unit) if results.lineups is not None else None,
+        lineup=_efficiency(results, costs),
         benched=benched(results.lineups or ()),
+        costs=[cost for cost, _ in costs if cost.categories or cost.could != cost.was],
     )
 
 
@@ -155,10 +177,10 @@ def efficiency(periods: Iterable[LineupPeriod], unit: Literal["starts", "pts"]) 
 
 def benched(periods: Iterable[LineupPeriod]) -> list[BenchedStart]:
     """What the bench held, one row per week and player — his nights summed — the most first."""
-    rows: dict[tuple[int, str], BenchedStart] = {}
+    rows: dict[tuple[int, str, bool], BenchedStart] = {}
     for period in periods:
         for row in period.benched:
-            key = (row.week, row.player_id)
+            key = (row.week, row.player_id, row.armband)
             held = rows.get(key)
             rows[key] = (
                 row
@@ -179,3 +201,52 @@ class LuckEngine:
     def luck(self, league_id: str) -> SeasonLuck:
         """The season played so far, read for luck and lineups (`season_luck`)."""
         return season_luck(self.provider.season_results(league_id))
+
+
+def lineup_costs(results: SeasonResults) -> list[tuple[LineupCost, int]]:
+    """Each week you played somebody, against the same week had every lineup in it been the best one, with the
+    categories that nets you (wins with the best lineups less wins with yours, never below nought).
+
+    On points the best week is yours plus what each lineup's best scored over it;
+    on categories it is the week the provider re-scored (`PlayedWeek.best`), and
+    a week it could not is left out.
+    """
+    gained: dict[int, float] = defaultdict(float)
+    for period in results.lineups or ():
+        gained[period.week] += period.best - period.scored
+    costs = []
+    for week in results.weeks:
+        by_id = {score.team_id: score for score in week.scores}
+        mine = by_id.get(results.mine)
+        theirs = by_id.get(mine.opponent) if mine is not None else None
+        best = _best(results, week, mine, gained.get(week.week, 0.0))
+        if mine is None or theirs is None or best is None:
+            continue
+        was, could = result(mine, theirs, results.categories), result(best, theirs, results.categories)
+        if was is None or could is None:
+            continue
+        before, after = by_category(mine, theirs, results.categories), by_category(best, theirs, results.categories)
+        flipped = [name for name, outcome in after.items() if outcome == "win" and before.get(name) != "win"]
+        net = max(0, sum(o == "win" for o in after.values()) - sum(o == "win" for o in before.values()))
+        costs.append((LineupCost(week=week.week, was=was, could=could, categories=flipped), net))
+    return costs
+
+
+def _best(results: SeasonResults, week: PlayedWeek, mine: TeamScore | None, gained: float) -> TeamScore | None:
+    """Your week had every lineup in it been the best one: re-scored by the provider on categories, your points
+    plus what the best lineups added on points; None where neither can be had."""
+    if results.categories:
+        return week.best
+    if mine is None or mine.points is None or results.lineups is None:
+        return None
+    return replace(mine, points=mine.points + gained)
+
+
+def _efficiency(results: SeasonResults, costs: Sequence[tuple[LineupCost, int]]) -> LineupEfficiency | None:
+    """Your lineups against the best, with the categories they cost where weeks are won on categories."""
+    if results.lineups is None:
+        return None
+    found = efficiency(results.lineups, results.unit)
+    if not results.categories or not any(week.best is not None for week in results.weeks):
+        return found
+    return found.model_copy(update={"categories": sum(net for _, net in costs)})

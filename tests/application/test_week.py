@@ -7,6 +7,7 @@ the week must come back as when one of its parts is missing or fails.
 from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 
+import pytest
 from support.simulation import FakeForecast, outcome
 from support.stores import (
     FakeAnswers,
@@ -57,6 +58,8 @@ from thefrontoffice.domain.models import (
     TaskVerdict,
     TeamNeeds,
     TeamRecord,
+    TradeMarket,
+    TradeWindow,
     WeekRange,
     WeekResult,
 )
@@ -123,6 +126,19 @@ class _Provider(FakeForecast):
         return SeasonInput(teams=teams, fixtures=(), scoring=(), spots=1, mine="1", week=7)
 
 
+class _Window:
+    """A league's trade window, open or closed, and nothing else of a trade market."""
+
+    def __init__(self, *, open: bool) -> None:
+        self.window = TradeWindow(open=open, closed_because=None if open else "deadline_passed")
+
+    def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
+        return None
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        return self.window
+
+
 def _engine(
     provider: _Provider,
     *,
@@ -134,6 +150,7 @@ def _engine(
     watching: WatchedPlayers | None = None,
     log: DecisionLog | None = None,
     forecasts: ForecastLog | None = None,
+    trading: _Window | None = None,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -148,6 +165,7 @@ def _engine(
         watching=watching,
         log=log,
         forecasts=forecasts,
+        trading=trading,
     )
 
 
@@ -680,3 +698,10 @@ def test_a_wire_in_the_competitions_order_says_no_build() -> None:
     engine.builds = Builds(store, "nfl-sleeper")
 
     assert engine.wire("L1", PlayerQuery(limit=2)).page.punted == []
+
+
+@pytest.mark.parametrize("open", [True, False])
+def test_a_trade_item_is_kept_only_while_the_league_takes_trades(open: bool) -> None:
+    keys = [a.key for a in _engine(_Provider(actions=[DEADLINE, SWAP]), trading=_Window(open=open)).to_do("L1").actions]
+
+    assert (DEADLINE.key in keys, SWAP.key in keys) == (open, True)

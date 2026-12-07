@@ -5,6 +5,7 @@ import { BuildCard } from "@/components/league/builds/build";
 import { CategoryProfile } from "@/components/league/builds/profile";
 import { LeagueHeader } from "@/components/league/page-header";
 import { BenchCard } from "@/components/league/season/benched";
+import { CostCard } from "@/components/league/season/costs";
 import { LeagueLuck } from "@/components/league/season/league-luck";
 import { LuckSummary } from "@/components/league/season/luck";
 import { Empty, QueryState } from "@/components/ui/state";
@@ -48,7 +49,7 @@ export const SeasonPanel = Html.component({
         luck.weeks > 0 &&
         h.div
           .class("flex flex-col gap-4 p-5 max-md:p-4")
-          .children(LuckSummary(h, { luck }), BenchCard(h, { luck }), LeagueLuck(h, { luck })),
+          .children(LuckSummary(h, { luck }), BenchCard(h, { luck }), CostCard(h, { luck }), LeagueLuck(h, { luck })),
       // A category league's build, then the weeks behind it: each shows nothing in a points league, and the build
       // needs no settled week to fit, so both sit outside the luck block.
       h.div

@@ -5,7 +5,8 @@
  *
  * Each is offered only where it means something: you shop and protect your
  * own players, plan with yours or one to be had, and watch one nobody holds.
- * An untouchable is never shopped, and only a competition that shops players offers it.
+ * An untouchable is never shopped, only a competition that shops players offers it, and only while the
+ * league takes trades.
  */
 import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
@@ -16,12 +17,18 @@ import { UntouchableToggle, marked, mine } from "@/components/league/untouchable
 import { Button, buttonVariants } from "@/components/ui/controls/button";
 import { Icon } from "@/components/ui/icon";
 import { ListCompetitions } from "@/lib/queries/app";
+import { GetTradeWindow } from "@/lib/queries/trades";
 import { GetRoster, GetUntouchables } from "@/lib/queries/teams";
 import { href } from "@/lib/route";
 
 /** The Trades page with `player` as the one being shopped. */
 export function shopping(competition: string, league: string, player: string): string {
   return `${href(competition, league, "trades")}?shop=${encodeURIComponent(player)}`;
+}
+
+/** Whether `competition` shops players, once the competitions are in. */
+function shops(competitions: AsyncResult.AsyncResult<readonly { key: string; shops_players: boolean }[], unknown>, competition: string) {
+  return AsyncResult.isSuccess(competitions) && competitions.value.some((c) => c.key === competition && c.shops_players);
 }
 
 export const PlayerActionsEvents = UiSchema.TaggedEnum({ RequestedPlan: {}, RequestedCompare: {} });
@@ -55,6 +62,14 @@ export const PlayerActions = Html.component({
       args: ({ props, queries }) =>
         mine(queries.roster, props.player) ? { competition: props.competition, league: props.league } : undefined,
     },
+    // Asked only of one of yours, where shopping him is otherwise on offer.
+    window: {
+      query: GetTradeWindow,
+      args: ({ props, queries }) =>
+        mine(queries.roster, props.player) && shops(queries.competitions, props.competition)
+          ? { competition: props.competition, league: props.league }
+          : undefined,
+    },
   },
   restore: false,
 }).make({
@@ -71,7 +86,9 @@ export const PlayerActions = Html.component({
       ? h.queries.competitions.value.find((c) => c.key === competition)
       : undefined;
 
-    const shop = yours && !marked(h.queries.marked, player) && entry?.shops_players === true;
+    const open = AsyncResult.isSuccess(h.queries.window) && h.queries.window.value.open;
+
+    const shop = yours && !marked(h.queries.marked, player) && entry?.shops_players === true && open;
 
     return h.div.class("flex flex-wrap items-center gap-2 px-5 pb-3").children(
       shop &&

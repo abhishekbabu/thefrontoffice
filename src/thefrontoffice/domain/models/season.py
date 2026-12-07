@@ -325,6 +325,36 @@ TradeRank = Literal["playoffs_change", "total"]
 """Which of a `TradeIdea`'s figures for you a list of them is ordered by."""
 
 
+TradeClosure = Literal["deadline_passed", "season_over", "no_season"]
+"""Why a league takes no trade now: its deadline is behind it, its regular season is played, or none is under way."""
+
+
+class TradeWindow(BaseModel):
+    """Whether a league takes trades now, why not where it does not, and its deadline where the league names one."""
+
+    open: bool
+    closed_because: TradeClosure | None = Field(default=None, description="Why it is closed; null while it is open.")
+    deadline: date | None = Field(
+        default=None, description="The last day the league takes a trade, where its settings name one and it is known."
+    )
+
+    @classmethod
+    def reading(
+        cls, *, deadline: date | None, deadline_passed: bool, season_under_way: bool, regular_season_over: bool
+    ) -> TradeWindow:
+        """The window from what a provider reads: a passed deadline is said first, as the reason a manager acts on."""
+        closure: TradeClosure | None = (
+            "deadline_passed"
+            if deadline_passed
+            else "no_season"
+            if not season_under_way
+            else "season_over"
+            if regular_season_over
+            else None
+        )
+        return cls(open=closure is None, closed_because=closure, deadline=deadline)
+
+
 class Trades(BaseModel):
     """The trades worth offering, best first, with what most of them share said once rather than on each."""
 
@@ -333,7 +363,10 @@ class Trades(BaseModel):
         default="points",
         description="What each idea's figures for a lineup count: fantasy points, or expected categories won.",
     )
-    deadline: date | None = Field(default=None, description="The last day the league takes a trade, where known.")
+    window: TradeWindow = Field(
+        default_factory=lambda: TradeWindow(open=True),
+        description="Whether the league takes trades now, and its deadline: none are listed while it is closed.",
+    )
     ranked_by: TradeRank = Field(
         default="playoffs_change",
         description="The figure on each idea the list is ordered by: your playoff chance, or once that is "

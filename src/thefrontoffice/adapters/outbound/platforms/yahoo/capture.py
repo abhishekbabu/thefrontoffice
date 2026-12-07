@@ -335,14 +335,18 @@ class YahooCapture:
         each player with his line from that day, wherever the week's scoreboard is held: what the matchup shows
         a day at a time. A day settled is held for good (`paths.day_roster`), so a sync asks for it once.
 
-        Earlier weeks' days are not planned, a season of them being hundreds of reads: one opened from a sync
-        says it was not carried.
+        Before those, your own roster on every day of every earlier week (`paths.season_days`): what the
+        season's lineups are judged on. Settled, each is asked for once in a season, and only yours.
         """
         current = league.current_week
         if game.clock is None or not current:
             return []
         now = game.clock()
         reads = []
+        for week in range(league.first_week, current - 1):
+            found = self._matchup(league, week)
+            if found is not None:
+                reads.extend(paths.season_days(found.mine.team_key, found.start, found.end, now))
         for week in (current - 1, current):
             found = self._matchup(league, week) if week >= league.first_week else None
             if found is None:

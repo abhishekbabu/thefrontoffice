@@ -124,7 +124,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   taking more than half, with the categories moving together through one fitted swing
   (a week a roster plays more lifts points, boards, threes and turnovers at once),
   so the season simulates on those chances. The
-  trade deadline is read from the league's settings and shown; none past it. A
+  trade window (`/trades/window`: open, or closed and why, with the deadline from the league's settings; NFL dates
+  Sleeper's deadline week by its last game) gates the page: closed, it opens on one line and offers no shop or
+  offer, the drawer no "Shop him", the to-do list no trade item; the needs map and Trades made stay. A
   player on an IL slot neither moves nor is moved for; a full roster taking two
   for one drops its least valuable player. Leagues counting every category in the
   table, or a best game only, are not searched. About 2s for the page on a cached
@@ -278,11 +280,13 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
-- **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record, all-play
-  record (against every team every week), luck (wins over the all-play rate) and lineup % (your lineups against the
-  best from the same players: starts in a category league, points otherwise; FPL's eleven after auto-subs, no
-  armband). Then the starts or points left on the bench by week and player, and every team's luck behind an expand.
-  Yahoo NBA, Sleeper NFL and FPL mini-leagues (a classic league has all-play only).
+- **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record (with
+  Sleeper's median game where the league plays it), all-play record (against every team every week), luck (wins over
+  the all-play rate) and lineup % (your lineups against the best from the same players: starts in a category league,
+  points otherwise; FPL's eleven after auto-subs, captaincy included; nobody in an NFL reserve or taxi slot). Then the
+  starts or points lost to lineups by week and player, with the categories the best lineups would have won, the weeks
+  they would have turned, and every team's luck behind an expand. Yahoo NBA, Sleeper NFL and FPL mini-leagues (a
+  classic league has all-play only); a Yahoo sync carries your past days' lineups.
 - **Standings and Activity**: the table with PF, PA, FAAB left, waiver order and each manager's style,
   and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then

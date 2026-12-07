@@ -71,7 +71,10 @@ const league: League = { league_id: "T1", name: "Sunday Money", detail: "", url:
 const AT = "/nfl-sleeper/T1/trades";
 
 function shown(trades: Trades) {
-  server.use(http.get("*/trades", () => HttpResponse.json(trades)));
+  server.use(
+    http.get("*/trades", () => HttpResponse.json(trades)),
+    http.get("*/trades/window", () => HttpResponse.json(trades.window)),
+  );
 
   return Effect.gen(function* () {
     const play = yield* HtmlPlay.make(TradesPanel, {
@@ -107,7 +110,7 @@ describe("Trades", () => {
           ideas: [idea(0.4, 1.4), idea(0.4, 1.4, { team_id: "3", receiving: ["C"] })],
           ranked_by: "playoffs_change",
           measure: "points",
-          deadline: null,
+          window: { open: true, closed_because: null, deadline: null },
           pickup: "Chig Okonkwo (TE)",
         });
 
@@ -124,7 +127,7 @@ describe("Trades", () => {
           ideas: [idea(0.4, 1.4)],
           ranked_by: "playoffs_change",
           measure: "categories",
-          deadline: null,
+          window: { open: true, closed_because: null, deadline: null },
           pickup: "",
         });
 
@@ -139,7 +142,7 @@ describe("Trades", () => {
           ideas: [idea(1, 1.7, { points: -3.0, playoff_points: 2.5, total: -1.5, playoffs_change: -0.003 })],
           ranked_by: "total",
           measure: "points",
-          deadline: null,
+          window: { open: true, closed_because: null, deadline: null },
           pickup: "",
         });
 
@@ -169,7 +172,7 @@ describe("Trades", () => {
           ideas: [idea(0.4, 0.12, { points: 0.07, playoff_points: -0.04, total: 0.92 })],
           ranked_by: "playoffs_change",
           measure: "categories",
-          deadline: "2027-02-25",
+          window: { open: true, closed_because: null, deadline: "2027-02-25" },
           pickup: "",
         });
 
@@ -188,7 +191,7 @@ describe("Trades", () => {
           ideas: [idea(0.4, 1.4, { playoff_points: null })],
           ranked_by: "playoffs_change",
           measure: "points",
-          deadline: null,
+          window: { open: true, closed_because: null, deadline: null },
           pickup: "",
         });
 
@@ -213,7 +216,7 @@ const none = (deadline: string | null): Trades => ({
   ideas: [],
   ranked_by: "playoffs_change",
   measure: "points",
-  deadline,
+  window: { open: true, closed_because: null, deadline },
   pickup: "",
 });
 
@@ -221,7 +224,12 @@ describe("the rest of the page", () => {
   it.layer(page(AT), { buildPerTest: true })("Trades", (it) => {
     it.effect("says in a line, not a card, that no trade is worth offering", () =>
       Effect.gen(function* () {
-        server.use(http.get("*/trades", () => HttpResponse.json(none("2027-02-25"))));
+        const trades = none("2027-02-25");
+
+        server.use(
+          http.get("*/trades", () => HttpResponse.json(trades)),
+          http.get("*/trades/window", () => HttpResponse.json(trades.window)),
+        );
 
         const play = yield* HtmlPlay.make(TradesPanel, { competition, league, route: Option.getOrThrow(AppRoute.parse(AT)) });
 
@@ -235,6 +243,7 @@ describe("the rest of the page", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/trades", () => HttpResponse.json(none(null))),
+          http.get("*/trades/window", () => HttpResponse.json(none(null).window)),
           http.get("*/teams/needs", () =>
             HttpResponse.json([
               need("1", ["AST", "ST"], ["REB"], true),
@@ -263,6 +272,37 @@ describe("the rest of the page", () => {
         const router = yield* Router.Router;
 
         assert.include(router.location().url, "team=2");
+      }),
+    );
+
+    it.effect("says in one line that trades are closed, and asks nothing that prices one", () =>
+      Effect.gen(function* () {
+        const closed = { open: false, closed_because: "deadline_passed" as const, deadline: "2026-11-22" };
+
+        // No handler answers a shop or an offer: the strict server fails the test on any such request.
+        server.use(
+          http.get("*/trades", () => HttpResponse.json({ ...none(null), window: closed })),
+          http.get("*/trades/window", () => HttpResponse.json(closed)),
+          http.get("*/teams/needs", () => HttpResponse.json([need("1", ["AST"], ["REB"], true), need("2", ["REB"], ["AST"])])),
+        );
+
+        const play = yield* HtmlPlay.make(TradesPanel, {
+          competition: { ...competition, shops_players: true, evaluates_offers: true, reads_needs: true },
+          league,
+          route: Option.getOrThrow(AppRoute.parse(AT)),
+        });
+
+        yield* play.expect(Locator.text("Trades closed · deadline passed 22 Nov")).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Shop with Team 2" })).toExist();
+
+        const text = play.root.text();
+
+        assert.notInclude(text, "Shop a player");
+
+        assert.notInclude(text, "Got an offer?");
+
+        assert.notInclude(text, "worth offering");
       }),
     );
   });

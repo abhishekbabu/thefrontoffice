@@ -17,7 +17,7 @@ import { traded } from "@/lib/comparing";
 import { percent, percentPoints, signed } from "@/lib/format";
 import { GetManagers } from "@/lib/queries/managers";
 import { GetTeamNeeds } from "@/lib/queries/needs";
-import { GetTrades } from "@/lib/queries/trades";
+import { GetTrades, GetTradeWindow } from "@/lib/queries/trades";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, TradeIdea, Trades } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ import { TradeLogCard } from "@/panels/trades/log";
 import { NeedsMap } from "@/panels/trades/needs-map";
 import { OfferCard } from "@/panels/trades/offer";
 import { ShopCard } from "@/panels/trades/shop";
+import { TradesClosed } from "@/panels/trades/window";
 
 /**
  * Half a point — of playoff chance, or of starters' points a week — below
@@ -71,6 +72,11 @@ export const TradesPanel = Html.component({
   model: Schema.Struct({ drawer: Schema.NullOr(DrawerState) }),
   message: TradesPanelMessage,
   queries: {
+    // Asked first and cheaply: while the league takes no trades nothing that prices one is offered.
+    window: {
+      query: GetTradeWindow,
+      args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
+    },
     trades: {
       query: GetTrades,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
@@ -116,26 +122,36 @@ export const TradesPanel = Html.component({
     );
 
     const pricing = priced(ideas ?? []);
-    const closes = trades?.deadline ? ` · deadline ${day(trades.deadline)}` : "";
+    const window = Option.getOrUndefined(AsyncResult.value(h.queries.window));
+    const open = window?.open === true;
+    const deadline = window?.deadline;
+    const closes = deadline ? ` · deadline ${day(deadline)}` : "";
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-col gap-4 p-5").children(
-        trades && BuildApplied(h, { punted: trades.punted, change: changeAt(competition, league.league_id), class: "px-1" }),
-        competition.shops_players &&
+        window !== undefined && !window.open && TradesClosed(h, window),
+        open &&
+          trades &&
+          BuildApplied(h, { punted: trades.punted, change: changeAt(competition, league.league_id), class: "px-1" }),
+        open &&
+          competition.shops_players &&
           ShopCard(h, {
             props: { competition, league, route: h.props.route },
             onEmit: { RequestedCompare: ({ comparing }) => TradesPanelMessage.ClickedTrade({ comparing }) },
           }),
-        competition.evaluates_offers &&
+        open &&
+          competition.evaluates_offers &&
           OfferCard(h, { key: "offer", props: { competition, league } }),
         AsyncResult.isSuccess(h.queries.needs) &&
           NeedsMap(h, {
             needs: h.queries.needs.value,
             profiles: Option.getOrUndefined(AsyncResult.value(h.queries.managers)),
             onTeam: (team) => TradesPanelMessage.ClickedNeedsTeam({ team }) }),
-        // None found is an answer worth a line, not a card.
-        ideas?.length === 0
+        // None found is an answer worth a line, not a card; a closed window has said why already.
+        !open
+          ? null
+          : ideas?.length === 0
           ? Meta(h, { as: "p", class: "px-1" }).children(`No trades worth offering${closes}.`)
           : ListCard(h, {
           title: "Trades worth offering",

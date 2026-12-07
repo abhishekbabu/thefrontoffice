@@ -34,6 +34,18 @@ function preload(route: Route): Promise<void> {
 
 void preload(parse(location.pathname));
 
+/**
+ * Every other page, once the browser is idle after the first: a tab opened
+ * before its chunk has arrived shows a placeholder in place of the page's
+ * header for a frame, and the header dropping out and back is the jump a
+ * change of tab must not make. After the first paint, so it costs that nothing.
+ */
+addEventListener("load", () => {
+  const later = (run: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(run) : setTimeout(run, 1));
+
+  later(() => void Promise.all(Object.values(PANELS).map((panel) => panel.preload())).catch(console.warn));
+});
+
 // The browser's chrome in the mode and palette painted, where they differ from the system's.
 paintThemeColor();
 

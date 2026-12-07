@@ -168,6 +168,9 @@ export function leagueApi(key: string, league: string) {
           : client.GET("/api/competitions/{key}/leagues/{league_id}/outlook", { params: { path: at } }),
       ),
     trades: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades", { params: { path: at } })),
+    /** Whether the league takes trades now, and why not: asked before shopping a player or weighing an offer. */
+    tradeWindow: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades/window", { params: { path: at } })),
     /** The trades you made, each beside its call as an offer, with both sides' scoring since. */
     tradeLog: () =>
       settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades/log", { params: { path: at } })),
