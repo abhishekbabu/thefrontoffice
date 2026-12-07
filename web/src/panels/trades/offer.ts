@@ -22,6 +22,7 @@ import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { Competition, League, PlayerCard } from "@/lib/types";
 import { wire } from "@/lib/wire";
 import { Deal, named } from "@/panels/trades/deal";
+import { CLOSED, TradesClosed, closedIn } from "@/panels/trades/window";
 
 type OfferVerdict = Answer<LeagueApi["offer"]>;
 
@@ -158,7 +159,9 @@ export const OfferCard = Html.component({
               .children("Verdict"),
           ),
           AsyncResult.isWaiting(result) && model.asked !== null && Meta(h).children("pricing the season…"),
-          AsyncResult.isFailure(result) && Meta(h, { class: "text-warn" }).children(String(Cause.squash(result.cause))),
+          closedIn(result)
+            ? TradesClosed(h, CLOSED)
+            : AsyncResult.isFailure(result) && Meta(h, { class: "text-warn" }).children(String(Cause.squash(result.cause))),
           verdict && Called(h, verdict),
           verdict &&
             model.asked !== null &&

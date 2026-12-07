@@ -27,6 +27,7 @@ from thefrontoffice.domain.models import (
     TeamWeek,
     TradeMarket,
     TradeOption,
+    TradeWindow,
 )
 
 
@@ -174,12 +175,18 @@ def test_an_even_category_week_splits_the_place_evenly() -> None:
     assert odds.with_win == 1.0 and odds.with_loss == 0.0
 
 
+OPEN = TradeWindow(open=True)
+
+
 class _Over:
     def season_input(self, league_id: str) -> SeasonInput | None:
         return None
 
     def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         return None
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        return OPEN
 
 
 def test_a_season_with_nothing_left_to_play_for_has_no_odds() -> None:
@@ -223,16 +230,24 @@ def _trade(
 
 
 class _Market:
-    def __init__(self, *options: TradeOption, season: SeasonInput = RACE, regular_weeks: int = 3) -> None:
+    def __init__(
+        self, *options: TradeOption, season: SeasonInput = RACE, regular_weeks: int = 3, window: TradeWindow = OPEN
+    ) -> None:
         self.options = options
         self.season = season
         self.regular_weeks = regular_weeks
+        self.window = window
+        self.searched = False
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        return self.window
 
     def season_input(self, league_id: str) -> SeasonInput | None:
         return self.season
 
     def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         self.build = build
+        self.searched = True
         return TradeMarket(season=self.season, options=self.options, regular_weeks=self.regular_weeks, playoff_weeks=3)
 
 
@@ -487,6 +502,9 @@ class _CategoryMarket:
         self.options = options
         self.their_least, self.total_least = their_least, total_least
 
+    def trade_window(self, league_id: str) -> TradeWindow:
+        return TradeWindow(open=True, deadline=date(2027, 2, 25))
+
     def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         return TradeMarket(
             season=CATEGORY_RACE,
@@ -510,7 +528,7 @@ def test_a_trade_won_on_categories_is_played_out_on_its_own_chances() -> None:
 def test_a_market_says_what_its_figures_count_and_when_trading_ends() -> None:
     trades = MarketEngine(_CategoryMarket(_category_trade("b", mine=1.0))).trades("L1")
 
-    assert (trades.measure, trades.deadline) == ("categories", date(2027, 2, 25))
+    assert (trades.measure, trades.window.deadline) == ("categories", date(2027, 2, 25))
 
 
 def test_a_market_on_its_own_scale_sets_what_the_other_side_must_gain() -> None:
@@ -520,3 +538,19 @@ def test_a_market_on_its_own_scale_sets_what_the_other_side_must_gain() -> None:
 
     assert len(MarketEngine(market).trades("L1").ideas) == 1
     assert MarketEngine(stingy).trades("L1").ideas == []
+
+
+# ── the trade window ────────────────────────────────────────────────────
+
+
+def test_a_closed_window_lists_no_trade_and_searches_none() -> None:
+    closed = TradeWindow(open=False, closed_because="deadline_passed", deadline=date(2026, 11, 22))
+    market = _Market(_trade("b", 120, 101), window=closed)
+
+    trades = MarketEngine(market).trades("L1")
+
+    assert trades.ideas == [] and trades.window == closed and not market.searched
+
+
+def test_an_open_window_comes_back_with_the_trades() -> None:
+    assert MarketEngine(_Market(_trade("b", 120, 101))).trades("L1").window.open

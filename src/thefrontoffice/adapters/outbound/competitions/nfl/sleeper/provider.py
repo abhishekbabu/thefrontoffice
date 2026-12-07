@@ -142,6 +142,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    TradeWindow,
     UsageTrends,
     WeekRange,
     urgency_rank,
@@ -863,6 +864,11 @@ class SleeperNFLProvider:
         categories, so a `build` punts nothing."""
         state = self._week(league_id)
         return market.build(self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard)
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        """Whether the league takes trades this week (`market.window`), its deadline week dated from the schedule."""
+        state = self._week(league_id)
+        return market.window(state, self.scoreboard.schedule(state.season))
 
     def team_needs(self, league_id: str) -> list[TeamNeeds]:
         """Every roster's needs: thin positions in its best lineup this week, depth, and returns with no spot."""

@@ -42,6 +42,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    TradeWindow,
 )
 
 logger = logging.getLogger(__name__)
@@ -193,6 +194,20 @@ def shop(
     return nba_market.shop(found, player_id, team_id) if found is not None else None
 
 
+def window(yahoo: YahooSource, league: YahooLeague) -> TradeWindow:
+    """Whether the league takes trades today (Pacific, as the league schedules): its deadline from its settings, a
+    season under way, and a regular season still to play."""
+    current = league.current_week
+    rules = yahoo.settings()
+    deadline = rules.trade_end
+    return TradeWindow.reading(
+        deadline=deadline,
+        deadline_passed=deadline is not None and datetime.now(PACIFIC).date() > deadline,
+        season_under_way=bool(current),
+        regular_season_over=not rules.playoff_start_week or (current or 0) >= rules.playoff_start_week,
+    )
+
+
 def _league(
     feeds: Feeds,
     yahoo: YahooSource,
@@ -206,13 +221,11 @@ def _league(
     """Everything a trade is measured against, read once, your weeks on the categories `build` keeps; None where
     the league takes no trade now. Not `pricing` a trade — reading a week's chances only — the deadline and a
     table counting every category do not matter, and only the regular season being over does."""
-    current = league.current_week
-    if not current:
+    if pricing and not window(yahoo, league).open:
         return None
+    current = league.current_week or 0
     rules = yahoo.settings()
-    if not rules.playoff_start_week or current >= rules.playoff_start_week:
-        return None
-    if pricing and rules.trade_end is not None and datetime.now(PACIFIC).date() > rules.trade_end:
+    if not current or not rules.playoff_start_week or current >= rules.playoff_start_week:
         return None
     categories = reads.judged_on(league, rules) if pricing else reads.weighed_on(league, rules)
     mine = yahoo.get_user_team().team_key

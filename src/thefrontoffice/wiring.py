@@ -461,6 +461,7 @@ class Wiring:
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
             builds=self.build_choices(entry),
             forecasts=self.forecasts if isinstance(provider, ForecastProvider) else None,
+            trading=provider if isinstance(provider, TradeMarketProvider) else None,
         )
 
     def accuracy(self, entry: CompetitionEntry, provider: CompetitionProvider) -> AccuracyEngine:

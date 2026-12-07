@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry
-from thefrontoffice.domain.models import Counters, Offer, OfferVerdict, Shopping, TradeLog, Trades
+from thefrontoffice.domain.models import Counters, Offer, OfferVerdict, Shopping, TradeLog, Trades, TradeWindow
 from thefrontoffice.domain.ports import (
     CounterProvider,
     OfferProvider,
@@ -31,6 +31,15 @@ def trades(
     seconds, not the instant a table should take to appear.
     """
     return wiring.market(entry, provider).trades(league_id)
+
+
+@router.get("/trades/window", response_model=TradeWindow)
+def trade_window(
+    key: str, league_id: str, provider: Annotated[TradeMarketProvider, Capability(TradeMarketProvider)]
+) -> TradeWindow:
+    """Whether the league takes trades now, and why not: read without pricing anything, so a page asks it before it
+    offers to shop a player or weigh an offer."""
+    return provider.trade_window(league_id)
 
 
 @router.get("/trades/offer", response_model=OfferVerdict)

@@ -64,6 +64,7 @@ from thefrontoffice.domain.models import (
     TradeLog,
     TradeMarket,
     TradeProposal,
+    TradeWindow,
     UsageTrends,
 )
 
@@ -799,6 +800,11 @@ class TradeMarketProvider(Protocol):
     def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         """The season with the trades worth trying, your weeks measured without the categories `build` punts; None
         past the deadline or where there is no season to play."""
+        ...
+
+    def trade_window(self, league_id: str) -> TradeWindow:
+        """Whether the league takes trades now, and why not: read from its settings and calendar alone, without
+        pricing anything, so a page can ask before it offers a trade."""
         ...
 
 

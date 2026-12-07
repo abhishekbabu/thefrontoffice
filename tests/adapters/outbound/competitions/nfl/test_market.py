@@ -1,16 +1,17 @@
 """Tests for finding trades worth offering: `nfl/market.py`."""
 
 from dataclasses import replace
+from datetime import date
 
 import pytest
-from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, slumping
+from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, sched, slumping
 from support.stores import FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nfl.market import slumped
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import PlayerMeta, SleeperMatchup, SleeperRoster
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
-from thefrontoffice.domain.models import Offer, TradeMarket, TradeOption
+from thefrontoffice.domain.models import Offer, TradeMarket, TradeOption, TradeWindow
 
 # You hold two quarterbacks and no receiver; they hold receivers and no quarterback.
 PROJECTIONS = {
@@ -447,3 +448,28 @@ def test_shopping_a_player_not_yours_or_with_no_other_roster_is_refused() -> Non
 
 def test_past_the_deadline_no_player_is_shopped() -> None:
     assert nfl_provider(_client(week=12)).shop_market("L1", "qb2") is None
+
+
+# ── the trade window ────────────────────────────────────────────────────
+
+
+def _window(client: FakeSleeper) -> TradeWindow:
+    client.season_schedule = [sched(8, "2026-11-19", "KC", "BAL"), sched(8, "2026-11-22", "DAL", "NYG")]
+    return nfl_provider(client).trade_window("L1")
+
+
+def test_the_window_closes_once_the_deadline_week_is_played_and_dates_it_by_that_weeks_last_game() -> None:
+    window = _window(_client(week=9, deadline=8))
+
+    assert (window.open, window.closed_because, window.deadline) == (False, "deadline_passed", date(2026, 11, 22))
+
+
+def test_the_window_is_open_through_the_deadline_week() -> None:
+    window = _window(_client(week=8, deadline=8))
+
+    assert window.open and window.deadline == date(2026, 11, 22)
+
+
+def test_a_league_with_no_deadline_closes_only_with_its_regular_season() -> None:
+    assert _window(_client(week=9, deadline=0)) == TradeWindow(open=True)
+    assert _window(_client(week=10, deadline=0)).closed_because == "season_over"
