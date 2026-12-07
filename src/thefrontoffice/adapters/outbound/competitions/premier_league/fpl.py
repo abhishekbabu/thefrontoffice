@@ -552,14 +552,42 @@ class FPLProvider:
         return forecast.matchup(mine, theirs, week, seed(league_id, self.entry_id, gameweek.id))
 
     def played_weeks(self, league_id: str) -> list[int]:
-        """None: a gameweek is not yet rebuilt as it stood before its deadline, so it is not backtested."""
-        return []
+        """Every gameweek over but the first, which has no matches before it to draw a player from; none outside a
+        head-to-head league, which has no tie to replay."""
+        mini_league = self._find_league(league_id, self.entry_id)
+        current = self.client.current_gameweek()
+        if mini_league is None or not mini_league.is_h2h or current is None:
+            return []
+        last = current.id if fpl_week.over(self.client, current) else current.id - 1
+        return list(range(2, last + 1))
 
     def played_matchups(
         self, league_id: str, week: int, settings: Mapping[str, float] | None = None
     ) -> list[PlayedMatchup]:
-        """None, for the reason `played_weeks` names none."""
-        return []
+        """Your tie in `week`, rebuilt as it stood at its deadline (`forecast.played`), with how it ended; none where
+        you had no tie. Yours alone: the rest of the league's would read every manager's squad and every player's
+        log. `settings` is not read: football's ranges are not tuned on a league's gameweeks.
+
+        Raises:
+            FPLAPIError: a squad or the gameweek's fixtures would not load.
+        """
+        found = fpl_week.tie(self.client, league_id, self.entry_id, week)
+        if found is None:
+            return []
+        mine = fpl_week.squad_of(self.client, self.entry_id, week)
+        theirs = fpl_week.squad_of(self.client, found.opponent_entry, week)
+        logs = self.client.get_player_summaries(forecast.everyone(mine, theirs), through=week)
+        matchup = forecast.played(
+            mine,
+            theirs,
+            self.client.get_fixtures(week),
+            {pid: summary.games for pid, summary in logs.values.items()},
+            week,
+            seed(league_id, self.entry_id, week),
+        )
+        return [
+            PlayedMatchup(week=week, matchup=matchup, mine=found.my_points, theirs=found.opponent_points, yours=True)
+        ]
 
     # ── context ─────────────────────────────────────────────────────
 
