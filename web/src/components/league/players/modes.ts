@@ -10,10 +10,10 @@ import { pressable } from "@/lib/motion/press";
 import { href } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
-export type PlayersMode = "free-agents" | "compare";
+export type PlayersMode = "players" | "compare";
 
 const MODES: { id: PlayersMode; label: string }[] = [
-  { id: "free-agents", label: "Free agents" },
+  { id: "players", label: "Free agents" },
   { id: "compare", label: "Compare" },
 ];
 

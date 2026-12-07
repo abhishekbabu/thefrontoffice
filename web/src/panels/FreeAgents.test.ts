@@ -92,7 +92,7 @@ const opened = Effect.gen(function* () {
 });
 
 describe("FreeAgents", () => {
-  it.layer(page("/nfl-sleeper/R1/free-agents"), { buildPerTest: true })("the wire", (it) => {
+  it.layer(page("/nfl-sleeper/R1/players"), { buildPerTest: true })("the wire", (it) => {
     it.effect("puts a judging's calls under their rows without reading them back", () =>
       Effect.gen(function* () {
         let reads = 0;
@@ -260,7 +260,7 @@ describe("FreeAgents", () => {
 describe("FreeAgents by need", () => {
   const needy = competitionOf({ key: "nba-yahoo", reads_needs: true });
 
-  it.layer(page("/nba-yahoo/R1/free-agents"), { buildPerTest: true })("a need picked", (it) => {
+  it.layer(page("/nba-yahoo/R1/players"), { buildPerTest: true })("a need picked", (it) => {
     it.effect("ranks the wire by that category alone", () =>
       Effect.gen(function* () {
         const sorts: string[] = [];

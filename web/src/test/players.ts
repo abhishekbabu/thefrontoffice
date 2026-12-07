@@ -7,6 +7,7 @@ export function cardOf(id: string, extra: Partial<PlayerCard> = {}): PlayerCard 
     player_id: id,
     helps: [],
     folded: [],
+    folded_over: "",
     lineup: null,
     columns: { Player: id },
     values: {},
