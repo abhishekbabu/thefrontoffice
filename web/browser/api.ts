@@ -28,6 +28,8 @@ const SEASON: LeagueSchedule = {
       is_mine: false,
       is_opponent: false,
       bid: "",
+      bid_value: null,
+      at: null,
       moves: [
         { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "added", manager: "Rival" },
         { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "added", manager: "Me" },

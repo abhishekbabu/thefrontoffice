@@ -1,5 +1,6 @@
 """The league's recent moves, as a row per transaction: who went where, and who made it."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -33,3 +34,11 @@ class ActivityRow(BaseModel):
         default_factory=list, description="Each player it moved, for the move's own page. Empty where unknown."
     )
     bid: str = Field(default="", description="What a waiver claim was won with, already formatted; empty for none.")
+    bid_value: int | None = Field(
+        default=None,
+        description="A blind bid's winning amount as a whole number, $0 included, to count across moves; null for a "
+        "move no bid decided.",
+    )
+    at: datetime | None = Field(
+        default=None, description="When it happened, aware UTC, to measure time between moves; null where unknown."
+    )

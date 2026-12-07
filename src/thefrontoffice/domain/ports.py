@@ -28,6 +28,7 @@ from thefrontoffice.domain.models import (
     LoggedMove,
     MatchupInput,
     MoveBudget,
+    MoveLog,
     OddsCheck,
     OddsFit,
     OddsModel,
@@ -747,6 +748,15 @@ class TradeLogProvider(Protocol):
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your team made this season, newest first, each side's scoring since; no verdicts, which the
         engine adds."""
+        ...
+
+
+@runtime_checkable
+class MoveLogProvider(Protocol):
+    """A competition whose season of league moves can be read whole: what each manager's profile is counted from."""
+
+    def move_log(self, league_id: str) -> MoveLog:
+        """Every completed move in the league this season, dated where the platform dates it, with every team."""
         ...
 
 

@@ -15,6 +15,8 @@ import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { PlayerActions } from "@/components/league/drawer/actions";
 import { PickupVerdict } from "@/components/league/drawer/pickup";
+import { bidFor } from "@/components/league/managers/bids";
+import { ownerSaid, profileOf } from "@/components/league/managers/profiles";
 import { LatestHeadline, PlayerVerdict } from "@/components/league/drawer/verdict";
 import { MoveRow } from "@/components/league/move";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
@@ -30,6 +32,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatCells, StatList } from "@/components/ui/stat";
 import { Empty, QueryState } from "@/components/ui/state";
 import { MAX_COMPARED, scopeOf } from "@/lib/compare";
+import { ListCompetitions } from "@/lib/queries/app";
+import { GetManagers } from "@/lib/queries/managers";
 import { GetPlayer, GetPlayerTab } from "@/lib/queries/players";
 import { Shown } from "@/lib/screen";
 import type { ActivityRow, PlayerDetail } from "@/lib/types";
@@ -144,6 +148,17 @@ export const PlayerDrawer = Html.component({
           : { competition: props.competition, league: props.league, player: props.player, tab: opened };
       },
     },
+    competitions: { query: ListCompetitions, args: () => ({}) },
+    // How his owner plays, where he is a rival's, and what a blind bid on him would take, where he is nobody's:
+    // read where the league's moves are profiled, as Trades and the table read them.
+    managers: {
+      query: GetManagers,
+      args: ({ props, queries }) =>
+        props.player !== "" &&
+        answered(queries.competitions)?.some((c) => c.key === props.competition && c.profiles_managers)
+          ? { competition: props.competition, league: props.league }
+          : undefined,
+    },
     // His news tab, read alongside the first where it is deferred, for the headline the drawer leads with:
     // the same request the tab makes when opened, so opening it asks nothing again.
     news: {
@@ -191,7 +206,10 @@ export const PlayerDrawer = Html.component({
     const groups = (source?.groups ?? []).filter((group) => group.stats.length > 0).filter(shownHere);
     const moves = source && shownHere({ tab: movesTab }) ? source.moves : [];
     const nothing = Boolean(opened && source && !tables.length && !groups.length && !moves.length);
-    const shownFacts = detail ? facts(detail, { call: false }) : [];
+    const managers = answered(h.queries.managers);
+    const rival = detail ? profileOf(managers, detail.owner) : undefined;
+    const owner = detail && rival && !rival.is_mine ? ownerSaid(detail.owner, rival) : undefined;
+    const shownFacts = detail ? facts(detail, { call: false, owner }) : [];
     const latest = detail?.latest ?? answered(h.queries.news)?.latest ?? null;
     const compared = h.reads.compare?.[scopeOf(competition, league)] ?? [];
     const has = compared.includes(id);
@@ -265,7 +283,13 @@ export const PlayerDrawer = Html.component({
               (detail.available || detail.owner === "") &&
               PickupVerdict(h, {
                 key: `pickup-${detail.player_id}`,
-                props: { competition, league, player: id, available: detail.available },
+                props: {
+                  competition,
+                  league,
+                  player: id,
+                  available: detail.available,
+                  bid: (detail.available && bidFor(managers, detail.position)) || null,
+                },
               }),
             latest && LatestHeadline(h, latest),
             PlayerActions(h, {

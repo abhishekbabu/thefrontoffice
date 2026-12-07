@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import replace
+from datetime import UTC, datetime
 
 from support.nfl import FakeSleeper, league_client, nfl_provider
 
@@ -79,6 +80,7 @@ def test_a_claim_carries_its_bid_and_a_drop_names_who_let_him_go() -> None:
 
     [claim] = _moves(client, "rb1")
     assert claim.bid == "$12"
+    assert claim.bid_value is None  # the league keeps no waiver budget, so no blind bid decided it
     [drop] = _moves(client, "rb2")
     assert drop.who == "Me"
 
@@ -142,3 +144,24 @@ def test_a_trade_between_two_other_teams_is_not_yours_to_log() -> None:
     )
 
     assert nfl_provider(client).trades_made("L1").trades == []
+
+
+def test_the_move_log_is_the_whole_seasons_activity_oldest_first_with_every_team() -> None:
+    claim = Transaction(kind="waiver", roster_ids=[2], adds={"wr9": 2}, drops={}, when=1_763_000_000_000, bid=9)
+    client = league_client(
+        transactions={
+            1: [Transaction(kind="free_agent", roster_ids=[1], adds={"rb1": 1}, drops={}, when=1_762_000_000_000)],
+            3: [claim],
+        }
+    )
+    client.week = 3
+    client.unloaded_weeks = {2}
+    client.league = replace(client.league, waiver_budget=100)
+
+    log = nfl_provider(client).move_log("L1")
+
+    assert log.weeks == 3
+    assert [m.what for m in log.moves] == ["Free agent", "Waiver"]
+    assert log.moves[0].bid_value is None  # a free-agent add, which no bid decided
+    assert (log.moves[1].bid_value, log.moves[1].at) == (9, datetime(2025, 11, 13, 2, 13, 20, tzinfo=UTC))
+    assert log.mine == "Me" and log.mine in log.teams and len(log.teams) == len(client.rosters)

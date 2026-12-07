@@ -8,6 +8,7 @@ import { verdictReason } from "@/components/league/drawer/verdict";
 import { Drawers, playerDrawer, type DrawerState } from "@/components/league/drawers";
 import type { PlayerCard, PlayerDetail } from "@/lib/types";
 import { actionOf } from "@/test/actions";
+import { bidsOf, profileOf, profilesOf } from "@/test/managers";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { playerDetail, role } from "@/test/players";
@@ -311,6 +312,8 @@ describe("the player drawer", () => {
                 is_mine: true,
                 is_opponent: false,
                 bid: "",
+                bid_value: null,
+                at: null,
                 moves: [
                   { player_id: "17", player: "Josh Allen", position: "QB", team: "BUF", change: "added", manager: "Me" },
                   { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "added", manager: "Rival" },
@@ -409,6 +412,39 @@ describe("the player drawer", () => {
         yield* play.expect(Locator.inside(drawer, Locator.text("Keeper"))).toExist();
 
         yield* play.expect(Locator.inside(drawer, Locator.text(`${add.reason} Drop Bench Guy.`))).toExist();
+      }),
+    );
+
+    it.effect("says how a rival owner plays beside his name: style and trades", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, owner: "P Giddey" });
+
+        server.use(
+          http.get("*/competitions", () => HttpResponse.json([{ ...NFL, profiles_managers: true }])),
+          http.get("*/teams/managers", () =>
+            HttpResponse.json(profilesOf([profileOf("P Giddey", { style: "dealer", trades: 4 })])),
+          ),
+        );
+
+        const play = yield* opened();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("P Giddey · dealer, 4 trades"))).toExist();
+      }),
+    );
+
+    it.effect("closes the verdict on adding him with what to bid, where blind bids decide waivers", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, available: true });
+
+        server.use(
+          http.get("*/competitions", () => HttpResponse.json([{ ...NFL, profiles_managers: true }])),
+          http.get("*/teams/managers", () => HttpResponse.json(profilesOf([], [bidsOf("QB", { suggested: 14 })]))),
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+        );
+
+        const play = yield* opened();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("Bid $14"))).toExist();
       }),
     );
   });

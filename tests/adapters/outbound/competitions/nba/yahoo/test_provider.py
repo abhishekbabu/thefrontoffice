@@ -506,6 +506,22 @@ def test_the_schedule_carries_the_leagues_moves_lately_yours_marked() -> None:
     assert (row.what, row.who, row.detail, row.is_mine) == ("Drop", "My Team", "-Jaxson Hayes", True)
 
 
+def test_the_move_log_is_every_move_this_season_oldest_first_with_every_team() -> None:
+    yahoo = FakeYahoo()
+    added = MovedPlayer("478.p.1", "Jaxson Hayes", "C", "UTA", kind="add", source="waivers", destination="Their Team")
+    dropped = MovedPlayer("478.p.2", "Brook Lopez", "C", "LAC", kind="drop", source="My Team", destination="waivers")
+    yahoo.moves = [
+        YahooTransaction(kind="add", timestamp=1_795_000_000, players=(added,), bid="7"),
+        YahooTransaction(kind="drop", timestamp=1_700_000_000, players=(dropped,)),
+    ]
+
+    log = nba_provider(yahoo).move_log("")
+
+    assert [row.what for row in log.moves] == ["Drop", "Waiver"]
+    assert (log.moves[1].bid_value, log.moves[1].at) == (7, datetime.fromtimestamp(1_795_000_000, UTC))
+    assert (log.weeks, log.mine, set(log.teams)) == (5, "My Team", {"My Team", "Their Team"})
+
+
 def test_the_schedule_marks_the_moves_of_the_team_you_play_this_week() -> None:
     yahoo = FakeYahoo()
     now = int(datetime.now(UTC).timestamp())

@@ -739,6 +739,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/teams/managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Managers
+         * @description How each manager plays, from the season's moves, and what blind bids have won, where waivers take them.
+         */
+        get: operations["team_managers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/teams/{team_id}/roster": {
         parameters: {
             query?: never;
@@ -1336,6 +1356,16 @@ export interface components {
              * @default
              */
             bid: string;
+            /**
+             * Bid Value
+             * @description A blind bid's winning amount as a whole number, $0 included, to count across moves; null for a move no bid decided.
+             */
+            bid_value: number | null;
+            /**
+             * At
+             * @description When it happened, aware UTC, to measure time between moves; null where unknown.
+             */
+            at: string | null;
         };
         /**
          * Build
@@ -1739,6 +1769,8 @@ export interface components {
             logs_trades: boolean;
             /** Reads Needs */
             reads_needs: boolean;
+            /** Profiles Managers */
+            profiles_managers: boolean;
             /** Searches Players */
             searches_players: boolean;
             /** Refreshes */
@@ -2756,6 +2788,82 @@ export interface components {
              * @default
              */
             detail: string;
+        };
+        /**
+         * ManagerProfile
+         * @description One manager's season of moves, and the style it reads as.
+         */
+        ManagerProfile: {
+            /** Team */
+            team: string;
+            /**
+             * Is Mine
+             * @default false
+             */
+            is_mine: boolean;
+            /**
+             * Trades
+             * @description Trades completed this season.
+             */
+            trades: number;
+            /**
+             * Adds
+             * @description Players added off the wire — free-agent adds, waiver claims, transfers in.
+             */
+            adds: number;
+            /** Adds Per Week */
+            adds_per_week: number;
+            /**
+             * Days Between Adds
+             * @description The mean days between one add and his next; null with fewer than two dated adds.
+             */
+            days_between_adds: number | null;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "dealer" | "streamer" | "holder";
+            /**
+             * Partners
+             * @description Whom he has traded with, most trades first.
+             */
+            partners: components["schemas"]["TradePartner"][];
+        };
+        /**
+         * ManagerProfiles
+         * @description Every manager's profile, and the league's own thresholds that sort them into a style.
+         */
+        ManagerProfiles: {
+            /**
+             * Profiles
+             * @description Every team, most trades first.
+             */
+            profiles: components["schemas"]["ManagerProfile"][];
+            /**
+             * Weeks
+             * @description The weeks the profiles are counted over.
+             */
+            weeks: number;
+            /**
+             * Dealer Trades
+             * @description The fewest trades that read as a dealer here: the league's top quarter by trades, and never one.
+             */
+            dealer_trades: number;
+            /**
+             * Streamer Adds
+             * @description Adds a week a streamer is above: the league's median manager's. At or under it, a holder.
+             */
+            streamer_adds: number;
+            /**
+             * Beat Share
+             * @description The share of past winning bids a suggested bid is set to beat.
+             */
+            beat_share: number;
+            /**
+             * Bids
+             * @description By position, most bids first, where the league's waivers go to blind bids; empty where none do.
+             */
+            bids: components["schemas"]["PositionBids"][];
         };
         /**
          * MarginRange
@@ -3797,6 +3905,39 @@ export interface components {
              * @description The run in a cell: '11 games · 9th-easiest', '9th-easiest · W15 bye'.
              */
             summary: string;
+        };
+        /**
+         * PositionBids
+         * @description The winning blind bids on players of one position, and the bid that beats most of them.
+         */
+        PositionBids: {
+            /** Position */
+            position: string;
+            /**
+             * Bids
+             * @description Winning bids on record at this position.
+             */
+            bids: number;
+            /** Median */
+            median: number;
+            /** Top */
+            top: number;
+            /**
+             * Suggested
+             * @description The least whole bid above the league's `ManagerProfiles.beat_share` of past winning bids at this position, or across every position where it has too few of its own (`pooled`).
+             */
+            suggested: number;
+            /**
+             * Beats
+             * @description The share of past winning bids the suggestion is above, 0 to 1.
+             */
+            beats: number;
+            /**
+             * Pooled
+             * @description Whether the suggestion is read from every position's bids, this one having too few.
+             * @default false
+             */
+            pooled: boolean;
         };
         /**
          * PositionGroup
@@ -5122,6 +5263,16 @@ export interface components {
              * @enum {string}
              */
             measure: "points" | "value";
+        };
+        /**
+         * TradePartner
+         * @description A team a manager has traded with, and how often.
+         */
+        TradePartner: {
+            /** Team */
+            team: string;
+            /** Trades */
+            trades: number;
         };
         /**
          * TradedSide
@@ -8503,6 +8654,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamNeeds"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    team_managers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfiles"];
                 };
             };
             /** @description Bad Request */

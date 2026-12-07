@@ -6,7 +6,7 @@ it was.
 """
 
 from collections.abc import Collection, Sequence
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from thefrontoffice.adapters.outbound.competitions.dates import day_month
@@ -43,6 +43,11 @@ def recent(transactions: Sequence[LeagueMove], now: datetime, mine: str = "", op
     since = (now - timedelta(days=ACTIVITY_DAYS)).timestamp()
     lately = [t for t in transactions if t.timestamp >= since]
     return [_row(t, mine, opponent) for t in sorted(lately, key=lambda t: t.timestamp, reverse=True)]
+
+
+def season(transactions: Sequence[LeagueMove], mine: str = "") -> list[ActivityRow]:
+    """Every move this season, oldest first: what each manager's profile is counted from."""
+    return [_row(t, mine) for t in sorted(transactions, key=lambda t: t.timestamp)]
 
 
 def pending(waiting: Sequence[LeagueMove], mine: str, opponent: str = "") -> list[ActivityRow]:
@@ -104,6 +109,8 @@ def _row(move: LeagueMove, mine: str, opponent: str = "") -> ActivityRow:
         is_opponent=bool(opponent) and opponent in managers,
         moves=moved,
         bid=f"${move.bid}" if move.bid else "",
+        bid_value=int(move.bid) if move.bid.isdigit() else None,
+        at=datetime.fromtimestamp(move.timestamp, tz=UTC) if move.timestamp else None,
     )
 
 
