@@ -112,6 +112,11 @@ class Player(Protocol):
         ...
 
     @property
+    def owner_key(self) -> str:
+        """The team holding him, by key, where asked for and somebody does; empty otherwise."""
+        ...
+
+    @property
     def waiver_date(self) -> date | None:
         """The day he clears waivers, while he sits on them; None otherwise."""
         ...
@@ -319,6 +324,15 @@ class MovedPlayer(Protocol):
     def source(self) -> str: ...
     @property
     def destination(self) -> str: ...
+    @property
+    def source_key(self) -> str:
+        """The team he left, by key; empty off the wire."""
+        ...
+
+    @property
+    def destination_key(self) -> str:
+        """The team he joined, by key; empty to the wire."""
+        ...
 
 
 class LeagueMove(Protocol):

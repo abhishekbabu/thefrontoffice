@@ -1374,6 +1374,12 @@ export interface components {
              * @default
              */
             manager: string;
+            /**
+             * Team Id
+             * @description The same team by the platform's identifier, as a table row carries it; empty where unknown.
+             * @default
+             */
+            team_id: string;
         };
         /**
          * ActivityRow
@@ -2998,6 +3004,12 @@ export interface components {
             /** Team */
             team: string;
             /**
+             * Team Id
+             * @description The team by the platform's identifier, which a table row or a drawer's owner joins on.
+             * @default
+             */
+            team_id: string;
+            /**
              * Is Mine
              * @default false
              */
@@ -3972,6 +3984,12 @@ export interface components {
              * @default
              */
             owner: string;
+            /**
+             * Owner Id
+             * @description The team holding him by the platform's identifier, as a table row carries it; empty for nobody's or where unknown.
+             * @default
+             */
+            owner_id: string;
             /** @description His club's schedule over the league's playoff periods left; None where none is left or read. */
             playoff_run: components["schemas"]["PlayoffRun"] | null;
             /**

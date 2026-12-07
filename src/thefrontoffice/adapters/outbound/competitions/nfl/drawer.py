@@ -329,6 +329,7 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
         player_id=player_id,
         name=meta.name,
         owner=(owner := history.owner(state, player_id)),
+        owner_id=history.owner_id(state, player_id),
         available=owner == history.FREE_AGENT,
         moves=history.moves(client, state, player_id),
         moves_tab=HISTORY_TAB,

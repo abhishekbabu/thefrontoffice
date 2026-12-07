@@ -33,11 +33,11 @@ const schedule: LeagueSchedule = {
       bid_value: null,
       at: null,
       moves: [
-        { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "added", manager: "Rival" },
-        { player_id: "", player: "$5 FAAB", position: "", team: "", change: "added", manager: "Rival" },
-        { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "added", manager: "Me" },
-        { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "dropped", manager: "Rival" },
-        { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "dropped", manager: "Me" },
+        { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "added", manager: "Rival", team_id: "" },
+        { player_id: "", player: "$5 FAAB", position: "", team: "", change: "added", manager: "Rival", team_id: "" },
+        { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "added", manager: "Me", team_id: "" },
+        { player_id: "rb2", player: "Bad RB", position: "RB", team: "MIA", change: "dropped", manager: "Rival", team_id: "" },
+        { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "dropped", manager: "Me", team_id: "" },
       ],
     },
   ],
@@ -104,7 +104,7 @@ const drop = (who: string, player: string, flags: { is_mine?: boolean; is_oppone
   bid: "",
   bid_value: null,
   at: null,
-  moves: [{ player_id: player, player, position: "WR", team: "KC", change: "dropped" as const, manager: who }],
+  moves: [{ player_id: player, player, position: "WR", team: "KC", change: "dropped" as const, manager: who, team_id: "" }],
 });
 
 const week = { label: "Week 11", week: 11, win: null, date: "", detail: "", result: "", outcome: null, marks: [], playoffs: false };

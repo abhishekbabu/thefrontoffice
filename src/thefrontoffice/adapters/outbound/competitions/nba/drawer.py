@@ -196,6 +196,7 @@ def detail(drawer: Drawer) -> PlayerDetail:
         team=player.team,
         image_url=player.image_url,
         owner=clears(player, drawer.priority) or player.owner,
+        owner_id=player.owner_key,
         available=player.owner in UNHELD or player.waiver_date is not None,
         headline=headline,
         headline_label=f"{unit}, season" if headline else "No games this season",

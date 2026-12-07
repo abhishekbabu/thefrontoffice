@@ -16,11 +16,19 @@ describe("a manager's profile in words", () => {
   it("is found by the name the league's rows carry, and is nothing for a free agent", () => {
     const profiles = profilesOf([GIDDEY]);
 
-    assert.strictEqual(profileOf(profiles, "P Giddey"), GIDDEY);
+    assert.strictEqual(profileOf(profiles, { id: "", name: "P Giddey" }), GIDDEY);
 
-    assert.isUndefined(profileOf(profiles, "Free agent"));
+    assert.isUndefined(profileOf(profiles, { id: "", name: "Free agent" }));
 
-    assert.isUndefined(profileOf(undefined, "P Giddey"));
+    assert.isUndefined(profileOf(undefined, { id: "", name: "P Giddey" }));
+  });
+
+  it("is found by the team's id first, so a team renamed since still finds its own", () => {
+    const keyed = fakeProfile("Old Name", { team_id: "t.4" });
+
+    const profiles = profilesOf([fakeProfile("New Name"), keyed]);
+
+    assert.strictEqual(profileOf(profiles, { id: "t.4", name: "New Name" }), keyed);
   });
 
   it("names his trades, adds a week, the time between them and his usual partner", () => {

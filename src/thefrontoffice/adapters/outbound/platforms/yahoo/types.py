@@ -169,6 +169,9 @@ class YahooPlayer:
     """Whose roster he is on — a team's name, 'Free agent' or 'Waivers' — where his ownership was asked for;
     empty otherwise."""
 
+    owner_key: str = ""
+    """The team holding him, by key, where his ownership was asked for and somebody does; empty otherwise."""
+
     waiver_date: date | None = None
     """The day he clears waivers, while nobody holds him and he sits on them: he can be claimed, not added, until
     then. None for a free agent, a rostered player, or where his ownership was not asked for."""
@@ -250,6 +253,12 @@ class MovedPlayer:
 
     destination: str = ""
     """Whose roster he joined — a team's name — or where to: 'waivers'."""
+
+    source_key: str = ""
+    """The team he left, by key; empty where he came off the wire."""
+
+    destination_key: str = ""
+    """The team he joined, by key; empty where he went to the wire."""
 
 
 @dataclass(frozen=True)
