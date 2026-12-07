@@ -1159,6 +1159,43 @@ def test_a_weeks_days_count_who_each_lineup_can_start_and_none_without_daily_slo
     assert nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).days == []
 
 
+def test_a_weeks_days_already_played_count_the_starts_each_side_made_from_the_box_scores() -> None:
+    """Tuesday is over. Yahoo had your forward in a PF slot and he played, though he is ruled out now; their starter
+    sat out that night. Thursday is still to come and is projected from today's statuses."""
+    tuesday, thursday = date(2026, 2, 10), date(2026, 2, 12)
+    slate = [
+        ScheduledGame(week=0, date=tuesday.isoformat(), home="LAL", away="GSW"),
+        ScheduledGame(week=0, date=thursday.isoformat(), home="LAL", away="BOS"),
+    ]
+    mine = make_player("Now Hurt", key="mine", status="O", selected_position="PF")
+    theirs = make_player("Sat Out", key="theirs", selected_position="PF")
+    yahoo = FakeYahoo(roster=[mine])
+    yahoo.others["t.2"] = [theirs]
+    yahoo.slots = {"PF": 2, "BN": 2}
+    yahoo.day_lines[tuesday] = {"t.1": [replace(mine, status="")], "t.2": [theirs]}
+    scores = box_scores(
+        {"m": [replace(game_log("m", 1, 33.0, "LAL"), date=tuesday.isoformat())]},
+        {"m": "Now Hurt", "t": "Sat Out"},
+    )
+    nba = FakeNBA(slate=slate, scores=scores, today=date(2026, 2, 11))
+
+    days = nba_provider(yahoo, nba=nba).games_of("", 5).days
+
+    assert [(d.day, d.yours, d.theirs) for d in days] == [(tuesday, 1, 0), (thursday, 0, 1)]
+    assert yahoo.days_read == [tuesday]
+
+
+def test_a_weeks_days_played_fall_back_to_the_projection_where_the_lineups_will_not_load() -> None:
+    slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="GSW")]
+    yahoo = FakeYahoo(roster=[make_player("Mine", key="mine", selected_position="PF")])
+    yahoo.slots = {"PF": 1}
+    yahoo.today_error = YahooAPIError("down")
+
+    [day] = nba_provider(yahoo, nba=FakeNBA(slate=slate, today=date(2026, 2, 11))).games_of("", 5).days
+
+    assert day.yours == 1
+
+
 def test_a_daily_weeks_clubs_carry_each_sides_players_and_none_where_lineups_are_weekly() -> None:
     """A guard scored against BOS, so BOS is the only defense ranked and the softest of one."""
     slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="BOS")]

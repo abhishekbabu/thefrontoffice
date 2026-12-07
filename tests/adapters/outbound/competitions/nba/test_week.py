@@ -480,3 +480,36 @@ def test_each_club_in_the_weeks_games_carries_each_sides_players_on_it_and_its_d
     assert [(c.club, c.yours, c.theirs) for c in clubs] == [("BOS", 0, 0), ("LAL", 2, 0), ("NYK", 0, 1)]
     assert (clubs[0].defense, clubs[0].tone) == ("softest of 30", "good")
     assert (clubs[1].defense, clubs[1].tone) == ("", "neutral")
+
+
+def test_a_day_played_counts_the_starts_made_by_who_was_slotted_to_score_and_took_the_floor() -> None:
+    """A starter who played counts; one who sat (0 minutes), a bench player who played and the injured list do not;
+    a starter the box scores cannot place counts where his club played."""
+    slotted = [
+        make_player("Played", key="played", team="LAL", selected_position="PF"),
+        make_player("Sat", key="sat", team="LAL", selected_position="SF"),
+        make_player("Benched", key="benched", team="LAL", selected_position="BN"),
+        make_player("Injured", key="injured", team="LAL", selected_position="IL"),
+        make_player("Unplaced", key="unplaced", team="BOS", selected_position="C"),
+        make_player("Idle", key="idle", team="MIA", selected_position="G"),
+    ]
+    minutes = {"played": 31.0, "sat": 0.0, "benched": 22.0, "injured": 0.0}
+
+    assert week.started(slotted, minutes, {"LAL", "BOS"}) == 2
+
+
+def test_a_day_already_played_reads_the_starts_made_not_todays_statuses() -> None:
+    """Monday is over: a forward now ruled out with no return played it, so the projection would say 0 and the
+    starts made say 1. Wednesday is still to come and is projected."""
+    games = [
+        ScheduledGame(week=0, date="2026-11-23", home="LAL", away="BOS"),
+        ScheduledGame(week=0, date="2026-11-25", home="LAL", away="PHX"),
+    ]
+    hurt = [make_player("Hurt", "SF", "LAL", key="Hurt", status="O", selected_position="SF")]
+    played = lineup.Week(games, ("SF",), date(2026, 11, 24), date(2026, 11, 29))
+
+    projected = week.lineup_days(played, hurt, hurt, {})
+    made = week.lineup_days(played, hurt, hurt, {}, {date(2026, 11, 23): (1, 0)})
+
+    assert [(d.yours, d.theirs) for d in projected] == [(0, 0), (0, 0)]
+    assert [(d.yours, d.theirs) for d in made] == [(1, 0), (0, 0)]
