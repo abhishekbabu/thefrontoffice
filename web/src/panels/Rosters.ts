@@ -5,8 +5,10 @@ import { AsyncResult } from "effect/reactivity";
 import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
 import { PlannedMoves } from "@/components/league/roles/plans";
-import { ReturnCalendar } from "@/components/league/roles/return-calendar";
-import { NeedsLine } from "@/components/league/rosters/needs";
+import { hangingOn, ReturnCalendar, returnCalendar } from "@/components/league/roles/return-calendar";
+import { folds, shownColumns } from "@/components/league/rosters/compact";
+import { GroupedRoster } from "@/components/league/rosters/grouped";
+import { needsSaid } from "@/components/league/rosters/needs";
 import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -14,21 +16,25 @@ import { ExternalLink } from "@/components/ui/controls/external-link";
 import { MARKER } from "@/components/ui/controls/tabs";
 import { ToggleChip } from "@/components/ui/controls/toggle";
 import { SortState } from "@/components/ui/data-table";
-import { Label } from "@/components/ui/label";
+import { Label, Meta } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
+import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { CardNote, QueryState } from "@/components/ui/state";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { ApiError } from "@/lib/api";
 import { Clickable } from "@/lib/clickable";
 import { signed } from "@/lib/format";
 import { GetTeamNeeds } from "@/lib/queries/needs";
+import { GetPlans } from "@/lib/queries/plans";
 import { GetOutlook, GetRoster, GetTeamRoster, GetUntouchables, ListTeams } from "@/lib/queries/teams";
+import { GetWeek } from "@/lib/queries/week";
 import { AppRoute } from "@/lib/route";
-import type { Competition, League, Outlook, TeamRef } from "@/lib/types";
+import type { Competition, League, Outlook, PlayerCard, TeamRef } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
 const RostersPanelMessage = UiSchema.TaggedEnum({
-  ClickedTeam: { team: wire<TeamRef>() },
+  PickedTeam: { value: Schema.String },
+  ClickedStats: {},
   ClickedSortHeader: { sort: Schema.NullOr(SortState) },
   ClickedPlayer: { id: Schema.String },
   RequestedOpenDrawers: { open: DrawerState },
@@ -49,12 +55,15 @@ function selectedTeam(teams: AsyncResult.AsyncResult<readonly TeamRef[], ApiErro
 }
 
 /**
- * Any roster in the league: yours by default, anyone's from the chips.
+ * Any roster in the league: yours by default, anyone's from the team picker.
  *
- * The weeks coming and the squad itself, in the same columns for every team,
- * so another manager's short week reads as plainly as yours. Trades have a
- * page of their own. Any row opens. The team shown is in the address
- * (`?team=4`), so a roster opened from the league table can be linked.
+ * The table first: each player's figure, his run lately, his games, his
+ * status — return day and role in one cell — and a chip only where there is a
+ * strong call or a drop the week's to-do list would make. Per-stat columns sit
+ * behind a toggle. Plans, returns and the weeks ahead follow, each a line
+ * until it has something to say. On a phone the same roster reads as Act on,
+ * then Starting, Bench and Out. The team shown is in the address (`?team=4`),
+ * so a roster opened from the league table can be linked.
  *
  * Yours is read as yours — the columns that say how a player fits your
  * lineup — and anybody else's as theirs; each keeps its own sort, as two
@@ -66,9 +75,26 @@ export const RostersPanel = Html.component({
   model: Schema.Struct({
     drawer: Schema.NullOr(DrawerState),
     sorts: Schema.Struct({ mine: Schema.NullOr(SortState), theirs: Schema.NullOr(SortState) }),
+    /** Whether the per-stat columns a compact table folds away are shown. */
+    stats: Schema.Boolean,
   }),
   message: RostersPanelMessage,
   queries: {
+    // Yours only: the drops the week's to-do list would make, and the moves planned.
+    week: {
+      query: GetWeek,
+      args: ({ props, queries }) =>
+        yours(selectedTeam(queries.teams, props.route))
+          ? { competition: props.competition.key, league: props.league.league_id }
+          : undefined,
+    },
+    plans: {
+      query: GetPlans,
+      args: ({ props, queries }) =>
+        yours(selectedTeam(queries.teams, props.route))
+          ? { competition: props.competition.key, league: props.league.league_id }
+          : undefined,
+    },
     teams: {
       query: ListTeams,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
@@ -125,18 +151,22 @@ export const RostersPanel = Html.component({
     },
   },
 }).make({
-  init: () => ({ drawer: null, sorts: { mine: null, theirs: null } }),
+  init: () => ({ drawer: null, sorts: { mine: null, theirs: null }, stats: false }),
   update: {
     // Yours clears the address's team rather than naming it: the page's own default.
-    ClickedTeam: ($, { team }) =>
-      $.run(
+    PickedTeam: ($, { value }) => {
+      const team = AsyncResult.isSuccess($.queries.teams) ? $.queries.teams.value.find((t) => t.team_id === value) : undefined;
+
+      return $.run(
         Router.PatchSearch.make({
           route: $.props.route,
-          patch: { team: team.is_mine ? undefined : team.team_id },
+          patch: { team: team === undefined || team.is_mine ? undefined : team.team_id },
           history: "push",
           scroll: false,
         }).pipe(Command.asNoop),
-      ).viewTransition([MARKER]),
+      ).viewTransition([MARKER]);
+    },
+    ClickedStats: ($) => $.evolve({ stats: (stats) => !stats }),
     ClickedSortHeader: ($, { sort }) =>
       $.evolve({
         sorts: (sorts) =>
@@ -154,43 +184,45 @@ export const RostersPanel = Html.component({
     const roster = mine ? h.queries.mine : h.queries.theirs;
     const untouchables = AsyncResult.isSuccess(h.queries.untouchables) ? h.queries.untouchables.value.player_ids : [];
     const open = (id: string) => RostersPanelMessage.ClickedPlayer({ id });
+    const at = { competition: competition.key, league: league.league_id };
+
+    const needs = AsyncResult.isSuccess(h.queries.needs)
+      ? h.queries.needs.value.find((n) => (selected === undefined ? n.is_mine : n.team_id === selected.team_id))
+      : undefined;
+
+    // The players the week's to-do list would release: the roster's drop calls, read from the list itself.
+    const actions = mine && AsyncResult.isSuccess(h.queries.week) ? (h.queries.week.value?.actions ?? []) : [];
+
+    const drops = new Set(actions.flatMap((action) => (action.drop ? [action.drop] : [])));
+
+    const planned = AsyncResult.isSuccess(h.queries.plans) ? h.queries.plans.value.moves.length : 0;
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
-      teams.length > 1 &&
-        h.div.class("flex flex-wrap gap-1.5 px-5 pt-5").children(
-          teams.map((t) =>
-            ToggleChip(h, {
-              pressed: t.team_id === selected?.team_id,
-              onClick: RostersPanelMessage.ClickedTeam({ team: t }),
-              group: "rosters-team",
-            })
-              .key(t.team_id)
-              .children(
-                h.span.class("max-w-[14rem] truncate").children(t.name),
-                t.is_mine && h.span.class("font-mono text-[10px] uppercase tracking-[0.08em] opacity-70").children("you"),
+      h.div.class("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-5").children(
+        teams.length > 1 &&
+          h.select
+            .class("h-9 max-w-[16rem] rounded-md border border-input bg-background px-2 text-[13px] font-medium max-md:h-11 max-md:text-base")
+            .attrs({ "aria-label": "Team" })
+            .value(selected?.team_id ?? "")
+            .on("change", ({ value }) => RostersPanelMessage.PickedTeam({ value }))
+            .children(
+              teams.map((t) =>
+                h.option
+                  .key(t.team_id)
+                  .attrs({ value: t.team_id })
+                  .children(t.is_mine ? `${t.name} (you)` : t.name),
               ),
-          ),
-        ),
-
-      AsyncResult.isSuccess(h.queries.needs) &&
-        NeedsLine(
-          h,
-          h.queries.needs.value.find((n) => (selected === undefined ? n.is_mine : n.team_id === selected.team_id)),
-        ),
+            ),
+        needs && needsSaid(needs) && Meta(h).children(needsSaid(needs)),
+      ),
 
       QueryState(h, roster, { lines: 5 }),
 
       AsyncResult.isSuccess(roster) &&
         h.div.class("flex flex-col gap-4 p-5").children(
-          competition.plans_weeks && WeeksAhead(h, { outlook: h.queries.outlook, onOpen: open }),
-          ReturnCalendar(h, {
-            players: roster.value,
-            onOpen: open,
-            plan: mine ? { competition: competition.key, league: league.league_id } : undefined,
-          }),
-          mine && PlannedMoves(h, { key: "planned", props: { competition: competition.key, league: league.league_id } }),
-          Card(h).children(
+          // The table on a wide screen; the grouped roster on a phone, where seventeen columns cannot fit.
+          Card(h, "max-md:hidden").children(
             CardHeader(h).children(
               h.span.class("flex items-center gap-1").children(
                 selected?.name ?? "Squad",
@@ -201,17 +233,41 @@ export const RostersPanel = Html.component({
                     props: { href: selected.url, label: `Open ${selected.name} on the platform` },
                   }),
               ),
-              h.span(`${roster.value.length} players`),
+              h.span.class("flex items-center gap-2").children(
+                h.span(`${roster.value.length} players`),
+                folds(roster.value) &&
+                  ToggleChip(h, { pressed: model.stats, onClick: RostersPanelMessage.ClickedStats(), class: "h-7" }).children("Stats"),
+              ),
             ),
             RosterTable(h, {
-              players: [...roster.value],
+              players: shownColumns(roster.value, model.stats),
               empty: { title: "No players" },
               onOpen: open,
               sort: mine ? model.sorts.mine : model.sorts.theirs,
               onSort: (sort) => RostersPanelMessage.ClickedSortHeader({ sort }),
               untouchable: mine ? (id) => untouchables.includes(id) : undefined,
+              roster: { drops, lock: mine ? at : undefined },
             }),
           ),
+          h.div.class("md:hidden").children(
+            GroupedRoster(h, {
+              players: roster.value,
+              drops,
+              onOpen: open,
+              locked: (id) => mine && untouchables.includes(id),
+            }),
+          ),
+          // Nothing planned is a line that opens to plan one, not a card saying so.
+          mine &&
+            (planned > 0
+              ? PlannedMoves(h, { key: "planned", props: at })
+              : Disclosure(h, {
+                  summary: ["Plans (0)"],
+                  class: "rounded-lg border",
+                  children: [PlannedMoves(h, { key: "planned", props: at })],
+                })),
+          Returns(h, { players: roster.value, onOpen: open, plan: mine ? at : undefined }),
+          competition.plans_weeks && WeeksAhead(h, { outlook: h.queries.outlook, onOpen: open }),
         ),
       Drawers(h, {
         props: { competition: competition.key, league: league.league_id, open: model.drawer },
@@ -223,6 +279,26 @@ export const RostersPanel = Html.component({
     );
   },
 });
+
+/**
+ * The return calendar, folded to one line under the table: each status cell
+ * already dates its own player's return, so the calendar is for planning
+ * around them — whose work a return moves, and a drop for that day.
+ */
+function Returns<M>(
+  h: Html.H<M>,
+  { players, onOpen, plan }: { players: readonly PlayerCard[]; onOpen: (id: string) => M; plan: { competition: string; league: string } | undefined },
+) {
+  const count = returnCalendar(players).reduce((total, day) => total + day.returns.length, 0) + hangingOn(players).length;
+
+  if (count === 0) return null;
+
+  return Disclosure(h, {
+    summary: [`Returns (${count})`],
+    class: "rounded-lg border",
+    children: [ReturnCalendar(h, { players, onOpen, plan })],
+  });
+}
 
 /** Whether the team shown is yours: it is, until the teams say otherwise. */
 function yours(selected: TeamRef | undefined): boolean {
@@ -252,7 +328,7 @@ function WeeksAhead<M>(
     const runs = data.runs;
 
     return ListCard(h, {
-      title: "Weeks ahead",
+      title: "Next weeks",
       count: runs.length ? `${runs.length} to watch` : undefined,
       children: [FixtureGrid(h, { outlook: data, onOpen })],
     });
@@ -272,7 +348,7 @@ function WeeksAhead<M>(
   const figure = (value: number) => (games ? `${Number(value.toFixed(1))} games` : `${value.toFixed(1)} proj`);
 
   return ListCard(h, {
-    title: "Weeks ahead",
+    title: "Next weeks",
     count: short ? `${short} short` : usual != null ? `usual week ${figure(usual)}` : undefined,
     loading: AsyncResult.isInitial(outlook),
     error: AsyncResult.isFailure(outlook) ? Cause.squash(outlook.cause) : null,

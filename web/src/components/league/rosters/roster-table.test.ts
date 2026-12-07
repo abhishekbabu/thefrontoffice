@@ -151,6 +151,39 @@ describe("RosterTable", () => {
         assert.include(play.root.text(), "GTD");
       }),
     );
+
+    it.effect("on a roster, moves his return day and role into the status cell and chips a drop", () =>
+      Effect.gen(function* () {
+        const back = { day: "2027-01-02", firm: true, source: "ESPN", status: "Out", word: "", as_of: null, url: "" };
+
+        const row: PlayerCard = {
+          ...card("Chet", "—"),
+          columns: { Player: "Chet", Status: "O", Trade: "" },
+          roles: { Player: "player", Status: "status", Trade: "market" },
+          expected_return: back,
+          dependence: role("boosted"),
+        };
+
+        const drops = new Set(["Chet"]);
+
+        const play = yield* HtmlPlay.make(
+          showing((h) =>
+            RosterTable(h, { players: [row], empty: { title: "Nobody" }, sort: null, onSort: unsorted, roster: { drops } }),
+          ),
+          {},
+        );
+
+        const cells = play.root.all(Locator.tag("td")).map((td) => Locator.textOf(td));
+
+        assert.notInclude(cells[0], "12 Dec");
+
+        assert.include(cells[1], "2 Jan");
+
+        assert.include(cells[1], "12 Dec");
+
+        assert.include(cells[2], "Drop");
+      }),
+    );
   });
 });
 
