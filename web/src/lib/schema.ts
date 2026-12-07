@@ -3712,6 +3712,11 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Lineup
+             * @description Your starters' matches that week, one week each, hardest first, where the competition rates its fixtures; empty elsewhere.
+             */
+            lineup: components["schemas"]["FixtureRun"][];
         };
         /**
          * Spot

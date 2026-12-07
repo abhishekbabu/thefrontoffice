@@ -1140,7 +1140,8 @@ def test_a_weeks_real_games_are_those_inside_its_dates_marked_where_you_have_pla
     assert [(g.away, g.home) for g in games] == [("GSW", "LAL"), ("MIA", "NYK")]
     assert "final" in games[0].detail
     assert [p.name for p in games[0].yours] == ["Roster One"]  # an LAL forward
-    assert games[1].yours == []
+    assert [p.name for p in games[0].theirs] == ["Their Team One"]  # your opponent's, at the same club
+    assert games[1].yours == games[1].theirs == []
 
 
 def test_a_week_with_no_matchup_has_no_dates_to_list_games_by() -> None:

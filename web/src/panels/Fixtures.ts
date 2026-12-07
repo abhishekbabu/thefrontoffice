@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { DrawerState, Drawers } from "@/components/league/drawers";
+import { DrawerState, Drawers, playerDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
 import { WeekPane, WeekStepper, stepWeek, weekShown } from "@/components/league/week-stepper";
 import { Label, Meta } from "@/components/ui/label";
@@ -13,6 +13,8 @@ import { GetSeason } from "@/lib/queries/teams";
 import { GetGamesOf, GetWeek } from "@/lib/queries/week";
 import { AppRoute } from "@/lib/route";
 import { kickoff } from "@/lib/times";
+import { DayGrid, slot } from "@/panels/fixtures/days";
+import { LineupFixtures } from "@/panels/fixtures/lineup";
 import { toneText } from "@/lib/tone";
 import type { Competition, League, Match } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,7 @@ const FixturesPanelMessage = UiSchema.TaggedEnum({
   ClickedGame: { game: wire<Match>() },
   RequestedCloseGame: {},
   ClickedGamePlayer: { id: Schema.String },
+  ClickedLineupPlayer: { id: Schema.String },
   RequestedWeekStepper: { week: Schema.Number },
   RequestedNextPane: {},
   RequestedPreviousPane: {},
@@ -34,6 +37,10 @@ const FixturesPanelMessage = UiSchema.TaggedEnum({
 
 /**
  * The real games a fantasy week is made of, by kickoff, with whose players are in each and who has a bye.
+ *
+ * Led by what the week means for your lineup: where lineups are set a day at
+ * a time, how many of your players and your opponent's play each day; where
+ * the competition rates its fixtures, how hard each of your starters' is.
  *
  * Where the competition pages through the season, so does this: the same
  * stepper, keys and swipe as the Matchup page, against the same range, read
@@ -98,6 +105,7 @@ export const FixturesPanel = Html.component({
           drawer: { kind: "player", id, back: { label: `${game.away} at ${game.home}`, open: GAME } },
         });
       },
+      ClickedLineupPlayer: ({ id }) => $.evolve({ drawer: playerDrawer(id) }),
       RequestedWeekStepper: ({ week }) => step(week),
       RequestedNextPane: () => (shown !== undefined && shown.week < shown.last ? step(shown.week + 1) : $.model),
       RequestedPreviousPane: () => (shown !== undefined && shown.week > shown.first ? step(shown.week - 1) : $.model),
@@ -114,6 +122,7 @@ export const FixturesPanel = Html.component({
     const rows = browses ? slate?.games : Option.getOrUndefined(AsyncResult.value(h.queries.schedule))?.matches;
     const byes = (browses && slate?.byes) || [];
     const note = (browses && slate?.note) || "";
+    const lineup = (browses && slate?.lineup) || [];
     const game = model.game;
 
     return h.div.class("contents").children(
@@ -148,7 +157,12 @@ export const FixturesPanel = Html.component({
             RequestedPrevious: () => FixturesPanelMessage.RequestedPreviousPane(),
           },
           slots: {
-            content: Games(h, { rows, byes, note, onOpen: (open) => FixturesPanelMessage.ClickedGame({ game: open }) }),
+            content: h.div.class("flex flex-col gap-4").children(
+              competition.browses_days && DayGrid(h, { games: rows }),
+              lineup.length > 0 &&
+                LineupFixtures(h, { runs: lineup, onOpen: (id) => FixturesPanelMessage.ClickedLineupPlayer({ id }) }),
+              Games(h, { rows, byes, note, onOpen: (open) => FixturesPanelMessage.ClickedGame({ game: open }) }),
+            ),
           },
         }),
       SlideOver(h, {
@@ -208,9 +222,6 @@ function GameDetail<M>(h: Html.H<M>, { game, onClose, onOpen }: { game: Match; o
     ),
   );
 }
-
-/** When a game starts: its kickoff in the viewer's zone where known, the day the schedule gives otherwise. */
-const slot = (game: Match) => (game.kickoff ? kickoff(game.kickoff) : game.label);
 
 /**
  * The week's games under one heading per kickoff, so a time is said once
