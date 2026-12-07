@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from thefrontoffice.application.answers import Answers
 from thefrontoffice.application.contest import contest
 from thefrontoffice.application.decisions import DecisionLog
+from thefrontoffice.application.fitting import ranked as by_needs
 from thefrontoffice.application.forecasting import ForecastEngine, ranked
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.plans import RosterPlans
@@ -23,6 +24,8 @@ from thefrontoffice.application.season import SeasonEngine
 from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
+    MAX_PAGE,
+    NEEDS_SORT,
     Action,
     CategoryLine,
     Forecast,
@@ -35,11 +38,22 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayoffOdds,
     Summary,
+    TeamNeeds,
     WeekGlance,
 )
-from thefrontoffice.domain.ports import AnswerStore, ClaimWindowProvider, MoveBudgetProvider, WeekProvider
+from thefrontoffice.domain.ports import (
+    AnswerStore,
+    ClaimWindowProvider,
+    MoveBudgetProvider,
+    TeamNeedsProvider,
+    WeekProvider,
+)
 
 logger = logging.getLogger(__name__)
+
+NEEDS_POOL = 100
+"""How much of the competition's own ranking a wire ranked by your needs re-ranks: its best hundred. Further down,
+a player who gives a lot of one category gives too little of the rest to be worth an add; those keep its order."""
 
 
 @dataclass(frozen=True)
@@ -78,7 +92,7 @@ class WeekEngine:
     `forecast` and `season` are None for a competition that cannot be
     simulated; the week is then the provider's alone. `budget` is None for
     one that rations no moves, or cannot say what is left of them; `claims` for
-    one without waivers.
+    one without waivers; `needs` for one that cannot say what a team is short of.
     """
 
     def __init__(
@@ -95,6 +109,7 @@ class WeekEngine:
         plans: RosterPlans | None = None,
         watching: WatchedPlayers | None,
         log: DecisionLog | None = None,
+        needs: TeamNeedsProvider | None = None,
     ):
         self.provider = provider
         self.log = log
@@ -107,6 +122,7 @@ class WeekEngine:
         self.claims = claims
         self.plans = plans
         self.watching = watching
+        self.needs = needs
 
     def week(self, league_id: str) -> WeekView:
         """The week as it stands, with the chance of winning it and what it is worth to the playoffs."""
@@ -190,8 +206,12 @@ class WeekEngine:
 
     def wire(self, league_id: str, query: PlayerQuery) -> WirePage:
         """One page of free agents, with what is left of the moves to add one by, each priced at what he would do
-        to this week's chance."""
-        page = self.provider.free_agents(league_id, query)
+        to this week's chance. Asked by your needs (`NEEDS_SORT`), ranked by them (`by_needs`)."""
+        page = (
+            self._by_needs(league_id, query)
+            if query.sort == NEEDS_SORT
+            else self.provider.free_agents(league_id, query)
+        )
         page = page.model_copy(update={"budget": self._budget(league_id), "players": self._waiting(league_id, page)})
         if self.forecast is None:
             return WirePage(page=page)
@@ -201,6 +221,61 @@ class WeekEngine:
             logger.warning(f"Showing free agents without their chance of winning: {e}")
             return WirePage(page=page)
         return WirePage(page=page, chances=chances, priced=True)
+
+    def _by_needs(self, league_id: str, query: PlayerQuery) -> PlayerPage:
+        """A window onto the wire with the to-do list's adds first, then the competition's best `NEEDS_POOL` by fit
+        to your needs, then the rest in its order; the page carries those adds as its `picks`.
+
+        An add the pool's best do not hold is fetched by id, so the add the week's page names always leads this one,
+        filters allowing.
+        """
+        picks = self._picks(league_id)
+        asked = query.model_copy(update={"sort": "", "offset": 0, "limit": NEEDS_POOL})
+        head = self.provider.free_agents(league_id, asked)
+        wanted = [pid for pid in dict.fromkeys(a.player_id for a in picks) if not query.ids or pid in query.ids]
+        held = {card.player_id for card in head.players}
+        missing = [pid for pid in wanted if pid not in held]
+        extra = (
+            self.provider.free_agents(league_id, asked.model_copy(update={"ids": missing, "limit": MAX_PAGE})).players
+            if missing
+            else []
+        )
+        ordered = by_needs([*head.players, *extra], self._mine(league_id), wanted)
+        rows = ordered[query.offset : query.offset + query.limit]
+        short = query.limit - len(rows)
+        if short > 0 and head.total > NEEDS_POOL:
+            placed = {card.player_id for card in ordered}
+            start = NEEDS_POOL + max(0, query.offset + len(rows) - len(ordered))
+            more = query.model_copy(update={"sort": "", "offset": start, "limit": min(MAX_PAGE, short + len(extra))})
+            rows += [c for c in self.provider.free_agents(league_id, more).players if c.player_id not in placed][:short]
+        shown = {card.player_id for card in ordered}
+        return head.model_copy(
+            update={
+                "players": rows,
+                "offset": query.offset,
+                "limit": query.limit,
+                "picks": [a for a in picks if a.player_id in shown],
+            }
+        )
+
+    def _picks(self, league_id: str) -> list[Action]:
+        """The to-do list's adds, in its order: the moves the week's page names."""
+        try:
+            actions = self.to_do(league_id).actions
+        except FrontOfficeError as e:
+            logger.warning(f"Ranking the wire without the to-do list's adds: {e}")
+            return []
+        return [a for a in actions if a.pickup is not None and a.player_id]
+
+    def _mine(self, league_id: str) -> TeamNeeds | None:
+        """Your own team's needs; None where the competition cannot read them."""
+        if self.needs is None:
+            return None
+        try:
+            return next((n for n in self.needs.team_needs(league_id) if n.is_mine), None)
+        except FrontOfficeError as e:
+            logger.warning(f"Ranking the wire without your needs: {e}")
+            return None
 
     def _watched(self, league_id: str, actions: list[Action] | None) -> list[Action] | None:
         """The list with an add for each watched player whose role opened and whom it does not already move."""

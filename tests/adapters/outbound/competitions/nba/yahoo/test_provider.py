@@ -75,6 +75,8 @@ from thefrontoffice.domain.errors import (
     UnsupportedError,
 )
 from thefrontoffice.domain.models import (
+    GAMES_COLUMN,
+    PLAYER_COLUMN,
     Action,
     Freshness,
     PlayerQuery,
@@ -1837,6 +1839,21 @@ def test_the_wire_leads_with_who_can_play_this_week_not_the_best_a_game_ruled_ou
 
     assert [card.player_id for card in agents] == ["available", "curry"]
     assert (agents[1].columns["Status"], agents[1].notes["Status"]) == ("O", "back ~27 Nov")
+    assert [card.values.get(GAMES_COLUMN) for card in agents] == [3.0, 0.0]
+    assert agents[0].roles[GAMES_COLUMN] == "games"
+
+
+@pytest.mark.parametrize("league", [yahoo_league(), POINTS_LEAGUE], ids=["categories", "points"])
+def test_the_wire_names_the_columns_that_only_break_a_players_figure_down(league: YahooLeague) -> None:
+    weights = WEIGHTS if league is POINTS_LEAGUE else None
+    yahoo = FakeYahoo(roster=[STARTER], available=[CURRY], weights=weights)
+
+    page = nba_provider(yahoo, league=league).free_agents("", PlayerQuery())
+
+    shown = set(page.players[0].columns)
+    assert page.breakdown
+    assert set(page.breakdown) <= shown
+    assert PLAYER_COLUMN not in page.breakdown
 
 
 def test_a_week_to_come_reads_each_players_games_in_it() -> None:

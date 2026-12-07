@@ -25,6 +25,11 @@ class TeamNeeds(BaseModel):
         default_factory=list,
         description="Those it sits furthest above the league in, strongest first: what it can give up.",
     )
+    fewer_wins: list[str] = Field(
+        default_factory=list,
+        description="The categories the league awards to whoever has less of them — turnovers — so a player helps by "
+        "putting up less. Empty in a points league.",
+    )
     crunch: list[PlayerRef] = Field(
         default_factory=list,
         description="Players due back soon from an injured slot with no open spot to return to; `detail` says when.",

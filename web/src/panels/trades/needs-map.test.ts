@@ -4,6 +4,7 @@ import { FIT_MOST, fitOf, ranked } from "@/panels/trades/needs-map";
 
 const need = (team_id: string, weak: string[], spare: string[], is_mine = false): TeamNeeds => ({
   team_id,
+  fewer_wins: [],
   team: team_id.toUpperCase(),
   is_mine,
   format: "categories",

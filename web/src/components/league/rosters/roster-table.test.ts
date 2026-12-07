@@ -9,6 +9,7 @@ import { role } from "@/test/players";
 
 const card = (id: string, without: string, notes: Record<string, string> = {}): PlayerCard => ({
   player_id: id,
+  helps: [],
   columns: { Player: id, Without: without },
   values: {},
   pickup: null,

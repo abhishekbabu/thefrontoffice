@@ -38,6 +38,7 @@ const league: League = { league_id: "R1", name: "Sunday Money", detail: "", url:
 
 const card = (id: string): PlayerCard => ({
   player_id: id,
+  helps: [],
   columns: { Player: id },
   values: {},
   pickup: null,
@@ -59,6 +60,8 @@ const card = (id: string): PlayerCard => ({
 /** A page of the wire: `players` of `total`, fifty to a page. */
 const wire = (players: PlayerCard[], total = players.length): PlayerPage => ({
   players,
+  breakdown: [],
+  picks: [],
   total,
   offset: 0,
   watchable: false,

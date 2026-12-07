@@ -5,6 +5,7 @@ import { role } from "@/test/players";
 
 const card = (id: string, name: string, extra: Partial<PlayerCard> = {}): PlayerCard => ({
   player_id: id,
+  helps: [],
   columns: { Player: name },
   values: {},
   pickup: null,

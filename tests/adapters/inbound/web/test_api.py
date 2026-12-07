@@ -1178,6 +1178,14 @@ def test_a_free_agent_page_is_bounded_as_the_query_is() -> None:
     assert response.status_code == 422
 
 
+def test_a_free_agent_page_reads_its_filters_from_the_query_string() -> None:
+    provider = _WireProvider(None)
+    url = "/api/competitions/nfl-sleeper/leagues/L1/free-agents?pickup=keeper&ids=a&ids=b"
+
+    assert _client(provider).get(url).status_code == 200
+    assert (provider.query.pickup, provider.query.ids) == ("keeper", ["a", "b"])
+
+
 class _SeasonProvider(_SummaryProvider):
     """A provider whose season can be simulated, or whose simulation fails."""
 

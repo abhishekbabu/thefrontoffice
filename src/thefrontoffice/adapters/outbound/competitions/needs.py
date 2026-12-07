@@ -114,8 +114,9 @@ def needs(
     format: ContestFormat,
     is_mine: bool = False,
     crunched: Sequence[PlayerRef] = (),
+    fewer_wins: Collection[str] = (),
 ) -> TeamNeeds:
-    """One team's needs from its standing in each margin and its crunch."""
+    """One team's needs from its standing in each margin and its crunch; `fewer_wins`, the margins won by less."""
     return TeamNeeds(
         team_id=team_id,
         team=team,
@@ -123,5 +124,6 @@ def needs(
         format=format,
         weak=weak(stands),
         spare=spare(stands),
+        fewer_wins=sorted(fewer_wins),
         crunch=list(crunched),
     )

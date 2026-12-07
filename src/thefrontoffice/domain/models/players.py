@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
 from thefrontoffice.domain.models.claims import ClaimWindow
-from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
 from thefrontoffice.domain.models.season import PlayoffRun
 from thefrontoffice.domain.models.trade_value import MarketRead
@@ -18,6 +17,10 @@ PAGE_SIZE = 50
 
 MAX_PAGE = 200
 """The most rows one page may hold: as many as a screen could ever show at once."""
+
+NEEDS_SORT = "needs"
+"""The order a wire is asked for by your needs (`PlayerQuery.sort`): the to-do list's adds first, then the rest by how
+much they give of what your team is short of. Lower case, so no column heading is ever taken for it."""
 
 Pickup = Literal["streamer", "keeper"]
 """What an add is for: a streamer plays this week's games and goes again; a keeper is worth his spot for the
@@ -33,7 +36,10 @@ class PlayerOrder(BaseModel):
     kept last in both directions.
     """
 
-    sort: str = Field(default="", description="Column to order by. Empty means the competition's own ranking.")
+    sort: str = Field(
+        default="",
+        description=f"Column to order by. Empty means the competition's own ranking; {NEEDS_SORT!r}, by your needs.",
+    )
     descending: bool = True
 
     def ordered(self, cards: list[PlayerCard]) -> list[PlayerCard]:
@@ -75,35 +81,8 @@ class PlayerQuery(PlayerOrder):
     view: str = Field(
         default="", description="One of the page's `views` to list instead of the whole pool. Empty is the pool."
     )
-
-
-class PlayerPage(BaseModel):
-    """One window onto a player list, and how much there is to page through."""
-
-    players: list[PlayerCard] = Field(default_factory=list)
-    total: int = Field(default=0, description="Rows matching the filters, before the window.")
-    offset: int = 0
-    limit: int = Field(default=PAGE_SIZE, description="The window's size, which the next page steps by.")
-    positions: list[str] = Field(
-        default_factory=list,
-        description="Every position in the unfiltered pool, so a filter can be offered without guessing.",
-    )
-    views: list[str] = Field(
-        default_factory=list,
-        description="Other lists of the pool the competition offers, by name: 'Trending', 'IR'. Empty where none.",
-    )
-    hints: dict[str, str] = Field(
-        default_factory=dict,
-        description="What a column measures, by its heading, where the heading alone would mislead: said on hover.",
-    )
-    budget: list[MoveBudget] = Field(
-        default_factory=list,
-        description="What the league rations adding one of them by, as it stands: empty where it rations nothing.",
-    )
-    watchable: bool = Field(
-        default=False,
-        description="Whether these are players nobody holds, each of whom can be starred to watch for a role opening.",
-    )
+    pickup: Pickup | None = Field(default=None, description="Keep only streamers, or only keepers. Null keeps all.")
+    ids: list[str] = Field(default_factory=list, description="Keep only these players, by id. Empty keeps all.")
 
 
 Lineup = Literal["starter", "bench", "reserve"]
@@ -127,7 +106,13 @@ OPPONENT_COLUMN = "Opponent"
 MARKET_COLUMN = "Trade"
 """The column holding a strong call on a rostered player's price (`MarketRead.strong`), blank for any other."""
 
-ColumnRole = Literal["player", "status", "slot", "opponent", "market"]
+GAMES_COLUMN = "G left"
+"""The column holding how many games a player has left this week, where a week holds more than one."""
+
+VALUE_COLUMN = "Value"
+"""The column holding what one game of a player is worth in the league's scoring, where a competition reads one."""
+
+ColumnRole = Literal["player", "status", "slot", "opponent", "market", "games", "value"]
 """What a column is, for the few a table renders as more than text. A column with a role reads as words, even one
 with a number behind it to sort by."""
 
@@ -137,6 +122,8 @@ _ROLES: dict[str, ColumnRole] = {
     SLOT_COLUMN: "slot",
     OPPONENT_COLUMN: "opponent",
     MARKET_COLUMN: "market",
+    GAMES_COLUMN: "games",
+    VALUE_COLUMN: "value",
 }
 
 
@@ -227,6 +214,13 @@ class PlayerCard(BaseModel):
     claim: ClaimWindow | None = Field(
         default=None,
         description="On the wire: when a claim on him clears and the games it misses, where he is on waivers.",
+    )
+    helps: list[str] = Field(
+        default_factory=list,
+        description=(
+            f"On a wire ranked by your needs ({NEEDS_SORT!r}): the categories, or positions, you are short of that he "
+            "gives more of than the rest of it, most first. Empty otherwise."
+        ),
     )
     as_of: datetime | None = Field(
         default=None,

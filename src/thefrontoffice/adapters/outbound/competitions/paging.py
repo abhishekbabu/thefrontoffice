@@ -42,6 +42,10 @@ def page(
 
 
 def _matches(card: PlayerCard, query: PlayerQuery, filters: Mapping[str, frozenset[str]]) -> bool:
+    if query.ids and card.player_id not in query.ids:
+        return False
+    if query.pickup is not None and card.pickup != query.pickup:
+        return False
     if query.position and not _plays(card.columns.get(POSITION_COLUMN, ""), query.position, filters):
         return False
     if not query.search:

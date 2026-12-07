@@ -410,6 +410,7 @@ class Wiring:
             plans=self.plan(entry, provider),
             watching=WatchedPlayers(self.watchlists, entry.key, provider, move=provider.roster_move()),
             log=self.log,
+            needs=provider if isinstance(provider, TeamNeedsProvider) else None,
         )
 
     def inbox(self) -> InboxEngine:

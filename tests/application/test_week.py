@@ -20,6 +20,7 @@ from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.application.week import WeekEngine
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
+    NEEDS_SORT,
     Action,
     CategoryLine,
     CategoryMatchup,
@@ -43,6 +44,7 @@ from thefrontoffice.domain.models import (
     StatLines,
     Summary,
     TaskVerdict,
+    TeamNeeds,
     TeamRecord,
     WeekRange,
 )
@@ -492,3 +494,83 @@ def test_a_day_without_a_rebuild_or_a_forecast_is_the_day_alone() -> None:
     assert _engine(_Days(), simulated=False).day("L1", SHOWN).contest is None
     assert _engine(_Days()).day("L1", Summary()).contest is None
     assert _engine(_Days(FrontOfficeError("down"))).day("L1", SHOWN).contest is None
+
+
+# ── the wire by your needs ──────────────────────────────────────────────
+
+POOL = [f"p{i:03d}" for i in range(130)]
+SHORT = TeamNeeds(team_id="1", team="Me", is_mine=True, format="categories", weak=["AST"])
+ADD_LATE = Action(
+    kind="waiver", urgency="soon", title="Add P120", reason="", key="add:p120", player_id="p120", pickup="streamer"
+)
+
+
+class _Pooled(_Provider):
+    """A wire of 130 in the competition's order, windowed as a provider pages it; p020 gives the most assists."""
+
+    def __init__(self, *, needs_error: Exception | None = None, actions: list[Action] | None = None) -> None:
+        super().__init__(actions=actions)
+        self.needs_error = needs_error
+
+    def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
+        kept = [pid for pid in POOL if not query.ids or pid in query.ids]
+        cards = [
+            PlayerCard(player_id=pid, columns={"Player": pid}, values={"AST": 9.0 if pid == "p020" else 1.0})
+            for pid in kept
+        ]
+        window = cards[query.offset : query.offset + query.limit]
+        return PlayerPage(players=window, total=len(cards), offset=query.offset, limit=query.limit)
+
+    def team_needs(self, league_id: str) -> list[TeamNeeds]:
+        if self.needs_error:
+            raise self.needs_error
+        return [SHORT.model_copy(update={"is_mine": False, "team_id": "2"}), SHORT]
+
+
+def _by_needs(provider: _Pooled) -> WeekEngine:
+    engine = _engine(provider)
+    engine.needs = provider
+    return engine
+
+
+def test_a_wire_by_your_needs_leads_with_the_to_do_lists_add_even_from_deep_in_the_pool() -> None:
+    """The add the week's page names leads this one too, so the two never disagree on who is best."""
+    page = _by_needs(_Pooled(actions=[ADD_LATE])).wire("L1", PlayerQuery(sort=NEEDS_SORT, limit=5)).page
+
+    assert [c.player_id for c in page.players][:2] == ["p120", "p020"]
+    assert [a.player_id for a in page.picks] == ["p120"]
+    assert page.total == len(POOL)
+    assert page.players[1].helps == ["AST"]
+
+
+def test_past_the_pool_it_ranks_a_wire_by_your_needs_keeps_the_competitions_order() -> None:
+    page = _by_needs(_Pooled(actions=[ADD_LATE])).wire("L1", PlayerQuery(sort=NEEDS_SORT, offset=100, limit=5)).page
+
+    assert [c.player_id for c in page.players] == ["p099", "p100", "p101", "p102", "p103"]
+
+
+def test_needs_that_fail_still_leave_the_wire_in_the_competitions_order_after_the_adds() -> None:
+    provider = _Pooled(actions=[ADD_LATE], needs_error=FrontOfficeError("down"))
+    page = _by_needs(provider).wire("L1", PlayerQuery(sort=NEEDS_SORT, limit=3)).page
+
+    assert [c.player_id for c in page.players] == ["p120", "p000", "p001"]
+
+
+class _NoWeek(_Pooled):
+    def summary(self, league_id: str) -> Summary:
+        raise FrontOfficeError("down")
+
+
+def test_a_to_do_list_that_fails_still_leaves_the_wire_by_your_needs() -> None:
+    page = _by_needs(_NoWeek()).wire("L1", PlayerQuery(sort=NEEDS_SORT, limit=2)).page
+
+    assert [c.player_id for c in page.players] == ["p020", "p000"]
+    assert page.picks == []
+
+
+def test_a_wire_filtered_to_players_who_are_not_the_add_never_shows_it() -> None:
+    query = PlayerQuery(sort=NEEDS_SORT, ids=["p001", "p002"])
+    page = _by_needs(_Pooled(actions=[ADD_LATE])).wire("L1", query).page
+
+    assert [c.player_id for c in page.players] == ["p001", "p002"]
+    assert page.picks == []

@@ -2931,6 +2931,11 @@ export interface components {
             /** @description On the wire: when a claim on him clears and the games it misses, where he is on waivers. */
             claim: components["schemas"]["ClaimWindow"] | null;
             /**
+             * Helps
+             * @description On a wire ranked by your needs ('needs'): the categories, or positions, you are short of that he gives more of than the rest of it, most first. Empty otherwise.
+             */
+            helps: string[];
+            /**
              * As Of
              * @description When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
              */
@@ -2940,7 +2945,7 @@ export interface components {
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
              */
             readonly roles: {
-                [key: string]: "player" | "status" | "slot" | "opponent" | "market";
+                [key: string]: "player" | "status" | "slot" | "opponent" | "market" | "games" | "value";
             };
         };
         /**
@@ -3156,6 +3161,16 @@ export interface components {
              * @default false
              */
             watchable: boolean;
+            /**
+             * Breakdown
+             * @description The columns that only break a figure down — a category league's categories — which a narrow table can fold away behind a toggle. Empty where every column stands on its own.
+             */
+            breakdown: string[];
+            /**
+             * Picks
+             * @description On a wire ranked by your needs ('needs'): the to-do list's adds, in its order, whose players lead the page — each with the drop it makes. Empty otherwise.
+             */
+            picks: components["schemas"]["Action"][];
         };
         /**
          * PlayerRef
@@ -4265,6 +4280,11 @@ export interface components {
              * @description Those it sits furthest above the league in, strongest first: what it can give up.
              */
             spare: string[];
+            /**
+             * Fewer Wins
+             * @description The categories the league awards to whoever has less of them — turnovers — so a player helps by putting up less. Empty in a points league.
+             */
+            fewer_wins: string[];
             /**
              * Crunch
              * @description Players due back soon from an injured slot with no open spot to return to; `detail` says when.
@@ -5892,7 +5912,7 @@ export interface operations {
     roster: {
         parameters: {
             query?: {
-                /** @description Column to order by. Empty means the competition's own ranking. */
+                /** @description Column to order by. Empty means the competition's own ranking; 'needs', by your needs. */
                 sort?: string;
                 descending?: boolean;
             };
@@ -7316,7 +7336,7 @@ export interface operations {
     free_agents: {
         parameters: {
             query?: {
-                /** @description Column to order by. Empty means the competition's own ranking. */
+                /** @description Column to order by. Empty means the competition's own ranking; 'needs', by your needs. */
                 sort?: string;
                 descending?: boolean;
                 offset?: number;
@@ -7327,6 +7347,10 @@ export interface operations {
                 search?: string;
                 /** @description One of the page's `views` to list instead of the whole pool. Empty is the pool. */
                 view?: string;
+                /** @description Keep only streamers, or only keepers. Null keeps all. */
+                pickup?: ("streamer" | "keeper") | null;
+                /** @description Keep only these players, by id. Empty keeps all. */
+                ids?: string[];
             };
             header?: never;
             path: {
@@ -7719,7 +7743,7 @@ export interface operations {
     team_roster: {
         parameters: {
             query?: {
-                /** @description Column to order by. Empty means the competition's own ranking. */
+                /** @description Column to order by. Empty means the competition's own ranking; 'needs', by your needs. */
                 sort?: string;
                 descending?: boolean;
             };

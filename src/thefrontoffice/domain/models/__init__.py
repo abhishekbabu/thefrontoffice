@@ -95,12 +95,15 @@ from thefrontoffice.domain.models.matchup import (
 )
 from thefrontoffice.domain.models.moves import BudgetKind, MoveBudget
 from thefrontoffice.domain.models.needs import TeamNeeds
+from thefrontoffice.domain.models.pages import PlayerPage
 from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
     FIT_COLUMN,
+    GAMES_COLUMN,
     MARKET_COLUMN,
     MAX_COMPARED,
     MAX_PAGE,
+    NEEDS_SORT,
     NOT_APPLICABLE,
     OPPONENT_COLUMN,
     PAGE_SIZE,
@@ -108,6 +111,7 @@ from thefrontoffice.domain.models.players import (
     POSITION_COLUMN,
     SLOT_COLUMN,
     STATUS_COLUMN,
+    VALUE_COLUMN,
     ColumnRole,
     Headline,
     Lineup,
@@ -115,7 +119,6 @@ from thefrontoffice.domain.models.players import (
     PlayerComparison,
     PlayerDetail,
     PlayerOrder,
-    PlayerPage,
     PlayerQuery,
     PlayerRef,
     ProjectionRecord,
@@ -225,6 +228,7 @@ __all__ = [
     "Deadline",
     "Decision",
     "FIT_COLUMN",
+    "GAMES_COLUMN",
     "Fixture",
     "FixtureRun",
     "FixtureWeek",
@@ -265,6 +269,7 @@ __all__ = [
     "MARKET_COLUMN",
     "MAX_COMPARED",
     "MAX_PAGE",
+    "NEEDS_SORT",
     "MOVE_WORDS",
     "MarginRange",
     "Match",
@@ -314,6 +319,7 @@ __all__ = [
     "RenewedSession",
     "SLOT_COLUMN",
     "STATUS_COLUMN",
+    "VALUE_COLUMN",
     "ScheduleRow",
     "ScoredCategory",
     "ScoutReport",

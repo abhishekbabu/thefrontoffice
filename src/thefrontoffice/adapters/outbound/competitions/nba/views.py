@@ -42,10 +42,12 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     moved,
 )
 from thefrontoffice.domain.models import (
+    GAMES_COLUMN,
     PLAYER_COLUMN,
     POSITION_COLUMN,
     SLOT_COLUMN,
     STATUS_COLUMN,
+    VALUE_COLUMN,
     Held,
     Lineup,
     MovePlayer,
@@ -61,7 +63,7 @@ CARD_CATEGORIES = (POINTS, REBOUNDS, ASSISTS)
 FANTASY_POINTS = "FPTS"
 """A points league's fantasy points per game, as a column and a drawer name them."""
 
-VALUE = "Value"
+VALUE = VALUE_COLUMN
 """A category league's column of what a game of him is worth across its categories (`worth.category_value`)."""
 
 VALUE_HINT = (
@@ -241,11 +243,21 @@ Trend = tuple[str, float | None, str]
 
 
 def trending(player: Player, reading: Reading | None, rostered: bool) -> dict[str, Trend]:
-    """His trend cells on the wire: his minutes (`minutes_trend`), and his rostered share where it was read."""
+    """His cells on the wire: his games left this week (`games_trend`), his minutes (`minutes_trend`), and his
+    rostered share where it was read."""
     return {
+        GAMES_COLUMN: games_trend(reading),
         MINUTES_COLUMN: minutes_trend(reading),
         **({ROSTERED_COLUMN: rostered_trend(player)} if rostered else {}),
     }
+
+
+def games_trend(reading: Reading | None) -> Trend:
+    """'3', or '3+' while the week's schedule is not final (`games_left`); a dash where it would not load."""
+    games = reading.games if reading else None
+    if reading is None or games is None:
+        return NO_FIGURE, None, ""
+    return games_left(reading), float(games), "Games he can play before the week ends"
 
 
 def minutes_trend(reading: Reading | None) -> Trend:
@@ -376,7 +388,7 @@ def cell(reading: Reading, by_points: bool) -> str:
     return " · ".join(part for part in (games, figure) if part)
 
 
-GAMES_LEFT = "G left"
+GAMES_LEFT = GAMES_COLUMN
 BACK = "Back"
 """When ESPN expects him back, while it reports him hurt."""
 WEEK = "Week"

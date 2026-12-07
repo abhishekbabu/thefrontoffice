@@ -3,6 +3,7 @@ import { needsSaid, type TeamNeeds } from "@/components/league/rosters/needs";
 
 const needs = (over: Partial<TeamNeeds> = {}): TeamNeeds => ({
   team_id: "2",
+  fewer_wins: [],
   team: "Rival",
   is_mine: false,
   format: "categories",

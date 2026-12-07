@@ -964,7 +964,19 @@ class YahooNBAProvider:
         # Each page of the wire carries its players' averages, so the table costs no read beyond the list.
         cards = self._cards(yahoo, league, wire, reads.carried(wire), wire=True)
         page = paging.page(cards, query, position_filters(wire, yahoo.settings().positions))
-        return page.model_copy(update={"hints": {views.ROSTERED_COLUMN: views.ROSTERED_HINT}, "watchable": True})
+        # The categories only break his value down: a narrow table folds them away.
+        breakdown = (
+            [c.label for c in views.CARD_CATEGORIES]
+            if reads.weights(league, yahoo)
+            else [c.name for c in yahoo.settings().categories]
+        )
+        return page.model_copy(
+            update={
+                "hints": {views.ROSTERED_COLUMN: views.ROSTERED_HINT},
+                "watchable": True,
+                "breakdown": breakdown,
+            }
+        )
 
     def search_players(self, league_id: str, text: str, limit: int = 10) -> list[PlayerRef]:
         """Anyone in the league whose name holds `text`, rostered or not, in Yahoo's order: each with his
