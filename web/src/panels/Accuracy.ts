@@ -13,8 +13,8 @@ import { GetAccuracy } from "@/lib/queries/moves";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
-import { Projections } from "@/panels/accuracy/projections";
-import { replayLine } from "@/panels/accuracy/replay";
+import { Projections, projectionLine } from "@/panels/accuracy/projections";
+import { pooledLine, replayLine } from "@/panels/accuracy/replay";
 import { DRIFT, gradeLine, range, verdict, type Call, type Calibration } from "@/panels/accuracy/read";
 
 /** How one call went: right, wrong, or not settled yet, each with its tone. */
@@ -54,25 +54,39 @@ export const AccuracyPanel = Html.component({
     const { competition, league } = h.props;
     const found = Option.getOrUndefined(AsyncResult.value(h.queries.accuracy));
     const since = found?.since ? new Date(found.since).toLocaleDateString([], { day: "numeric", month: "short" }) : "";
+    // A league whose weeks are not forecast leads on what it does have: the projections' miss, else a call grade.
+    const unforecast = found !== undefined && found.weeks === null;
+    const projected = unforecast && found.projections ? projectionLine(found.projections) : null;
+
+    const headline =
+      found === undefined
+        ? null
+        : found.weeks
+          ? (verdict(found.weeks) ?? "Too early: no forecast week settled yet")
+          : (projected ?? (found.grades[0] ? gradeLine(found.grades[0]) : "Nothing graded yet"));
+
+    const kept = found !== undefined && (found.since !== null || (found.projections?.games ?? 0) > 0 || found.replayed !== null);
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league, tab: "accuracy" }),
       QueryState(h, h.queries.accuracy, { lines: 4 }),
       found !== undefined &&
-        found.since === null &&
+        !kept &&
         Empty(h, { title: "Nothing kept yet", detail: "Chances and moves are kept from the next time a week is read." }),
       found !== undefined &&
-        found.since !== null &&
+        kept &&
         h.div.class("flex flex-col gap-3 p-5").children(
           Card(h).children(
-            CardHeader(h).children(h.span("Accuracy"), h.span(`since ${since}`)),
+            CardHeader(h).children(h.span("Accuracy"), since && h.span(`since ${since}`)),
             h.div.class("flex flex-col gap-1 px-4 py-3").children(
               h.p
                 .class("font-display text-[17px] font-semibold leading-snug")
-                .children((found.weeks && verdict(found.weeks)) ?? "Too early: no forecast week settled yet"),
+                .children(headline),
               found.weeks && Meta(h).children(`${found.weeks.matchups} weeks settled`),
             ),
             found.weeks && found.weeks.buckets.length > 0 && Strip(h, "Win chance", found.weeks),
+            found.pooled &&
+              Aside(h, "pooled", pooledLine(found.pooled, found.pooled_leagues), "Pooled by chance", found.pooled),
             found.categories && found.categories.buckets.length > 0 && Strip(h, "Category chance", found.categories),
             found.grades.length > 0 &&
               h.ul
@@ -80,8 +94,9 @@ export const AccuracyPanel = Html.component({
                 .children(found.grades.map((grade) => h.li.key(grade.kind).class("py-1 text-[13px]").children(gradeLine(grade)))),
             found.calls.length > 0 &&
               Disclosure(h, { summary: [`All calls (${found.calls.length})`], children: [Calls(h, found.calls)] }),
-            found.projections && Projections(h, found.projections),
-            found.replayed && Replayed(h, found.replayed),
+            found.projections && Projections(h, found.projections, projected !== null),
+            found.replayed &&
+              Aside(h, "replayed", replayLine(found.replayed), "Replayed by chance", found.replayed, "Replayed, not as called"),
           ),
           found.calls.length === 0 && CardNote(h).children("No streamer or trade made since keeping began."),
         ),
@@ -90,17 +105,15 @@ export const AccuracyPanel = Html.component({
 });
 
 /**
- * The season's finished weeks replayed after the fact: below the live record and
- * never its verdict, one line, with its buckets behind an expand.
+ * A calibration that is not this league's live record — every league's pooled, or the season replayed after the
+ * fact — below it and never its verdict: one line, with its buckets behind an expand.
  */
-function Replayed<M>(h: Html.H<M>, replayed: Calibration) {
-  const line = replayLine(replayed);
-
+function Aside<M>(h: Html.H<M>, key: string, line: string | null, summary: string, calibration: Calibration, title = summary) {
   if (!line) return null;
 
   return [
-    h.p.key("replayed").class("border-t border-border px-4 py-2 text-[13px] text-muted-foreground").children(line),
-    Disclosure(h, { summary: ["Replayed by chance"], children: [Strip(h, "Replayed, not as called", replayed)] }),
+    h.p.key(key).class("border-t border-border px-4 py-2 text-[13px] text-muted-foreground").children(line),
+    Disclosure(h, { summary: [summary], children: [Strip(h, title, calibration)] }),
   ];
 }
 

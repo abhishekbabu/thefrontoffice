@@ -23,6 +23,9 @@ LEAD: dict[str, float] = {"mine": 1.0, "even": 0.5, "theirs": 0.0}
 WIDTH = 0.1
 """How far apart the chances are bucketed: '20–30%'."""
 
+THIN = 10
+"""Settled weeks below which one league's calibration is too thin to read alone, and every league's is pooled."""
+
 
 class KeptForecast(BaseModel):
     """One week's chance as first forecast, kept so the week's result can be read against it."""
@@ -118,7 +121,7 @@ class ProjectedGame(BaseModel):
     player_id: str
     player: str
     position: str = Field(description="As the league lists him: 'RB'; empty where it lists none.")
-    week: int
+    week: int | None = Field(default=None, description="The round it was played in, where the source numbers them.")
     projected: float
     scored: float
 
@@ -160,6 +163,14 @@ class Accuracy(BaseModel):
     projections: ProjectionErrors | None = Field(
         default=None, description="How the projections fared on your players; None where the league keeps none."
     )
+    pooled: Calibration | None = Field(
+        default=None,
+        description=(
+            "Every settled week of every league forecast, pooled: shown where this league's own buckets are too "
+            "thin (`THIN`). None otherwise."
+        ),
+    )
+    pooled_leagues: int = Field(default=0, description="The leagues `pooled` is drawn from.")
     replayed: Calibration | None = Field(
         default=None,
         description=(

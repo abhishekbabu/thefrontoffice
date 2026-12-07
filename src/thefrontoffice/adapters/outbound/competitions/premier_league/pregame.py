@@ -40,11 +40,11 @@ def record(log: ProjectionLog, gameweeks: Sequence[Gameweek], players: Iterable[
         log.keep(season, ahead.id, kept | fresh)
 
 
-def pairs(
+def weekly(
     log: ProjectionLog, gameweeks: Sequence[Gameweek], player_id: int, games: Sequence[PlayerGame]
-) -> list[tuple[float, float]]:
-    """Each finished gameweek he played, oldest first, as his points beside the xP kept for it — a double
-    gameweek's two matches summed, as its xP counts both; one none was kept for is left out."""
+) -> list[tuple[int, float, float]]:
+    """Each finished gameweek he played, oldest first, as the gameweek, his points and the xP kept for it — a
+    double gameweek's two matches summed, as its xP counts both; one none was kept for is left out."""
     season = season_of(gameweeks)
     finished = sorted(g.id for g in gameweeks if g.finished)
     found = []
@@ -52,5 +52,12 @@ def pairs(
         played = [game.points for game in games if game.event == event]
         projected = (log.week(season, event) or {}).get(str(player_id))
         if played and projected is not None:
-            found.append((float(sum(played)), projected))
+            found.append((event, float(sum(played)), projected))
     return found
+
+
+def pairs(
+    log: ProjectionLog, gameweeks: Sequence[Gameweek], player_id: int, games: Sequence[PlayerGame]
+) -> list[tuple[float, float]]:
+    """Each finished gameweek he played as his points beside the xP kept for it (`weekly`)."""
+    return [(scored, projected) for _, scored, projected in weekly(log, gameweeks, player_id, games)]

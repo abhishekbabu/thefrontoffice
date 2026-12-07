@@ -162,6 +162,10 @@ class ForecastStore(Protocol):
 
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None: ...
 
+    def scopes(self) -> list[str]:
+        """Every scope anything was saved under, across competitions: what a pooled read goes through."""
+        ...
+
 
 class ReplayStore(Protocol):
     """Where each league's finished weeks, replayed after the fact, are kept: a week is replayed once."""

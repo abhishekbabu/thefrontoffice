@@ -21,12 +21,14 @@ from thefrontoffice.application.replays import Replays
 from thefrontoffice.application.trade_log import ReviewTradesEngine
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
+    THIN,
     Accuracy,
     Calibration,
     Forecast,
     GradedCall,
     KeptForecast,
     KeptMarketCall,
+    MatchupInput,
     PlayerDetail,
     ProjectionErrors,
     calibrate_categories,
@@ -82,6 +84,11 @@ class ForecastLog:
         """Every week kept, oldest first."""
         return self._store.forecasts(forecast_scope(key, league_id))
 
+    def pooled(self) -> tuple[int, list[KeptForecast]]:
+        """Every league's settled weeks, and how many leagues settled any: as each league's own page settled them."""
+        found = [[f for f in self._store.forecasts(where) if f.result is not None] for where in self._store.scopes()]
+        return sum(1 for weeks in found if weeks), [f for weeks in found for f in weeks]
+
     def save(self, key: str, league_id: str, forecasts: list[KeptForecast]) -> None:
         self._store.save(forecast_scope(key, league_id), forecasts)
 
@@ -105,11 +112,13 @@ class AccuracyEngine:
         log: DecisionLog | None,
         trades: ReviewTradesEngine | None,
         projections: ProjectionHistoryProvider | None = None,
+        matchups: Callable[[str], MatchupInput | None] | None = None,
         replays: Replays | None = None,
         markets: MarketLog | None = None,
         players: Callable[[str, str], PlayerDetail] | None = None,
     ) -> None:
         self.projections = projections
+        self.matchups = matchups
         self.replays = replays
         self.markets = markets
         self.players = players
@@ -130,15 +139,41 @@ class AccuracyEngine:
             reverse=True,
         )
         starts = [f.at for f in kept] + [m.suggested_at for m in moves] + [c.at for c in priced]
+        weeks = self._weeks(league_id, kept)
+        leagues, pooled = self._pooled(weeks)
         return Accuracy(
             since=min(starts) if starts else None,
-            weeks=calibrate_weeks(kept) if self.forecasts is not None else None,
+            weeks=weeks,
+            pooled=pooled,
+            pooled_leagues=leagues,
             categories=calibrate_categories(kept),
             grades=grades(calls),
             calls=calls,
             projections=self._projections(league_id),
             replayed=self._replayed(league_id),
         )
+
+    def _weeks(self, league_id: str, kept: list[KeptForecast]) -> Calibration | None:
+        """The league's chances against its results; None where its weeks are not forecast — a competition that
+        forecasts none, or a league in one that has no tie to forecast (`matchups`) and has kept none."""
+        if self.forecasts is None:
+            return None
+        if not kept and self.matchups is not None:
+            try:
+                if self.matchups(league_id) is None:
+                    return None
+            except FrontOfficeError as e:
+                logger.warning(f"Reading the league as forecast: {e}")
+        return calibrate_weeks(kept)
+
+    def _pooled(self, weeks: Calibration | None) -> tuple[int, Calibration | None]:
+        """Every league's settled weeks pooled, where this league's are too thin and the pool holds more."""
+        if self.forecasts is None or weeks is None or weeks.matchups >= THIN:
+            return 0, None
+        leagues, pooled = self.forecasts.pooled()
+        if len(pooled) <= weeks.matchups:
+            return 0, None
+        return leagues, calibrate_weeks(pooled)
 
     def _priced(self, league_id: str) -> list[KeptMarketCall]:
         if self.markets is None:

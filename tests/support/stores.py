@@ -234,6 +234,9 @@ class FakeForecastStore:
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None:
         self._saved[scope] = [f.model_dump(mode="json") for f in forecasts]
 
+    def scopes(self) -> list[str]:
+        return list(self._saved)
+
 
 class FakeReplayStore:
     """Stands in for the replay store: each league's replayed weeks, in memory."""
