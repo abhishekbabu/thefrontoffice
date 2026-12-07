@@ -29,6 +29,7 @@ const ALLEN: PlayerDetail = playerDetail({
 const ALLEN_CARD: PlayerCard = {
   player_id: ALLEN.player_id,
   helps: [],
+  standing: {},
   columns: { Player: ALLEN.name },
   values: {},
   pickup: null,

@@ -1010,7 +1010,7 @@ class YahooNBAProvider:
         if not wire:
             rows = weighing.with_market(self.feeds, yahoo, rows, players, weights)
         else:
-            rows = self._termed(yahoo, league, rows, readings, weights)
+            rows = views.standing(self._termed(yahoo, league, rows, readings, weights), readings, scored)
         return injuries.with_returns(views.by_worth(rows, readings) if wire else rows, hurt.expected)
 
     def _termed(

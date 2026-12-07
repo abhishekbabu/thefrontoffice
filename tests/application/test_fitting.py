@@ -69,3 +69,17 @@ def test_a_category_nobody_in_the_pool_differs_in_ranks_nobody() -> None:
     flat = [_card("a", AST=2.0), _card("b", AST=2.0)]
 
     assert _ids(ranked(flat, _needs("AST", "BLK"), [])) == ["a", "b"]
+
+
+def test_a_category_the_competition_reads_ranks_by_its_standing_not_the_raw_figure() -> None:
+    """A .688 on 3 shots has the higher FG%, and the lower standing: the standing decides."""
+    pool = [
+        _card("big", **{"FG%": 0.688}).model_copy(update={"standing": {"FG%": 0.2}}),
+        _card("guard", **{"FG%": 0.520}).model_copy(update={"standing": {"FG%": 1.1}}),
+        _card("unread", **{"FG%": 0.900}),
+    ]
+    found = ranked(pool, _needs("FG%"), [])
+
+    assert _ids(found) == ["guard", "big", "unread"]
+    assert found[0].helps == ["FG%"]
+    assert found[2].helps == []

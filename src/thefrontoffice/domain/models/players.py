@@ -215,6 +215,15 @@ class PlayerCard(BaseModel):
         default=None,
         description="On the wire: when a claim on him clears and the games it misses, where he is on waivers.",
     )
+    standing: dict[str, float] = Field(
+        default_factory=dict,
+        description=(
+            "On the wire: how far he sits from the pool in each category the league scores, in the pool's spread and "
+            "signed so more helps — a percentage by its impact on a team's rate (his rate's gap to the pool's, times "
+            "his attempts a game), so a high rate on few shots does not outrank a good one on many. Empty where the "
+            "competition reads none; a ranking by your needs then reads the column's own figure."
+        ),
+    )
     helps: list[str] = Field(
         default_factory=list,
         description=(

@@ -141,7 +141,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   points or the league's category value a game), and the call it got if it was
   evaluated as an offer first (calls kept a year, 40 a league).
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
-  far above it each is in the categories you're short of (a points league: the positions), then the rest;
+  far above it each is in the categories you're short of (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=` and `ids=` filter to streamers, keepers or named players. The page (Players, with Compare as its
   second mode) opens on the top 3–5 of that ranking, each with its drop, over tabs Fits needs, Value, Streamers,
   Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.

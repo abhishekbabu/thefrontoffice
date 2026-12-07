@@ -40,6 +40,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     game_value,
     kept_value,
     moved,
+    scales,
 )
 from thefrontoffice.domain.models import (
     GAMES_COLUMN,
@@ -300,6 +301,27 @@ def status_note(player: Player, back: date | None) -> str:
 def ranked(rows: list[PlayerCard], by_points: bool) -> list[PlayerCard]:
     """Best a game first: by fantasy points in a points league, by `VALUE` in a category one; blanks last."""
     return PlayerOrder(sort=FANTASY_POINTS if by_points else VALUE).ordered(rows)
+
+
+def standing(
+    rows: Sequence[PlayerCard], readings: Mapping[str, Reading], scored: Sequence[LeagueCategory]
+) -> list[PlayerCard]:
+    """Each row with how far his line sits from the pool's in each category `scored`, by the league's name for it
+    (`worth.Scale.against_pool`): a count in the pool's spread, a percentage by its impact on a team's rate — his
+    rate's gap to the pool's times his attempts a game — so a few makes on few shots stay the small help they are.
+    The pool is `readings`' lines; a row without one, or a points league (nothing `scored`), is left as it is."""
+    scaled = scales(scored, [r.line for r in readings.values() if r.line])
+    found = []
+    for row in rows:
+        reading = readings.get(row.player_id)
+        line = reading.line if reading else None
+        read = {
+            scale.scored.name: figure
+            for scale in scaled.values()
+            if line and (figure := scale.against_pool(line)) is not None
+        }
+        found.append(row.model_copy(update={"standing": read}) if read else row)
+    return found
 
 
 def by_worth(rows: list[PlayerCard], readings: Mapping[str, Reading]) -> list[PlayerCard]:

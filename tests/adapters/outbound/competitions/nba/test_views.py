@@ -14,7 +14,14 @@ from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, toronto, 
 from thefrontoffice.adapters.outbound.competitions.dates import day_month
 from thefrontoffice.adapters.outbound.competitions.nba.drawer import AS_OF
 from thefrontoffice.adapters.outbound.competitions.nba.form import Availability, RecentForm, Role
-from thefrontoffice.adapters.outbound.competitions.nba.rules import ASSISTS, BLOCKS, CATEGORIES, POINTS, REBOUNDS
+from thefrontoffice.adapters.outbound.competitions.nba.rules import (
+    ASSISTS,
+    BLOCKS,
+    CATEGORIES,
+    FIELD_GOALS,
+    POINTS,
+    REBOUNDS,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.views import (
     BACK,
     DOWN,
@@ -28,6 +35,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.views import (
     compared,
     lineup,
     priced,
+    standing,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.worth import COLD_SHOOTING, Reading, Shooting, Streak, Swing
 from thefrontoffice.adapters.outbound.competitions.worth import HOT_LABEL, SLUMP_LABEL
@@ -715,3 +723,26 @@ def test_a_trades_pricing_line_carries_every_label_the_week_plan_reads_him_by() 
     for said in (SLUMP_LABEL, "Left hip, soreness", "12 of 18", "Kel'el Ware", "5 straight", f"{10.0 * 12 / 18:.1f}"):
         assert said in found.value
     assert priced(READING, by_points=False) is None
+
+
+def test_a_wire_rows_standing_weighs_a_percentage_by_its_impact_not_its_rate() -> None:
+    """.620 on 3 shots a game moves a team's FG% less than .540 on 12: the second leads, rate notwithstanding."""
+    shots = {
+        "big": ({FIELD_GOALS.label: 0.620, FIELD_GOALS.attempted: 3.0, BLOCKS.label: 2.0}),
+        "guard": ({FIELD_GOALS.label: 0.540, FIELD_GOALS.attempted: 12.0, BLOCKS.label: 0.2}),
+        "brick": ({FIELD_GOALS.label: 0.380, FIELD_GOALS.attempted: 10.0, BLOCKS.label: 0.4}),
+    }
+    readings = {key: replace(READING, player=make_player(key, key=key), line=line) for key, line in shots.items()}
+    rows = cards([r.player for r in readings.values()], {}, {}, False, readings=readings, wire=True)
+    scored = [StatCategory("5", "FG%"), StatCategory("18", "BLK")]
+
+    read = {row.player_id: row.standing for row in standing(rows, readings, scored)}
+
+    assert read["guard"]["FG%"] > read["big"]["FG%"] > 0 > read["brick"]["FG%"]
+    assert read["big"]["BLK"] > read["guard"]["BLK"]
+
+
+def test_a_points_league_wire_row_has_no_standing() -> None:
+    [row] = cards([READING.player], {}, {}, True, readings={READING.player.player_key: READING}, wire=True)
+
+    assert standing([row], {READING.player.player_key: READING}, ()) == [row]
