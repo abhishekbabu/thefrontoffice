@@ -24,8 +24,11 @@ class Placed:
     started: bool
 
 
-def period(week: int, players: Sequence[Placed], best: Collection[str], day: date | None = None) -> LineupPeriod:
-    """Your lineup of `players` against the best one, `best` its players' ids.
+def period(
+    week: int, players: Sequence[Placed], best: Collection[str], day: date | None = None, *, inferred: bool = False
+) -> LineupPeriod:
+    """Your lineup of `players` against the best one, `best` its players' ids; `inferred` where who could start it
+    was inferred rather than read, which each row carries too.
 
     Each player the best lineup starts and yours did not is set against one of
     yours it leaves out — the most valuable against the least, an empty slot
@@ -39,11 +42,17 @@ def period(week: int, players: Sequence[Placed], best: Collection[str], day: dat
     sat = sorted((p for p in players if p.player_id in best and not p.started), key=lambda p: -p.value)
     out = sorted(p.value for p in players if p.started and p.player_id not in best)
     rows = tuple(
-        BenchedStart(week=week, player_id=p.player_id, player=p.name, lost=round(gain, 2), day=day)
+        BenchedStart(week=week, player_id=p.player_id, player=p.name, lost=round(gain, 2), day=day, inferred=inferred)
         for n, p in enumerate(sat)
         if (gain := p.value - (out[n] if n < len(out) else 0.0)) > 0
     )
-    return LineupPeriod(week=week, scored=round(scored, 2), best=round(top, 2), benched=rows if top > scored else ())
+    return LineupPeriod(
+        week=week,
+        scored=round(scored, 2),
+        best=round(top, 2),
+        benched=rows if top > scored else (),
+        inferred=inferred,
+    )
 
 
 def armband(found: LineupPeriod, worn: Placed | None, best: Placed | None, extra: int) -> LineupPeriod:

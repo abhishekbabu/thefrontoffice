@@ -214,8 +214,11 @@ def lineup_costs(results: SeasonResults) -> list[tuple[LineupCost, int]]:
     a week it could not is left out.
     """
     gained: dict[int, float] = defaultdict(float)
+    inferred: set[int] = set()
     for period in results.lineups or ():
         gained[period.week] += period.best - period.scored
+        if period.inferred:
+            inferred.add(period.week)
     costs = []
     for week in results.weeks:
         by_id = {score.team_id: score for score in week.scores}
@@ -230,7 +233,8 @@ def lineup_costs(results: SeasonResults) -> list[tuple[LineupCost, int]]:
         before, after = by_category(mine, theirs, results.categories), by_category(best, theirs, results.categories)
         flipped = [name for name, outcome in after.items() if outcome == "win" and before.get(name) != "win"]
         net = max(0, sum(o == "win" for o in after.values()) - sum(o == "win" for o in before.values()))
-        costs.append((LineupCost(week=week.week, was=was, could=could, categories=flipped), net))
+        cost = LineupCost(week=week.week, was=was, could=could, categories=flipped, inferred=week.week in inferred)
+        costs.append((cost, net))
     return costs
 
 

@@ -59,6 +59,11 @@ class BenchedStart(BaseModel):
     armband: bool = Field(
         default=False, description="The captaincy, not a place in the lineup: `player` is who should have worn it."
     )
+    inferred: bool = Field(
+        default=False,
+        description="Who could start that week was inferred, not read: the platform kept no slots for it, and "
+        "reading one the other way changes the best lineup.",
+    )
 
 
 @dataclass(frozen=True)
@@ -70,6 +75,8 @@ class LineupPeriod:
     best: float
     benched: tuple[BenchedStart, ...] = ()
     """The players the best lineup started and yours did not, each with what he would have added."""
+    inferred: bool = False
+    """Whether who could start it was inferred rather than read (`BenchedStart.inferred`)."""
 
 
 LineupUnit = Literal["starts", "pts"]
@@ -144,6 +151,9 @@ class LineupCost(BaseModel):
     could: Literal["win", "loss", "tie"] = Field(description="The week's result had every lineup been the best one.")
     categories: list[str] = Field(
         default_factory=list, description="The categories the best lineups would have won that yours did not."
+    )
+    inferred: bool = Field(
+        default=False, description="Whether any of the week's best lineups is inferred (`BenchedStart.inferred`)."
     )
 
 

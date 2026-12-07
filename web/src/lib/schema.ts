@@ -1549,6 +1549,12 @@ export interface components {
              * @default false
              */
             armband: boolean;
+            /**
+             * Inferred
+             * @description Who could start that week was inferred, not read: the platform kept no slots for it, and reading one the other way changes the best lineup.
+             * @default false
+             */
+            inferred: boolean;
         };
         /**
          * Build
@@ -3018,6 +3024,12 @@ export interface components {
              * @description The categories the best lineups would have won that yours did not.
              */
             categories: string[];
+            /**
+             * Inferred
+             * @description Whether any of the week's best lineups is inferred (`BenchedStart.inferred`).
+             * @default false
+             */
+            inferred: boolean;
         };
         /**
          * LineupDay
