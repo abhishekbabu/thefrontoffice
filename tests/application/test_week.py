@@ -8,8 +8,17 @@ from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 
 from support.simulation import FakeForecast, outcome
-from support.stores import FakeAnswers, FakeBuildStore, FakeItemStates, FakeMoveStore, FakePlanStore, FakeUntouchable
+from support.stores import (
+    FakeAnswers,
+    FakeBuildStore,
+    FakeForecastStore,
+    FakeItemStates,
+    FakeMoveStore,
+    FakePlanStore,
+    FakeUntouchable,
+)
 
+from thefrontoffice.application.accuracy import ForecastLog
 from thefrontoffice.application.builds import Builds
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
@@ -49,6 +58,7 @@ from thefrontoffice.domain.models import (
     TeamNeeds,
     TeamRecord,
     WeekRange,
+    WeekResult,
 )
 
 SWAP = Action(
@@ -123,6 +133,7 @@ def _engine(
     plans: RosterPlans | None = None,
     watching: WatchedPlayers | None = None,
     log: DecisionLog | None = None,
+    forecasts: ForecastLog | None = None,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -136,6 +147,7 @@ def _engine(
         plans=plans,
         watching=watching,
         log=log,
+        forecasts=forecasts,
     )
 
 
@@ -230,6 +242,30 @@ def test_a_suggested_move_the_roster_later_shows_made_is_logged_in_its_round() -
 
     [move] = log.made("nfl-sleeper", "L1")
     assert (move.key, move.week) == (SWAP.key, 7)
+
+
+def test_the_weeks_first_forecast_is_kept_and_a_later_read_leaves_it() -> None:
+    forecasts = ForecastLog(FakeForecastStore(), clock=lambda: datetime(2026, 10, 25, tzinfo=UTC))
+
+    _engine(_Rostered("w"), forecasts=forecasts).week("L1")
+    _engine(_Rostered("x"), forecasts=forecasts).to_do("L1")
+
+    [kept] = forecasts.kept("nfl-sleeper", "L1")
+    assert kept.week == 7 and 0 < kept.win < 1 and kept.result is None
+
+
+class _Settled(_Rostered):
+    def summary(self, league_id: str) -> Summary:
+        return super().summary(league_id).model_copy(update={"result": WeekResult.on_points(90.0, 80.0)})
+
+
+def test_a_week_already_settled_or_unnumbered_keeps_no_forecast() -> None:
+    forecasts = ForecastLog(FakeForecastStore())
+
+    _engine(_Settled("w"), forecasts=forecasts).week("L1")
+    _engine(_Provider(), forecasts=forecasts).week("L1")
+
+    assert forecasts.kept("nfl-sleeper", "L1") == []
 
 
 def _judged(*tasks: Action) -> FakeAnswers:

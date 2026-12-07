@@ -9,7 +9,7 @@ import { href } from "@/lib/route";
 import { LEAGUE_TABS } from "@/lib/nav/sections";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { VIEW_LABELS } from "@/lib/views";
+import { VIEW_LABELS, offers } from "@/lib/views";
 
 /**
  * The bar that says where you are and what you can do from here.
@@ -156,7 +156,7 @@ function LeagueTabs<M>(h: Html.H<M>, competition: Competition, league: League, c
   return h.nav
     .attrs({ "aria-label": "League", class: "mx-auto flex max-w-(--page-max) gap-1 overflow-x-auto px-4 pb-2 md:px-5" })
     .children(
-      LEAGUE_TABS.map((t) =>
+      LEAGUE_TABS.filter((t) => offers(competition, t)).map((t) =>
         h.a
           .key(t)
           .attrs({

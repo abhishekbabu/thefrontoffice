@@ -66,6 +66,8 @@ def suggested(action: Action, side: Side, now: datetime) -> LoggedMove | None:
         reason=action.reason,
         verdict=action.verdict,
         win_change=action.win_change,
+        pickup=action.pickup,
+        swings=action.swings,
         into=[MovedPlayer(player_id=action.player_id, name=names.get(action.player_id, ""))],
         out=[MovedPlayer(player_id=leaving, name=names.get(leaving, ""))] if leaving else [],
         suggested_at=now,

@@ -1000,6 +1000,20 @@ def test_no_log_kept_is_no_moves(client: TestClient) -> None:
     assert client.get("/api/competitions/nfl-sleeper/leagues/900/moves").json() == []
 
 
+# ── how good the calls have been ────────────────────────────────────────
+
+
+def test_the_accuracy_page_grades_the_streamers_made_and_has_no_chances_where_weeks_are_not_forecast() -> None:
+    streamer = MADE.model_copy(update={"kind": "waiver", "pickup": "streamer"})
+    store = FakeMoveStore()
+    store.save(log_scope("nfl-sleeper", "900"), [streamer])
+
+    body = _client(log=DecisionLog(store)).get("/api/competitions/nfl-sleeper/leagues/900/accuracy").json()
+
+    assert body["weeks"] is None
+    assert [(g["kind"], g["made"], g["graded"]) for g in body["grades"]] == [("streamer", 1, 0)]
+
+
 # ── the inbox across leagues ────────────────────────────────────────────
 
 

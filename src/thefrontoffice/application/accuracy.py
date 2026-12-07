@@ -1,0 +1,145 @@
+"""How good the app's calls have been: each week's chance read against its result, and the streamers and trades
+made read against what followed.
+
+Every read of the week keeps the week's chance the first time it is forecast
+(`ForecastLog.observe`), as the week stood then: a chance read again late in a
+week, with most of it played, says little about the forecast. A schedule not
+yet final is not kept: its chance is priced over games still to be added.
+The week's result is read once it is settled, from the week as the league
+shows it (`WeekBrowsingProvider.week_of`), and kept beside the chance, so a
+settled week is read from the league only once.
+"""
+
+import logging
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from thefrontoffice.application.answers import scope
+from thefrontoffice.application.decisions import DecisionLog
+from thefrontoffice.application.trade_log import ReviewTradesEngine
+from thefrontoffice.domain.errors import FrontOfficeError
+from thefrontoffice.domain.models import (
+    Accuracy,
+    Forecast,
+    GradedCall,
+    KeptForecast,
+    calibrate_categories,
+    calibrate_weeks,
+    grade_streamers,
+    grade_trades,
+    grades,
+)
+from thefrontoffice.domain.ports import ForecastStore, WeekBrowsingProvider
+
+logger = logging.getLogger(__name__)
+
+KEPT = 60
+"""Weeks kept per league, newest: more than any season has."""
+
+
+def forecast_scope(key: str, league_id: str) -> str:
+    """Where one league's forecasts are kept, under the competition's registry key."""
+    return scope("forecasts", key, league_id)
+
+
+class ForecastLog:
+    """Keeps each league's chance of each week, as first forecast, and the week's result once settled."""
+
+    def __init__(self, store: ForecastStore, clock: Callable[[], datetime] = lambda: datetime.now(UTC)):
+        self._store = store
+        self._clock = clock
+
+    def observe(self, key: str, league_id: str, week: int, forecast: Forecast) -> None:
+        """Keep `forecast` as `week`'s where none is kept for it yet and its schedule is final.
+
+        A failure to keep it is logged and dropped: the week is read either way.
+        """
+        if forecast.provisional:
+            return
+        where = forecast_scope(key, league_id)
+        try:
+            kept = self._store.forecasts(where)
+            if any(f.week == week for f in kept):
+                return
+            found = KeptForecast(week=week, win=forecast.win, categories=forecast.categories, at=self._clock())
+            self._store.save(where, [*kept, found][-KEPT:])
+        except FrontOfficeError as e:
+            logger.warning(f"Not keeping week {week}'s forecast: {e}")
+
+    def kept(self, key: str, league_id: str) -> list[KeptForecast]:
+        """Every week kept, oldest first."""
+        return self._store.forecasts(forecast_scope(key, league_id))
+
+    def save(self, key: str, league_id: str, forecasts: list[KeptForecast]) -> None:
+        self._store.save(forecast_scope(key, league_id), forecasts)
+
+
+class AccuracyEngine:
+    """One league's record: its weeks' chances against their results, and its calls against what followed.
+
+    `forecasts` is None for a competition whose weeks are not forecast, `weeks` for one whose settled weeks
+    cannot be opened (its forecasts then stay unsettled), `log` where no moves are kept, and `trades` for one
+    whose trades made cannot be read back.
+    """
+
+    def __init__(
+        self,
+        *,
+        key: str,
+        forecasts: ForecastLog | None,
+        weeks: WeekBrowsingProvider | None,
+        log: DecisionLog | None,
+        trades: ReviewTradesEngine | None,
+    ) -> None:
+        self.key = key
+        self.forecasts = forecasts
+        self.weeks = weeks
+        self.log = log
+        self.trades = trades
+
+    def accuracy(self, league_id: str) -> Accuracy:
+        """Every record kept for the league, settled where it can be, and graded."""
+        kept = self._settled(league_id)
+        moves = self.log.made(self.key, league_id) if self.log is not None else []
+        calls = sorted(
+            [*grade_streamers(moves, kept), *self._trades(league_id)], key=lambda call: call.at, reverse=True
+        )
+        starts = [f.at for f in kept] + [m.suggested_at for m in moves]
+        return Accuracy(
+            since=min(starts) if starts else None,
+            weeks=calibrate_weeks(kept) if self.forecasts is not None else None,
+            categories=calibrate_categories(kept),
+            grades=grades(calls),
+            calls=calls,
+        )
+
+    def _settled(self, league_id: str) -> list[KeptForecast]:
+        """The kept forecasts, each week the league now shows settled given its result, and kept so."""
+        if self.forecasts is None:
+            return []
+        kept = self.forecasts.kept(self.key, league_id)
+        if self.weeks is None:
+            return kept
+        settled = [self._settle(league_id, f) if f.result is None else f for f in kept]
+        if settled != kept:
+            self.forecasts.save(self.key, league_id, settled)
+        return settled
+
+    def _settle(self, league_id: str, kept: KeptForecast) -> KeptForecast:
+        if self.weeks is None:
+            return kept
+        try:
+            week = self.weeks.week_of(league_id, kept.week)
+        except FrontOfficeError as e:
+            logger.warning(f"Leaving week {kept.week}'s forecast unsettled: {e}")
+            return kept
+        return kept.settled(week.result, week.categories) if week.result is not None else kept
+
+    def _trades(self, league_id: str) -> list[GradedCall]:
+        if self.trades is None:
+            return []
+        try:
+            return grade_trades(self.trades.log(league_id))
+        except FrontOfficeError as e:
+            logger.warning(f"Grading no trades: {e}")
+            return []

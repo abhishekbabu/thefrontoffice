@@ -6,6 +6,18 @@ the same shape in each: read the situation, propose a ranked set of moves,
 summarize the plan. One renderer, one chat-seeding path and one UI serve them all.
 """
 
+from thefrontoffice.domain.models.accuracy import (
+    Accuracy,
+    CallGrade,
+    CallKind,
+    GradedCall,
+    KeptForecast,
+    calibrate_categories,
+    calibrate_weeks,
+    grade_streamers,
+    grade_trades,
+    grades,
+)
 from thefrontoffice.domain.models.activity import ActivityMove, ActivityRow
 from thefrontoffice.domain.models.answers import (
     PAGES,
@@ -39,6 +51,7 @@ from thefrontoffice.domain.models.calibration import (
     ODDS_MODELS,
     Calibration,
     CalibrationBucket,
+    Drift,
     OddsCheck,
     OddsFit,
     OddsModel,
@@ -267,6 +280,17 @@ __all__ = [
     "ProfileWeek",
     "category_profile",
     "fits",
+    "Accuracy",
+    "CallGrade",
+    "CallKind",
+    "Drift",
+    "GradedCall",
+    "KeptForecast",
+    "calibrate_categories",
+    "calibrate_weeks",
+    "grade_streamers",
+    "grade_trades",
+    "grades",
     "Access",
     "Action",
     "ActionKind",

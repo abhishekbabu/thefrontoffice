@@ -23,8 +23,11 @@ export const SECTION: Record<Section, { label: string; opens: View }> = {
   league: { label: "League", opens: "standings" },
 };
 
-/** The League page's tabs, in their order: the table, then the season, the moves made, the real games. */
-export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures"] as const satisfies readonly View[];
+/**
+ * The League page's tabs, in their order: the table, then the season, the moves made, the real games, and how
+ * good the app's calls have been.
+ */
+export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures", "accuracy"] as const satisfies readonly View[];
 
 /**
  * The page to open in another league, from `view` in this one: the same page
@@ -34,7 +37,7 @@ export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures"] as 
  */
 export function carried(
   view: View,
-  competition: { finds_trades: boolean; draws_grid: boolean; plans_moves?: boolean | undefined },
+  competition: { finds_trades: boolean; draws_grid: boolean; plans_moves?: boolean | undefined; forecasts?: boolean | undefined },
 ): View {
   const mode = view === "grid" || view === "planner";
   const page = view === "compare" || (mode && !offers(competition, view)) ? SECTION.players.opens : view;
@@ -52,6 +55,7 @@ export const SECTION_OF: Record<View, Section> = {
   schedule: "league",
   activity: "league",
   fixtures: "league",
+  accuracy: "league",
   compare: "players",
   grid: "players",
   planner: "players",

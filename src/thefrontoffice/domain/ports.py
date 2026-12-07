@@ -23,6 +23,7 @@ from thefrontoffice.domain.models import (
     CompetitionContext,
     Freshness,
     ItemState,
+    KeptForecast,
     KeptVerdict,
     LeagueSchedule,
     LoggedMove,
@@ -146,6 +147,16 @@ class VerdictStore(Protocol):
         ...
 
     def save(self, scope: str, verdicts: list[KeptVerdict]) -> None: ...
+
+
+class ForecastStore(Protocol):
+    """Where each week's chance as first forecast is kept per league, with the week's result once settled."""
+
+    def forecasts(self, scope: str) -> list[KeptForecast]:
+        """Every week kept under `scope`, oldest first; none where none is."""
+        ...
+
+    def save(self, scope: str, forecasts: list[KeptForecast]) -> None: ...
 
 
 class LeaguePinStore(Protocol):

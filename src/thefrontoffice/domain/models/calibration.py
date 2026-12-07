@@ -1,9 +1,24 @@
 """How the simulations' chances and ranges held up against what then happened."""
 
+import math
 from collections.abc import Sequence
 from typing import Literal, get_args
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
+
+Drift = Literal["right", "low", "high"]
+"""How a run of chances compares with how often they came true: about right, said too low (won more often than
+said), or said too high."""
+
+TOLERANCE = 0.05
+"""The least gap between said and won that reads as drift, however many calls there are."""
+
+
+def drift_of(predicted: float, won: float, variance: float, count: int) -> Drift:
+    """Which way `won` strays from `predicted` over `count` calls whose chances add to `variance`: by more than
+    one standard error of the rate, and never by less than `TOLERANCE` — a few calls stray by chance alone."""
+    band = max(math.sqrt(variance) / count if count else 1.0, TOLERANCE)
+    return "low" if won - predicted > band else "high" if predicted - won > band else "right"
 
 
 class CalibrationBucket(BaseModel):
@@ -14,6 +29,12 @@ class CalibrationBucket(BaseModel):
     matchups: int
     predicted: float
     won: float
+
+    @computed_field
+    @property
+    def drift(self) -> Drift:
+        """Whether this bucket's chances were about right, said too low or said too high."""
+        return drift_of(self.predicted, self.won, self.matchups * self.predicted * (1 - self.predicted), self.matchups)
 
 
 class RangeScore(BaseModel):
@@ -34,6 +55,17 @@ class Calibration(BaseModel):
     matchups: int
     brier: float = Field(description="Mean squared error of the chances; 0 is perfect, 0.25 is a coin flip.")
     buckets: list[CalibrationBucket] = Field(default_factory=list)
+
+    @computed_field
+    @property
+    def drift(self) -> Drift | None:
+        """Whether the chances were about right overall, said too low or said too high; None before any."""
+        if not self.matchups:
+            return None
+        predicted = sum(b.predicted * b.matchups for b in self.buckets) / self.matchups
+        won = sum(b.won * b.matchups for b in self.buckets) / self.matchups
+        variance = sum(b.matchups * b.predicted * (1 - b.predicted) for b in self.buckets)
+        return drift_of(predicted, won, variance, self.matchups)
 
 
 def calibration(called: Sequence[tuple[float, float]], width: float = 0.2) -> Calibration:

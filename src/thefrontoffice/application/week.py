@@ -12,6 +12,7 @@ it: a page that failed over a forecast would show nothing.
 import logging
 from dataclasses import dataclass, field
 
+from thefrontoffice.application.accuracy import ForecastLog
 from thefrontoffice.application.answers import Answers
 from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.contest import contest
@@ -115,10 +116,12 @@ class WeekEngine:
         log: DecisionLog | None = None,
         needs: TeamNeedsProvider | None = None,
         builds: Builds | None = None,
+        forecasts: ForecastLog | None = None,
     ):
         self.provider = provider
         self.builds = builds
         self.log = log
+        self.forecasts = forecasts
         self.key = key
         self.decisions = decisions
         self.answers = Answers(answers)
@@ -143,7 +146,7 @@ class WeekEngine:
                 }
             )
         summary = summary.model_copy(update={"actions": self._marked(league_id, summary.actions, forecast)})
-        self._observe(league_id, summary)
+        self._observe(league_id, summary, forecast)
         if forecast is not None:
             # After the decisions, so a move the manager hid is not offered as one that turns a margin.
             summary = summary.model_copy(update={"contest": contest(summary, *forecast)})
@@ -173,7 +176,7 @@ class WeekEngine:
         summary = self.provider.summary(league_id)
         forecast = self._forecast(league_id)
         actions = self._marked(league_id, summary.actions, forecast)
-        self._observe(league_id, summary.model_copy(update={"actions": actions}))
+        self._observe(league_id, summary.model_copy(update={"actions": actions}), forecast)
         return WeekGlance(
             actions=actions or [],
             record=summary.mine.record if summary.mine else "",
@@ -183,11 +186,14 @@ class WeekEngine:
             budget=self._budget(league_id),
         )
 
-    def _observe(self, league_id: str, summary: Summary) -> None:
-        """The week's suggestions kept, and any kept before that the roster now shows made, dated."""
+    def _observe(self, league_id: str, summary: Summary, forecast: tuple[Forecast, MatchupInput] | None = None) -> None:
+        """The week's suggestions kept, and any kept before that the roster now shows made, dated; and the week's
+        chance, where it is the first forecast of a week still being played."""
+        week = summary.weeks.current if summary.weeks else None
         if self.log is not None and summary.mine is not None and summary.actions is not None:
-            week = summary.weeks.current if summary.weeks else None
             self.log.observe(self.key, league_id, summary.actions, summary.mine, week)
+        if self.forecasts is not None and forecast is not None and week is not None and summary.result is None:
+            self.forecasts.observe(self.key, league_id, week, forecast[0])
 
     def _marked(
         self, league_id: str, actions: list[Action] | None, forecast: tuple[Forecast, MatchupInput] | None

@@ -66,6 +66,9 @@ class Competition(BaseModel):
 
     logs_trades: bool
     """Whether the trades you made can be read back, with how each side has scored since."""
+    forecasts: bool
+    """Whether its weeks are forecast: what the accuracy page grades its chances on."""
+
     reads_needs: bool
     """Whether each team can be read for what it is short of, has to spare, and has coming back."""
 
