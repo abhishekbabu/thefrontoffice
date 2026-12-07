@@ -1,6 +1,7 @@
 """What simulating one matchup takes and gives: lineups in, outcomes and ranges out."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel, Field
 
@@ -82,6 +83,13 @@ class MatchupInput:
     provisional: bool = False
     """Whether games are still to be added to the week — a schedule not yet final — so any forecast of it runs short."""
 
+    @property
+    def begun(self) -> bool:
+        """Whether any of the week has been played: a figure on the board, or a game under way or over."""
+        if self.categories is not None:
+            return any(self.categories.board_mine) or any(self.categories.board_theirs)
+        return any(o.floor or o.remaining < 1 for o in (*self.mine, *self.theirs))
+
 
 @dataclass(frozen=True)
 class ScoredCategory:
@@ -160,6 +168,11 @@ class PlayedMatchup:
     matchup: MatchupInput
     mine: float
     theirs: float
+    yours: bool = False
+    """Your own matchup, `mine` your side: the week a hindcast fills where no call was kept before it began."""
+    categories: Mapping[str, float] = field(default_factory=dict)
+    """Each category's result for `mine` by the league's name, 1 won, 0 lost, a half level, in a week won on
+    categories; empty in one won on points."""
 
 
 @dataclass(frozen=True)

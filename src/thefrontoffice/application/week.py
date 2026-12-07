@@ -209,7 +209,7 @@ class WeekEngine:
         if self.log is not None and summary.mine is not None and summary.actions is not None:
             self.log.observe(self.key, league_id, summary.actions, summary.mine, week)
         if self.forecasts is not None and forecast is not None and week is not None and summary.result is None:
-            self.forecasts.observe(self.key, league_id, week, forecast[0])
+            self.forecasts.observe(self.key, league_id, week, forecast[0], begun=forecast[1].begun)
 
     def _tradable(self, league_id: str, actions: list[Action] | None) -> list[Action] | None:
         """The list without its trade items while the league takes no trades: a deadline passed is no time to sell."""

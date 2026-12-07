@@ -27,6 +27,7 @@ from thefrontoffice.domain.models import (
     grades,
     miss_and_lean,
     projection_errors,
+    week_history,
 )
 
 AT = datetime(2026, 11, 2, 18, tzinfo=UTC)
@@ -267,3 +268,24 @@ def test_a_source_reading_low_misses_by_the_average_gap_and_leans_by_the_total()
 
 def test_a_source_that_projected_nothing_has_no_lean() -> None:
     assert miss_and_lean([(3.0, 0.0)]) == (3.0, 0.0)
+
+
+def _call(week: int, begun: bool | None, replayed: bool = False) -> KeptForecast:
+    return KeptForecast(week=week, win=0.5, at=AT, result=1.0, begun=begun, replayed=replayed)
+
+
+@pytest.mark.parametrize(
+    ("begun", "read"),
+    [(False, "call"), (None, "call"), (True, "replay")],
+    ids=["called before the week", "start not noted", "first read mid-week"],
+)
+def test_a_weeks_call_stands_unless_it_came_mid_week_and_a_replay_can_stand_in(begun: bool | None, read: str) -> None:
+    [found] = week_history([_call(4, begun)], [_call(4, False, replayed=True)])
+
+    assert found.replayed == (read == "replay")
+
+
+def test_weeks_with_only_a_call_or_only_a_replay_are_each_read_oldest_first() -> None:
+    found = week_history([_call(5, True), _call(3, False)], [_call(2, False, replayed=True)])
+
+    assert [(f.week, f.replayed) for f in found] == [(2, True), (3, False), (5, False)]

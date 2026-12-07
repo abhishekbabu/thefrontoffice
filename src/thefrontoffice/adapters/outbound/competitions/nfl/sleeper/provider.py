@@ -825,11 +825,14 @@ class SleeperNFLProvider:
         Args:
             settings: searched settings to range players with in place of the app's own.
         """
+        user_id = self._resolve_user_id()
+        mine = next((r.roster_id for r in self.client.get_rosters(league_id) if r.owner_id == user_id), None)
         return self.forecasts.played_matchups(
             self._this_season(league_id),
             week,
             tuning.settings(settings or {}),
             lambda matchup_id: seed(league_id, week, matchup_id),
+            mine,
         )
 
     # ── the season ──────────────────────────────────────────────────

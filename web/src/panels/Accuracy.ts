@@ -16,6 +16,7 @@ import { wire } from "@/lib/wire";
 import { Projections, projectionLine } from "@/panels/accuracy/projections";
 import { pooledLine, replayLine } from "@/panels/accuracy/replay";
 import { DRIFT, gradeLine, range, verdict, type Call, type Calibration } from "@/panels/accuracy/read";
+import { settledLine, Weeks } from "@/panels/accuracy/weeks";
 
 /** How one call went: right, wrong, or not settled yet, each with its tone. */
 const OUTCOME = {
@@ -30,8 +31,9 @@ const OUTCOME = {
  * said beside won, then one line per kind of call made. Every call, graded,
  * sits behind an expand.
  *
- * Only what was kept: the chances start with the first week forecast after
- * keeping began, so an early season reads "too early" rather than a guess.
+ * The chances are the calls kept, and where none was kept before a week began
+ * — before keeping started, or first read mid-week — the week replayed after the
+ * fact where the league can rebuild it, counted and marked apart as replayed.
  */
 export const AccuracyPanel = Html.component({
   name: "AccuracyPanel",
@@ -79,9 +81,10 @@ export const AccuracyPanel = Html.component({
               h.p
                 .class("font-display text-[17px] font-semibold leading-snug")
                 .children(headline),
-              found.weeks && Meta(h).children(`${found.weeks.matchups} weeks settled`),
+              found.weeks && Meta(h).children(settledLine(found.weeks.matchups, found.history)),
             ),
             found.weeks && found.weeks.buckets.length > 0 && Strip(h, "Win chance", found.weeks),
+            Weeks(h, found.history),
             found.pooled &&
               Aside(h, "pooled", pooledLine(found.pooled, found.pooled_leagues), "Pooled by chance", found.pooled),
             found.categories && found.categories.buckets.length > 0 && Strip(h, "Category chance", found.categories),
