@@ -21,6 +21,7 @@ from support.stores import (
     FakePlayerListStore,
     FakeVerdictStore,
 )
+from thefrontoffice.application.accuracy import ForecastLog
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.config.env_file import EnvFile
@@ -252,6 +253,7 @@ def wiring(
     env: EnvFile | None = None,
     renewal: SessionRenewal | None = None,
     log: DecisionLog | None = None,
+    forecasts: ForecastLog | None = None,
     syncs: Mapping[str, Callable[[], PlatformSync | None]] | None = None,
 ) -> Wiring:
     """A wiring over `entries` (or a whole `registry`'s), with fakes for everything else."""
@@ -275,4 +277,5 @@ def wiring(
         syncs=syncs or {},
         env=env or EnvFile(ABSENT, settings=AppSettings(_env_file=None)),
         log=log,
+        forecasts=forecasts,
     )

@@ -61,7 +61,7 @@ CAPABILITIES: Mapping[type[object], Capability] = {
     LeagueRefreshProvider: Capability("refreshing a league", flag="refreshes"),
     FreshnessProvider: Capability("saying how current a league is", flag="dates_reads"),
     TradeProvider: Capability("trade evaluation"),
-    ForecastProvider: Capability("simulating a matchup"),
+    ForecastProvider: Capability("simulating a matchup", flag="forecasts"),
     RangeTuningProvider: Capability("tuning player ranges"),
 }
 """Every port a caller may ask a competition for beyond `CompetitionProvider`, by the port."""

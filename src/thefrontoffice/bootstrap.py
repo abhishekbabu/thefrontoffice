@@ -23,6 +23,7 @@ from datetime import date, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from thefrontoffice.application.accuracy import ForecastLog
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.untouchables import UntouchableMarks
@@ -284,6 +285,13 @@ def _decision_log(settings: AppSettings) -> DecisionLog:
     from thefrontoffice.adapters.outbound.storage.moves import DiskMoveStore
 
     return DecisionLog(DiskMoveStore(_disk_cache(settings.item_state_dir)))
+
+
+def _forecast_log(settings: AppSettings) -> ForecastLog:
+    """Each league's chance of each week as first forecast, kept beside the to-do decisions."""
+    from thefrontoffice.adapters.outbound.storage.forecasts import DiskForecastStore
+
+    return ForecastLog(DiskForecastStore(_disk_cache(settings.item_state_dir)))
 
 
 def _league_pins(settings: AppSettings) -> DiskLeaguePinStore:
@@ -635,4 +643,5 @@ def wiring(
         syncs=competitions.syncs(),
         env=env_file(settings, env),
         log=_decision_log(settings),
+        forecasts=_forecast_log(settings),
     )

@@ -80,6 +80,14 @@ def test_an_add_is_made_once_he_is_held_and_the_drop_is_gone_wherever_the_starte
     assert made(move, _side(["a"], ["b", "f"]))
 
 
+def test_an_add_keeps_what_it_was_for_and_the_categories_it_was_to_swing() -> None:
+    streamer = ADD.model_copy(update={"pickup": "streamer", "swings": ["BLK", "ST"]})
+
+    move = suggested(streamer, BEFORE, MONDAY)
+
+    assert move is not None and (move.pickup, move.swings) == ("streamer", ["BLK", "ST"])
+
+
 def test_a_move_no_roster_shows_is_not_watched() -> None:
     def action(kind: ActionKind, player: str = "x") -> Action:
         return Action(kind=kind, urgency="soon", title="t", reason="r", key="k", player_id=player)

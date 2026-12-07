@@ -246,7 +246,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   over the next 5 gameweeks: opponent, H/A and FPL's 1-5 difficulty, for only
   the players with a blank, a double, 3+ fixtures rated 4+, or a doubt; each
   gameweek a blank or double lands on the squad names who.
-- **League** (tabs Standings, Schedule, Activity, Fixtures): weeks played as W/L chips, then each future opponent with
+- **League** (tabs Standings, Schedule, Activity, Fixtures, Accuracy): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
   the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the slots; a day
   played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid (`/grid`, wherever a
@@ -266,6 +266,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
   and each player's games since in the league's scoring (an NBA category league's in value a game).
+- **Accuracy** (where weeks are forecast): each week's first non-provisional chance (and each category's) is kept and
+  read against the settled week, bucketed a tenth apart as said vs won; streamers are graded on winning a category
+  they were added for (the week, in a points league), trades on being ahead since. History starts with the first
+  week read after the upgrade.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
   assistant that sees whatever's on screen. An agreement is a chip; only an
   overrule or a wait carries a reason.

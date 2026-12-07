@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 
+from thefrontoffice.application.accuracy import AccuracyEngine, ForecastLog
 from thefrontoffice.application.asking import AskEngine
 from thefrontoffice.application.builds import BuildEngine, Builds
 from thefrontoffice.application.capabilities import CAPABILITIES
@@ -59,6 +60,7 @@ from thefrontoffice.domain.ports import (
     TradeProvider,
     UntouchableStore,
     VerdictStore,
+    WeekBrowsingProvider,
     WireProvider,
 )
 
@@ -330,6 +332,9 @@ class Wiring:
     log: DecisionLog | None = None
     """The moves the app suggested that the manager made, per league; None keeps none."""
 
+    forecasts: ForecastLog | None = None
+    """Each league's chance of each week as first forecast, with its result; None keeps none."""
+
     def ai_available(self) -> bool:
         """Whether any model can be called at all.
 
@@ -437,6 +442,17 @@ class Wiring:
             log=self.log,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
             builds=self.build_choices(entry),
+            forecasts=self.forecasts if isinstance(provider, ForecastProvider) else None,
+        )
+
+    def accuracy(self, entry: CompetitionEntry, provider: CompetitionProvider) -> AccuracyEngine:
+        """How good the calls have been in one competition's leagues: whichever records it keeps, graded."""
+        return AccuracyEngine(
+            key=entry.key,
+            forecasts=self.forecasts if isinstance(provider, ForecastProvider) else None,
+            weeks=provider if isinstance(provider, WeekBrowsingProvider) else None,
+            log=self.log,
+            trades=self.trade_log(entry, provider) if isinstance(provider, TradeLogProvider) else None,
         )
 
     def inbox(self) -> InboxEngine:

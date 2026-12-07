@@ -915,6 +915,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accuracy
+         * @description How good the calls have been: each week's chance against its result, and each streamer and trade made
+         *     against what followed. Only what was kept: a week forecast before keeping began is not in it.
+         */
+        get: operations["accuracy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades": {
         parameters: {
             query?: never;
@@ -1129,6 +1150,31 @@ export interface components {
     schemas: {
         /** @enum {string} */
         Access: "live" | "ok" | "expired" | "capture";
+        /**
+         * Accuracy
+         * @description How good the app's calls have been in one league, from what it kept.
+         */
+        Accuracy: {
+            /**
+             * Since
+             * @description When the earliest record was kept; None before any.
+             */
+            since: string | null;
+            /** @description Each week's chance against its result; None where the league's weeks are not forecast. */
+            weeks: components["schemas"]["Calibration"] | null;
+            /** @description Each category's chance against its result; None outside a week won on categories. */
+            categories: components["schemas"]["Calibration"] | null;
+            /**
+             * Grades
+             * @description One line per kind of call made.
+             */
+            grades: components["schemas"]["CallGrade"][];
+            /**
+             * Calls
+             * @description Every call graded, newest first.
+             */
+            calls: components["schemas"]["GradedCall"][];
+        };
         /**
          * Action
          * @description One decision the week asks of the manager, and why it is one.
@@ -1431,6 +1477,65 @@ export interface components {
              * @description What the chosen build moves: adds first, then sells; none for no punt.
              */
             changes: components["schemas"]["BuildChange"][];
+        };
+        /**
+         * Calibration
+         * @description How the simulation's chances compared with what happened.
+         */
+        Calibration: {
+            /** Matchups */
+            matchups: number;
+            /**
+             * Brier
+             * @description Mean squared error of the chances; 0 is perfect, 0.25 is a coin flip.
+             */
+            brier: number;
+            /** Buckets */
+            buckets: components["schemas"]["CalibrationBucket"][];
+            /**
+             * Drift
+             * @description Whether the chances were about right overall, said too low or said too high; None before any.
+             */
+            readonly drift: ("right" | "low" | "high") | null;
+        };
+        /**
+         * CalibrationBucket
+         * @description Matchups the simulation gave a similar chance, and how often that side won.
+         */
+        CalibrationBucket: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Matchups */
+            matchups: number;
+            /** Predicted */
+            predicted: number;
+            /** Won */
+            won: number;
+            /**
+             * Drift
+             * @description Whether this bucket's chances were about right, said too low or said too high.
+             * @enum {string}
+             */
+            readonly drift: "right" | "low" | "high";
+        };
+        /**
+         * CallGrade
+         * @description One kind of call, counted: how many were made, how many can be read yet, how many went right.
+         */
+        CallGrade: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "streamer" | "trade";
+            /** Made */
+            made: number;
+            /** Graded */
+            graded: number;
+            /** Hits */
+            hits: number;
         };
         /**
          * Capabilities
@@ -1737,6 +1842,8 @@ export interface components {
             shops_players: boolean;
             /** Logs Trades */
             logs_trades: boolean;
+            /** Forecasts */
+            forecasts: boolean;
             /** Reads Needs */
             reads_needs: boolean;
             /** Searches Players */
@@ -2121,6 +2228,53 @@ export interface components {
              * @default
              */
             over: string;
+        };
+        /**
+         * GradedCall
+         * @description One call the manager acted on, and whether it went the way it was made for.
+         */
+        GradedCall: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "streamer" | "trade";
+            /**
+             * Title
+             * @description As it was listed: 'Add Ware, drop Clarke'; a trade's sides: 'Kyrie → Ware'.
+             */
+            title: string;
+            /**
+             * Week
+             * @description The round it was made in, where the league numbers them.
+             */
+            week: number | null;
+            /**
+             * At
+             * Format: date-time
+             * @description When it was made, aware UTC.
+             */
+            at: string;
+            /**
+             * Hit
+             * @description A streamer: whether a category it was added for was won — the week, where a week is won on points. A trade: whether you are ahead since. None until that can be read.
+             */
+            hit: boolean | null;
+            /**
+             * Categories
+             * @description A streamer's categories it was added for that were won.
+             */
+            categories: string[];
+            /**
+             * Since
+             * @description A trade's net since: what you got less what you gave, in `measure`.
+             */
+            since: number | null;
+            /**
+             * Measure
+             * @description What a trade's net counts: points, or value.
+             */
+            measure: ("points" | "value") | null;
         };
         /**
          * GridFigure
@@ -2686,6 +2840,16 @@ export interface components {
              * @description What it did to the week's chance then, where priced.
              */
             win_change: number | null;
+            /**
+             * Pickup
+             * @description For an add, what he was added for: streamer or keeper.
+             */
+            pickup: ("streamer" | "keeper") | null;
+            /**
+             * Swings
+             * @description The categories the week is won on that it was to push your way.
+             */
+            swings: string[];
             /**
              * Into
              * @description Who it starts or adds.
@@ -9206,6 +9370,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BuildPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    accuracy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accuracy"];
                 };
             };
             /** @description Bad Request */

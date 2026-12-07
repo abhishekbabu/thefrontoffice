@@ -1,0 +1,174 @@
+"""How the app's calls held up: each week's chance against the result, and the moves and trades it suggested
+against what followed. Pure over what was kept, alike in every competition: a week won on points or on
+categories differs only in which fields its records fill."""
+
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from thefrontoffice.domain.models.calibration import Calibration, calibration
+from thefrontoffice.domain.models.decisions import LoggedMove
+from thefrontoffice.domain.models.league import Outcome
+from thefrontoffice.domain.models.trade_log import LoggedTrade, LogMeasure, TradeLog
+from thefrontoffice.domain.models.week import CategoryLine, WeekResult
+
+RESULT: dict[Outcome, float] = {"won": 1.0, "drawn": 0.5, "lost": 0.0}
+"""A result as a chance is scored against it: a draw counts half, as the chance counts a tie."""
+
+LEAD: dict[str, float] = {"mine": 1.0, "even": 0.5, "theirs": 0.0}
+
+WIDTH = 0.1
+"""How far apart the chances are bucketed: '20–30%'."""
+
+
+class KeptForecast(BaseModel):
+    """One week's chance as first forecast, kept so the week's result can be read against it."""
+
+    week: int
+    win: float = Field(description="The chance of winning the week, a tie counting half.")
+    categories: dict[str, float] = Field(
+        default_factory=dict, description="Each category's chance, in a week won on categories; empty otherwise."
+    )
+    at: datetime = Field(description="When it was forecast, aware UTC.")
+    result: float | None = Field(default=None, description="1 won, 0 lost, a half drawn; None until settled.")
+    category_results: dict[str, float] = Field(
+        default_factory=dict, description="Each category's result the same way, once settled; empty otherwise."
+    )
+
+    def settled(self, result: WeekResult, lines: Sequence[CategoryLine]) -> KeptForecast:
+        """This forecast with the week's result, and each category's it gave a chance on."""
+        return self.model_copy(
+            update={
+                "result": RESULT[result.outcome],
+                "category_results": {
+                    line.name: LEAD[line.lead] for line in lines if line.lead and line.name in self.categories
+                },
+            }
+        )
+
+
+CallKind = Literal["streamer", "trade"]
+"""What a graded call was: an add for the week's games, or a trade made."""
+
+
+class GradedCall(BaseModel):
+    """One call the manager acted on, and whether it went the way it was made for."""
+
+    kind: CallKind
+    title: str = Field(description="As it was listed: 'Add Ware, drop Clarke'; a trade's sides: 'Kyrie → Ware'.")
+    week: int | None = Field(default=None, description="The round it was made in, where the league numbers them.")
+    at: datetime = Field(description="When it was made, aware UTC.")
+    hit: bool | None = Field(
+        default=None,
+        description=(
+            "A streamer: whether a category it was added for was won — the week, where a week is won on points. "
+            "A trade: whether you are ahead since. None until that can be read."
+        ),
+    )
+    categories: list[str] = Field(
+        default_factory=list, description="A streamer's categories it was added for that were won."
+    )
+    since: float | None = Field(
+        default=None, description="A trade's net since: what you got less what you gave, in `measure`."
+    )
+    measure: LogMeasure | None = Field(default=None, description="What a trade's net counts: points, or value.")
+
+
+class CallGrade(BaseModel):
+    """One kind of call, counted: how many were made, how many can be read yet, how many went right."""
+
+    kind: CallKind
+    made: int
+    graded: int
+    hits: int
+
+
+class Accuracy(BaseModel):
+    """How good the app's calls have been in one league, from what it kept."""
+
+    since: datetime | None = Field(default=None, description="When the earliest record was kept; None before any.")
+    weeks: Calibration | None = Field(
+        default=None,
+        description="Each week's chance against its result; None where the league's weeks are not forecast.",
+    )
+    categories: Calibration | None = Field(
+        default=None, description="Each category's chance against its result; None outside a week won on categories."
+    )
+    grades: list[CallGrade] = Field(default_factory=list, description="One line per kind of call made.")
+    calls: list[GradedCall] = Field(default_factory=list, description="Every call graded, newest first.")
+
+
+def calibrate_weeks(kept: Sequence[KeptForecast]) -> Calibration:
+    """Every settled week's chance against its result."""
+    return calibration([(f.win, f.result) for f in kept if f.result is not None], WIDTH)
+
+
+def calibrate_categories(kept: Sequence[KeptForecast]) -> Calibration | None:
+    """Every settled category's chance against its result; None where no week was forecast by category."""
+    if not any(f.categories for f in kept):
+        return None
+    return calibration(
+        [(f.categories[name], won) for f in kept for name, won in f.category_results.items() if name in f.categories],
+        WIDTH,
+    )
+
+
+def grade_streamers(moves: Sequence[LoggedMove], kept: Sequence[KeptForecast]) -> list[GradedCall]:
+    """Each streamer added, against the week it was for: one added for categories is right where any of them
+    was won, one in a week won on points where the week was. Ungraded until that week is settled."""
+    weeks = {f.week: f for f in kept}
+    graded = []
+    for move in moves:
+        if move.pickup != "streamer" or move.made_at is None:
+            continue
+        found = weeks.get(move.week) if move.week is not None else None
+        won = [c for c in move.swings if found and found.category_results.get(c) == 1.0]
+        hit = None
+        if found is not None and found.result is not None:
+            hit = bool(won) if move.swings else found.result == 1.0
+        graded.append(
+            GradedCall(kind="streamer", title=move.title, week=move.week, at=move.made_at, hit=hit, categories=won)
+        )
+    return graded
+
+
+def net(trade: LoggedTrade) -> float | None:
+    """What you got less what you gave since; None until either side has played. A side yet to play has given
+    you nothing, so once the other has it counts as none."""
+    if trade.got.scored is None and trade.gave.scored is None:
+        return None
+    return (trade.got.scored or 0.0) - (trade.gave.scored or 0.0)
+
+
+def grade_trades(log: TradeLog) -> list[GradedCall]:
+    """Each trade made, right where you are ahead since; ungraded until a side has played."""
+    graded = []
+    for trade in log.trades:
+        since = net(trade)
+        graded.append(
+            GradedCall(
+                kind="trade",
+                title=f"{', '.join(trade.gave.players)} → {', '.join(trade.got.players)}",
+                at=trade.when,
+                hit=since > 0 if since is not None else None,
+                since=since,
+                measure=log.measure,
+            )
+        )
+    return graded
+
+
+def grades(calls: Sequence[GradedCall]) -> list[CallGrade]:
+    """Each kind of call made, counted, in the order kinds first appear."""
+    kinds = list(dict.fromkeys(call.kind for call in calls))
+    return [
+        CallGrade(
+            kind=kind,
+            made=sum(call.kind == kind for call in calls),
+            graded=sum(call.kind == kind and call.hit is not None for call in calls),
+            hits=sum(call.kind == kind and call.hit is True for call in calls),
+        )
+        for kind in kinds
+    ]

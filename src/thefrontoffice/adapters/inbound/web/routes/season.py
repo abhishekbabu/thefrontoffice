@@ -9,6 +9,7 @@ from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, 
 from thefrontoffice.application.decisions import with_outcomes
 from thefrontoffice.application.planning import plan_moves
 from thefrontoffice.domain.models import (
+    Accuracy,
     Build,
     BuildPlan,
     CategoryProfile,
@@ -83,3 +84,10 @@ def choose_build(key: str, league_id: str, chosen: Build, wiring: CurrentWiring)
     # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
     entry = wiring.registry.by_key(key)
     return wiring.build(entry, entry.open()).choose(league_id, chosen)
+
+
+@router.get("/accuracy", response_model=Accuracy)
+def accuracy(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> Accuracy:
+    """How good the calls have been: each week's chance against its result, and each streamer and trade made
+    against what followed. Only what was kept: a week forecast before keeping began is not in it."""
+    return wiring.accuracy(entry, provider).accuracy(league_id)

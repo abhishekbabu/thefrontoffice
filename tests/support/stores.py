@@ -12,6 +12,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
 from thefrontoffice.domain.models import (
     Build,
     ItemState,
+    KeptForecast,
     KeptVerdict,
     LoggedMove,
     PinnedLeague,
@@ -217,3 +218,16 @@ class FakeVerdictStore:
 
     def save(self, scope: str, verdicts: list[KeptVerdict]) -> None:
         self._saved[scope] = list(verdicts)
+
+
+class FakeForecastStore:
+    """Stands in for the forecast store: each league's kept weeks, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, list[Json]] = {}
+
+    def forecasts(self, scope: str) -> list[KeptForecast]:
+        return [KeptForecast.model_validate(f) for f in self._saved.get(scope, [])]
+
+    def save(self, scope: str, forecasts: list[KeptForecast]) -> None:
+        self._saved[scope] = [f.model_dump(mode="json") for f in forecasts]

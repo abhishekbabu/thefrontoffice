@@ -173,6 +173,8 @@ const MADE: LoggedMove = {
   reason: "Good RB is ruled out.",
   verdict: { task: "T1", decision: "AGREE", reason: "Clear upgrade." },
   win_change: null,
+      pickup: null,
+      swings: [],
   into: [{ player_id: "rb2", name: "Bad RB" }],
   out: [{ player_id: "rb1", name: "Good RB" }],
   suggested_at: "2026-11-15T12:00:00Z",

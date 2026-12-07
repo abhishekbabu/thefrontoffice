@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from thefrontoffice.domain.models.players import Pickup
 from thefrontoffice.domain.models.values import Stat
 from thefrontoffice.domain.models.week import ActionKind, TaskVerdict
 
@@ -27,6 +28,10 @@ class LoggedMove(BaseModel):
     reason: str = Field(description="Why, as the item said it the last time it was listed.")
     verdict: TaskVerdict | None = Field(default=None, description="The model's call on it then, where it made one.")
     win_change: float | None = Field(default=None, description="What it did to the week's chance then, where priced.")
+    pickup: Pickup | None = Field(default=None, description="For an add, what he was added for: streamer or keeper.")
+    swings: list[str] = Field(
+        default_factory=list, description="The categories the week is won on that it was to push your way."
+    )
     into: list[MovedPlayer] = Field(default_factory=list, description="Who it starts or adds.")
     out: list[MovedPlayer] = Field(default_factory=list, description="Who it benches, drops or sells.")
     suggested_at: datetime = Field(description="When it was first listed, aware UTC.")
