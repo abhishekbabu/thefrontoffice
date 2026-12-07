@@ -7,7 +7,7 @@ from support.wiring import FakeCapture, FakeCompetition, FakeRenewal, entry
 from thefrontoffice.adapters.inbound.web import data
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooLoginRequiredError, YahooSessionExpiredError
 from thefrontoffice.application.capabilities import CAPABILITIES
-from thefrontoffice.domain.models import CompetitionContext
+from thefrontoffice.domain.models import CompetitionContext, ProjectedGame
 
 
 def _blocked() -> None:
@@ -109,3 +109,19 @@ def test_each_flag_says_whether_the_competition_implements_the_port_behind_it() 
         "dates_reads": False,
         "forecasts": False,
     }
+
+
+class _Projections(FakeCompetition):
+    """Keeps its projections from before each game, and forecasts no week."""
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        return "Source", []
+
+
+def test_the_accuracy_page_is_offered_where_any_of_its_sections_is_read_not_only_a_forecast() -> None:
+    """Projection error alone is something to grade; a competition reading none of the sections has no page."""
+    projections = data.competition(entry(_Projections()))
+
+    assert projections.forecasts is False
+    assert projections.grades_calls is True
+    assert data.competition(entry(_Wire())).grades_calls is False

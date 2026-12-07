@@ -8,7 +8,7 @@ whether it is ready off its settings and a cheap readiness check.
 from pydantic import BaseModel
 
 from thefrontoffice.adapters.inbound.remedies import ErrorBody
-from thefrontoffice.application.capabilities import CAPABILITIES
+from thefrontoffice.application.capabilities import CAPABILITIES, GRADED
 from thefrontoffice.wiring import CompetitionEntry
 
 
@@ -69,6 +69,10 @@ class Competition(BaseModel):
     forecasts: bool
     """Whether its weeks are forecast: what the accuracy page grades its chances on."""
 
+    grades_calls: bool
+    """Whether anything the accuracy page grades is read — forecast weeks, projections kept, trades made
+    (`GRADED`) — so the page is offered only where one of its sections can have something in it."""
+
     reads_luck: bool
     """Whether the season played can be read for luck, all-play records and lineup efficiency."""
 
@@ -123,6 +127,7 @@ def competition(entry: CompetitionEntry) -> Competition:
         name=entry.name,
         week_word=entry.week_word,
         **{capability.flag: entry.can(port) for port, capability in CAPABILITIES.items() if capability.flag},
+        grades_calls=any(entry.can(port) for port in GRADED),
         syncs=entry.capture is not None,
         one_squad=entry.squad is not None,
         configured=entry.is_configured(),
