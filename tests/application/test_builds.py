@@ -22,6 +22,7 @@ from thefrontoffice.domain.models import (
     ShopTarget,
     TeamNeeds,
     TradeIdea,
+    TradeWindow,
 )
 
 ODDS = {"FG%": 0.2, "PTS": 0.6, "REB": 0.55, "AST": 0.3, "BLK": 0.6}
@@ -270,7 +271,9 @@ class _Shop:
         return Shopping(player_id=player_id, targets=self.targets)
 
 
-def _buying(shop: _Shop, *, answers: FakeAnswers | None = None, day: int = 7) -> BuildEngine:
+def _buying(
+    shop: _Shop, *, answers: FakeAnswers | None = None, day: int = 7, window: TradeWindow | None = None
+) -> BuildEngine:
     store = FakeBuildStore()
     Builds(store, "nba-yahoo").save("L1", Build(punted=["AST"]))
     return BuildEngine(
@@ -280,6 +283,7 @@ def _buying(shop: _Shop, *, answers: FakeAnswers | None = None, day: int = 7) ->
         odds=_Odds(),
         needs=_Needs(),
         shop=shop,
+        window=(lambda _: window) if window is not None else None,
         answers=answers,
         clock=lambda: datetime(2026, 12, day, tzinfo=UTC),
     )
@@ -308,6 +312,15 @@ def test_a_buy_is_kept_for_the_day_and_searched_again_the_next() -> None:
 def test_no_trade_worth_offering_or_trading_closed_buys_nothing() -> None:
     assert _buying(_Shop(_target("decline", "Bad"))).buys("L1").buys == []
     assert _buying(_Shop(closed=True)).buys("L1").buys == []
+
+
+def test_a_closed_trade_window_buys_nothing_and_shops_no_one() -> None:
+    shop, answers = _Shop(_target("accept", "Wing")), FakeAnswers()
+    closed = TradeWindow(open=False, closed_because="deadline_passed")
+
+    assert _buying(shop, answers=answers, window=closed).buys("L1").buys == []
+    assert shop.asked == []
+    assert _buying(shop, answers=answers, window=TradeWindow(open=True)).buys("L1").buys != []
 
 
 def test_no_punt_or_no_shop_buys_nothing() -> None:

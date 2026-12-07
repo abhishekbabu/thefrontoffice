@@ -406,6 +406,7 @@ class Wiring:
             odds=provider if isinstance(provider, CategoryOddsProvider) else None,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
             shop=self.shop(entry, provider).shop if isinstance(provider, ShopProvider) else None,
+            window=provider.trade_window if isinstance(provider, TradeMarketProvider) else None,
             answers=self.answers,
         )
 
