@@ -39,6 +39,7 @@ def test_the_leagues_header_is_the_season_so_far() -> None:
 def test_the_season_spans_every_regular_season_week() -> None:
     season = nfl_provider(league_client()).schedule("L1").season
     assert [row.label for row in season[:3]] == ["Week 1", "Week 2", "Week 3"]
+    assert [row.week for row in season[:3]] == [1, 2, 3]
     assert len(season) == 18
 
 

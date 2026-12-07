@@ -80,6 +80,8 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
     made = dict.fromkeys(ids, 0)
     # Your playoff finishes, split by how this week went for you.
     split = {"win": [0, 0], "loss": [0, 0]}
+    # Your fixtures won, by week: what each week still to play is worth to you on its own.
+    won = Counter[int]()
     gauss = rng.gauss
 
     for _ in range(simulations):
@@ -99,11 +101,13 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
                 home, away = _drawn(fixture.chances, rng.random())
             for team, share in ((fixture.home, result(home, away)), (fixture.away, result(away, home))):
                 wins[team] += share
-            if fixture.week == season.week and season.mine in (fixture.home, fixture.away):
+            if season.mine in (fixture.home, fixture.away):
                 mine = home if fixture.home == season.mine else away
                 theirs = away if fixture.home == season.mine else home
-                # A tie is not the win the split is asking about.
-                this_week = "win" if outcome(mine, theirs) == "won" else "loss"
+                # A tie is not a win, here or in the split.
+                won[fixture.week] += outcome(mine, theirs) == "won"
+                if fixture.week == season.week:
+                    this_week = "win" if outcome(mine, theirs) == "won" else "loss"
         seeded = sorted(ids, key=lambda team: (-wins[team], -points[team]))[: season.spots]
         for team in seeded:
             made[team] += 1
@@ -125,6 +129,7 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
         with_win=chance("win"),
         with_loss=chance("loss"),
         simulations=simulations,
+        weeks={f.week: won[f.week] / simulations for f in season.fixtures if season.mine in (f.home, f.away)},
     )
 
 

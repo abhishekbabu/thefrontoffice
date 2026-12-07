@@ -99,7 +99,7 @@ const drop = (who: string, player: string, flags: { is_mine?: boolean; is_oppone
   moves: [{ player_id: player, player, position: "WR", team: "KC", change: "dropped" as const, manager: who }],
 });
 
-const week = { label: "Week 11", date: "", detail: "", result: "", outcome: null, marks: [], playoffs: false };
+const week = { label: "Week 11", week: 11, win: null, date: "", detail: "", result: "", outcome: null, marks: [], playoffs: false };
 
 const busy: LeagueSchedule = {
   ...schedule,

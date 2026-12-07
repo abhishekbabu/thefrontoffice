@@ -21,6 +21,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayoffOdds,
+    ScheduleRow,
     Stat,
     Summary,
     Tone,
@@ -85,7 +86,19 @@ def season(view: SeasonView) -> LeagueSchedule:
         for row in schedule.standings
     ]
     headline = [*schedule.headline, Stat(label="Playoffs", value=f"{chance:.0%}", tone=_playoff_tone(chance))]
-    return schedule.model_copy(update={"standings": rows, "headline": headline})
+    season = [_week_chance(row, view.odds, view.win) for row in schedule.season]
+    return schedule.model_copy(update={"standings": rows, "headline": headline, "season": season})
+
+
+def _week_chance(row: ScheduleRow, odds: PlayoffOdds, win: float | None) -> ScheduleRow:
+    """`row` with your chance of winning it, while it is still to be decided and the season plays it.
+
+    The week being played reads the week's own forecast where there is one, as its header does.
+    """
+    if row.outcome is not None or row.week not in odds.weeks:
+        return row
+    chance = win if row.is_current and win is not None else odds.weeks[row.week]
+    return row.model_copy(update={"win": chance})
 
 
 class Wire(Protocol):

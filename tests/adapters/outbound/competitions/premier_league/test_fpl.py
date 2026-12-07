@@ -431,6 +431,7 @@ def test_the_row_marked_now_is_the_one_being_played() -> None:
     current = [row.label for row in season.values() if row.is_current]
 
     assert current == ["Gameweek 4"]
+    assert season["Gameweek 4"].week == 4
     assert season["Gameweek 4"].result == ""  # in progress is not a result
 
 

@@ -488,6 +488,7 @@ def test_the_season_runs_every_week_from_the_scoreboards_with_the_bracket_named(
     season = nba_provider(FakeYahoo(), league=league).schedule(league.league_key).season
 
     assert [row.label for row in season] == [f"Week {week}" for week in range(1, 22)]
+    assert [row.week for row in season] == list(range(1, 22))
     assert {row.opponent for row in season} == {"Their Team"}
     assert season[0].detail == "5-1"
     assert [row.detail for row in season[18:]] == ["Quarterfinals", "Semifinals", "Final"]
