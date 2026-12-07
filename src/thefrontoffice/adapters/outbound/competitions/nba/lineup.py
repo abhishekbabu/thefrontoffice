@@ -14,6 +14,7 @@ injured slot plays.
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import lru_cache
 
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.nba.model import UNSTARTED_SLOTS, Player
@@ -52,6 +53,13 @@ def seated(players: Sequence[Player], lineup: Sequence[str]) -> int:
 def placed(eligibilities: Sequence[str], lineup: Sequence[str]) -> int:
     """The most players eligible at `eligibilities` ('PG,SG' each) one lineup of `lineup`'s slots can start at once:
     a maximum matching, each slot taking whoever `rules.fits` lets it."""
+    # How many a lineup seats does not hang on who is offered first, so the same players in any order are one count.
+    return _placed(tuple(sorted(eligibilities)), tuple(lineup))
+
+
+@lru_cache(maxsize=16_384)
+def _placed(eligibilities: tuple[str, ...], lineup: tuple[str, ...]) -> int:
+    """`placed`, kept: a streaming search asks it of the same night's players once per player on the wire."""
     return len(_seat(eligibilities, lineup, range(len(eligibilities))))
 
 

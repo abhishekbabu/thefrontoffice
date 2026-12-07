@@ -141,9 +141,16 @@ Johnson' is three; a start in the next sentence, or another player's, is not his
 
 def near(text: str, keys: Iterable[str], words: Iterable[str], span: int = NEAR) -> bool:
     """Whether one of the phrases stands within `span` words of one of the players, in the same clause."""
-    words = tuple(words)
+    words, keys = tuple(words), tuple(keys)
     for clause in text.split("|"):
+        # Most clauses name none of the players, or none of the phrases: skip them before tokenizing, which on a
+        # week's news read for every rostered player is most of what the inbox waited on.
         tokens = clause.split()
+        padded = f" {' '.join(tokens)} "
+        if not any(f" {' '.join(key.split())} " in padded for key in keys) or not any(
+            f" {' '.join(word.split())} " in padded for word in words
+        ):
+            continue
         spans = [_spans(tokens, word) for word in words]
         said = [found for each in spans for found in each]
         for key in keys:
