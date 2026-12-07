@@ -4284,6 +4284,12 @@ export interface components {
              * @description Set where the start has the lower median and is still the better start for the week's odds: `chase` (behind, the higher ceiling) or `protect` (ahead, the higher floor). None otherwise.
              */
             stance: ("chase" | "protect") | null;
+            /**
+             * Category
+             * @description In a week won on categories, the close category you trail in that the start chases with the higher ceiling in it (`contest.chased`); `start` and `sit` are then each one's range in it. Empty otherwise.
+             * @default
+             */
+            category: string;
         };
         /**
          * Refreshed
@@ -4597,6 +4603,18 @@ export interface components {
              * @description Ninetieth percentile: one week in ten he scores more.
              */
             ceiling: number;
+            /**
+             * Games
+             * @description How many games the range sums: a week of three reads as three games' total, never a game's.
+             * @default 1
+             */
+            games: number;
+            /**
+             * Unit
+             * @description What it is counted in where that is not the league's points: 'value' for a category league's value (the scale of a game's Value), or the category a range of one category is in: '3PTM'.
+             * @default
+             */
+            unit: string;
         };
         /**
          * ScoutReport
