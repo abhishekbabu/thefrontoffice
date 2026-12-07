@@ -10,6 +10,7 @@ import { Budget, type MoveBudget } from "@/components/league/moves/budget";
 import { PickupMarks } from "@/components/league/moves/marks";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
+import { RangePair } from "@/components/ui/range-mark";
 import { signed } from "@/lib/format";
 import { toneText, type Variant } from "@/lib/tone";
 import type { Action, MovePlayer, Pickup, Stat } from "@/lib/types";
@@ -35,6 +36,12 @@ export function summed(gains: readonly (Gain | null | undefined)[]): string | nu
   return `${signed(counted.reduce((sum, gain) => sum + gain.value, 0))} ${[...units][0]}`;
 }
 
+/** The end of his range a start the odds turned is for, as its line tags it. */
+export const STANCE: Readonly<Record<NonNullable<NonNullable<Action["ranges"]>["stance"]>, string>> = {
+  chase: "ceiling",
+  protect: "floor",
+};
+
 /** What the line offers to open: the players compared, where it swaps more than one, else the rest of it. */
 const affordance = (players: readonly MovePlayer[]) => (players.length > 1 ? "compare" : "more");
 
@@ -49,6 +56,7 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
     pickup = null,
     gain = null,
     chance = null,
+    ranges = null,
     budget = [],
     claim = null,
     evidence = [],
@@ -64,6 +72,8 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
     pickup?: Pickup | null | undefined;
     gain?: Gain | null | undefined;
     chance?: Stat | null | undefined;
+    /** For a start/sit, both players' simulated weeks, and whether the odds turned it. */
+    ranges?: Action["ranges"] | undefined;
     budget?: readonly MoveBudget[] | undefined;
     claim?: Action["claim"] | undefined;
     evidence?: Action["evidence"] | undefined;
@@ -88,6 +98,9 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
             Badge(h, { variant: badge.variant, appearance: "status", class: "shrink-0" }).children(badge.label),
             h.span.class("min-w-0 flex-1 truncate text-[13.5px] font-medium").children(title),
             pickup && Meta(h, { class: "shrink-0 max-sm:hidden" }).children(...PickupMarks(h, { pickup })),
+            // A start the odds turned says which end of his range it is for, in a word.
+            ranges?.stance &&
+              Badge(h, { variant: "info", appearance: "pill", class: "shrink-0" }).children(STANCE[ranges.stance]),
             gain && h.span.class("shrink-0 font-mono text-[12px] font-semibold tabular-nums").children(gained(gain)),
             // The sign is in the words; the color only lets a cost be found at a glance.
             chance &&
@@ -104,6 +117,7 @@ export function TodoLine<M, C extends View.Children<M> = [], B extends View.Chil
           ),
           Budget(h, { budget }),
           reason && h.div.class("text-[12.5px] text-muted-foreground").children(reason),
+          ranges && RangePair(h, { key: `ranges-${key}`, ranges }),
           players.length > 1 && Compared(h, { key, players }),
           evidence.length > 0 &&
             h.ul.class("flex flex-col gap-1").children(

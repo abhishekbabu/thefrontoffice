@@ -21,6 +21,25 @@ const valued = (name: string): MovePlayer => ({
   as_of: null,
 });
 
+it.layer(page(), { buildPerTest: true })("a row's ranges", (it) => {
+  it.effect("sets the start's range and the sat player's beside the reason", () =>
+    Effect.gen(function* () {
+      const ranges = { start: { floor: 6, median: 10.9, ceiling: 19 }, sit: { floor: 7, median: 11.4, ceiling: 13 }, stance: "chase" as const };
+
+      const play = yield* HtmlPlay.make(
+        showing((h) =>
+          h.ol(Row(h, { key: "odds", badge: { label: "Soon", variant: "info" }, title: "Start X over Y", reason: "Behind: start X for the higher ceiling", when: "", ranges })),
+        ),
+        {},
+      );
+
+      assert.lengthOf(play.root.all(Locator.attr("data-median", "")), 2);
+
+      assert.include(play.root.text(), "Behind: start X for the higher ceiling");
+    }),
+  );
+});
+
 it.layer(page(), { buildPerTest: true })("players compared", (it) => {
   it.effect("lets a figure that is the app's own measure explain itself, and leaves the league's plain", () =>
     Effect.gen(function* () {

@@ -43,6 +43,7 @@ const card = (id: string): PlayerCard => ({
   helps: [],
   standing: {},
   this_week: null,
+  range: null,
   columns: { Player: id },
   values: {},
   pickup: null,

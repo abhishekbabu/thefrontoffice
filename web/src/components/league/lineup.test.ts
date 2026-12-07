@@ -27,6 +27,7 @@ function spot(player: string, mark = "", today: Partial<Pick<Spot, "today" | "id
     projection: "",
     games_left: null,
     line: [],
+    range: null,
     ...today,
   };
 }
@@ -70,6 +71,17 @@ it.layer(page(), { buildPerTest: true })("lineups", (it) => {
         assert.include(play.root.text(), "IsakVC");
 
         assert.notInclude(play.root.text(), "RiceC");
+      }),
+    );
+
+    it.effect("marks the range of each player the week was simulated for, and none for the rest", () =>
+      Effect.gen(function* () {
+        const ranged = { ...spot("Tyson"), range: { floor: 7, median: 9.7, ceiling: 13 } };
+        const play = yield* drawn((h) => LineupCard(h, { title: "You", lineup: [ranged, spot("Olave")], bench: [] }));
+
+        assert.lengthOf(play.root.all(Locator.attr("data-median", "")), 1);
+
+        assert.include(play.root.text(), "713");
       }),
     );
 

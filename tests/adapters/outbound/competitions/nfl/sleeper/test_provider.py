@@ -39,6 +39,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     Transaction,
     TrendingPlayer,
 )
+from thefrontoffice.application.forecasting import simulate
 from thefrontoffice.domain.errors import (
     InvalidRequestError,
     LeagueNotFoundError,
@@ -488,6 +489,21 @@ def test_the_matchup_to_simulate_is_the_lineup_the_app_recommends_against_theirs
     assert matchup is not None
     assert sorted(o.player_id for o in matchup.mine) == ["qb1", "rb1"]
     assert [o.player_id for o in matchup.theirs] == ["rb2"]
+
+
+def test_every_starter_is_ranged_around_his_projection_under_the_id_his_lineup_row_carries() -> None:
+    nfl = nfl_provider(_paired())
+    matchup = nfl.matchup_input("L1")
+    assert matchup is not None
+
+    ranges = simulate(matchup, 2_000).ranges
+
+    for player in (*matchup.mine, *matchup.theirs):
+        found = ranges[player.player_id]
+        assert found.floor <= player.projection <= found.ceiling and found.floor < found.ceiling
+    side = nfl.summary("L1").mine
+    assert side is not None
+    assert {spot.player_id for spot in side.lineup if spot.player_id} <= set(ranges)
 
 
 def test_a_swap_the_recommended_lineup_makes_is_priced_by_undoing_it() -> None:
@@ -1407,3 +1423,18 @@ def test_a_club_whose_game_has_kicked_off_keeps_nothing_new() -> None:
 
 def test_a_player_comes_in_by_waiver_claim() -> None:
     assert nfl_provider(FakeSleeper()).roster_move() == "waiver"
+
+
+def test_the_schedule_grid_runs_from_the_week_being_played_through_the_fantasy_final() -> None:
+    """Week 5 being played; the playoffs start in week 14."""
+    found = nfl_provider(_week_five(), FakeESPN()).schedule_grid("L1")
+
+    assert found.periods[0].key == "5"
+    assert all(p.mark == "playoffs" for p in found.periods if int(p.key) >= 14)
+    assert not any(p.mark for p in found.periods if int(p.key) < 14)
+    assert {"BUF", "MIA"} <= {r.club for r in found.rows}
+
+
+def test_a_schedule_grid_from_a_week_outside_the_season_is_refused() -> None:
+    with pytest.raises(NotFoundError):
+        nfl_provider(_week_five()).schedule_grid("L1", 0)

@@ -37,6 +37,8 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayoffOdds,
+    Side,
+    Spot,
     Summary,
     TeamNeeds,
     WeekGlance,
@@ -129,7 +131,13 @@ class WeekEngine:
         summary = self.provider.summary(league_id).model_copy(update={"budget": self._budget(league_id)})
         forecast = self._forecast(league_id)
         if forecast is not None:
-            summary = summary.model_copy(update={"categories": _with_chances(summary.categories, forecast[0])})
+            summary = summary.model_copy(
+                update={
+                    "categories": _with_chances(summary.categories, forecast[0]),
+                    "mine": _ranged(summary.mine, forecast[0]),
+                    "opponent": _ranged(summary.opponent, forecast[0]),
+                }
+            )
         summary = summary.model_copy(update={"actions": self._marked(league_id, summary.actions, forecast)})
         self._observe(league_id, summary)
         if forecast is not None:
@@ -220,7 +228,11 @@ class WeekEngine:
         except FrontOfficeError as e:
             logger.warning(f"Showing free agents without their chance of winning: {e}")
             return WirePage(page=page)
-        return WirePage(page=page, chances=chances, priced=True)
+        ranges = {c.player_id: c.range for c in chances if c.range is not None}
+        players = [
+            p.model_copy(update={"range": ranges[p.player_id]}) if p.player_id in ranges else p for p in page.players
+        ]
+        return WirePage(page=page.model_copy(update={"players": players}), chances=chances, priced=True)
 
     def _by_needs(self, league_id: str, query: PlayerQuery) -> PlayerPage:
         """A window onto the wire with the to-do list's adds first, then the competition's best `NEEDS_POOL` by fit
@@ -345,6 +357,24 @@ class WeekEngine:
         except FrontOfficeError as e:
             logger.warning(f"Showing the league without playoff odds: {e}")
             return None
+
+
+def _ranged(side: Side | None, forecast: Forecast) -> Side | None:
+    """`side` with each player's range on his row, where the forecast played his week."""
+    if side is None or not forecast.ranges:
+        return side
+
+    def spots(rows: list[Spot]) -> list[Spot]:
+        return [
+            row.model_copy(update={"range": forecast.ranges[row.player_id]})
+            if row.player_id in forecast.ranges
+            else row
+            for row in rows
+        ]
+
+    return side.model_copy(
+        update={"lineup": spots(side.lineup), "bench": spots(side.bench), "reserve": spots(side.reserve)}
+    )
 
 
 def _with_chances(lines: list[CategoryLine], forecast: Forecast) -> list[CategoryLine]:

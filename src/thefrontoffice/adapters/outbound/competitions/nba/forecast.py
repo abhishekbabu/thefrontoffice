@@ -11,7 +11,9 @@ straight off the scoreboard.
 
 A points league sums each game under the league's weights; a category league
 keeps the whole box score of each game, so the stats that rise together —
-points, threes, shots — still do in the simulation.
+points, threes, shots — still do in the simulation. Each of those games also
+carries its value across the categories, scaled over every game either roster
+played lately, which is what a category league's player range is drawn in.
 """
 
 import logging
@@ -33,6 +35,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     ruled_out,
 )
 from thefrontoffice.adapters.outbound.competitions.nba.week import BENCH, Today
+from thefrontoffice.adapters.outbound.competitions.nba.worth import Valuer, category_value
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.domain.errors import UnsupportedError
 from thefrontoffice.domain.models import (
@@ -140,12 +143,19 @@ def categories(
     stats = tuple(dict.fromkeys(key for c in used for key in (c.made, c.attempts) if key))
     slots = active_slots(mine, theirs)
 
+    played = {p.player_key: week.games(p) for p in (*mine, *theirs)}
+    valued = category_value(scored, [line(g.stats) for logs in played.values() for g in logs])
+
     def side(roster: Sequence[Player]) -> tuple[StatLines, ...]:
-        played = {p.player_key: week.games(p) for p in roster}
-        worth = {key: _mean(_scored(logs, RANKING_WEIGHTS)) for key, logs in played.items()}
+        worth = {p.player_key: _mean(_scored(played[p.player_key], RANKING_WEIGHTS)) for p in roster}
         counts = starts(roster, week, slots, worth)
         return tuple(
-            StatLines(p.player_key, _samples(played[p.player_key], stats), counts[p.player_key])
+            StatLines(
+                p.player_key,
+                _samples(played[p.player_key], stats),
+                counts[p.player_key],
+                values=_values(played[p.player_key], valued),
+            )
             for p in roster
             if counts.get(p.player_key) and played[p.player_key]
         )
@@ -172,6 +182,13 @@ def categories(
             board_theirs=board(found.opponent, used, stats),
         ),
     )
+
+
+def _values(logs: Sequence[NBAGameLog], valued: Valuer) -> tuple[float, ...]:
+    """Each of his recent games as one figure, its value across the league's categories (`worth.category_value`);
+    none where a game cannot be valued, so his range is left out rather than drawn from some of his games."""
+    found = [valued(line(g.stats)) for g in logs]
+    return tuple(v for v in found if v is not None) if all(v is not None for v in found) else ()
 
 
 def _samples(logs: Sequence[NBAGameLog], stats: Sequence[str]) -> tuple[tuple[float, ...], ...]:

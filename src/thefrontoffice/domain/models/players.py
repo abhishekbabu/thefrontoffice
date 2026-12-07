@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from thefrontoffice.domain.models.activity import ActivityRow
 from thefrontoffice.domain.models.claims import ClaimWindow
+from thefrontoffice.domain.models.ranges import ScoreRange
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence
 from thefrontoffice.domain.models.season import PlayoffRun
 from thefrontoffice.domain.models.trade_value import MarketRead
@@ -252,6 +253,13 @@ class PlayerCard(BaseModel):
         description=(
             "When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays "
             "fresh is all there is: the page dates them. Null for a row read fresh."
+        ),
+    )
+    range: ScoreRange | None = Field(
+        default=None,
+        description=(
+            "On the wire: his week's floor, median and ceiling, started at his best, as the week's simulation played "
+            "it. Null where the page was not simulated, or he could not start."
         ),
     )
 
