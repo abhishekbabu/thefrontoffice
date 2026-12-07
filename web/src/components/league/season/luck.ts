@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { StatCells } from "@/components/ui/stat";
 import type { Variant } from "@/lib/tone";
-import { luckValue, record, verdict, type SeasonLuck, type TeamLuck } from "@/components/league/season/figures";
+import { luckValue, verdict, type SeasonLuck, type TeamLuck } from "@/components/league/season/figures";
 import type { Stat } from "@/lib/types";
 
 type Fortune = NonNullable<SeasonLuck["fortune"]>;
@@ -26,14 +26,15 @@ function figure(label: string, value: string, tone: Stat["tone"] = "neutral"): S
   return { label, value, tone, url: "", better: null, hint: "" };
 }
 
-/** Record, All-play, Luck and Lineup %: each where the league fills it. */
+/**
+ * Luck and Lineup %, each where the league fills it: what the verdict above does not say. Record and all-play are
+ * the verdict's own words ("2-4 with a .380 all-play"), so the strip does not say them again.
+ */
 export function strip(luck: SeasonLuck, mine: TeamLuck): Stat[] {
   const tone = luck.fortune === "lucky" ? "good" : luck.fortune === "unlucky" ? "warning" : "neutral";
   const share = luck.lineup?.share;
 
   return [
-    mine.record ? figure("Record", record(mine.record)) : null,
-    figure("All-play", record(mine.all_play)),
     mine.luck === null || mine.luck === undefined ? null : figure("Luck", luckValue(mine.luck), tone),
     share === null || share === undefined ? null : figure("Lineup", `${Math.floor(share * 100)}%`),
   ].filter((stat): stat is Stat => stat !== null);
@@ -60,6 +61,6 @@ export function LuckSummary<M>(h: Html.H<M>, { luck }: { luck: SeasonLuck }) {
           luck.through !== undefined &&
           h.span.class("font-mono text-[11px] text-muted-foreground").children(`through wk ${luck.through}`),
       ),
-    StatCells(h, { stats: strip(luck, mine) }),
+    strip(luck, mine).length > 0 && StatCells(h, { stats: strip(luck, mine) }),
   );
 }

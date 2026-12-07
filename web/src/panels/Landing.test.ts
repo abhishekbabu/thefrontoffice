@@ -154,6 +154,21 @@ describe("the inbox", () => {
       }),
     );
 
+    it.effect("says a deadline every row shares on none of them, and one only some share on each", () =>
+      Effect.gen(function* () {
+        const due = (key: string, when: string) => item(key, { action: { ...actionOf({ key, title: `Start ${key}` }), when } });
+        const shared = yield* landingWith({ items: [due("a", "GW15 deadline"), due("b", "GW15 deadline")] });
+
+        yield* shared.play.expect(HtmlLocator.role("button", { name: /Start b/ })).toExist();
+
+        assert.notInclude(shared.play.root.text(), "GW15 deadline");
+
+        const mixed = yield* landingWith({ items: [due("c", "GW15 deadline"), due("d", "GW16")] });
+
+        yield* mixed.play.expect(HtmlLocator.role("button", { name: /Start c/ })).toHaveText(/GW15 deadline/);
+      }),
+    );
+
     it.effect("counts down to the next lock at the top and on its row", () =>
       Effect.gen(function* () {
         const at = new Date(Date.now() + 90 * 60_000 - 30_000).toISOString();

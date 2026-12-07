@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { verdictReason } from "@/components/league/drawer/verdict";
+import { unsaid, verdictReason } from "@/components/league/drawer/verdict";
 import type { PlayerDetail } from "@/lib/types";
 import { role } from "@/test/players";
 
@@ -42,5 +42,18 @@ describe("why the call on a player is what it is", () => {
     assert.notInclude(verdictReason({ market: { ...MARKET, inflated: false }, dependences: [] }), "role");
 
     assert.strictEqual(verdictReason({ market: null, dependences: [] }), "");
+  });
+});
+
+describe("the roles his header chips", () => {
+  it("leaves out the boost the verdict's sentence names, and keeps the rest", () => {
+    const boosted = role("boosted");
+    const behind = role("behind");
+
+    assert.deepStrictEqual(unsaid({ market: MARKET, dependences: [boosted, behind] }), [behind]);
+
+    assert.deepStrictEqual(unsaid({ market: { ...MARKET, inflated: false }, dependences: [boosted, behind] }), [boosted, behind]);
+
+    assert.deepStrictEqual(unsaid({ market: null, dependences: [boosted] }), [boosted]);
   });
 });

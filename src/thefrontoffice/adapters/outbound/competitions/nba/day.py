@@ -476,7 +476,7 @@ def board(
             ],
         )
 
-    headline = _headline(tally, totaled, starts, gain)
+    headline = _headline(tally, totaled, gain)
     return Summary(
         headline=headline,
         mine=side(0, mine),
@@ -504,18 +504,15 @@ def _projected(roster: Sequence[Player], day: Day, weights: Mapping[str, float] 
     return (points([p for p in roster if starting(p)]) or 0.0) + sum(left)
 
 
-def _headline(
-    tally: tuple[int, int, int] | None, totaled: Sequence[float | None], starts: Sequence[int], fix: int
-) -> list[Stat]:
-    """The day's score, each side's starts, and how many of your bench would add a start while the day is open."""
+def _headline(tally: tuple[int, int, int] | None, totaled: Sequence[float | None], fix: int) -> list[Stat]:
+    """The day's score, and how many of your bench would add a start while the day is open. Each side's starts are
+    said once, on its lineup ('3 playing'), not again here."""
     stats: list[Stat] = []
     if tally is not None:
         stats.append(nba_week.headline(tally).model_copy(update={"label": "Day"}))
     elif len(totaled) == 2 and None not in totaled:
         mine, theirs = (total or 0.0 for total in totaled)
         stats.append(Stat(label="Day", value=f"{_fantasy(mine)} – {_fantasy(theirs)}", tone=_ahead(mine - theirs)))
-    if starts:
-        stats.append(Stat(label="Starts", value=f"{starts[0]} – {starts[1]}", tone=_ahead(starts[0] - starts[1])))
     if fix:
         stats.append(Stat(label="Lineup", value=f"{fix} to start", tone="warning"))
     return stats

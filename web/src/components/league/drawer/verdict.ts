@@ -39,6 +39,18 @@ export function verdictReason(detail: Pick<PlayerDetail, "market" | "dependences
   return [market.inflated ? borrowedRole(detail.dependences) : "", `${run}${prior}.`].filter(Boolean).join(" ");
 }
 
+/**
+ * The roles his header chips, less the one the verdict's sentence already names ("Boosted while Knueppel is out"):
+ * said once, in the sentence that rests on it.
+ */
+export function unsaid(detail: Pick<PlayerDetail, "market" | "dependences">): PlayerDetail["dependences"] {
+  if (!detail.market?.inflated) return detail.dependences;
+
+  const said = detail.dependences.find((role) => role.direction === "boosted");
+
+  return detail.dependences.filter((role) => role !== said);
+}
+
 /** Whose absence his role is borrowed from, and when they are due back: the sentence a sell-high rests on. */
 function borrowedRole(dependences: PlayerDetail["dependences"]): string {
   const boost = dependences.find((role) => role.direction === "boosted");

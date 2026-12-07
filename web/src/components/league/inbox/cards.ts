@@ -26,11 +26,23 @@ export interface Opens<M> {
   item: (item: InboxItem) => M;
 }
 
+/**
+ * When each listed item locks, as its row says it — none where every row would say the same far-off day: a
+ * gameweek's deadline, already in the league's line, read three times over. A countdown is always said.
+ */
+function lockLabels(items: readonly InboxItem[], now: number): string[] {
+  const labels = items.map((item) => lockOf(item, now));
+  const shared = labels.length > 1 && labels.every((label, i) => label === labels[0] && label === items[i]!.action.when);
+
+  return shared ? labels.map(() => "") : labels;
+}
+
 /** A league's header row, its items one line each, and "+n more" into the league. */
 function LeagueSection<M>(h: Html.H<M>, { section, now, opens }: { section: Section; now: number; opens: Opens<M> }) {
   const { brief, items } = section;
   const id = `${brief.key}/${brief.league_id}`;
   const more = items.length - SHOWN;
+  const locks = lockLabels(items.slice(0, SHOWN), now);
 
   return h.div.key(id).class("animate-list-item").children(
     // A row, not a button: the link out and the pin sit inside it, and a control inside a button is two controls a
@@ -56,7 +68,7 @@ function LeagueSection<M>(h: Html.H<M>, { section, now, opens }: { section: Sect
     items.length === 0
       ? h.div.class("border-t border-border").children(CardNote(h).children("Nothing to do"))
       : h.ul.class("flex flex-col border-t border-border").children(
-          items.slice(0, SHOWN).map((item) =>
+          items.slice(0, SHOWN).map((item, i) =>
             ListRow(h, { class: "items-center", onClick: opens.item(item) })
               .key(`${id}/${item.action.key || item.action.title}`)
               .children(
@@ -64,7 +76,7 @@ function LeagueSection<M>(h: Html.H<M>, { section, now, opens }: { section: Sect
                   URGENCY[item.action.urgency].label,
                 ),
                 h.span.class("min-w-0 flex-1 truncate").children(item.action.title),
-                Meta(h, { class: "shrink-0" }).children(lockOf(item, now)),
+                locks[i] && Meta(h, { class: "shrink-0" }).children(locks[i]),
               ),
           ),
           more > 0 &&

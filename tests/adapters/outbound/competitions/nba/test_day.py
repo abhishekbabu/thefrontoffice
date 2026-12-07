@@ -1,5 +1,6 @@
 """A basketball day: both sides as slotted on it, each player's line or projection, the day's score, what to fix."""
 
+import re
 from collections.abc import Mapping, Sequence
 from datetime import date
 
@@ -99,6 +100,12 @@ def stats(summary: Summary) -> dict[str, str]:
     return {stat.label: stat.value for stat in summary.headline}
 
 
+def starts(summary: Summary) -> str:
+    """Each side's starts as its lineup's line says them ('2 played'), 'mine – theirs': said once, beside each side."""
+    said = [re.match(r"(\d+) play", side.detail) if side else None for side in (summary.mine, summary.opponent)]
+    return " – ".join(found.group(1) if found else "–" for found in said)
+
+
 # ── which day ────────────────────────────────────────────────────────────
 
 
@@ -145,7 +152,7 @@ def test_a_day_played_totals_only_the_starters_and_says_what_the_bench_left_out(
     assert figures["FG%"] == (".600", ".500", "mine")  # 12 of 20, not the mean of .500 and 1.000
     assert figures["TO"] == ("4", "2", "theirs")
     assert summary.mine is not None and "30p" in summary.mine.detail and "9r" in summary.mine.detail
-    assert stats(summary)["Starts"] == "2 – 1"
+    assert starts(summary) == "2 – 1"
     assert summary.days is not None and summary.days.day == WEDNESDAY
 
 
@@ -157,7 +164,7 @@ def test_a_game_the_box_scores_give_no_minutes_reads_as_sat_out_and_counts_no_st
 
     assert rows(summary)["Rested"].value == nba_day.DNP
     assert rows(summary)["Rested"].line == []
-    assert stats(summary)["Starts"] == "0 – 0"
+    assert starts(summary) == "0 – 0"
 
 
 def test_a_game_played_that_filled_no_column_is_a_line_of_noughts_and_a_start() -> None:
@@ -169,7 +176,7 @@ def test_a_game_played_that_filled_no_column_is_a_line_of_noughts_and_a_start() 
     row = rows(summary)["Cameo"]
     assert row.value != nba_day.DNP
     assert {stat.label: stat.value for stat in row.line}["PTS"] == "0"
-    assert stats(summary)["Starts"] == "1 – 0"
+    assert starts(summary) == "1 – 0"
 
 
 def test_noughts_the_box_scores_cannot_place_are_called_neither_played_nor_sat_out() -> None:
@@ -280,7 +287,7 @@ def test_a_bench_player_with_a_game_who_would_add_a_start_is_marked_and_the_idle
     assert found["Bench Guard"].mark == ""
     assert (found["Idle Big"].tone, found["Idle Big"].idle) == ("warning", True)
     assert stats(summary)["Lineup"].startswith("1")
-    assert stats(summary)["Starts"] == "2 – 0"
+    assert starts(summary) == "2 – 0"
 
 
 def test_two_bench_players_wanting_the_one_open_slot_count_as_one_start() -> None:
@@ -355,6 +362,7 @@ def test_a_day_whose_schedule_would_not_load_says_nothing_of_who_plays() -> None
 
     row = rows(summary)["Guard"]
     assert (row.today, row.idle) == ("", False)
+    assert starts(summary) == "– – –"
     assert "Starts" not in stats(summary)
 
 
