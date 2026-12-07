@@ -1140,6 +1140,7 @@ def test_a_week_played_shows_the_roster_that_played_it_and_its_final_score() -> 
     assert [spot.player for spot in lineup[:4]] == ["Star QB", "Good RB", "—", "Waiver WR"]
     assert all(GONE not in spot.detail for spot in lineup)  # he was on the roster that week
     assert _headline(summary)["Final"] == "101.00 – 99.00"
+    assert summary.result is not None and (summary.result.outcome, summary.result.margin) == ("won", 2.0)
     assert summary.actions is None
     assert summary.weeks is not None and (summary.weeks.week, summary.weeks.current) == (2, 5)
 
@@ -1171,6 +1172,7 @@ def test_a_week_to_come_starts_each_rosters_best_lineup_rather_than_sleepers_cop
 
     assert [spot.player for spot in mine(summary).lineup[:3]] == ["Star QB", "Good RB", "Bad RB"]
     assert "Live" not in _headline(summary) and "Final" not in _headline(summary)
+    assert summary.result is None
     assert summary.window.startswith("Week 7")
 
 

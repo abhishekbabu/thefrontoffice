@@ -4240,6 +4240,8 @@ export interface components {
             contest: components["schemas"]["Contest"] | null;
             /** @description Where this week sits in the season, for paging to another. None in a competition that shows only the week being played. */
             weeks: components["schemas"]["WeekRange"] | null;
+            /** @description How the week ended for you, once it is settled; None before then, and in a week with no opponent. */
+            result: components["schemas"]["WeekResult"] | null;
             /** @description Which day of the week this shows, where it shows one day of a lineup set day by day: its rows are that day's slots and lines, and its categories that day's totals. None for a whole week. */
             days: components["schemas"]["DayRange"] | null;
         };
@@ -4704,6 +4706,40 @@ export interface components {
             first: number;
             /** Last */
             last: number;
+        };
+        /**
+         * WeekResult
+         * @description How a settled week ended for you, as figures rather than a headline's words: who won, and by what.
+         *
+         *     A points week carries its `margin`; a categories week its tally of categories. A page words it ("W by 12",
+         *     "L 3-6"), so no figure is read back out of a sentence.
+         */
+        WeekResult: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "won" | "lost" | "drawn";
+            /**
+             * Margin
+             * @description Points for less points against, in a week won on points; None in a categories one.
+             */
+            margin: number | null;
+            /**
+             * Won
+             * @description Categories won, in a week won on categories; None otherwise.
+             */
+            won: number | null;
+            /**
+             * Lost
+             * @description Categories lost, the same way.
+             */
+            lost: number | null;
+            /**
+             * Tied
+             * @description Categories level, the same way.
+             */
+            tied: number | null;
         };
     };
     responses: never;

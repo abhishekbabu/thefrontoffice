@@ -24,6 +24,7 @@ const summary = (extra: Partial<Summary>): Summary => ({
   weeks: { week: 6, current: 6, first: 1, last: 21 },
   days: null,
   contest: null,
+  result: null,
   ...extra,
 });
 
@@ -242,6 +243,7 @@ describe("the week just played", () => {
                 window: "GW 5",
                 weeks: { week: 5, current: 6, first: 1, last: 38 },
                 headline: [{ label: "Final", value: "42 – 30", tone: "good", url: "", better: null, hint: "" }],
+                result: { outcome: "won", margin: 12, won: null, lost: null, tied: null },
               }),
             ),
           ),
@@ -253,7 +255,9 @@ describe("the week just played", () => {
 
         const name = "Open Gameweek 5";
 
-        assert.include(play.root.text(), "Final 42 – 30");
+        assert.include(play.root.text(), "W by 12");
+
+        assert.notInclude(play.root.text(), "Final 42 – 30");
 
         yield* play.click(HtmlLocator.role("button", { name }));
 

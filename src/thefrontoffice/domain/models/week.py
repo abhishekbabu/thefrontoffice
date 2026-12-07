@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator
 
 from thefrontoffice.domain.models.claims import ClaimWindow
 from thefrontoffice.domain.models.contest import Contest
+from thefrontoffice.domain.models.league import Outcome
 from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.players import Pickup, StatGroup
 from thefrontoffice.domain.models.values import Stat, Tone
@@ -538,6 +539,28 @@ class CategoryLine(BaseModel):
     )
 
 
+class WeekResult(BaseModel):
+    """How a settled week ended for you, as figures rather than a headline's words: who won, and by what.
+
+    A points week carries its `margin`; a categories week its tally of categories. A page words it ("W by 12",
+    "L 3-6"), so no figure is read back out of a sentence.
+    """
+
+    outcome: Outcome
+    margin: float | None = Field(
+        default=None, description="Points for less points against, in a week won on points; None in a categories one."
+    )
+    won: int | None = Field(default=None, description="Categories won, in a week won on categories; None otherwise.")
+    lost: int | None = Field(default=None, description="Categories lost, the same way.")
+    tied: int | None = Field(default=None, description="Categories level, the same way.")
+
+    @classmethod
+    def on_points(cls, mine: float, theirs: float) -> WeekResult:
+        """A points week settled at `mine` to `theirs`."""
+        margin = round(mine - theirs, 2)
+        return cls(outcome="won" if margin > 0 else "lost" if margin < 0 else "drawn", margin=margin)
+
+
 class Summary(BaseModel):
     """Where a team stands, with no analysis in it.
 
@@ -605,6 +628,10 @@ class Summary(BaseModel):
         ),
     )
 
+    result: WeekResult | None = Field(
+        default=None,
+        description="How the week ended for you, once it is settled; None before then, and in a week with no opponent.",
+    )
     days: DayRange | None = Field(
         default=None,
         description=(

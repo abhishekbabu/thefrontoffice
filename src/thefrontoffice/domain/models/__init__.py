@@ -191,6 +191,7 @@ from thefrontoffice.domain.models.week import (
     TaskVerdict,
     Urgency,
     WeekRange,
+    WeekResult,
     task_id,
     urgency_rank,
 )
@@ -371,6 +372,7 @@ __all__ = [
     "WatchMark",
     "Watchlist",
     "WeekRange",
+    "WeekResult",
     "WireDecision",
     "calibration",
     "locked",

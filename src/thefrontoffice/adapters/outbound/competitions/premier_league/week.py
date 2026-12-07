@@ -51,6 +51,7 @@ from thefrontoffice.domain.models import (
     Summary,
     Tone,
     WeekRange,
+    WeekResult,
 )
 
 logger = logging.getLogger(__name__)
@@ -251,6 +252,7 @@ def browsed(client: FPLSource, entry_id: int, league_id: str, week: int, value: 
         headline=browsed_headline(gameweek, shown),
         mine=shown.mine_side,
         opponent=shown.opponent,
+        result=WeekResult.on_points(*shown.score) if shown.final and shown.score is not None else None,
         window=shown.window,
         weeks=week_range(client, week, focus(client).id),
     )

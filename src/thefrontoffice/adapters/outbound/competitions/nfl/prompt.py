@@ -16,7 +16,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.rules import STREAMED, li
 from thefrontoffice.adapters.outbound.competitions.nfl.slump import slumps
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
 from thefrontoffice.adapters.outbound.competitions.tasks import task_lines
-from thefrontoffice.domain.models import Action, CompetitionContext, Stat, task_id
+from thefrontoffice.domain.models import Action, CompetitionContext, Stat, WeekResult, task_id
 
 AVAILABLE_PLAYER_LIMIT = 25
 TRENDING_LIMIT = 10
@@ -357,6 +357,14 @@ def headline(state: Week, kicked_off: bool = False, over: bool = False) -> list[
     not a figure anyone needs.
     """
     return matchup(state, kicked_off, over)[1]
+
+
+def settled(state: Week, over: bool = False) -> WeekResult | None:
+    """How the week ended for you, once every game of it is over; None before then, and on a bye."""
+    if state.matchup is None or not (state.is_past or over):
+        return None
+    mine, theirs = state.matchup
+    return WeekResult.on_points(mine.points, theirs.points)
 
 
 def untouchable(state: Week) -> frozenset[str]:

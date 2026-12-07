@@ -88,7 +88,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   On a day stepped to it shows that day's figures, the chances as the week stood entering it
   (NBA categories: totals through the day before, every game from it on), and only its moves.
 - **Every week of the season**: page back to see what was played and forward to
-  see the projected lineups; the week just played sits on one line (its result) that opens it. FPL gameweeks and NBA weeks work the same way; an NBA
+  see the projected lineups; the week just played sits on one line that opens it ("W by 12", "L 3-6"). FPL gameweeks and NBA weeks work the same way; an NBA
   week also steps day by day (each side's slots, lines and score, projections ahead, bench players to start).
   An NBA week played shows its result, its final score and both rosters as
   they ended it (Yahoo's `roster;week=N`, cached 7 days), each player with his

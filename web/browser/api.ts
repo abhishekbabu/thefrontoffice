@@ -80,6 +80,7 @@ const WEEK: Summary = {
   window: "Week 13 · Nov 27-Dec 1",
   categories: [],
   contest: null,
+  result: null,
   weeks: null,
   days: null,
   budget: [],

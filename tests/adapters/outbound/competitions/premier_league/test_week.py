@@ -415,6 +415,7 @@ def test_a_head_to_head_gameweek_played_reads_as_its_final_score() -> None:
     summary = provider().week_of("950", 2)
 
     assert _stats(summary)["Final"] == "40 – 52"
+    assert summary.result is not None and (summary.result.outcome, summary.result.margin) == ("lost", -12)
     assert summary.opponent is not None and summary.opponent.points == "52 pts"
 
 
@@ -498,6 +499,7 @@ def test_a_gameweek_under_way_browsed_reads_its_live_score() -> None:
 
     assert summary.window == "Gameweek 4 · in progress"
     assert _stats(summary)["Live"] == "40 – 52"
+    assert summary.result is None  # not settled while it is live
 
 
 def test_a_gameweek_whose_matches_are_all_over_reads_final_before_fpl_closes_it() -> None:
