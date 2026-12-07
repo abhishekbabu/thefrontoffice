@@ -89,8 +89,15 @@ class Judgment(Remembered[ScoutReport]):
         default=False,
         description=(
             "Whether the week has moved on far enough to judge it again unasked: the to-do list holds "
-            "an item this judgment never saw, or what it was given has changed and it is over twelve "
-            "hours old. Never while the list is empty — there is nothing left to judge."
+            "an item this judgment never saw or has lost one it judged — a new week, or a list now empty — "
+            "or what it was given has changed and it is over twelve hours old."
+        ),
+    )
+    stale: bool = Field(
+        default=False,
+        description=(
+            "Whether it judged another version of the to-do list than the one now: an item added, gone or "
+            "reworded since (`Action.fingerprint`). Its suggestions are then about a list that no longer exists."
         ),
     )
 

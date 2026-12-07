@@ -77,6 +77,7 @@ class ScoutEngine:
             update={
                 "answer": kept.answer.model_copy(update={"moves": moves}),
                 "due": _due(kept, context, self.clock()),
+                "stale": _moved_on(kept, context),
             }
         )
 
@@ -171,18 +172,25 @@ def _due(kept: Remembered[ScoutReport], context: CompetitionContext, now: dateti
     """Whether the week has moved on far enough to judge it again without being asked.
 
     An item the judgment never saw is a decision with no verdict, and a new
-    week is all such items. Short of that, an item's own wording changing is
+    week is all such items; an item it judged that is gone — the week moved on,
+    or the list emptied — leaves its suggestions about a list that no longer
+    exists. Whichever league, whatever the list holds now. Short of that, an item's own wording changing is
     already marked stale beside it, and only age makes it worth a call. A
     week judged on exactly what it is now is never due: the call would
     return the kept answer.
     """
     current = {task.key for task in context.tasks if task.key}
+    judged = {task.key for task in kept.answer.tasks if task.key}
+    if current != judged:
+        return True
     if not current:
         return False
-    judged = {task.key for task in kept.answer.tasks if task.key}
-    if current - judged:
-        return True
     return not is_current(kept, context.prompt) and now - kept.answered_at > REJUDGE_AFTER
+
+
+def _moved_on(kept: Remembered[ScoutReport], context: CompetitionContext) -> bool:
+    """Whether the list judged is another version of the list now: an item added, gone or reworded since."""
+    return {task.fingerprint for task in context.tasks} != {task.fingerprint for task in kept.answer.tasks}
 
 
 def standing_moves(moves: list[Move], context: CompetitionContext, key: str) -> list[Move]:

@@ -15,7 +15,7 @@ from support.stores import FakeAnswers
 from thefrontoffice.application.formats import ScoutAnswer, VerdictAnswer
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.domain.errors import PlatformError
-from thefrontoffice.domain.models import Action, CompetitionContext, ScoutReport, Stat, task_id
+from thefrontoffice.domain.models import Action, CompetitionContext, Judgment, ScoutReport, Stat, task_id
 
 TASKS = [
     Action(kind="lineup", urgency="now", title="Start A over B", reason="B is out.", player_id="a"),
@@ -303,10 +303,10 @@ KEYED = [
 JUDGED_AT = datetime(2026, 11, 7, 8, 0, tzinfo=UTC)
 
 
-def _due_after(hours: float, **now: Any) -> bool:
-    """Whether the judgment made at JUDGED_AT is due, `hours` later, once the week reads `now`."""
+def _latest_after(hours: float, judged: list[Action] = KEYED, **now: Any) -> Judgment:
+    """The judgment made at JUDGED_AT of a list reading `judged`, read back `hours` later once the week reads `now`."""
     clock = [JUDGED_AT]
-    provider = ContextOnly(KEYED)
+    provider = ContextOnly(judged)
     engine = ScoutEngine(
         provider, key="nfl-sleeper", ai=FakeAI(report=_report()), answers=FakeAnswers(), clock=lambda: clock[0]
     )
@@ -315,7 +315,12 @@ def _due_after(hours: float, **now: Any) -> bool:
     clock[0] = JUDGED_AT + timedelta(hours=hours)
     latest = engine.latest("L1")
     assert latest is not None
-    return latest.due
+    return latest
+
+
+def _due_after(hours: float, **now: Any) -> bool:
+    """Whether the judgment made at JUDGED_AT is due, `hours` later, once the week reads `now`."""
+    return _latest_after(hours, **now).due
 
 
 def test_an_item_the_judgment_never_saw_makes_it_due_at_once() -> None:
@@ -332,13 +337,35 @@ def test_a_week_exactly_as_judged_is_never_due() -> None:
     assert not _due_after(48)
 
 
-def test_an_empty_list_is_never_due() -> None:
-    """Every game kicked off: there is nothing left to judge."""
-    assert not _due_after(48, tasks=[], prompt="all played")
+def test_a_list_emptied_since_it_was_judged_is_due_at_once_and_its_judgment_stale() -> None:
+    """Last week's verdicts and suggestions are about a list that no longer exists, whichever league it is."""
+    latest = _latest_after(0.1, tasks=[], prompt="a new week, nothing to do")
+
+    assert latest.due and latest.stale
 
 
-def test_an_item_dropping_off_the_list_alone_is_not_due() -> None:
-    assert not _due_after(1, tasks=KEYED[:1], prompt="one fewer")
+def test_a_list_judged_empty_and_still_empty_is_not_due() -> None:
+    latest = _latest_after(48, judged=[], tasks=[], prompt="still nothing")
+
+    assert not latest.due and not latest.stale
+
+
+def test_an_item_dropping_off_the_list_makes_it_due_and_stale() -> None:
+    latest = _latest_after(1, tasks=KEYED[:1], prompt="one fewer")
+
+    assert latest.due and latest.stale
+
+
+def test_an_item_reworded_is_stale_before_it_is_due() -> None:
+    reworded = [KEYED[0].model_copy(update={"reason": "B is doubtful."}), KEYED[1]]
+
+    latest = _latest_after(1, tasks=reworded, prompt="news")
+
+    assert latest.stale and not latest.due
+
+
+def test_a_list_exactly_as_judged_is_not_stale() -> None:
+    assert not _latest_after(48).stale
 
 
 def test_a_week_that_will_not_load_is_not_due() -> None:

@@ -330,7 +330,8 @@ const MatchupPanelNoDeps = Html.component({
                       league: league.league_id,
                       actions: shown.actions,
                       budget: shown.budget,
-                      suggested: judgment?.answer.moves,
+                      // Never the suggestions of a judgment of another list: they are about one that no longer exists.
+                      suggested: judgment && !judgment.stale ? judgment.answer.moves : undefined,
                       decides: true,
                       asks: ai,
                       compact: true,
@@ -349,9 +350,14 @@ const MatchupPanelNoDeps = Html.component({
                         ai &&
                         h.span.class("flex items-center gap-2 normal-case tracking-normal").children(
                           judgment &&
-                            !model.judging &&
-                            JudgedAt(h, { at: judgment.answered_at, stale: staleVerdicts(shown.actions) }),
-                          model.judging && Busy(h).children("judging…"),
+                            (judgment.stale || !model.judging) &&
+                            JudgedAt(h, {
+                              at: judgment.answered_at,
+                              stale: staleVerdicts(shown.actions),
+                              superseded: judgment.stale,
+                              judging: model.judging,
+                            }),
+                          model.judging && !judgment?.stale && Busy(h).children("judging…"),
                           IconButton(h, {
                             key: "judge",
                             props: {
@@ -438,10 +444,28 @@ type Message = typeof MatchupMessage.Type;
 
 /**
  * When the list was last judged, and — once for the whole list rather than on
- * every row — that some of it has changed since. Said in words, with the
- * color only to find it.
+ * every row — that some of it has changed since. A judgment of another list
+ * altogether (`superseded`) is named by the day of that list, never as this
+ * one's, and says so while the page asks again. Said in words, with the color
+ * only to find it.
  */
-export function JudgedAt<M>(h: Html.H<M>, { at: when, stale }: { at: string; stale: boolean }) {
+export function JudgedAt<M>(
+  h: Html.H<M>,
+  {
+    at: when,
+    stale,
+    superseded = false,
+    judging = false,
+  }: { at: string; stale: boolean; superseded?: boolean | undefined; judging?: boolean | undefined },
+) {
+  if (superseded) {
+    const day = new Date(when).toLocaleDateString(undefined, { weekday: "short" });
+
+    return h.span
+      .class("font-normal text-warn")
+      .children(judging ? Busy(h).children(`from ${day}'s list · re-judging`) : `from ${day}'s list`);
+  }
+
   return h.span.class("font-normal").children(`judged ${moment(when)}`, stale && h.span.class("text-warn").children(" · stale"));
 }
 
