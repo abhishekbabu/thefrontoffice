@@ -14,6 +14,7 @@ import { Tooltip, TooltipProvider } from "@effect/ui-kit";
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import { cn } from "@/lib/utils";
 
 /** The side of its control a tooltip shows on. */
 export const Side = Schema.Literals(["top", "right", "bottom", "left"]);
@@ -31,6 +32,14 @@ const SKIP_DELAY = 400;
  * what let it fit at all on a phone.
  */
 const EDGE_MARGIN = 8;
+
+/**
+ * How every tooltip looks, `Tip`'s and the one cut text shows (`clip-tip.ts`):
+ * its own width, capped, wrapping anywhere, with what a badge or heading
+ * around it would lend it reset.
+ */
+export const TIP_SURFACE =
+  "w-max max-w-[min(20rem,calc(100vw-16px))] whitespace-normal text-left font-sans font-normal normal-case tracking-normal [overflow-wrap:anywhere] rounded-md border border-border bg-popover px-2.5 py-1.5 text-[12.5px] leading-snug text-popover-foreground shadow-md";
 
 /** The tooltips' shared timing, around everything that has one: hovering along a toolbar opens each at once. */
 export function TipGroup<M, C extends View.Children<M>>(h: Html.H<M>, children: C) {
@@ -90,7 +99,10 @@ export function Tip<M>(
                 // screen. So it wraps, at its own width (`w-max`, capped) rather
                 // than whatever room is left beside the control, and resets what
                 // a badge or heading around it would lend it.
-                "relative w-max max-w-[min(20rem,calc(100vw-16px))] whitespace-normal text-left font-sans font-normal normal-case tracking-normal [overflow-wrap:anywhere] origin-(--transform-origin) animate-[tooltip-in_120ms_cubic-bezier(0.22,1,0.36,1)] rounded-md border border-border bg-popover px-2.5 py-1.5 text-[12.5px] leading-snug text-popover-foreground shadow-md data-[instant=delay]:animate-none motion-reduce:animate-none",
+                cn(
+                  "relative origin-(--transform-origin) animate-[tooltip-in_120ms_cubic-bezier(0.22,1,0.36,1)] data-[instant=delay]:animate-none motion-reduce:animate-none",
+                  TIP_SURFACE,
+                ),
               ),
             )
             .children(

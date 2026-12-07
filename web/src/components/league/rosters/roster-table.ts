@@ -144,13 +144,13 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
 
         const beside = inline?.(row);
 
-        const name = h.span.class("font-medium").children(value);
+        const name = h.span.class("block min-w-0 truncate font-medium").children(value);
 
         if (!lock && !chip && !row.as_of && !beside?.length) return name;
 
         // A row read from a copy older than it stays fresh says the day its figures were printed.
         return h.span
-          .class("inline-flex items-center gap-1.5")
+          .class("flex min-w-0 items-center gap-1.5")
           .children(
             name,
             lock,

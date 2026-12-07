@@ -7,8 +7,13 @@ import { cn } from "@/lib/utils";
  * onto ok / info / warn / fail rather than the badge learning about fixtures,
  * injuries or verdicts.
  */
+/**
+ * A chip sizes to its words and is never cut: `shrink-0`, so a flex row
+ * squeezes the text beside it rather than the chip, and no truncation, which
+ * would end a status mid-word. Where room is short, say less (a short form).
+ */
 const badgeVariants = cva(
-  "inline-flex h-5 w-fit items-center gap-1.5 whitespace-nowrap px-2.5 font-mono text-[11px] font-semibold leading-none",
+  "inline-flex h-5 w-fit shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 font-mono text-[11px] font-semibold leading-none",
   {
     variants: {
       variant: {
