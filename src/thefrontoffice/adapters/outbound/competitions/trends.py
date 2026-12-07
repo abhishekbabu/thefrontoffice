@@ -30,7 +30,8 @@ def board(
     watchable: bool = False,
 ) -> UsageTrends:
     """Every one of yours, rising or not, and the `limit` biggest rising roles held by nobody and by rivals; the
-    biggest lift first, breakouts ahead of the rest. `reasons` is read once, for the rising rows shown alone. Every
+    biggest lift first, breakouts ahead of the rest — also in what the cap keeps, so no breakout is cut for a bigger
+    plain rise. `reasons` is read once, for the rising rows shown alone. Every
     rising role on the wire is counted, the cap aside. `watchable` where a free agent can be starred."""
     found = list(trends)
     mine = [t for t in found if t.held == "mine"]
@@ -38,7 +39,9 @@ def board(
     others = [
         t
         for held in ("free", "rival")
-        for t in sorted((t for t in found if t.held == held and t.rising), key=lambda t: -t.lift)[:limit]
+        for t in sorted((t for t in found if t.held == held and t.rising), key=lambda t: (not t.breakout, -t.lift))[
+            :limit
+        ]
     ]
     shown = sorted([*mine, *others], key=lambda t: (not t.breakout, -t.lift, t.name))
     why = reasons([t for t in shown if t.rising and t.reason is None])
