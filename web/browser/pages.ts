@@ -72,7 +72,7 @@ const rostered = (player_id: string, name: string, more: Partial<PlayerCard> = {
     Lately: "16.5 ↑",
     "G left": "3",
     Status: "GTD",
-    Playoffs: "11 games · usual 11",
+    Playoffs: "11 g",
     Trade: "Sell high",
   },
   values: { Value: 18.3, Lately: 16.5, "G left": 3 },
@@ -96,14 +96,14 @@ const rostered = (player_id: string, name: string, more: Partial<PlayerCard> = {
     reasons: "16.5 value lately · 11.2 season",
   },
   roles: { Player: "player", Status: "status", Slot: "slot", Trade: "market" },
-  notes: { Playoffs: "W21 3 games · W22 4 games · W23 4 games", Lately: "16.5 value lately · 11.2 season", Trade: "16.5 value lately · 11.2 season" },
+  notes: { Playoffs: "11 games · usual 11 · W21 3 games · W22 4 games · W23 4 games", Lately: "16.5 value lately · 11.2 season", Trade: "16.5 value lately · 11.2 season" },
   ...more,
 });
 
 const ROSTER: PlayerCard[] = [
   rostered("wr9", "Wide Nine"),
   rostered("wr8", "Wide Eight"),
-  rostered("sga", "Shai Gilgeous-Alexander Jr."),
+  rostered("sga", "Shai Gilgeous-Alexander"),
   rostered("jjj", "Jaren Jackson Jr.", { lineup: "reserve", ruled_out: true }),
 ];
 

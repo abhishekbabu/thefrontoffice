@@ -47,9 +47,10 @@ def tone(found: PlayoffRun) -> Tone:
     return "neutral"
 
 
-def with_runs(rows: Sequence[PlayerCard], runs: Mapping[str, PlayoffRun]) -> list[PlayerCard]:
+def with_runs(rows: Sequence[PlayerCard], runs: Mapping[str, PlayoffRun], brief: bool = False) -> list[PlayerCard]:
     """Each row with his run in `PLAYOFFS_COLUMN` after the opponent, sorted by its strength, each period on hover;
-    unchanged where he has none."""
+    unchanged where he has none. `brief` cells say his games alone, "11 g", the summary joining the periods on hover:
+    a summary that is all counts ("11 games · usual 11") is too wide for a roster beside the rail."""
     out = []
     for row in rows:
         found = runs.get(row.player_id)
@@ -60,9 +61,16 @@ def with_runs(rows: Sequence[PlayerCard], runs: Mapping[str, PlayoffRun]) -> lis
         out.append(
             row.model_copy(
                 update={
-                    "columns": after(row.columns, OPPONENT_COLUMN, PLAYOFFS_COLUMN, found.summary),
+                    "columns": after(
+                        row.columns, OPPONENT_COLUMN, PLAYOFFS_COLUMN, f"{found.games} g" if brief else found.summary
+                    ),
                     "values": {**row.values, PLAYOFFS_COLUMN: found.strength},
-                    "notes": {**row.notes, PLAYOFFS_COLUMN: " · ".join(_period(p) for p in found.periods)},
+                    "notes": {
+                        **row.notes,
+                        PLAYOFFS_COLUMN: " · ".join(
+                            [*([found.summary] if brief else []), *(_period(p) for p in found.periods)]
+                        ),
+                    },
                     "tones": {**row.tones, **({PLAYOFFS_COLUMN: shade} if shade != "neutral" else {})},
                 }
             )
