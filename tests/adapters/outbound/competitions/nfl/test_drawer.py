@@ -733,3 +733,17 @@ def test_his_drawer_carries_sleepers_record_on_him_over_his_last_six_games() -> 
 
 def test_a_player_yet_to_play_carries_no_record() -> None:
     assert _drawer("wr9").track_record == []
+
+
+def test_the_accuracy_page_reads_every_game_your_players_played_beside_its_projection() -> None:
+    """The slumping tight end, projected 10 each of his eight weeks: 10 four times, then 3 four times."""
+    client = slumping(proj("fa", "Aj Streamer", "TE", 7.0, team="SEA", opp="ARI"))
+
+    source, games = nfl_provider(client).projected_games("L1")
+
+    mine = [g for g in games if g.player_id == SLUMPING_TE.player_id]
+    assert source == "Sleeper"
+    assert [(g.week, g.position, g.projected, g.scored) for g in mine] == [
+        (week, "TE", 10.0, 10.0 if week <= 4 else 3.0) for week in range(1, 9)
+    ]
+    assert "fa" not in {g.player_id for g in games}

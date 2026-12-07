@@ -11,6 +11,7 @@ from thefrontoffice.domain.models import (
     LoggedTrade,
     MovedPlayer,
     Pickup,
+    ProjectedGame,
     TradedSide,
     TradeLog,
     WeekResult,
@@ -19,6 +20,7 @@ from thefrontoffice.domain.models import (
     grade_streamers,
     grade_trades,
     grades,
+    projection_errors,
 )
 
 AT = datetime(2026, 11, 2, 18, tzinfo=UTC)
@@ -177,3 +179,39 @@ def test_grades_count_each_kind_made_graded_and_right() -> None:
 
 def test_no_call_made_grades_nothing() -> None:
     assert grades([]) == []
+
+
+# ── projection error ───────────────────────────────────────────────────
+
+
+def _game(pid: str, position: str, projected: float, scored: float) -> ProjectedGame:
+    return ProjectedGame(
+        player_id=pid, player=pid.upper(), position=position, week=1, projected=projected, scored=scored
+    )
+
+
+def test_projection_error_is_read_by_position_and_by_player_furthest_first() -> None:
+    games = [
+        _game("rb", "RB", 10.0, 16.0),
+        _game("rb", "RB", 10.0, 12.0),
+        _game("wr", "WR", 20.0, 19.0),
+        _game("te", "TE", 8.0, 2.0),
+        _game("bench", "TE", 0.0, 5.0),
+    ]
+
+    found = projection_errors("Sleeper", games)
+
+    # A game projected nothing counts for nothing: it has no miss to read.
+    assert (found.source, found.games) == ("Sleeper", 4)
+    assert [(m.label, m.games, m.miss) for m in found.positions] == [("TE", 1, 6.0), ("RB", 2, 4.0), ("WR", 1, 1.0)]
+    assert [(m.player_id, m.lean) for m in found.players] == [
+        ("te", pytest.approx(-0.75)),
+        ("rb", pytest.approx(0.4)),
+        ("wr", pytest.approx(-0.05)),
+    ]
+
+
+def test_no_game_projected_reads_as_no_error_at_all() -> None:
+    found = projection_errors("FPL xP", [_game("x", "MID", 0.0, 2.0)])
+
+    assert (found.games, found.positions, found.players) == (0, [], [])

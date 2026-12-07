@@ -85,6 +85,38 @@ class CallGrade(BaseModel):
     hits: int
 
 
+class ProjectedGame(BaseModel):
+    """One game of a player's, beside what the source projected for it before it was played."""
+
+    player_id: str
+    player: str
+    position: str = Field(description="As the league lists him: 'RB'; empty where it lists none.")
+    week: int
+    projected: float
+    scored: float
+
+
+class ProjectionMiss(BaseModel):
+    """How far a projection source missed over a set of games: one position's, or one player's."""
+
+    label: str = Field(description="The position, or the player's name.")
+    player_id: str = Field(default="", description="The player's id, for a player's row; empty for a position's.")
+    games: int
+    miss: float = Field(description="The mean of how far each game fell from its projection, in the league's scoring.")
+    lean: float = Field(description="Scored over projected, less one: +0.12 where games ran 12% over the projection.")
+
+
+class ProjectionErrors(BaseModel):
+    """How a league's projection source has fared on your players since its projections were kept."""
+
+    source: str = Field(description="Whose projections they are: 'Sleeper'.")
+    games: int
+    positions: list[ProjectionMiss] = Field(default_factory=list, description="By position, furthest miss first.")
+    players: list[ProjectionMiss] = Field(
+        default_factory=list, description="By player, furthest lean either way first."
+    )
+
+
 class Accuracy(BaseModel):
     """How good the app's calls have been in one league, from what it kept."""
 
@@ -98,6 +130,9 @@ class Accuracy(BaseModel):
     )
     grades: list[CallGrade] = Field(default_factory=list, description="One line per kind of call made.")
     calls: list[GradedCall] = Field(default_factory=list, description="Every call graded, newest first.")
+    projections: ProjectionErrors | None = Field(
+        default=None, description="How the projections fared on your players; None where the league keeps none."
+    )
 
 
 def calibrate_weeks(kept: Sequence[KeptForecast]) -> Calibration:
@@ -172,3 +207,38 @@ def grades(calls: Sequence[GradedCall]) -> list[CallGrade]:
         )
         for kind in kinds
     ]
+
+
+def _miss(label: str, games: Sequence[ProjectedGame], player_id: str = "") -> ProjectionMiss:
+    projected = sum(g.projected for g in games)
+    return ProjectionMiss(
+        label=label,
+        player_id=player_id,
+        games=len(games),
+        miss=sum(abs(g.scored - g.projected) for g in games) / len(games),
+        lean=sum(g.scored for g in games) / projected - 1 if projected else 0.0,
+    )
+
+
+def projection_errors(source: str, games: Sequence[ProjectedGame]) -> ProjectionErrors:
+    """`source`'s misses over `games`, by position and by player; a game projected nothing counts for nothing."""
+    played = [g for g in games if g.projected > 0]
+    positions: dict[str, list[ProjectedGame]] = {}
+    players: dict[str, list[ProjectedGame]] = {}
+    for game in played:
+        positions.setdefault(game.position, []).append(game)
+        players.setdefault(game.player_id, []).append(game)
+    return ProjectionErrors(
+        source=source,
+        games=len(played),
+        positions=sorted(
+            (_miss(position, found) for position, found in positions.items() if position),
+            key=lambda m: m.miss,
+            reverse=True,
+        ),
+        players=sorted(
+            (_miss(found[0].player, found, pid) for pid, found in players.items()),
+            key=lambda m: abs(m.lean),
+            reverse=True,
+        ),
+    )

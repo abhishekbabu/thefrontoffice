@@ -13,6 +13,7 @@ import { GetAccuracy } from "@/lib/queries/moves";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
+import { Projections } from "@/panels/accuracy/projections";
 import { DRIFT, gradeLine, range, verdict, type Call, type Calibration } from "@/panels/accuracy/read";
 
 /** How one call went: right, wrong, or not settled yet, each with its tone. */
@@ -78,6 +79,7 @@ export const AccuracyPanel = Html.component({
                 .children(found.grades.map((grade) => h.li.key(grade.kind).class("py-1 text-[13px]").children(gradeLine(grade)))),
             found.calls.length > 0 &&
               Disclosure(h, { summary: [`All calls (${found.calls.length})`], children: [Calls(h, found.calls)] }),
+            found.projections && Projections(h, found.projections),
           ),
           found.calls.length === 0 && CardNote(h).children("No streamer or trade made since keeping began."),
         ),

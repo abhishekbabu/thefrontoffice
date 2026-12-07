@@ -1214,6 +1214,8 @@ export interface components {
              * @description Every call graded, newest first.
              */
             calls: components["schemas"]["GradedCall"][];
+            /** @description How the projections fared on your players; None where the league keeps none. */
+            projections: components["schemas"]["ProjectionErrors"] | null;
         };
         /**
          * Action
@@ -4191,6 +4193,58 @@ export interface components {
             results: {
                 [key: string]: "won" | "lost" | "drawn";
             };
+        };
+        /**
+         * ProjectionErrors
+         * @description How a league's projection source has fared on your players since its projections were kept.
+         */
+        ProjectionErrors: {
+            /**
+             * Source
+             * @description Whose projections they are: 'Sleeper'.
+             */
+            source: string;
+            /** Games */
+            games: number;
+            /**
+             * Positions
+             * @description By position, furthest miss first.
+             */
+            positions: components["schemas"]["ProjectionMiss"][];
+            /**
+             * Players
+             * @description By player, furthest lean either way first.
+             */
+            players: components["schemas"]["ProjectionMiss"][];
+        };
+        /**
+         * ProjectionMiss
+         * @description How far a projection source missed over a set of games: one position's, or one player's.
+         */
+        ProjectionMiss: {
+            /**
+             * Label
+             * @description The position, or the player's name.
+             */
+            label: string;
+            /**
+             * Player Id
+             * @description The player's id, for a player's row; empty for a position's.
+             * @default
+             */
+            player_id: string;
+            /** Games */
+            games: number;
+            /**
+             * Miss
+             * @description The mean of how far each game fell from its projection, in the league's scoring.
+             */
+            miss: number;
+            /**
+             * Lean
+             * @description Scored over projected, less one: +0.12 where games ran 12% over the projection.
+             */
+            lean: number;
         };
         /**
          * ProjectionRecord

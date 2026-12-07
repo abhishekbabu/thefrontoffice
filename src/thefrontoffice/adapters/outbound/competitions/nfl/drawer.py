@@ -33,6 +33,7 @@ from thefrontoffice.domain.models import (
     NOT_APPLICABLE,
     Better,
     PlayerDetail,
+    ProjectedGame,
     ProjectionRecord,
     Stat,
     StatGroup,
@@ -196,21 +197,51 @@ def _opponent(projection: Projection | None, state: Week) -> Stat:
     return Stat(label="Opponent", value=f"{versus} · {matchup.allowed_to()}", tone=matchup.tone)
 
 
-def _track_record(state: Week, player_id: str) -> list[ProjectionRecord]:
-    """Sleeper's record on him over his games before this week: each against his projection as first read before
-    it where that was kept (`Week.pregame`), else as Sleeper serves it now (`Week.past`)."""
+SOURCE = "Sleeper"
+"""Whose projections a record and the accuracy page read."""
+
+
+def _projected(state: Week, player_id: str) -> list[tuple[int, float, float]]:
+    """His games before this week, oldest first, each its week, what he scored and his projection as first read
+    before it where that was kept (`Week.pregame`), else as Sleeper serves it now (`Week.past`)."""
     games = sorted(
         (game for game in state.evidence.appearances.get(player_id, ()) if game.week < state.week),
         key=lambda game: game.week,
     )
-    pairs = [
+    return [
         (
+            game.week,
             game.points,
             state.pregame.get(game.week, {}).get(player_id) or state.past.get(game.week, {}).get(player_id, 0.0),
         )
         for game in games
     ]
-    return records("Sleeper", pairs)
+
+
+def _track_record(state: Week, player_id: str) -> list[ProjectionRecord]:
+    """Sleeper's record on him over his games before this week (`_projected`)."""
+    return records(SOURCE, [(scored, projected) for _, scored, projected in _projected(state, player_id)])
+
+
+def projected_games(state: Week) -> list[ProjectedGame]:
+    """Every game your rostered players have played before this week, beside its projection (`_projected`); one
+    projected nothing is left out."""
+    found = []
+    for player_id in state.roster.player_ids:
+        info = state.players.get(player_id)
+        found.extend(
+            ProjectedGame(
+                player_id=player_id,
+                player=info.name if info else player_id,
+                position=info.position if info else "",
+                week=week,
+                projected=projected,
+                scored=scored,
+            )
+            for week, scored, projected in _projected(state, player_id)
+            if projected > 0
+        )
+    return found
 
 
 POSITION_RANK = "Position rank"

@@ -16,6 +16,7 @@ from thefrontoffice.domain.models import (
     LoggedTrade,
     MarginRange,
     MovedPlayer,
+    ProjectedGame,
     Slate,
     Summary,
     TradedSide,
@@ -199,3 +200,30 @@ def test_kept_weeks_that_cannot_be_opened_stay_unsettled() -> None:
     found = AccuracyEngine(key=KEY, forecasts=log, weeks=None, log=None, trades=None).accuracy("L1")
 
     assert found.weeks is not None and found.weeks.matchups == 0
+
+
+class _Projected:
+    def __init__(self, error: FrontOfficeError | None = None) -> None:
+        self.error = error
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        if self.error:
+            raise self.error
+        return "Sleeper", [ProjectedGame(player_id="rb", player="RB", position="RB", week=1, projected=10, scored=14)]
+
+
+def test_the_projections_kept_are_read_into_their_error_by_position() -> None:
+    found = AccuracyEngine(
+        key=KEY, forecasts=None, weeks=None, log=None, trades=None, projections=_Projected()
+    ).accuracy("L1")
+
+    assert found.projections is not None
+    assert [(m.label, m.miss) for m in found.projections.positions] == [("RB", 4.0)]
+
+
+def test_projections_that_fail_to_read_leave_the_error_out_rather_than_failing_the_page() -> None:
+    engine = AccuracyEngine(
+        key=KEY, forecasts=None, weeks=None, log=None, trades=None, projections=_Projected(FrontOfficeError("down"))
+    )
+
+    assert engine.accuracy("L1").projections is None

@@ -125,6 +125,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     PlayoffRun,
+    ProjectedGame,
     RangeSearch,
     RosterMove,
     ScheduleGrid,
@@ -432,6 +433,10 @@ class SleeperNFLProvider:
         """Each player's run over the league's fantasy playoff weeks left (`views.playoff_runs`)."""
         state = self._week(league_id)
         return views.playoff_runs(state, self.scoreboard.schedule(state.season), player_ids)
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        """Your players' games this season beside Sleeper's projection of each (`drawer.projected_games`)."""
+        return drawer.SOURCE, drawer.projected_games(self._week(league_id))
 
     def player(self, league_id: str, player_id: str) -> PlayerDetail:
         """One player: the week, what makes the projection, and who they are."""

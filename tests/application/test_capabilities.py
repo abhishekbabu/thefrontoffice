@@ -23,6 +23,7 @@ from thefrontoffice.domain.ports import (
     MoveBudgetProvider,
     OutcomeProvider,
     PlayoffScheduleProvider,
+    ProjectionHistoryProvider,
     SeasonProvider,
 )
 
@@ -34,6 +35,7 @@ ENRICHMENTS: dict[type[object], str] = {
     OutcomeProvider: "fills `LoggedMove.outcome`, which Activity's moves show only where present",
     DayForecastProvider: "fills `Summary.contest` on a day of the week being played, shown only where present",
     CategoryOddsProvider: "fits `BuildPlan.fits` on the weeks left; without it they are read off the season so far",
+    ProjectionHistoryProvider: "fills `Accuracy.projections`, which the accuracy page shows only where present",
 }
 """Optional ports nothing offers or refuses: a provider lacking one leaves a field empty, and the page shows less."""
 
