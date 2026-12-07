@@ -15,7 +15,7 @@ Sleeper's schedule (`SleeperNBASchedule`), since Yahoo publishes none.
 
 import logging
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
@@ -25,7 +25,13 @@ from thefrontoffice.adapters.outbound.competitions.dates import parse_day, span,
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, views
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.league import ended
-from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, Player, WeekSide
+from thefrontoffice.adapters.outbound.competitions.nba.model import (
+    UNSTARTED_SLOTS,
+    HeadToHead,
+    LeagueCategory,
+    Player,
+    WeekSide,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     INJURED_SLOTS,
     PACIFIC,
@@ -369,13 +375,36 @@ def match(game: ScheduledGame, roster: Sequence[Player], theirs: Sequence[Player
     )
 
 
+Made = Mapping[date, tuple[int, int]]
+"""The starts each side made on each day already played (`started`), yours then theirs."""
+
+
+def started(slotted: Sequence[Player], minutes: Mapping[str, float], clubs: Collection[str]) -> int:
+    """The starts a side made on a day played: its players slotted to score that day who took the floor.
+
+    `minutes` are the day's box scores by Yahoo's key (`Feeds.minutes_on`); a
+    player they cannot place is taken to have played where his club did (`clubs`),
+    rather than read as a night sat out.
+    """
+    return sum(
+        1
+        for p in slotted
+        if p.slot not in UNSTARTED_SLOTS
+        and (minutes[p.player_key] > 0 if p.player_key in minutes else p.team.upper() in clubs)
+    )
+
+
 def lineup_days(
-    week: lineup.Week, roster: Sequence[Player], theirs: Sequence[Player], backs: lineup.Backs
+    week: lineup.Week, roster: Sequence[Player], theirs: Sequence[Player], backs: lineup.Backs, made: Made | None = None
 ) -> list[LineupDay]:
     """Each day of `week`'s games, in order, with the games each side's lineup can start on it (`lineup.nightly`):
     the same count as the games left the header races (`Side.starts_left`), so nobody in an injured slot or ruled
-    out that day, and no more than the slots seat."""
-    mine, others = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
+    out that day, and no more than the slots seat. A day already played that `made` holds says the starts each
+    side did make instead: today's statuses say nothing of a night gone."""
+    made = made or {}
+    projected = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
+    mine = {**projected[0], **{day: counts[0] for day, counts in made.items()}}
+    others = {**projected[1], **{day: counts[1] for day, counts in made.items()}}
     fitting = lineup.open_positions(roster, week, backs, POSITIONS)
     played = sorted({day for g in week.games if (day := parse_day(g.date)) is not None})
     return [

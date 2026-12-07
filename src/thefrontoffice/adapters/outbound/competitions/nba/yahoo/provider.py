@@ -29,6 +29,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     playoffs,
     scored,
 )
+from thefrontoffice.adapters.outbound.competitions.dates import parse_day
 from thefrontoffice.adapters.outbound.competitions.nba import actions as nba_actions
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import defense, drawer, history, pregame, views
@@ -462,7 +463,27 @@ class YahooNBAProvider:
             return []
         week = nba_lineup.Week(games, slots, self.feeds.day(), found.end)
         backs = reads.returns([*sides[0], *sides[1]], self.feeds.reports())
-        return nba_week.lineup_days(week, *sides, backs)
+        return nba_week.lineup_days(week, *sides, backs, self._made(yahoo, found, week))
+
+    def _made(self, yahoo: YahooSource, found: Pairing, week: nba_lineup.Week) -> nba_week.Made:
+        """The starts each side made on each day of `week` before today (`nba_week.started`): Yahoo's lineup as it
+        stood that day, against who played in the box scores (`_minutes`). A day they do not hold is left to the
+        projection, as is every day where the lineups would not load."""
+        teams = [found.mine.team_key, found.opponent.team_key]
+        made: dict[date, tuple[int, int]] = {}
+        for day in sorted({d for g in week.games if (d := parse_day(g.date)) is not None and d < week.today}):
+            try:
+                rosters = yahoo.day_rosters(teams, day)
+            except FrontOfficeError as e:
+                logger.warning(f"Counting the days played as projected, their lineups would not load: {e}")
+                return {}
+            mine, theirs = rosters.get(teams[0], []), rosters.get(teams[1], [])
+            minutes = self._minutes([*mine, *theirs], day, "played")
+            if not minutes:
+                continue
+            clubs = {c.upper() for g in week.games if parse_day(g.date) == day for c in (g.home, g.away)}
+            made[day] = (nba_week.started(mine, minutes, clubs), nba_week.started(theirs, minutes, clubs))
+        return made
 
     def day_of(self, league_id: str, week: int, day: date | None = None) -> Summary:
         """One day of a week, both sides as Yahoo has them slotted on it, each player with his line from it.
