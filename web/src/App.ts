@@ -18,6 +18,7 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { Icon } from "@/components/ui/icon";
 import { TipGroup } from "@/components/ui/overlays/tooltip";
 import { Loading } from "@/components/ui/state";
+import { ARRIVING, AtTop } from "@/lib/motion/arrival";
 import { GetCapabilities, ListCompetitions, ListLeagues } from "@/lib/queries/app";
 import { AppRoute, href, pageOf } from "@/lib/route";
 import { Mode, PaintMode, systemMode } from "@/lib/theme";
@@ -250,26 +251,35 @@ const AppNoDeps = AppDef.make({
       // report headed "Huge Euge RR FF", with FPL's figures in the strip.
       const key = `${active.key}:${league.league_id}:${view}`;
 
-      return h.div
-        .key(key)
-        .attrs({ "data-page": WIDTH[view], class: "animate-rise" })
-        .children(
-          // Above every league page, so a figure read weeks ago never passes for
-          // today's. On a phone it is the dot beside the league's name instead.
-          active.dates_reads &&
-            h.div.class("max-md:hidden").children(
+      return h.div.class("contents").children(
+        // Above every league page, so a figure read weeks ago never passes for
+        // today's. On a phone it is the dot beside the league's name instead.
+        // Outside the page and keyed by the league, so a change of tab keeps it
+        // where it is rather than dropping it and pushing the page down as it
+        // comes back; its row is held from the first frame.
+        active.dates_reads &&
+          h.div
+            .key(`freshness:${active.key}:${league.league_id}`)
+            .attrs({ "data-page": WIDTH[view], class: "max-md:hidden md:min-h-9" })
+            .children(
               Freshness(h, {
                 key: `freshness:${active.key}:${league.league_id}`,
                 props: { competition: active, league: league.league_id },
                 fallback: () => h.div.class("hidden"),
               }),
             ),
-          PANELS[view](h, {
-            key,
-            props: { competition: active, league, route },
-            fallback: () => Loading(h),
-          }),
-        );
+        h.div
+          .key(key)
+          .onMount(AtTop({}))
+          .attrs({ "data-page": WIDTH[view], class: ARRIVING })
+          .children(
+            PANELS[view](h, {
+              key,
+              props: { competition: active, league, route },
+              fallback: () => Loading(h),
+            }),
+          ),
+      );
     };
 
     const page_ = h.div.class(
@@ -385,12 +395,14 @@ const AppNoDeps = AppDef.make({
                 // over the bottom right: the last row scrolls clear of it. Both columns
                 // are pinned: a definite row alone lets auto-placement seat the page in
                 // the rail's column, ahead of the rail.
-                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 md:col-start-2 md:row-start-1").children(
-                  // Settings is a place you go and come back from, so it earns the
-                  // same rise in as every other view.
+                // Its scrollbar's room kept whether a page is long enough to need one,
+                // so a short page and a long one start their content at one edge.
+                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 [scrollbar-gutter:stable] md:col-start-2 md:row-start-1").children(
+                  // Settings is a place you go and come back from, so it arrives as
+                  // every other view does.
                   h.div
                     .key(page.page === "settings" ? "settings" : "app")
-                    .class("animate-rise")
+                    .class(ARRIVING)
                     .children(shell()),
                 ),
                 // Beside every page rather than on one, and only where there is a model
