@@ -55,6 +55,8 @@ describe("League activity", () => {
           http.get("*/moves", () => HttpResponse.json([])),
           http.get("*/players/:id", () => HttpResponse.json(STAR_QB)),
           http.get("*/roster", () => HttpResponse.json([])),
+          // His drawer reads the moves planned for him.
+          http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
           http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
         );
 
