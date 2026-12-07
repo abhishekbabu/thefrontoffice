@@ -14,7 +14,7 @@ import { server } from "@/test/server";
 type Shopping = Answer<LeagueApi["shop"]>;
 
 const competition = competitionOf({ key: "nba-yahoo", shops_players: true });
-const league: League = { league_id: "L1", name: "GM 3", detail: "", url: "" };
+const league: League = { league_id: "L1", name: "GM 3", detail: "", url: "", public: false };
 
 const teams: TeamRef[] = [
   { team_id: "1", name: "Me", detail: "", url: "", is_mine: true },
