@@ -2,22 +2,21 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { ActionList } from "@/components/league/actions";
+import { ActionList, opener } from "@/components/league/actions";
 import { Categories } from "@/components/league/matchup/categories";
 import { FinishedWeek } from "@/components/league/matchup/finished";
 import { DayStepper, dayAsked, stepDay } from "@/components/league/day-stepper";
 import { DrawerState, Drawers, comparisonDrawer, playerDrawer } from "@/components/league/drawers";
-import { LineupCard, SideCard, rowsOf } from "@/components/league/lineup";
 import { LeagueHeader } from "@/components/league/page-header";
+import { Lineups } from "@/components/league/matchup/lineups";
 import { Scoreboard } from "@/components/league/matchup/scoreboard";
 import { staleVerdicts } from "@/components/league/verdicts";
 import { WeekPane, WeekStepper, stepWeek, weekShown } from "@/components/league/week-stepper";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/controls/icon-button";
-import { Tabs } from "@/components/ui/controls/tabs";
 import { ErrorNote } from "@/components/ui/error-note";
-import { StatCells, StatGrid, StatList, StatStrip } from "@/components/ui/stat";
+import { StatGrid, StatList, StatStrip } from "@/components/ui/stat";
 import { Busy, QueryState } from "@/components/ui/state";
 import { ApiError, api } from "@/lib/api";
 import type { Comparing } from "@/lib/comparing";
@@ -28,8 +27,7 @@ import { GetUntouchables } from "@/lib/queries/teams";
 import { GetDayOf, GetJudgment, GetWeek, GetWeekOf } from "@/lib/queries/week";
 import { AppRoute } from "@/lib/route";
 import { moment } from "@/lib/times";
-import type { Competition, League, Summary } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
 const MatchupMessage = UiSchema.TaggedEnum({
@@ -310,6 +308,18 @@ const MatchupPanelNoDeps = Html.component({
                           ? { day: days.day, title: dayLabel(days.day), lines: day.categories, contest: day.contest }
                           : undefined,
                       table: days && day && dayAsked(h.props.route) ? day.categories : shown.categories,
+                      // A flipping move opens what its to-do line compares: the players it weighs, or the one it is about.
+                      onMove: (key) => {
+                        const action = shown.actions?.find((found) => (found.key || found.title) === key);
+
+                        return action
+                          ? opener<Message>(
+                              action,
+                              (id) => MatchupMessage.RequestedOpenActionPlayer({ id }),
+                              (comparing) => MatchupMessage.RequestedCompareActions({ comparing }),
+                            )
+                          : undefined;
+                      },
                     })
                   : // A week not forecast — one played, one to come — has only its figures to show.
                     shown.categories.length > 0 && Categories(h, { lines: shown.categories }),
@@ -367,7 +377,14 @@ const MatchupPanelNoDeps = Html.component({
                         class: "flex flex-col gap-4",
                       },
                       slots: {
-                        content: Lineups(h, { lineups, days: days !== undefined, onOpen, untouchable, side: model.side }),
+                        content: Lineups(h, {
+                          lineups,
+                          days: days !== undefined,
+                          onOpen,
+                          untouchable,
+                          side: model.side,
+                          onPick: (side) => MatchupMessage.PickedSide({ side }),
+                        }),
                       },
                     }),
                 ),
@@ -418,66 +435,6 @@ const MatchupPanelNoDeps = Html.component({
 export const MatchupPanel = MatchupPanelNoDeps.pipe(Component.provide(JudgeWeek.layer));
 
 type Message = typeof MatchupMessage.Type;
-
-/** Both sides of the matchup, or your lineup alone where there is nobody across; with the day's own score where it is a day's. */
-function Lineups(
-  h: Html.H<Message>,
-  {
-    lineups,
-    days,
-    onOpen,
-    untouchable,
-    side,
-  }: {
-    lineups: Summary;
-    days: boolean;
-    onOpen: (id: string) => Message;
-    untouchable: (id: string) => boolean;
-    /** Which side a page too narrow for both shows. */
-    side: "mine" | "theirs";
-  },
-) {
-  const { mine, opponent } = lineups;
-
-  return [
-    // The day's own score and starts, under the week's in the header.
-    days && lineups.headline.length > 0 && StatCells(h, { stats: lineups.headline, class: "rounded-lg border border-border" }),
-    opponent
-      ? // Side by side once their column fits two (about 470px each, what an
-        // NBA row's per-game line needs); before that one at a time, picked by
-        // tab, rather than the opponent four screens down. Both sides draw the
-        // same columns and row heights, read from either, so slot N sits beside slot N.
-        h.div.class("flex flex-col gap-2").children(
-          Tabs(h, {
-            group: "matchup-side",
-            tabs: [
-              { id: "mine" as const, label: "You" },
-              { id: "theirs" as const, label: "Them" },
-            ],
-            current: side,
-            onPick: (picked) => MatchupMessage.PickedSide({ side: picked }),
-            class: "@min-[60rem]:hidden",
-          }),
-          h.div.class("grid grid-cols-1 gap-4 @min-[60rem]:grid-cols-2").children(
-            h.div
-              .attr("class", cn("min-w-0", side !== "mine" && "@max-[60rem]:hidden"))
-              .children(SideCard(h, { side: mine, label: "You", onOpen, untouchable, rows: rowsOf(mine, opponent) })),
-            h.div
-              .attr("class", cn("min-w-0", side !== "theirs" && "@max-[60rem]:hidden"))
-              .children(SideCard(h, { side: opponent, label: "Opponent", onOpen, rows: rowsOf(mine, opponent) })),
-          ),
-        )
-      : LineupCard(h, {
-          title: "Your lineup",
-          lineup: mine?.lineup ?? [],
-          bench: mine?.bench ?? [],
-          reserve: mine?.reserve ?? [],
-          openSpots: mine?.open_spots ?? 0,
-          onOpen,
-          untouchable,
-        }),
-  ];
-}
 
 /**
  * When the list was last judged, and — once for the whole list rather than on

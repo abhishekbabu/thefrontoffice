@@ -78,7 +78,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". Under the header a Categories (or Score) card reads the week as margins: each category
-  close, safe or lost, in a word and a mark, with the moves that flip it under it and the lost ones on one line (in NBA, priced in the week's simulation:
+  close, safe or lost, in a word and a mark, with the moves that flip it under it (and the categories each costs; a tap opens its comparison) and the lost ones on one line (in NBA, priced in the week's simulation:
   a start by what taking it back costs each category, a stream by what making it adds),
   or a points margin and win chance,
   and each side's games left (in NBA, the starts its slots can seat each day).

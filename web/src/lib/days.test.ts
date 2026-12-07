@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayLabel, dayMonth, dayNumber, isDay } from "@/lib/days";
+import { addDays, dayLabel, dayMonth, dayNumber, isDay, weekdayLabel } from "@/lib/days";
 
 describe("calendar days", () => {
   it("steps across a month's end either way", () => {
@@ -13,6 +13,7 @@ describe("calendar days", () => {
 
   it("says a day as its weekday, date and month, whatever the viewer's zone", () => {
     expect(dayLabel("2026-11-24")).toBe("Tue 24 Nov");
+    expect(weekdayLabel("2026-11-24")).toBe("Tue 24");
     expect(dayMonth("2026-12-12")).toBe("12 Dec");
   });
 
