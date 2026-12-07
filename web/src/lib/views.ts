@@ -7,7 +7,8 @@
 /**
  * Every page a league has, in the navigation's order: the five sections'
  * own, the League page's tabs, and Compare, which the navigation does not
- * list — it opens from a player, a to-do item or Players.
+ * list — it opens from a player, a to-do item or Players — and the schedule
+ * grid, Players' third mode.
  */
 export const VIEWS = [
   "today",
@@ -19,6 +20,7 @@ export const VIEWS = [
   "activity",
   "fixtures",
   "compare",
+  "grid",
 ] as const;
 
 /**
@@ -39,6 +41,7 @@ export const VIEW_LABELS: Record<View, string> = {
   activity: "Activity",
   fixtures: "Fixtures",
   compare: "Compare",
+  grid: "Schedule grid",
 };
 
 /**
@@ -55,10 +58,13 @@ export const RENAMED: ReadonlyMap<string, View> = new Map([
 
 /**
  * Whether a competition offers a page at all: only one that finds trades has a
- * Trades page. The rest every competition has, if only to say it is empty.
+ * Trades page, and only one whose lineups are set a day at a time a schedule
+ * grid. The rest every competition has, if only to say it is empty.
  */
-export function offers(competition: { finds_trades: boolean }, view: View): boolean {
-  return view !== "trades" || competition.finds_trades;
+export function offers(competition: { finds_trades: boolean; browses_days: boolean }, view: View): boolean {
+  if (view === "trades") return competition.finds_trades;
+
+  return view !== "grid" || competition.browses_days;
 }
 
 /** What a competition opens on, and what an unrecognized page falls back to. */

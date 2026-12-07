@@ -4,9 +4,10 @@
  * all for a request leaving the machine (the web fonts), so a run is hermetic.
  */
 import type { Page } from "@playwright/test";
-import type { LeagueSchedule, PlayerDetail, Summary } from "@/lib/types";
+import type { LeagueSchedule, PlayerDetail, Slate, Summary } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { playerDetail } from "@/test/players";
+import { fixture } from "@/test/slates";
 import { PAGE_ANSWERS, SEASON_ROWS, TODO } from "./pages";
 
 export const COMPETITION = competitionOf({ key: "nfl-sleeper", name: "NFL", label: "NFL", sport: "football", finds_trades: true });
@@ -107,6 +108,30 @@ const DAY: Summary = {
 
 const DAILY_AT = "/api/competitions/nba-yahoo/leagues/D1";
 
+const CLUBS = ["ATL", "BOS", "CHI", "DAL", "DEN", "LAL", "MIA", "NYK", "PHX", "SAC"];
+
+/** Week 7's fourteen days, 30 Nov to 13 Dec, each labelled as the slate labels it: "Mon 30 Nov". */
+const FORTNIGHT = Array.from({ length: 14 }, (_, i) => {
+  const at = new Date(Date.UTC(2026, 10, 30 + i));
+  const [weekday = "", date = "", month = ""] = at.toUTCString().replace(",", "").split(" ");
+
+  return { label: `${weekday} ${Number(date)} ${month}`, day: at.toISOString().slice(0, 10) };
+});
+
+/** A two-week schedule grid: every third day an off-night of two games, the rest four; your lineup open on odd days. */
+const GRID: Slate = {
+  games: FORTNIGHT.flatMap(({ label }, i) =>
+    Array.from({ length: i % 3 === 1 ? 2 : 4 }, (_, n) =>
+      fixture(label, CLUBS[(i + 2 * n) % CLUBS.length] ?? "", CLUBS[(i + 2 * n + 1) % CLUBS.length] ?? ""),
+    ),
+  ),
+  byes: [],
+  note: "",
+  lineup: [],
+  days: FORTNIGHT.map(({ label, day }, i) => ({ label, day, yours: 8, theirs: 7, open: i % 2 })),
+  clubs: CLUBS.map((club, i) => ({ club, yours: i % 4 === 0 ? 1 : 0, theirs: 0, defense: "", tone: "neutral" as const })),
+};
+
 /** Every answer, by the API path it answers. */
 const ANSWERS = new Map(
   Object.entries({
@@ -114,6 +139,7 @@ const ANSWERS = new Map(
   "/api/competitions/nba-yahoo/leagues": [DAILY_LEAGUE],
   [`${DAILY_AT}/week`]: DAY,
   [`${DAILY_AT}/weeks/7/day`]: DAY,
+  [`${DAILY_AT}/weeks/7/games`]: GRID,
   [`${DAILY_AT}/moves`]: [],
   [`${DAILY_AT}/untouchables`]: { player_ids: [] },
   [`${DAILY_AT}/freshness`]: { session: "live", as_of: null, synced_at: null, stale: 0, stale_reads: [], renews: false, sync_due: false, syncs: false },

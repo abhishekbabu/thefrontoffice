@@ -5,6 +5,7 @@
  * chips stay one vocabulary with what the server ranks by.
  */
 import type { SortState } from "@/components/ui/data-table";
+import type { AppRoute } from "@/lib/route";
 
 /** The server's order by your needs: the to-do list's adds, then fit. */
 const NEEDS_SORT = "needs";
@@ -14,6 +15,8 @@ export type Asked = {
   readonly offset: number;
   readonly search: string;
   readonly position: string;
+  /** One club's players alone, as the table abbreviates it; empty keeps every club. */
+  readonly club: string;
   readonly view: string;
   readonly pickup: string;
   readonly ids: readonly string[];
@@ -26,12 +29,18 @@ export const NEEDS: Asked = {
   offset: 0,
   search: "",
   position: "",
+  club: "",
   view: "",
   pickup: "",
   ids: [],
   sort: NEEDS_SORT,
   descending: true,
 };
+
+/** The club the address keeps the wire to (`?club=LAL`, a schedule grid's link); empty for every club. */
+export function clubOf(route: AppRoute): string {
+  return route._tag === "View" ? (route.search.club ?? "") : "";
+}
 
 /** A view of the competition's own (Sleeper's Trending, IR), as a tab id. */
 const VIEW = "view:";
@@ -50,6 +59,8 @@ type Choices = {
   readonly sort: SortState | null;
   readonly search: string;
   readonly position: string;
+  /** The club the address asks for (`?club=`), from the schedule grid. */
+  readonly club?: string | undefined;
   readonly offset: number;
 };
 
@@ -63,7 +74,14 @@ type Choices = {
  * an empty list of ids asks for everyone.
  */
 export function asked(choices: Choices, needs: Short | null, watched: readonly string[] | null): Asked | undefined {
-  const base: Asked = { ...NEEDS, search: choices.search, position: choices.position, offset: choices.offset };
+  const base: Asked = {
+    ...NEEDS,
+    search: choices.search,
+    position: choices.position,
+    club: choices.club ?? "",
+    offset: choices.offset,
+  };
+
   const tab = choices.tab;
 
   let query: Asked =

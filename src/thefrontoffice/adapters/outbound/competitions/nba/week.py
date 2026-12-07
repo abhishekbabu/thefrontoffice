@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
 
+from thefrontoffice.adapters.outbound.competitions import matchups
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day, span, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, views
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
@@ -33,6 +34,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGa
 from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
+    ClubWeek,
     LineupDay,
     Match,
     PlayerRef,
@@ -370,8 +372,40 @@ def lineup_days(
     mine, others = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
     played = sorted({day for g in week.games if (day := parse_day(g.date)) is not None})
     return [
-        LineupDay(label=weekday_day_month(day), yours=mine.get(day, 0), theirs=others.get(day, 0)) for day in played
+        LineupDay(
+            label=weekday_day_month(day),
+            day=day,
+            yours=mine.get(day, 0),
+            theirs=others.get(day, 0),
+            open=max(0, len(week.slots) - mine.get(day, 0)) if day >= week.today else 0,
+        )
+        for day in played
     ]
+
+
+def club_weeks(
+    games: Sequence[ScheduledGame],
+    roster: Sequence[Player],
+    theirs: Sequence[Player],
+    defenses: Mapping[str, matchups.Defense],
+) -> list[ClubWeek]:
+    """Every club with a game among `games`, alphabetical, with how many of each side's rostered players it carries
+    and, where `defenses` ranks it, how soft a defense it is to play against."""
+    clubs = sorted({club.upper() for g in games for club in (g.home, g.away)})
+    mine, others = Counter(p.team.upper() for p in roster), Counter(p.team.upper() for p in theirs)
+    found = []
+    for club in clubs:
+        ranked = defenses.get(club)
+        found.append(
+            ClubWeek(
+                club=club,
+                yours=mine[club],
+                theirs=others[club],
+                defense=ranked.describe() if ranked else "",
+                tone=ranked.tone if ranked else "neutral",
+            )
+        )
+    return found
 
 
 NOT_FINAL = Stat(label="Schedule", value="not final", tone="warning")

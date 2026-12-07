@@ -13,7 +13,7 @@ import { DEFAULT_VIEW, RENAMED, VIEWS, type View } from "@/lib/views";
 
 /**
  * What a page shows that is not where it is: `?week=5`, `?day=2026-11-03`,
- * `?team=4`, `?shop=<player id>`. A value that does not read — `?week=abc` — is dropped from the
+ * `?team=4`, `?shop=<player id>`, `?club=LAL`. A value that does not read — `?week=abc` — is dropped from the
  * address rather than taken for a page of its own.
  */
 const search = {
@@ -21,6 +21,7 @@ const search = {
   day: Schema.optional(Schema.String),
   team: Schema.optional(Schema.String),
   shop: Schema.optional(Schema.String),
+  club: Schema.optional(Schema.String),
 };
 
 /** Every address the app answers, as the Router reads and prints it. */

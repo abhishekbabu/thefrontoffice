@@ -22,6 +22,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     deadlines,
     injuries,
     market_reads,
+    matchups,
     paging,
     pickups,
     places,
@@ -30,7 +31,7 @@ from thefrontoffice.adapters.outbound.competitions import (
 )
 from thefrontoffice.adapters.outbound.competitions.nba import actions as nba_actions
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
-from thefrontoffice.adapters.outbound.competitions.nba import drawer, history, pregame, views
+from thefrontoffice.adapters.outbound.competitions.nba import defense, drawer, history, pregame, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
 from thefrontoffice.adapters.outbound.competitions.nba import league as nba_league
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
@@ -426,11 +427,23 @@ class YahooNBAProvider:
         roster = yahoo.roster(team.team_key)
         theirs = yahoo.roster(found.opponent.team_key)
         games = self.games.games_between(found.start, found.end)
+        days = self._lineup_days(yahoo, games, found, (roster, theirs))
         return Slate(
             games=[nba_week.match(game, roster, theirs) for game in games],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
-            days=self._lineup_days(yahoo, games, found, (roster, theirs)),
+            days=days,
+            clubs=nba_week.club_weeks(games, roster, theirs, self._defenses(league, yahoo)) if days else [],
         )
+
+    def _defenses(self, league: YahooLeague, yahoo: YahooSource) -> dict[str, matchups.Defense]:
+        """Every club's defense ranked against every position at once (`matchups.defenses`), in the league's scoring;
+        none where the box scores would not load, which leaves the grid without its shading rather than failing it."""
+        try:
+            allowed = defense.allowed(self.feeds.form.box_scores(), reads.weights(league, yahoo))
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the week's clubs without their defenses, which would not load: {e}")
+            return {}
+        return matchups.defenses(allowed)
 
     def _lineup_days(
         self,
