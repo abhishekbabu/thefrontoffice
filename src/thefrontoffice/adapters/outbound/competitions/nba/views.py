@@ -142,8 +142,8 @@ def cards(
     `recent` is each player's averages over the last month, by Yahoo's key, as
     Yahoo prints them: in a points league his fantasy points a game and the
     categories a row has room for; in a category league every category it
-    scores (`scored`), then his `VALUE` a game from `readings` and, on a
-    roster, his games left this week (`GAMES_LEFT`). The per-stat columns are
+    scores (`scored`), then his `VALUE` a game from `readings` and his games
+    left this week (`GAMES_LEFT`). The per-stat columns are
     `folded`, for a compact table to tuck away. The lineup slot
     is a column only where somebody holds one: on the wire nobody does, and
     the column would be blank down its whole length. `returns` is the day ESPN
@@ -175,7 +175,7 @@ def cards(
             game = reading.per_game if reading else None
             shown[VALUE] = f"{game:.2f}" if game is not None else ""
             cells[VALUE] = f"{game:.1f}{streaking(reading)}" if game is not None else NO_FIGURE
-            if valued and not wire:
+            if valued:
                 cells[GAMES_LEFT] = (games_left(reading) if reading else "") or NO_FIGURE
                 if reading and reading.games is not None:
                     shown[GAMES_LEFT] = str(reading.games)
@@ -243,21 +243,11 @@ Trend = tuple[str, float | None, str]
 
 
 def trending(player: Player, reading: Reading | None, rostered: bool) -> dict[str, Trend]:
-    """His cells on the wire: his games left this week (`games_trend`), his minutes (`minutes_trend`), and his
-    rostered share where it was read."""
+    """His trend cells on the wire: his minutes (`minutes_trend`), and his rostered share where it was read."""
     return {
-        GAMES_COLUMN: games_trend(reading),
         MINUTES_COLUMN: minutes_trend(reading),
         **({ROSTERED_COLUMN: rostered_trend(player)} if rostered else {}),
     }
-
-
-def games_trend(reading: Reading | None) -> Trend:
-    """'3', or '3+' while the week's schedule is not final (`games_left`); a dash where it would not load."""
-    games = reading.games if reading else None
-    if reading is None or games is None:
-        return NO_FIGURE, None, ""
-    return games_left(reading), float(games), "Games he can play before the week ends"
 
 
 def minutes_trend(reading: Reading | None) -> Trend:

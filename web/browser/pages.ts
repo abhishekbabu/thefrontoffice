@@ -70,7 +70,6 @@ const TEAMS: Answer<`${typeof AT}/teams`> = [
 
 const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
   players: WIRE,
-  breakdown: [],
   picks: [],
   total: 2,
   offset: 0,

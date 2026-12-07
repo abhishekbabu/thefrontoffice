@@ -38,13 +38,6 @@ class PlayerPage(BaseModel):
         default=False,
         description="Whether these are players nobody holds, each of whom can be starred to watch for a role opening.",
     )
-    breakdown: list[str] = Field(
-        default_factory=list,
-        description=(
-            "The columns that only break a figure down — a category league's categories — which a narrow table can "
-            "fold away behind a toggle. Empty where every column stands on its own."
-        ),
-    )
     picks: list[Action] = Field(
         default_factory=list,
         description=(

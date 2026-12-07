@@ -3162,11 +3162,6 @@ export interface components {
              */
             watchable: boolean;
             /**
-             * Breakdown
-             * @description The columns that only break a figure down — a category league's categories — which a narrow table can fold away behind a toggle. Empty where every column stands on its own.
-             */
-            breakdown: string[];
-            /**
              * Picks
              * @description On a wire ranked by your needs ('needs'): the to-do list's adds, in its order, whose players lead the page — each with the drop it makes. Empty otherwise.
              */
