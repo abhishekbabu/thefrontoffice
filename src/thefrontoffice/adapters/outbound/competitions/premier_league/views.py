@@ -40,6 +40,7 @@ def squad_cards(
         PlayerCard(
             player_id=str(player.id),
             ruled_out=not plays(player),
+            lineup="starter" if pick.is_starting else "bench",
             expected_return=expected_return(player),
             dependence=next(iter(roles(player)), None),
             dependences=roles(player),

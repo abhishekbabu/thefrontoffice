@@ -23,6 +23,8 @@ const card = (player_id: string, name: string): PlayerCard => ({
   ruled_out: false,
   notes: {},
   tones: {},
+  lineup: null,
+  folded: [],
   expected_return: null,
   dependence: null,
   dependences: [],

@@ -51,6 +51,7 @@ from thefrontoffice.domain.models import (
     SLOT_COLUMN,
     STATUS_COLUMN,
     Held,
+    Lineup,
     MovePlayer,
     MoveSide,
     PlayerCard,
@@ -157,6 +158,9 @@ MARKET_RECENT = 3
 MARKET_SEASON = 4
 """The fewest games a season — this one or the last — is read from for his price: fewer is a run, not a season."""
 
+PROJECTION_COLUMN = "Proj"
+"""The roster column his projection is shown in: his recent run sits beside it."""
+
 
 def market_figures(
     player_ids: Iterable[str], state: Week, last_season: evidence.Evidence
@@ -180,7 +184,8 @@ def market_figures(
 def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
     """Each row with the call on his price (`market_reads`) from his figures (`market_figures`), and whether his
     role is one a teammate's return ends; unchanged with too few games."""
-    return market_reads.with_reads(rows, market_figures((row.player_id for row in rows), state, last_season), "pts")
+    figures = market_figures((row.player_id for row in rows), state, last_season)
+    return market_reads.with_reads(rows, figures, "pts", anchor=PROJECTION_COLUMN)
 
 
 def _playoff_cell(weeks: Sequence[Fixture]) -> str:
@@ -281,6 +286,7 @@ def cards(
             PlayerCard(
                 player_id=player_id,
                 ruled_out=ruled_out(injury),
+                lineup=None if wire else _lineup(player_id, starters, reserve),
                 expected_return=state.injuries.expected(player_id),
                 dependence=next(iter(roles), None),
                 dependences=roles,
@@ -605,6 +611,11 @@ def _scoring(team: str, live: Live | None) -> SpotScoring:
     """Live while his game is on, final once it is over. Where the scoreboard would not load, a game
     that has kicked off reads as live: saying a game is over that is not is the worse mistake."""
     return "final" if live is not None and team in live.final else "live"
+
+
+def _lineup(player_id: str, starters: set[str], reserve: Mapping[str, str]) -> Lineup:
+    """Where his lineup has him, as `_slot` names it."""
+    return "reserve" if player_id in reserve else "starter" if player_id in starters else "bench"
 
 
 def _slot(player_id: str, starters: set[str], reserve: Mapping[str, str]) -> str:

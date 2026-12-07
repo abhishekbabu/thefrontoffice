@@ -15,7 +15,14 @@ from datetime import date, datetime
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, span
 from thefrontoffice.adapters.outbound.competitions.injuries import approximately
 from thefrontoffice.adapters.outbound.competitions.nba.form import FORM_WEEKS, PlayerStats
-from thefrontoffice.adapters.outbound.competitions.nba.model import NO_LINE, LeagueCategory, Player, PrintedLine
+from thefrontoffice.adapters.outbound.competitions.nba.model import (
+    INJURED_SLOTS,
+    NO_LINE,
+    UNSTARTED_SLOTS,
+    LeagueCategory,
+    Player,
+    PrintedLine,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     ASSISTS,
     CATEGORIES,
@@ -40,6 +47,7 @@ from thefrontoffice.domain.models import (
     SLOT_COLUMN,
     STATUS_COLUMN,
     Held,
+    Lineup,
     MovePlayer,
     MoveSide,
     PlayerCard,
@@ -132,7 +140,9 @@ def cards(
     `recent` is each player's averages over the last month, by Yahoo's key, as
     Yahoo prints them: in a points league his fantasy points a game and the
     categories a row has room for; in a category league every category it
-    scores (`scored`), then his `VALUE` a game from `readings`. The lineup slot
+    scores (`scored`), then his `VALUE` a game from `readings` and, on a
+    roster, his games left this week (`GAMES_LEFT`). The per-stat columns are
+    `folded`, for a compact table to tuck away. The lineup slot
     is a column only where somebody holds one: on the wire nobody does, and
     the column would be blank down its whole length. `returns` is the day ESPN
     expects each player back, by Yahoo's key. A value read on a streak carries its arrow and, in its note, what the streak was
@@ -163,6 +173,10 @@ def cards(
             game = reading.per_game if reading else None
             shown[VALUE] = f"{game:.2f}" if game is not None else ""
             cells[VALUE] = f"{game:.1f}{streaking(reading)}" if game is not None else NO_FIGURE
+            if valued and not wire:
+                cells[GAMES_LEFT] = (games_left(reading) if reading else "") or NO_FIGURE
+                if reading and reading.games is not None:
+                    shown[GAMES_LEFT] = str(reading.games)
         trends = trending(player, valued.get(player.player_key), rostered) if wire else {}
         for column, (cell, figure, _) in trends.items():
             cells[column] = cell
@@ -175,6 +189,8 @@ def cards(
                 dependence=next(iter(roles), None),
                 dependences=roles,
                 as_of=line.as_of,
+                lineup=lineup(player.slot) if slotted else None,
+                folded=[c.label for c in CARD_CATEGORIES] if by_points else [c.name for c in scored],
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={
                     PLAYER_COLUMN: player.name,
@@ -192,6 +208,14 @@ def cards(
             )
         )
     return ranked(rows, by_points)
+
+
+def lineup(slot: str) -> Lineup | None:
+    """Where Yahoo's slot puts him: an injured slot is a reserve, the bench's is the bench, any other starts; None
+    for no slot."""
+    if not slot:
+        return None
+    return "reserve" if slot in INJURED_SLOTS else "bench" if slot in UNSTARTED_SLOTS else "starter"
 
 
 def streaking(reading: Reading | None) -> str:
