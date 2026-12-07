@@ -59,6 +59,7 @@ export function verdict(weeks: Calibration): string | null {
 const KIND: Record<Grade["kind"], { label: string; hit: string }> = {
   streamer: { label: "Streamers", hit: "paid off" },
   trade: { label: "Trades", hit: "ahead since" },
+  market: { label: "Market calls", hit: "went as called" },
 };
 
 /** "Streamers 12 · paid off 7 of 10": a kind of call, counted. */

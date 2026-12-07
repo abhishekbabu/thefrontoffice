@@ -13,11 +13,13 @@ from thefrontoffice.domain.models import (
     Build,
     ItemState,
     KeptForecast,
+    KeptMarketCall,
     KeptVerdict,
     LoggedMove,
     PinnedLeague,
     PlannedMove,
     Remembered,
+    ReplayedWeek,
 )
 from thefrontoffice.domain.ports import TModel
 
@@ -231,3 +233,29 @@ class FakeForecastStore:
 
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None:
         self._saved[scope] = [f.model_dump(mode="json") for f in forecasts]
+
+
+class FakeReplayStore:
+    """Stands in for the replay store: each league's replayed weeks, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, list[Json]] = {}
+
+    def weeks(self, scope: str) -> list[ReplayedWeek]:
+        return [ReplayedWeek.model_validate(w) for w in self._saved.get(scope, [])]
+
+    def save(self, scope: str, weeks: list[ReplayedWeek]) -> None:
+        self._saved[scope] = [w.model_dump(mode="json") for w in weeks]
+
+
+class FakeMarketCallStore:
+    """Stands in for the market-call store: each league's calls, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: dict[str, list[Json]] = {}
+
+    def calls(self, scope: str) -> list[KeptMarketCall]:
+        return [KeptMarketCall.model_validate(c) for c in self._saved.get(scope, [])]
+
+    def save(self, scope: str, calls: list[KeptMarketCall]) -> None:
+        self._saved[scope] = [c.model_dump(mode="json") for c in calls]

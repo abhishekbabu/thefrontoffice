@@ -329,7 +329,8 @@ export interface paths {
          *     The columns are the competition's own vocabulary — FPL sends Price and xGI,
          *     football sends Depth — so the client reads whatever keys arrive rather
          *     than being taught each competition. Ordered here, by the rule a page of
-         *     the wire is, so a column sorts alike on every table.
+         *     the wire is, so a column sorts alike on every table. Each call on a
+         *     player's price is kept for the accuracy page as it first appears.
          */
         get: operations["roster"];
         put?: never;
@@ -369,7 +370,7 @@ export interface paths {
         };
         /**
          * Player
-         * @description Everything worth knowing about one player, when someone asks.
+         * @description Everything worth knowing about one player, when someone asks; the call on his price kept as on a roster.
          */
         get: operations["player"];
         put?: never;
@@ -1216,6 +1217,8 @@ export interface components {
             calls: components["schemas"]["GradedCall"][];
             /** @description How the projections fared on your players; None where the league keeps none. */
             projections: components["schemas"]["ProjectionErrors"] | null;
+            /** @description Every finished week's matchups replayed after the fact, not the calls as made: what the live chances cannot yet show early on. None where the league's weeks cannot be rebuilt. */
+            replayed: components["schemas"]["Calibration"] | null;
         };
         /**
          * Action
@@ -1581,7 +1584,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "streamer" | "trade";
+            kind: "streamer" | "trade" | "market";
             /** Made */
             made: number;
             /** Graded */
@@ -2294,7 +2297,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "streamer" | "trade";
+            kind: "streamer" | "trade" | "market";
             /**
              * Title
              * @description As it was listed: 'Add Ware, drop Clarke'; a trade's sides: 'Kyrie → Ware'.

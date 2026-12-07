@@ -14,6 +14,7 @@ import { AppRoute } from "@/lib/route";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
 import { Projections } from "@/panels/accuracy/projections";
+import { replayLine } from "@/panels/accuracy/replay";
 import { DRIFT, gradeLine, range, verdict, type Call, type Calibration } from "@/panels/accuracy/read";
 
 /** How one call went: right, wrong, or not settled yet, each with its tone. */
@@ -80,12 +81,28 @@ export const AccuracyPanel = Html.component({
             found.calls.length > 0 &&
               Disclosure(h, { summary: [`All calls (${found.calls.length})`], children: [Calls(h, found.calls)] }),
             found.projections && Projections(h, found.projections),
+            found.replayed && Replayed(h, found.replayed),
           ),
           found.calls.length === 0 && CardNote(h).children("No streamer or trade made since keeping began."),
         ),
     );
   },
 });
+
+/**
+ * The season's finished weeks replayed after the fact: below the live record and
+ * never its verdict, one line, with its buckets behind an expand.
+ */
+function Replayed<M>(h: Html.H<M>, replayed: Calibration) {
+  const line = replayLine(replayed);
+
+  if (!line) return null;
+
+  return [
+    h.p.key("replayed").class("border-t border-border px-4 py-2 text-[13px] text-muted-foreground").children(line),
+    Disclosure(h, { summary: ["Replayed by chance"], children: [Strip(h, "Replayed, not as called", replayed)] }),
+  ];
+}
 
 /** One line per bucket of chances: what was said, how often it came true and of how many, and whether that is right. */
 function Strip<M>(h: Html.H<M>, title: string, calibration: Calibration) {

@@ -24,6 +24,7 @@ from thefrontoffice.domain.models import (
     Freshness,
     ItemState,
     KeptForecast,
+    KeptMarketCall,
     KeptVerdict,
     LeagueSchedule,
     LoggedMove,
@@ -50,6 +51,7 @@ from thefrontoffice.domain.models import (
     RangeSearch,
     Remembered,
     RenewedSession,
+    ReplayedWeek,
     RosterMove,
     ScheduleGrid,
     SeasonInput,
@@ -159,6 +161,26 @@ class ForecastStore(Protocol):
         ...
 
     def save(self, scope: str, forecasts: list[KeptForecast]) -> None: ...
+
+
+class ReplayStore(Protocol):
+    """Where each league's finished weeks, replayed after the fact, are kept: a week is replayed once."""
+
+    def weeks(self, scope: str) -> list[ReplayedWeek]:
+        """Every week kept under `scope`; none where none is."""
+        ...
+
+    def save(self, scope: str, weeks: list[ReplayedWeek]) -> None: ...
+
+
+class MarketCallStore(Protocol):
+    """Where each league's calls on players' prices are kept, as first made, with his figure weeks later."""
+
+    def calls(self, scope: str) -> list[KeptMarketCall]:
+        """Every call kept under `scope`, oldest first; none where none is."""
+        ...
+
+    def save(self, scope: str, calls: list[KeptMarketCall]) -> None: ...
 
 
 class LeaguePinStore(Protocol):

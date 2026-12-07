@@ -3,7 +3,7 @@ against what followed. Pure over what was kept, alike in every competition: a we
 categories differs only in which fields its records fill."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -12,6 +12,7 @@ from thefrontoffice.domain.models.calibration import Calibration, calibration
 from thefrontoffice.domain.models.decisions import LoggedMove
 from thefrontoffice.domain.models.league import Outcome
 from thefrontoffice.domain.models.trade_log import LoggedTrade, LogMeasure, TradeLog
+from thefrontoffice.domain.models.trade_value import MarketCall
 from thefrontoffice.domain.models.week import CategoryLine, WeekResult
 
 RESULT: dict[Outcome, float] = {"won": 1.0, "drawn": 0.5, "lost": 0.0}
@@ -49,8 +50,34 @@ class KeptForecast(BaseModel):
         )
 
 
-CallKind = Literal["streamer", "trade"]
-"""What a graded call was: an add for the week's games, or a trade made."""
+CallKind = Literal["streamer", "trade", "market"]
+"""What a graded call was: an add for the week's games, a trade made, or a player's price called high or low."""
+
+MARKET_WAIT = timedelta(weeks=4)
+"""How long after a price is called it is graded: long enough that the few games the call read are all behind his
+figure then, in a sport played weekly as in one played nightly, and soon enough to still be this season."""
+
+
+class ReplayedWeek(BaseModel):
+    """One finished week's matchups, replayed after the fact as they stood before kickoff: each chance the
+    simulation gives now beside the result, 1 won, 0 lost, a half drawn."""
+
+    week: int
+    calls: list[tuple[float, float]] = Field(default_factory=list)
+
+
+class KeptMarketCall(BaseModel):
+    """A call on a player's price as first made, kept so his figure weeks later can be read against it."""
+
+    player_id: str
+    player: str
+    call: MarketCall
+    then: float = Field(description="What he gave a game over his last few games when it was called.")
+    measure: str = Field(description="What the figures count, a game: 'pts', 'value'.")
+    at: datetime = Field(description="When it was first called, aware UTC.")
+    later: float | None = Field(
+        default=None, description="The same figure `MARKET_WAIT` or more after; None until it is read."
+    )
 
 
 class GradedCall(BaseModel):
@@ -132,6 +159,13 @@ class Accuracy(BaseModel):
     calls: list[GradedCall] = Field(default_factory=list, description="Every call graded, newest first.")
     projections: ProjectionErrors | None = Field(
         default=None, description="How the projections fared on your players; None where the league keeps none."
+    )
+    replayed: Calibration | None = Field(
+        default=None,
+        description=(
+            "Every finished week's matchups replayed after the fact, not the calls as made: what the live chances "
+            "cannot yet show early on. None where the league's weeks cannot be rebuilt."
+        ),
     )
 
 
@@ -242,3 +276,30 @@ def projection_errors(source: str, games: Sequence[ProjectedGame]) -> Projection
             reverse=True,
         ),
     )
+
+
+def grade_market(calls: Sequence[KeptMarketCall]) -> list[GradedCall]:
+    """Each price called, against his figure `MARKET_WAIT` later: a sell is right where it fell, a buy where it
+    rose. Ungraded until that figure is read."""
+    graded = []
+    for kept in calls:
+        if kept.call == "hold":
+            continue
+        since = kept.later - kept.then if kept.later is not None else None
+        hit = None if since is None else since < 0 if kept.call == "sell_high" else since > 0
+        graded.append(
+            GradedCall(
+                kind="market",
+                title=f"{'Sell' if kept.call == 'sell_high' else 'Buy'} {kept.player}",
+                at=kept.at,
+                hit=hit,
+                since=since,
+                measure="points" if kept.measure == "pts" else "value",
+            )
+        )
+    return graded
+
+
+def calibrate_replay(weeks: Sequence[ReplayedWeek]) -> Calibration:
+    """Every replayed matchup's chance against its result."""
+    return calibration([call for week in weeks for call in week.calls], WIDTH)

@@ -23,7 +23,7 @@ from support.ai import FakeAI, FakeChat
 from support.reports import MOCK_FPL_REPORT
 from support.settings import NOWHERE, isolated_settings
 from support.simulation import FakeForecast
-from support.stores import FakeAnswers, FakeMoveStore
+from support.stores import FakeAnswers, FakeMarketCallStore, FakeMoveStore
 from support.wiring import FakeCapture, FakeCompetition, FakeLogin, FakeRenewal, FakeSync, entry
 from support.wiring import wiring as fake_wiring
 
@@ -31,6 +31,7 @@ from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web import api as web
 from thefrontoffice.application.decisions import DecisionLog, log_scope
 from thefrontoffice.application.formats import CallAnswer, WireAnswer
+from thefrontoffice.application.market_calls import MarketLog, market_scope
 from thefrontoffice.application.scouting import scout_scope
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings, env_var
@@ -46,6 +47,7 @@ from thefrontoffice.domain.models import (
     GridPeriod,
     LeagueSchedule,
     LoggedMove,
+    MarketRead,
     Match,
     MatchupInput,
     MoveBudget,
@@ -1755,3 +1757,18 @@ def test_a_points_league_has_no_build_and_an_empty_profile(client: TestClient) -
 
     assert client.get(f"{league}/build").json()["categories"] == []
     assert client.get(f"{league}/season/profile").json() == {"weeks": [], "totals": []}
+
+
+class _Called(FakeProvider):
+    def roster(self, league_id: str) -> list[PlayerCard]:
+        read = MarketRead(call="sell_high", recent=30.0, season=22.0, measure="pts")
+        return [PlayerCard(player_id="k", columns={"Player": "Kyrie"}, market=read)]
+
+
+def test_a_roster_read_keeps_each_call_on_a_players_price_for_the_accuracy_page() -> None:
+    store = FakeMarketCallStore()
+
+    _client(_Called(), markets=MarketLog(store)).get("/api/competitions/nfl-sleeper/leagues/900/roster")
+
+    [kept] = store.calls(market_scope("nfl-sleeper", "900"))
+    assert (kept.player, kept.call, kept.then) == ("Kyrie", "sell_high", 30.0)
