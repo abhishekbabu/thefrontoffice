@@ -10,7 +10,7 @@ import pytest
 
 from thefrontoffice.adapters.outbound.competitions.paging import page, view
 from thefrontoffice.domain.errors import InvalidRequestError
-from thefrontoffice.domain.models import CLUB_COLUMN, PLAYER_COLUMN, POSITION_COLUMN, PlayerCard, PlayerQuery
+from thefrontoffice.domain.models import PLAYER_COLUMN, POSITION_COLUMN, PlayerCard, PlayerQuery
 
 
 def _card(name: str, pos: str, price: float | None = None, club: str = "ARS") -> PlayerCard:
@@ -140,10 +140,11 @@ def test_search_looks_across_every_column_not_just_the_name() -> None:
 
 
 def test_a_club_filter_keeps_only_that_clubs_players_and_not_a_name_holding_its_letters() -> None:
-    """'NEW' as a search finds Isak and anybody whose name holds it; as a club, Isak alone."""
+    """'NEW' as a search finds Isak and anybody whose name holds it; as a club, Isak alone, from his card's club
+    whatever the column heading it is called."""
     pool = [
-        PlayerCard(player_id="isak", columns={PLAYER_COLUMN: "Isak", CLUB_COLUMN: "NEW"}),
-        PlayerCard(player_id="newton", columns={PLAYER_COLUMN: "Newton", CLUB_COLUMN: "ARS"}),
+        PlayerCard(player_id="isak", club="NEW", columns={PLAYER_COLUMN: "Isak", "Club": "NEW"}),
+        PlayerCard(player_id="newton", club="ARS", columns={PLAYER_COLUMN: "Newton", "Club": "ARS"}),
     ]
 
     assert [c.player_id for c in page(pool, PlayerQuery(club="new")).players] == ["isak"]

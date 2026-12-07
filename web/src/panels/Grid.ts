@@ -13,7 +13,7 @@ import { META, Meta } from "@/components/ui/label";
 import { Empty, QueryState } from "@/components/ui/state";
 import { GetGamesOf, GetWeek } from "@/lib/queries/week";
 import { AppRoute } from "@/lib/route";
-import type { Competition, League } from "@/lib/types";
+import type { Competition, League, Slate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
 import { gridOf, median } from "@/panels/grid/counts";
@@ -49,8 +49,8 @@ export const GridPanel = Html.component({
   model: Schema.Struct({
     sort: Schema.NullOr(SortState),
     checked: Schema.Array(Schema.String),
-    /** The position Fits is counted for, "" for any; null until picked, when the address's `?position=` stands. */
-    position: Schema.NullOr(Schema.String),
+    /** The positions Fits is counted for, none for any; null until one is picked, when the address's `?position=` stands. */
+    positions: Schema.NullOr(Schema.Array(Schema.String)),
   }),
   message: GridPanelMessage,
   queries: {
@@ -74,7 +74,7 @@ export const GridPanel = Html.component({
     },
   },
 }).make({
-  init: () => ({ sort: null, checked: [], position: null }),
+  init: () => ({ sort: null, checked: [], positions: null }),
   update: ($, message) => {
     const range = Option.getOrUndefined(AsyncResult.value($.queries.summary))?.weeks ?? undefined;
     const { shown } = weekShown(range, $.props.route);
@@ -86,7 +86,14 @@ export const GridPanel = Html.component({
           checked: (checked) => (checked.includes(label) ? checked.filter((day) => day !== label) : [...checked, label]),
         }),
       ClickedClearDays: () => $.evolve({ checked: [] }),
-      ClickedPosition: ({ position }) => $.evolve({ position }),
+      // "Any" clears the pick; a position toggles in it, so a G slot's PG and SG can be weighed together.
+      ClickedPosition: ({ position }) => {
+        const now = pickedOf($.model.positions, $.props.route, Option.getOrUndefined(AsyncResult.value($.queries.games)));
+
+        if (!position) return $.evolve({ positions: [] });
+
+        return $.evolve({ positions: now.includes(position) ? now.filter((p) => p !== position) : [...now, position] });
+      },
       // Another week has other days: what was checked in this one would keep nobody.
       RequestedWeekStepper: ({ week }) =>
         shown === undefined ? $.model : $.evolve({ checked: [] }).run(stepWeek($.props.route, shown, week)),
@@ -97,9 +104,8 @@ export const GridPanel = Html.component({
     const range = Option.getOrUndefined(AsyncResult.value(h.queries.summary))?.weeks ?? undefined;
     const { shown } = weekShown(range, route);
     const slate = Option.getOrUndefined(AsyncResult.value(h.queries.games));
-    const asked = model.position ?? (route._tag === "View" ? (route.search.position ?? "") : "");
-    const position = slate?.positions.includes(asked) ? asked : "";
-    const grid = slate && slate.days.length > 0 ? gridOf(slate, position) : null;
+    const picked = pickedOf(model.positions, route, slate);
+    const grid = slate && slate.days.length > 0 ? gridOf(slate, picked) : null;
     const positions = slate?.positions ?? [];
     const checked = grid ? model.checked.filter((label) => grid.days.some((day) => day.label === label)) : [];
     const rows = grid ? sorted(playingOn(grid.rows, checked, grid.days), model.sort, grid.days) : [];
@@ -136,9 +142,8 @@ export const GridPanel = Html.component({
                 Meta(h).children("Fits for"),
                 ...["", ...positions].map((each) =>
                   ToggleChip(h, {
-                    pressed: position === each,
+                    pressed: each ? picked.includes(each) : picked.length === 0,
                     onClick: GridPanelMessage.ClickedPosition({ position: each }),
-                    group: "grid-positions",
                     class: "font-mono text-[11px] uppercase tracking-[0.06em]",
                   })
                     .key(each || "any")
@@ -147,8 +152,10 @@ export const GridPanel = Html.component({
               ),
             h.div.class("flex flex-wrap items-center gap-2 border-b border-border px-4 py-3").children(
               Meta(h).children("Plays on"),
-              ...grid.days.map((day) =>
-                ToggleChip(h, {
+              ...grid.days.flatMap((day) =>
+                day.games === 0
+                  ? []
+                  : ToggleChip(h, {
                   pressed: checked.includes(day.label),
                   onClick: GridPanelMessage.ClickedDay({ label: day.label }),
                   class: "font-mono text-[11px]",
@@ -180,12 +187,24 @@ export const GridPanel = Html.component({
                     ),
                 }),
             h.p.class(cn(META, "px-4 py-3 leading-relaxed")).children(
-              `Fits: games on a night your lineup has a slot open${position ? ` that a ${position} can fill` : ""}. Off: games on a night under ${usual} teams play (the week's median). ` +
+              `Fits: games on a night your lineup has a slot open${picked.length ? ` that a ${picked.join(" or ")} can fill` : ""}. Off: games on a night under ${usual} teams play (the week's median). ` +
                 "B2B: second night of a back-to-back. Y/O: your and your opponent's players. " +
-                "+ soft defense, − tough (the league's quarters).",
+                `+ soft defense, − tough (the league's quarters, against ${picked.length ? picked.join(" and ") : "every position"}).`,
             ),
           ),
         ),
     );
   },
 });
+
+/**
+ * The positions Fits is counted for: those picked on the page, else the address's `?position=` — one position, or
+ * a slot that takes several (G, read through `Slate.groups` as PG and SG) — kept to those the slate offers.
+ */
+function pickedOf(chosen: readonly string[] | null, route: AppRoute, slate: Slate | undefined): string[] {
+  const offered = slate?.positions ?? [];
+  const groups = new Map((slate?.groups ?? []).map((group) => [group.label, group.positions]));
+  const asked = chosen ?? (route._tag === "View" && route.search.position ? [route.search.position] : []);
+
+  return offered.filter((position) => asked.some((each) => each === position || groups.get(each)?.includes(position)));
+}

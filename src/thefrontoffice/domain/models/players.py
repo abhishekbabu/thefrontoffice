@@ -77,9 +77,7 @@ class PlayerQuery(PlayerOrder):
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=PAGE_SIZE, ge=1, le=MAX_PAGE)
     position: str = Field(default="", description="Keep only this position. Empty keeps all.")
-    club: str = Field(
-        default="", description="Keep only this club's players, as its table abbreviates it. Empty keeps all."
-    )
+    club: str = Field(default="", description="Keep only this club's players (`PlayerCard.club`). Empty keeps all.")
     search: str = Field(default="", description="Substring match across a row's own values.")
     view: str = Field(
         default="", description="One of the page's `views` to list instead of the whole pool. Empty is the pool."
@@ -98,7 +96,7 @@ POSITION_COLUMN = "Pos"
 """The column holding a player's position, in every competition's table: what one position filter reads."""
 
 CLUB_COLUMN = "Team"
-"""The column holding a player's club, abbreviated, where a table names it so: what one club filter reads."""
+"""The column holding a player's club, abbreviated, where a table heads it so."""
 
 STATUS_COLUMN = "Status"
 """The column holding a player's availability, in the platform's own words."""
@@ -144,6 +142,10 @@ class PlayerCard(BaseModel):
     """
 
     player_id: str
+    club: str = Field(
+        default="",
+        description="His club, abbreviated as the platform does, whatever a column calls it: what a club filter reads.",
+    )
     columns: dict[str, str]
     values: dict[str, float] = Field(
         default_factory=dict,

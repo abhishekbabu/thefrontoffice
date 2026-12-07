@@ -80,7 +80,7 @@ describe("the schedule grid", () => {
 
         yield* play.expect(HtmlLocator.role("link", { name: /^BOS free agents/ })).toBeAbsent();
 
-        yield* play.expect(Locator.text("2 of 6 teams · 4 days")).toExist();
+        yield* play.expect(Locator.text("2 of 6 teams · 5 days")).toExist();
 
         assert.lengthOf(play.root.all(CLUBS), 2);
       }),
@@ -120,6 +120,53 @@ describe("the schedule grid", () => {
         const play = yield* open(WEEK, `${AT}?position=PG`);
 
         yield* play.expect(HtmlLocator.role("button", { name: "PG" })).toHaveAttribute("aria-pressed", "true");
+      }),
+    );
+
+    it.effect("reads a slot taking several positions, Free agents' G, as each of them", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK, `${AT}?position=G`);
+
+        yield* play.expect(HtmlLocator.role("button", { name: "PG" })).toHaveAttribute("aria-pressed", "true");
+
+        yield* play.expect(HtmlLocator.role("button", { name: "SG" })).toHaveAttribute("aria-pressed", "true");
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Any" })).toHaveAttribute("aria-pressed", "false");
+      }),
+    );
+
+    it.effect("picks several positions at once, and Any clears them", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.click(HtmlLocator.role("button", { name: "PG" }));
+
+        yield* play.click(HtmlLocator.role("button", { name: "C" }));
+
+        yield* play.expect(HtmlLocator.role("button", { name: "PG" })).toHaveAttribute("aria-pressed", "true");
+
+        yield* play.expect(HtmlLocator.role("button", { name: "C" })).toHaveAttribute("aria-pressed", "true");
+
+        // Against a guard and a centre at once BOS is soft to one and tough to the other: said in full, shaded neither.
+        yield* play.expect(HtmlLocator.label("vs BOS, the most to PGs; the fewest to Cs")).toExist();
+
+        yield* play.click(HtmlLocator.role("button", { name: "Any" }));
+
+        yield* play.expect(HtmlLocator.role("button", { name: "C" })).toHaveAttribute("aria-pressed", "false");
+
+        yield* play.expect(HtmlLocator.label("vs BOS, softest of 30")).toExist();
+      }),
+    );
+
+    it.effect("keeps a day with no games as a column saying so, with no chip to filter by it", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.expect(Locator.text("no games")).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Plays Thu 3 Dec" })).toBeAbsent();
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Sort by Thu 3 Dec/ })).toExist();
       }),
     );
 

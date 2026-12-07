@@ -118,6 +118,7 @@ class LineupDay(BaseModel):
 
     label: str = Field(description="The day, already formatted, as the games' own labels give it.")
     day: date = Field(description="The day itself, so two days can be told apart as consecutive.")
+    games: int = Field(default=0, description="Real games that day; 0 for a day inside the week with none.")
     yours: int = Field(
         description=(
             "Your players who can play that day — none in an injured slot or ruled out for it — as many as your "
@@ -141,6 +142,24 @@ class LineupDay(BaseModel):
     )
 
 
+class ClubDefense(BaseModel):
+    """How soft one club's defense is against one position."""
+
+    position: str
+    defense: str = Field(description="What it gives up to the position, against the rest, in words.")
+    tone: Tone = Field(
+        default="neutral",
+        description="Good for a defense in the softest quarter at the position, a warning in the toughest.",
+    )
+
+
+class PositionGroup(BaseModel):
+    """A lineup slot that takes several positions but not every one, as the league's slots read: G for PG and SG."""
+
+    label: str = Field(description="The slot, as the league names it.")
+    positions: list[str] = Field(description="The positions it takes, in the order a filter offers them.")
+
+
 class ClubWeek(BaseModel):
     """One club in a week where lineups are set a day at a time: whose players it carries, and how soft it plays."""
 
@@ -154,6 +173,9 @@ class ClubWeek(BaseModel):
     tone: Tone = Field(
         default="neutral",
         description="Good for a defense in the softest quarter to play against, a warning in the toughest.",
+    )
+    by_position: list[ClubDefense] = Field(
+        default_factory=list, description="Its defense against each position on its own, where read; empty where not."
     )
 
 
@@ -186,6 +208,10 @@ class Slate(BaseModel):
     positions: list[str] = Field(
         default_factory=list,
         description="The positions a day's `fits` is read for, in the order a filter offers them; empty with no days.",
+    )
+    groups: list[PositionGroup] = Field(
+        default_factory=list,
+        description="The league's slots that take several of `positions` but not all: a filter by one means its own.",
     )
     clubs: list[ClubWeek] = Field(
         default_factory=list,

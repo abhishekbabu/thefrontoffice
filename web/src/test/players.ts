@@ -5,6 +5,7 @@ import type { PlayerCard, PlayerComparison, PlayerDetail } from "@/lib/types";
 export function cardOf(id: string, extra: Partial<PlayerCard> = {}): PlayerCard {
   return {
     player_id: id,
+    club: "",
     helps: [],
     standing: {},
     this_week: null,

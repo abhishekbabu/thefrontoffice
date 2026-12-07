@@ -1480,6 +1480,26 @@ export interface components {
             readonly tone: "neutral" | "good" | "warning";
         };
         /**
+         * ClubDefense
+         * @description How soft one club's defense is against one position.
+         */
+        ClubDefense: {
+            /** Position */
+            position: string;
+            /**
+             * Defense
+             * @description What it gives up to the position, against the rest, in words.
+             */
+            defense: string;
+            /**
+             * Tone
+             * @description Good for a defense in the softest quarter at the position, a warning in the toughest.
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "good" | "warning";
+        };
+        /**
          * ClubWeek
          * @description One club in a week where lineups are set a day at a time: whose players it carries, and how soft it plays.
          */
@@ -1514,6 +1534,11 @@ export interface components {
              * @enum {string}
              */
             tone: "neutral" | "good" | "warning";
+            /**
+             * By Position
+             * @description Its defense against each position on its own, where read; empty where not.
+             */
+            by_position: components["schemas"]["ClubDefense"][];
         };
         /**
          * Competition
@@ -2280,6 +2305,12 @@ export interface components {
              */
             day: string;
             /**
+             * Games
+             * @description Real games that day; 0 for a day inside the week with none.
+             * @default 0
+             */
+            games: number;
+            /**
              * Yours
              * @description Your players who can play that day — none in an injured slot or ruled out for it — as many as your lineup's slots seat.
              */
@@ -2949,6 +2980,12 @@ export interface components {
         PlayerCard: {
             /** Player Id */
             player_id: string;
+            /**
+             * Club
+             * @description His club, abbreviated as the platform does, whatever a column calls it: what a club filter reads.
+             * @default
+             */
+            club: string;
             /** Columns */
             columns: {
                 [key: string]: string;
@@ -3323,6 +3360,22 @@ export interface components {
              * @description The run in a cell: '11 games · 9th-easiest', '9th-easiest · W15 bye'.
              */
             summary: string;
+        };
+        /**
+         * PositionGroup
+         * @description A lineup slot that takes several positions but not every one, as the league's slots read: G for PG and SG.
+         */
+        PositionGroup: {
+            /**
+             * Label
+             * @description The slot, as the league names it.
+             */
+            label: string;
+            /**
+             * Positions
+             * @description The positions it takes, in the order a filter offers them.
+             */
+            positions: string[];
         };
         /**
          * ProjectionRecord
@@ -3868,6 +3921,11 @@ export interface components {
              * @description The positions a day's `fits` is read for, in the order a filter offers them; empty with no days.
              */
             positions: string[];
+            /**
+             * Groups
+             * @description The league's slots that take several of `positions` but not all: a filter by one means its own.
+             */
+            groups: components["schemas"]["PositionGroup"][];
             /**
              * Clubs
              * @description Every club playing that week, alphabetical, where lineups are set a day at a time; empty elsewhere.
@@ -7482,7 +7540,7 @@ export interface operations {
                 limit?: number;
                 /** @description Keep only this position. Empty keeps all. */
                 position?: string;
-                /** @description Keep only this club's players, as its table abbreviates it. Empty keeps all. */
+                /** @description Keep only this club's players (`PlayerCard.club`). Empty keeps all. */
                 club?: string;
                 /** @description Substring match across a row's own values. */
                 search?: string;

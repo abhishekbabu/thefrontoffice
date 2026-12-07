@@ -1158,7 +1158,7 @@ def test_a_weeks_days_count_who_each_lineup_can_start_and_none_without_daily_slo
     yahoo.others["t.2"] = [make_player("Theirs", key="theirs", status="O")]
     yahoo.slots = {"PF": 2, "BN": 2, "IL": 1}
 
-    [day] = nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).days
+    [day] = [d for d in nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).days if d.games]
 
     assert (day.yours, day.theirs) == (1, 0)
     yahoo.weekly_lineups = True
@@ -1185,7 +1185,7 @@ def test_a_weeks_days_already_played_count_the_starts_each_side_made_from_the_bo
     )
     nba = FakeNBA(slate=slate, scores=scores, today=date(2026, 2, 11))
 
-    days = nba_provider(yahoo, nba=nba).games_of("", 5).days
+    days = [d for d in nba_provider(yahoo, nba=nba).games_of("", 5).days if d.games]
 
     assert [(d.day, d.yours, d.theirs) for d in days] == [(tuesday, 1, 0), (thursday, 0, 1)]
     assert yahoo.days_read == [tuesday]
@@ -1197,7 +1197,11 @@ def test_a_weeks_days_played_fall_back_to_the_projection_where_the_lineups_will_
     yahoo.slots = {"PF": 1}
     yahoo.today_error = YahooAPIError("down")
 
-    [day] = nba_provider(yahoo, nba=FakeNBA(slate=slate, today=date(2026, 2, 11))).games_of("", 5).days
+    [day] = [
+        d
+        for d in nba_provider(yahoo, nba=FakeNBA(slate=slate, today=date(2026, 2, 11))).games_of("", 5).days
+        if d.games
+    ]
 
     assert day.yours == 1
 
@@ -1214,6 +1218,8 @@ def test_a_daily_weeks_clubs_carry_each_sides_players_and_none_where_lineups_are
     clubs = found.clubs
 
     assert found.positions == ["PG", "SG", "SF", "PF", "C"]
+    assert found.groups == []  # Two PF slots take one position each: no group.
+    assert [(d.position, d.tone) for d in clubs[0].by_position] == [("PG", "neutral")]
 
     assert [(c.club, c.yours, c.theirs, c.defense) for c in clubs] == [("BOS", 0, 0, "softest of 1"), ("LAL", 1, 1, "")]
     yahoo.weekly_lineups = True

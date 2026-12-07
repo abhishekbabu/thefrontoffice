@@ -119,10 +119,13 @@ const FORTNIGHT = Array.from({ length: 14 }, (_, i) => {
   return { label: `${weekday} ${Number(date)} ${month}`, day: at.toISOString().slice(0, 10) };
 });
 
-/** A two-week schedule grid: every third day an off-night of two games, the rest four; your lineup open on odd days. */
+/** Games on day `i` of the fortnight: none on the eighth (a break), two every third day (an off-night), else four. */
+const gamesOn = (i: number) => (i === 7 ? 0 : i % 3 === 1 ? 2 : 4);
+
+/** A two-week schedule grid: every third day an off-night, one day a break; your lineup open on odd days. */
 const GRID: Slate = {
   games: FORTNIGHT.flatMap(({ label }, i) =>
-    Array.from({ length: i % 3 === 1 ? 2 : 4 }, (_, n) =>
+    Array.from({ length: gamesOn(i) }, (_, n) =>
       fixture(label, CLUBS[(i + 2 * n) % CLUBS.length] ?? "", CLUBS[(i + 2 * n + 1) % CLUBS.length] ?? ""),
     ),
   ),
@@ -130,8 +133,24 @@ const GRID: Slate = {
   note: "",
   lineup: [],
   positions: ["PG", "SG", "SF", "PF", "C"],
-  days: FORTNIGHT.map(({ label, day }, i) => ({ label, day, yours: 8, theirs: 7, open: i % 2, fits: i % 2 ? ["C"] : [] })),
-  clubs: CLUBS.map((club, i) => ({ club, yours: i % 4 === 0 ? 1 : 0, theirs: 0, defense: "", tone: "neutral" as const })),
+  groups: [{ label: "G", positions: ["PG", "SG"] }],
+  days: FORTNIGHT.map(({ label, day }, i) => ({
+    label,
+    day,
+    games: gamesOn(i),
+    yours: 8,
+    theirs: 7,
+    open: gamesOn(i) ? i % 2 : 0,
+    fits: gamesOn(i) && i % 2 ? ["C"] : [],
+  })),
+  clubs: CLUBS.map((club, i) => ({
+    club,
+    yours: i % 4 === 0 ? 1 : 0,
+    theirs: 0,
+    defense: "",
+    tone: "neutral" as const,
+    by_position: [],
+  })),
 };
 
 /** Every answer, by the API path it answers. */

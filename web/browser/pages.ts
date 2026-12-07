@@ -18,6 +18,7 @@ const AT = "/api/competitions/{key}/leagues/{league_id}";
 /** A row of a player table, in the columns the free agents and rosters show. */
 const card = (player_id: string, name: string): PlayerCard => ({
   player_id,
+  club: "",
   helps: [],
   standing: {},
   this_week: null,

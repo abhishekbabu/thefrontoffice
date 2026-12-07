@@ -240,9 +240,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **League** (tabs Standings, Schedule, Activity, Fixtures): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
   the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the slots; a day
-  played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid is the league's fantasy week club by club:
-  each day's opponent (`@` away; `+`/`−` a defense in the league's softest/toughest quarter against every position), games,
-  Fits (games on a day your lineup has a slot open; with a position chip, one that position can fill by the league's slots, preset from Free agents' position filter), Off (games on a day fewer clubs play than the week's median day) and
+  played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid is the league's fantasy week club by club,
+  every day of it (a day with no games says so): each day's opponent (`@` away; `+`/`−` a defense in the league's
+  softest/toughest quarter against every position, or against the positions picked), games,
+  Fits (games on a day your lineup has a slot open; with position chips, one any picked position can fill by the league's slots, preset from Free agents' position filter, G or F as its positions), Off (games on a day fewer clubs play than the week's median day) and
   back-to-backs, the clubs your and your opponent's players are on, and each day's clubs playing and both lineups' starts;
   day chips keep the clubs playing every day checked, and a club opens its free agents. A week's real games grouped by kickoff, each naming your
   players and your opponent's in it, with the week's byes (FPL: blanks) on one

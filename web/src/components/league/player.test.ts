@@ -28,6 +28,7 @@ const ALLEN: PlayerDetail = playerDetail({
 /** Him as a row of your roster. */
 const ALLEN_CARD: PlayerCard = {
   player_id: ALLEN.player_id,
+  club: "",
   helps: [],
   standing: {},
   this_week: null,

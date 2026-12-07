@@ -4,6 +4,7 @@ import { named, returnSaid } from "@/panels/trades/deal";
 
 const card = (over: Partial<PlayerCard> = {}): PlayerCard => ({
   player_id: "k",
+  club: "",
   helps: [],
   standing: {},
   this_week: null,

@@ -40,6 +40,7 @@ def squad_cards(
     return [
         PlayerCard(
             player_id=str(player.id),
+            club=player.team,
             ruled_out=not plays(player),
             lineup="starter" if pick.is_starting else "bench",
             expected_return=expected_return(player),
@@ -59,6 +60,7 @@ def market_card(player: Player, value: Value, fixtures: Mapping[str, int] | None
     """One player on the market; `fixtures` is each club's matches in the gameweek to come, where they loaded."""
     return PlayerCard(
         player_id=str(player.id),
+        club=player.team,
         ruled_out=not plays(player),
         expected_return=expected_return(player),
         this_week=gameweek(player, fixtures[player.team], value(player))

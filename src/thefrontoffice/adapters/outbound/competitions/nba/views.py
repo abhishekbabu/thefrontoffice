@@ -191,6 +191,7 @@ def cards(
         rows.append(
             PlayerCard(
                 player_id=player.player_key,
+                club=player.team,
                 ruled_out=ruled_out(player.status),
                 dependence=next(iter(roles), None),
                 dependences=roles,

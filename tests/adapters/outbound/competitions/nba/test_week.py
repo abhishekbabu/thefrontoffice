@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from support.nba import FakeSleeperNBA, make_player
 
-from thefrontoffice.adapters.outbound.competitions.matchups import Defense
+from thefrontoffice.adapters.outbound.competitions.matchups import Matchup
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, week
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     BLOCKS,
@@ -443,11 +443,27 @@ def test_each_day_of_the_week_carries_the_games_each_sides_lineup_can_start() ->
     ]
     played = lineup.Week(games, ("SF", "Util"), date(2026, 11, 23), date(2026, 11, 29))
 
-    days = week.lineup_days(played, mine, theirs, {"Out": date(2026, 11, 25)})
+    days = week.lineup_days(played, mine, theirs, {"Out": date(2026, 11, 25)}, date(2026, 11, 23))
 
-    assert [(d.yours, d.theirs) for d in days] == [(2, 0), (0, 0), (0, 1)]
+    assert [(d.yours, d.theirs) for d in days[:3]] == [(2, 0), (0, 0), (0, 1)]
     assert days[0].label.startswith("Mon")
-    assert [d.day for d in days] == [date(2026, 11, 23), date(2026, 11, 24), date(2026, 11, 25)]
+    assert [d.day for d in days[:3]] == [date(2026, 11, 23), date(2026, 11, 24), date(2026, 11, 25)]
+
+
+def test_every_day_of_the_week_is_kept_a_day_with_no_games_as_none() -> None:
+    """Monday to Sunday with games only Monday and Wednesday: Tuesday and the weekend stay, with no games or slots."""
+    games = [
+        ScheduledGame(week=0, date="2026-11-23", home="LAL", away="BOS"),
+        ScheduledGame(week=0, date="2026-11-23", home="NYK", away="MIA"),
+        ScheduledGame(week=0, date="2026-11-25", home="DEN", away="PHX"),
+    ]
+    played = lineup.Week(games, ("Util",), date(2026, 11, 23), date(2026, 11, 29))
+
+    days = week.lineup_days(played, [], [], {}, date(2026, 11, 23))
+
+    assert [d.games for d in days] == [2, 0, 1, 0, 0, 0, 0]
+    assert [d.open for d in days] == [1, 0, 1, 0, 0, 0, 0]
+    assert days[-1].day == date(2026, 11, 29)
 
 
 def test_a_days_open_slots_are_those_your_lineup_leaves_empty_and_none_once_it_has_passed() -> None:
@@ -460,7 +476,7 @@ def test_a_days_open_slots_are_those_your_lineup_leaves_empty_and_none_once_it_h
     mine = [make_player("A", "SF", "LAL", key="A", selected_position="SF")]
     played = lineup.Week(games, ("SF", "Util"), date(2026, 11, 24), date(2026, 11, 29))
 
-    days = week.lineup_days(played, mine, [], {})
+    days = week.lineup_days(played, mine, [], {}, date(2026, 11, 23))[:3]
 
     assert [d.open for d in days] == [0, 1, 2]
     # A Util slot open takes any position; a day played takes none.
@@ -475,11 +491,18 @@ def test_each_club_in_the_weeks_games_carries_each_sides_players_on_it_and_its_d
     mine = [make_player("A", "SF", "LAL", key="A"), make_player("B", "SF", "LAL", key="B")]
     theirs = [make_player("C", "SF", "NYK", key="C"), make_player("D", "SF", "MIA", key="D")]
 
-    clubs = week.club_weeks(games, mine, theirs, {"BOS": Defense("BOS", 1, 30)})
+    allowed = {
+        ("BOS", "PG"): Matchup(opponent="BOS", position="PG", allowed=30.0, rank=1, defenses=4),
+        ("BOS", "C"): Matchup(opponent="BOS", position="C", allowed=5.0, rank=4, defenses=4),
+        ("MIA", "PG"): Matchup(opponent="MIA", position="PG", allowed=10.0, rank=4, defenses=4),
+        ("MIA", "C"): Matchup(opponent="MIA", position="C", allowed=20.0, rank=3, defenses=4),
+    }
+
+    clubs = week.club_weeks(games, mine, theirs, allowed)
 
     assert [(c.club, c.yours, c.theirs) for c in clubs] == [("BOS", 0, 0), ("LAL", 2, 0), ("NYK", 0, 1)]
-    assert (clubs[0].defense, clubs[0].tone) == ("softest of 30", "good")
-    assert (clubs[1].defense, clubs[1].tone) == ("", "neutral")
+    assert clubs[0].defense == "softest of 2"
+    assert (clubs[1].defense, clubs[1].tone, clubs[1].by_position) == ("", "neutral", [])
 
 
 def test_a_day_played_counts_the_starts_made_by_who_was_slotted_to_score_and_took_the_floor() -> None:
@@ -508,8 +531,30 @@ def test_a_day_already_played_reads_the_starts_made_not_todays_statuses() -> Non
     hurt = [make_player("Hurt", "SF", "LAL", key="Hurt", status="O", selected_position="SF")]
     played = lineup.Week(games, ("SF",), date(2026, 11, 24), date(2026, 11, 29))
 
-    projected = week.lineup_days(played, hurt, hurt, {})
-    made = week.lineup_days(played, hurt, hurt, {}, {date(2026, 11, 23): (1, 0)})
+    start = date(2026, 11, 23)
+    projected = [d for d in week.lineup_days(played, hurt, hurt, {}, start) if d.games]
+    made = [d for d in week.lineup_days(played, hurt, hurt, {}, start, {start: (1, 0)}) if d.games]
 
     assert [(d.yours, d.theirs) for d in projected] == [(0, 0), (0, 0)]
     assert [(d.yours, d.theirs) for d in made] == [(1, 0), (0, 0)]
+
+
+def test_a_clubs_defense_is_also_read_against_each_position_on_its_own() -> None:
+    """BOS gives guards the most of four defenses and centres the fewest: soft against one, tough against the other."""
+    games = [ScheduledGame(week=0, date="2026-11-23", home="LAL", away="BOS")]
+    allowed = {
+        ("BOS", "PG"): Matchup(opponent="BOS", position="PG", allowed=30.0, rank=1, defenses=4),
+        ("BOS", "C"): Matchup(opponent="BOS", position="C", allowed=5.0, rank=4, defenses=4),
+    }
+
+    [bos, _] = week.club_weeks(games, [], [], allowed)
+
+    assert [(d.position, d.tone) for d in bos.by_position] == [("PG", "good"), ("C", "warning")]
+    assert bos.by_position[0].defense.startswith("the most to PGs")
+
+
+def test_the_slots_taking_several_positions_but_not_all_are_the_leagues_position_groups() -> None:
+    groups = week.position_groups(("PG", "SG", "G", "SF", "PF", "F", "C", "Util", "Util", "G"))
+
+    assert [(g.label, g.positions) for g in groups] == [("G", ["PG", "SG"]), ("F", ["SF", "PF"])]
+    assert week.position_groups(("PG", "C", "Util")) == []

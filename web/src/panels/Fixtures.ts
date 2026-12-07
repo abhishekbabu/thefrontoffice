@@ -123,7 +123,8 @@ export const FixturesPanel = Html.component({
     const byes = (browses && slate?.byes) || [];
     const note = (browses && slate?.note) || "";
     const lineup = (browses && slate?.lineup) || [];
-    const daily = (browses && slate?.days) || [];
+    // A day with no games is the schedule grid's to show; the starts by day count the days played.
+    const daily = ((browses && slate?.days) || []).filter((day) => day.games > 0);
     const game = model.game;
 
     return h.div.class("contents").children(

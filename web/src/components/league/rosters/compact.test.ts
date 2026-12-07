@@ -4,6 +4,7 @@ import type { PlayerCard } from "@/lib/types";
 
 const card = (id: string, more: Partial<PlayerCard> = {}): PlayerCard => ({
   player_id: id,
+  club: "",
   helps: [],
   standing: {},
   this_week: null,
