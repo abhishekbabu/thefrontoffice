@@ -175,6 +175,13 @@ export function leagueApi(key: string, league: string) {
           params: { path: at, query: { team_id, giving_ids: [...giving_ids], receiving_ids: [...receiving_ids] } },
         }),
       ),
+    /** One of your players shopped: the trades giving him, with every team or `team_id`, each called as an offer. */
+    shop: ({ player_id, team_id }: { player_id: string; team_id: string | null }) =>
+      settle(
+        client.GET("/api/competitions/{key}/leagues/{league_id}/trades/shop", {
+          params: { path: at, query: team_id === null ? { player_id } : { player_id, team_id } },
+        }),
+      ),
     teams: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams", { params: { path: at } })),
     /** Every team's needs, yours first. */
     needs: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/needs", { params: { path: at } })),
