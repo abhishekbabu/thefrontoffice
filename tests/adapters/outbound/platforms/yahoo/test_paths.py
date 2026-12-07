@@ -322,3 +322,11 @@ def test_a_refresh_keeps_a_day_that_has_stood_and_drops_any_still_moving(day: da
 
 def test_a_league_whose_week_is_unknown_drops_every_scoreboard() -> None:
     assert paths.moves("league/466.l.1/scoreboard;week=1", "466.l.1", current_week=None)
+
+
+def test_a_season_of_days_stops_before_today() -> None:
+    now = datetime(2026, 1, 7, 12, tzinfo=ZoneInfo("America/Los_Angeles"))
+
+    found = paths.season_days("t1", date(2026, 1, 5), date(2026, 1, 11), now)
+
+    assert [read.path for read in found] == [paths.day_roster("t1", date(2026, 1, d)).path for d in (5, 6)]

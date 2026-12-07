@@ -59,7 +59,7 @@ def test_a_classic_league_scores_each_gameweek_net_of_hits_against_nobody() -> N
 
 
 def test_your_eleven_is_set_against_the_best_legal_one_of_the_fifteen() -> None:
-    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p15=10)})
+    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p15=10, p8=12)})
 
     found = provider(client).season_results(LEAGUE_ID)
 
@@ -70,7 +70,7 @@ def test_your_eleven_is_set_against_the_best_legal_one_of_the_fifteen() -> None:
 
 
 def test_a_player_the_game_brought_on_was_not_left_on_the_bench() -> None:
-    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p15=10)})
+    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p15=10, p8=12)})
     client.squads = {1: replace(client.squad, gameweek=1, automatic_subs=((WINGER, SPARE),))}
 
     (eleven,) = provider(client).season_results(LEAGUE_ID).lineups or ()
@@ -79,12 +79,48 @@ def test_a_player_the_game_brought_on_was_not_left_on_the_bench() -> None:
 
 
 def test_a_bench_boost_left_nobody_on_the_bench() -> None:
-    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p15=10)})
+    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p15=10, p8=12)})
     client.squads = {1: replace(client.squad, gameweek=1, active_chip="bboost")}
 
     (eleven,) = provider(client).season_results(LEAGUE_ID).lineups or ()
 
     assert eleven.benched == ()
+
+
+CAPTAIN, VICE = 8, 3
+"""The fixture squad's armbands."""
+
+
+def test_an_armband_on_a_lesser_scorer_than_the_best_elevens_best_is_counted_against_you() -> None:
+    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p13=9)})
+
+    (eleven,) = provider(client).season_results(LEAGUE_ID).lineups or ()
+    (row,) = [b for b in eleven.benched if b.armband]
+
+    assert (row.player_id, row.lost) == ("13", 7)  # 9 against the captain's 2
+
+
+def test_a_triple_captain_counts_the_armband_twice_over() -> None:
+    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p13=9)})
+    client.squads = {
+        1: replace(
+            client.squad,
+            gameweek=1,
+            picks=[replace(p, multiplier=3) if p.is_captain else p for p in client.squad.picks],
+        )
+    }
+
+    (eleven,) = provider(client).season_results(LEAGUE_ID).lineups or ()
+
+    assert [b.lost for b in eleven.benched if b.armband] == [14]
+
+
+def test_the_vice_wears_the_armband_where_the_captain_did_not_play() -> None:
+    client = FakeFPL(finished=1, standings=TABLE, results={1: live(p8=0, p3=9, p13=9)})
+
+    (eleven,) = provider(client).season_results(LEAGUE_ID).lineups or ()
+
+    assert [b for b in eleven.benched if b.armband] == []
 
 
 def test_elevens_that_would_not_load_leave_the_lineups_out() -> None:

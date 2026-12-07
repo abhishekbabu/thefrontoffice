@@ -251,6 +251,11 @@ class LeagueRules(Protocol):
     @property
     def playoff_week_start(self) -> int: ...
     @property
+    def median_game(self) -> bool:
+        """Whether each week also plays the league's median: a second win or loss, for finishing in the top half."""
+        ...
+
+    @property
     def playoff_round_type(self) -> int:
         """How long each playoff round lasts: 0 one week, 1 a two-week final, 2 two weeks each."""
         ...

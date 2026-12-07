@@ -65,3 +65,33 @@ def test_the_playoffs_are_left_out() -> None:
     found = nfl_provider(client).season_results("L1")
 
     assert [w.week for w in found.weeks] == [1]
+
+
+def test_a_league_playing_its_median_says_so() -> None:
+    client = at_week(2)
+    client.league = replace(client.league, median_game=True)
+    client.weekly_matchups = {1: week(1.0, 2.0, [], {})}
+
+    assert nfl_provider(client).season_results("L1").median
+
+
+def test_a_player_in_a_reserve_slot_is_no_start_the_best_lineup_could_have_made() -> None:
+    client = at_week(2)
+    client.league = replace(client.league, roster_positions=SLOTS)
+    client.rosters = [replace(client.rosters[0], reserve_ids=["rb1"]), *client.rosters[1:]]
+    client.weekly_matchups = {1: week(25.0, 20.0, ["qb1", "rb2", ""], {"qb1": 22.0, "rb1": 15.0, "rb2": 3.0})}
+
+    (lineup,) = nfl_provider(client).season_results("L1").lineups or ()
+
+    assert (lineup.scored, lineup.best, lineup.benched) == (25, 25, ())
+
+
+def test_a_reserve_you_started_that_week_was_active_then() -> None:
+    client = at_week(2)
+    client.league = replace(client.league, roster_positions=SLOTS)
+    client.rosters = [replace(client.rosters[0], reserve_ids=["rb2"]), *client.rosters[1:]]
+    client.weekly_matchups = {1: week(25.0, 20.0, ["qb1", "rb2", ""], {"qb1": 22.0, "rb1": 15.0, "rb2": 3.0})}
+
+    (lineup,) = nfl_provider(client).season_results("L1").lineups or ()
+
+    assert lineup.best == 40

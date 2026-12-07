@@ -64,9 +64,11 @@ describe("Season", () => {
 
         assert.include(text, "90%");
 
-        assert.include(text, "Left on the bench");
+        assert.include(text, "Lost to lineups");
 
-        assert.include(text, "23 starts");
+        assert.include(text, "23 starts · 3 cats");
+
+        assert.include(text, "L → W");
 
         assert.include(text, "Buzelis");
 
@@ -74,9 +76,9 @@ describe("Season", () => {
 
         assert.include(text, "League luck · 2 teams");
 
-        assert.isTrue(text.indexOf("2-4 with") < text.indexOf("Left on the bench"));
+        assert.isTrue(text.indexOf("2-4 with") < text.indexOf("Lost to lineups"));
 
-        assert.isTrue(text.indexOf("Left on the bench") < text.indexOf("League luck"));
+        assert.isTrue(text.indexOf("Lost to lineups") < text.indexOf("League luck"));
 
         yield* play.expect(HtmlLocator.role("link", { name: "Season" })).toExist();
       }),
@@ -84,14 +86,14 @@ describe("Season", () => {
 
     it.effect("shows no bench where lineups cannot be read", () =>
       Effect.gen(function* () {
-        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck({ lineup: null, benched: [] }))));
+        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck({ lineup: null, benched: [], costs: [] }))));
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
 
         yield* play.expect(Locator.text("2-4 with a .500 all-play")).toExist();
 
-        assert.notInclude(play.root.text(), "Left on the bench");
+        assert.notInclude(play.root.text(), "Lost to lineups");
       }),
     );
 
@@ -100,7 +102,7 @@ describe("Season", () => {
         server.use(
           ...POINTS,
           http.get("*/luck", () =>
-            HttpResponse.json(luck({ weeks: 0, through: null, fortune: null, teams: [], lineup: null, benched: [] })),
+            HttpResponse.json(luck({ weeks: 0, through: null, fortune: null, teams: [], lineup: null, benched: [], costs: [] })),
           ),
         );
 

@@ -5,13 +5,14 @@ transfer hits, as it decided them; a classic league has no ties, so each
 manager's gameweek is his history's points net of hits, and only all-play can be
 read. Your eleven each gameweek, after the game's automatic substitutions, is
 set against the best legal eleven of the same fifteen (`rules.best_lineup`), by
-what each scored; the armband is left out of both, it being its own decision.
+what each scored. The armband is judged beside it: the captain who played (or the vice where he did not) against
+the best scorer of the best eleven, at the triple captain's multiple where it was played.
 """
 
 import logging
 from collections.abc import Mapping
 
-from thefrontoffice.adapters.outbound.competitions.bench import Placed, period
+from thefrontoffice.adapters.outbound.competitions.bench import Placed, armband, period
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import best_lineup
 from thefrontoffice.adapters.outbound.platforms.fpl.client import FPLSource
 from thefrontoffice.adapters.outbound.platforms.fpl.types import LiveStat, MiniLeague, Player, Squad
@@ -87,5 +88,25 @@ def _eleven(gw: int, squad: Squad, catalog: Mapping[int, Player], live: Mapping[
         return float(stat.points) if (stat := live.get(player.id)) is not None else 0.0
 
     best = best_lineup(fifteen, scored)
-    placed = [Placed(player_id=str(p.id), name=p.name, value=scored(p), started=p.id in starting) for p in fifteen]
-    return period(gw, placed, {str(p.id) for p in best.starters})
+    placed = {
+        p.id: Placed(player_id=str(p.id), name=p.name, value=scored(p), started=p.id in starting) for p in fifteen
+    }
+    found = period(gw, list(placed.values()), {str(p.id) for p in best.starters})
+    worn, extra = _worn(squad, live)
+    return armband(
+        found,
+        placed.get(worn) if worn is not None else None,
+        placed.get(best.captain.id) if best.captain is not None else None,
+        extra,
+    )
+
+
+def _worn(squad: Squad, live: Mapping[int, LiveStat]) -> tuple[int | None, int]:
+    """Who wore the armband as the game scored it, and how many times over beyond once his points counted: the
+    captain, or the vice where the captain did not play; twice over under the triple captain."""
+    captain = next((p for p in squad.picks if p.is_captain), None)
+    vice = next((p for p in squad.picks if p.is_vice_captain), None)
+    extra = max(1, captain.multiplier - 1) if captain is not None else 1
+    played = captain is not None and (stat := live.get(captain.element)) is not None and stat.has_played
+    worn = captain if played or vice is None else vice
+    return (worn.element if worn is not None else None), extra

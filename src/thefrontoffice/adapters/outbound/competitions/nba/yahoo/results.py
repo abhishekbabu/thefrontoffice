@@ -17,9 +17,9 @@ from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_line
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
 from thefrontoffice.adapters.outbound.competitions.nba.rules import amount
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import MatchupSide, Pairing, YahooLeague
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import MatchupSide, Pairing, StatCategory, YahooLeague
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import LineupPeriod, PlayedWeek, ScoredCategory, SeasonResults, TeamScore
+from thefrontoffice.domain.models import PlayedWeek, ScoredCategory, SeasonResults, TeamScore
 
 logger = logging.getLogger(__name__)
 
@@ -47,21 +47,37 @@ def season_results(yahoo: YahooSource, league: YahooLeague, today: date, minutes
         if league.by_points
         else tuple(ScoredCategory(name=c.name, made=c.stat_id, fewer_wins=c.fewer_wins) for c in rules.categories)
     )
-    scored = tuple(
-        PlayedWeek(week=week, scores=tuple(s for p in pairings for s in _scores(p, categories, league.by_points)))
-        for week, pairings in settled.items()
-    )
     slots = nba_lineup.slots(rules.slots)
     daily = bool(slots) and not rules.weekly_lineups and not rules.best_game
-    lineups = _lineups(yahoo, mine, settled, slots, league.by_points, today, minutes) if daily else None
+    days = _days(yahoo, mine, settled, slots, league.by_points, today, minutes) if daily else None
+    scored = tuple(
+        PlayedWeek(
+            week=week,
+            scores=tuple(s for p in pairings for s in _scores(p, categories, league.by_points)),
+            best=_best(mine, pairings, days.get(week, ()), rules.categories) if days and categories else None,
+        )
+        for week, pairings in settled.items()
+    )
     return SeasonResults(
         mine=mine,
         names=names,
         weeks=scored,
         categories=categories,
-        lineups=lineups,
+        lineups=tuple(day.period for week in (days or {}).values() for day in week) if days is not None else None,
         unit="pts" if league.by_points else "starts",
     )
+
+
+def _best(
+    mine: str, pairings: Sequence[Pairing], days: Sequence[nba_day.AgainstBest], scored: Sequence[StatCategory]
+) -> TeamScore | None:
+    """Your week re-scored had every day of it started its best lineup (`day.rescored`); None where you played
+    nobody that week."""
+    found = next((p for p in pairings if mine in (p.mine.team_key, p.opponent.team_key)), None)
+    if found is None:
+        return None
+    side, other = (found.mine, found.opponent) if found.mine.team_key == mine else (found.opponent, found.mine)
+    return TeamScore(team_id=mine, opponent=other.team_key, categories=nba_day.rescored(side.stats, days, scored))
 
 
 def _scores(pairing: Pairing, categories: Sequence[ScoredCategory], by_points: bool) -> tuple[TeamScore, TeamScore]:
@@ -79,7 +95,7 @@ def _score(side: MatchupSide, opponent: str, categories: Sequence[ScoredCategory
     return TeamScore(team_id=side.team_key, opponent=opponent, categories=totals)
 
 
-def _lineups(
+def _days(
     yahoo: YahooSource,
     mine: str,
     settled: Mapping[int, Sequence[Pairing]],
@@ -87,10 +103,10 @@ def _lineups(
     by_points: bool,
     today: date,
     minutes: Minutes,
-) -> tuple[LineupPeriod, ...] | None:
-    """Your lineup on every day of every week settled, against the best one; None where any day would not load,
-    since a season missing days would read as better set than it was."""
-    periods: list[LineupPeriod] = []
+) -> dict[int, list[nba_day.AgainstBest]] | None:
+    """Your lineup on every day of every week settled against the best one, by week; None where any day would not
+    load, since a season missing days would read as better set than it was."""
+    periods: dict[int, list[nba_day.AgainstBest]] = {}
     try:
         for week, pairings in settled.items():
             found = next((p for p in pairings if mine in (p.mine.team_key, p.opponent.team_key)), None)
@@ -101,8 +117,9 @@ def _lineups(
                 if on >= today:
                     break
                 roster = yahoo.day_rosters([mine], on).get(mine, [])
-                periods.append(nba_day.lineup_period(week, on, roster, slots, by_points, minutes(roster, on)))
+                day = nba_day.lineup_period(week, on, roster, slots, by_points, minutes(roster, on))
+                periods.setdefault(week, []).append(day)
     except FrontOfficeError as e:
         logger.warning(f"Reading the season without your lineups, a day of them would not load: {e}")
         return None
-    return tuple(periods)
+    return periods

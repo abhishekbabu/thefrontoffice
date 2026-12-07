@@ -105,3 +105,29 @@ def test_days_from_today_on_are_not_judged() -> None:
     nba_provider(fake, nba=FakeNBA(today=TUE), league=yahoo_league()).season_results("")
 
     assert fake.days_read == [MON]
+
+
+def test_a_category_week_is_rescored_with_the_best_lineups_on_each_day() -> None:
+    fake = yahoo(w1=[pairing(side("t.1", "400"), side("t.2", "500"))])
+    fake.day_lines = {
+        MON: {
+            "t.1": [
+                make_player("Starter", position="PG", selected_position="PG", stats={"12": "10"}),
+                make_player("Benched", position="C", selected_position="BN", stats={"12": "20"}),
+            ]
+        }
+    }
+
+    found = nba_provider(fake, nba=FakeNBA(today=TODAY), league=yahoo_league()).season_results("")
+
+    (week,) = found.weeks
+    assert week.best is not None
+    assert (week.best.team_id, week.best.opponent, week.best.categories["PTS"]) == ("t.1", "t.2", 420)
+
+
+def test_a_week_you_played_nobody_in_is_not_rescored() -> None:
+    fake = yahoo(w1=[pairing(side("t.3", "1"), side("t.4", "2"))])
+
+    found = nba_provider(fake, nba=FakeNBA(today=TODAY), league=yahoo_league()).season_results("")
+
+    assert found.weeks[0].best is None
