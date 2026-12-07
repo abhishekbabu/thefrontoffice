@@ -4,10 +4,13 @@ import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Budget } from "@/components/league/moves/budget";
 import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers";
-import { PickupMarks } from "@/components/league/moves/marks";
 import { WatchToggle } from "@/components/league/moves/watch";
 import { LeagueHeader } from "@/components/league/page-header";
-import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
+import { PlayersModes } from "@/components/league/players/modes";
+import { NeedsPicks, picksOf } from "@/components/league/players/picks";
+import { asked, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
+import { wireRow } from "@/components/league/players/wire-rows";
+import { RosterTable } from "@/components/league/rosters/roster-table";
 import { Card, CardHeader } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { SearchInput } from "@/components/ui/controls/input";
@@ -16,12 +19,14 @@ import { ToggleChip } from "@/components/ui/controls/toggle";
 import { SortState } from "@/components/ui/data-table";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Meta } from "@/components/ui/label";
-import { Busy, QueryState } from "@/components/ui/state";
+import { Busy, Empty, QueryState } from "@/components/ui/state";
 import { Verdict } from "@/components/ui/verdict";
 import { ApiError, api } from "@/lib/api";
 import { GetCapabilities } from "@/lib/queries/app";
 import { fetching } from "@/lib/queries/cache";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
+import { GetTeamNeeds } from "@/lib/queries/needs";
+import { GetWatchlist } from "@/lib/queries/watch";
 import { AppRoute } from "@/lib/route";
 import type { Variant } from "@/lib/tone";
 import type { Competition, League, PlayerCall } from "@/lib/types";
@@ -55,9 +60,11 @@ export function withCalls(kept: readonly PlayerCall[], made: readonly PlayerCall
 const FreeAgentsPanelMessage = UiSchema.TaggedEnum({
   UpdatedSearch: { text: Schema.String },
   ClickedPosition: { position: Schema.String },
+  ClickedNeed: { need: Schema.String },
   ClickedClearFilters: {},
   ClickedSortHeader: { sort: Schema.NullOr(SortState) },
-  PickedViewTab: { view: Schema.String },
+  PickedTab: { tab: Schema.String },
+  ClickedStats: {},
   ClickedPreviousPage: {},
   ClickedNextPage: {},
   ClickedJudge: {},
@@ -103,18 +110,18 @@ class JudgeFreeAgents extends Command.Service<JudgeFreeAgents>()("league/JudgeFr
 }
 
 /**
- * Who is still out there.
+ * Players: who is still out there, for what you need.
  *
- * The other half of a roster: what you hold is only half the question, and the
- * half that changes is the wire. Football's pool is four thousand players, so
- * this is a window onto a ranking rather than the ranking itself — which is
- * why the sort, the filters and the paging all happen on the server. Sorting
- * the fifty rows in hand would answer a different question than the one the
- * column header appears to ask.
+ * Opens on the few free agents worth an add for the categories (or, in a
+ * points league, the positions) your team is short of — the to-do list's own
+ * adds first, so this page and the week's agree — and under them the whole
+ * wire, ranked the same way unless a tab or a column asks otherwise. A chip
+ * per need narrows the ranking to one of them, for a week chased one
+ * category at a time.
  *
- * The page's query keeps the table on screen while the next page loads, so
- * paging does not blink the page out and back. No limit is asked for: a page
- * is the server's size, which it says on the page.
+ * The pool is four thousand players in football, so the sort, the filters and
+ * the paging all happen on the server; the page's query keeps the table on
+ * screen while the next page loads. Compare is this page's other mode.
  */
 const FreeAgentsPanelNoDeps = Html.component({
   name: "FreeAgentsPanel",
@@ -123,24 +130,37 @@ const FreeAgentsPanelNoDeps = Html.component({
     drawer: Schema.NullOr(DrawerState),
     search: Schema.String,
     position: Schema.String,
+    need: Schema.String,
     sort: Schema.NullOr(SortState),
     offset: Schema.Number,
-    view: Schema.String,
+    tab: Schema.String,
+    stats: Schema.Boolean,
     judgeError: Schema.NullOr(ApiError),
   }),
   message: FreeAgentsPanelMessage,
   queries: {
+    needs: {
+      query: GetTeamNeeds,
+      args: ({ props }) =>
+        props.competition.reads_needs ? { competition: props.competition.key, league: props.league.league_id } : undefined,
+    },
+    watchlist: {
+      query: GetWatchlist,
+      args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
+    },
+    // The first page ranked by your needs: the picks, and what the page offers. The table's own
+    // query is the same one until a tab, a filter or a column asks for another.
+    picks: {
+      query: GetFreeAgents,
+      args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id, ...NEEDS }),
+    },
     page: {
       query: GetFreeAgents,
-      args: ({ props, model }) => ({
-        competition: props.competition.key,
-        league: props.league.league_id,
-        offset: model.offset,
-        search: model.search,
-        position: model.position,
-        view: model.view,
-        ...toOrder(model.sort),
-      }),
+      args: ({ props, model, queries }) => {
+        const query = asked(model, short(queries.needs), watched(queries.watchlist));
+
+        return query && { competition: props.competition.key, league: props.league.league_id, ...query };
+      },
     },
     capabilities: { query: GetCapabilities, args: () => ({}) },
     // Kept calls on the rows on screen, read without asking the model: a call
@@ -158,15 +178,28 @@ const FreeAgentsPanelNoDeps = Html.component({
     },
   },
 }).make({
-  init: () => ({ drawer: null, search: "", position: "", sort: null, offset: 0, view: "", judgeError: null }),
+  init: () => ({
+    drawer: null,
+    search: "",
+    position: "",
+    need: "",
+    sort: null,
+    offset: 0,
+    tab: "needs",
+    stats: false,
+    judgeError: null,
+  }),
   // Any change to what is being asked for starts again at the first page.
   update: {
     UpdatedSearch: ($, { text }) => $.evolve({ search: text, offset: 0 }),
     ClickedPosition: ($, { position }) =>
       $.evolve({ position: (current) => (current === position ? "" : position), offset: 0 }).viewTransition([MARKER]),
-    ClickedClearFilters: ($) => $.evolve({ search: "", position: "", offset: 0 }),
+    ClickedNeed: ($, { need }) =>
+      $.evolve({ need: (current) => (current === need ? "" : need), sort: null, offset: 0 }).viewTransition([MARKER]),
+    ClickedClearFilters: ($) => $.evolve({ search: "", position: "", need: "", offset: 0 }),
     ClickedSortHeader: ($, { sort }) => $.evolve({ sort, offset: 0 }),
-    PickedViewTab: ($, { view }) => $.evolve({ view, offset: 0 }).viewTransition([MARKER]),
+    PickedTab: ($, { tab }) => $.evolve({ tab, sort: null, need: "", offset: 0 }).viewTransition([MARKER]),
+    ClickedStats: ($) => $.evolve({ stats: (shown) => !shown }),
     ClickedPreviousPage: ($) => $.evolve({ offset: (offset) => Math.max(0, offset - pageSize($.queries.page)) }),
     ClickedNextPage: ($) => $.evolve({ offset: (offset) => offset + pageSize($.queries.page) }),
     // The first rows on screen: the sort has already put the ones worth a
@@ -190,11 +223,13 @@ const FreeAgentsPanelNoDeps = Html.component({
   },
   view: (h, model) => {
     const { competition, league } = h.props;
-    const result = h.queries.page;
     const judging = h.isRunning(JudgeFreeAgents);
     const judges = canJudge(h.queries.capabilities, competition);
     const calls = new Map((AsyncResult.isSuccess(h.queries.calls) ? h.queries.calls.value : []).map((c) => [c.player_id, c]));
-    const filtered = Boolean(model.search || model.position);
+    const needs = short(h.queries.needs);
+    const offered = AsyncResult.isSuccess(h.queries.picks) ? h.queries.picks.value : null;
+    const watchIds = watched(h.queries.watchlist);
+    const filtered = Boolean(model.search || model.position || model.need);
 
     const drawers = Drawers(h, {
       props: { competition: competition.key, league: league.league_id, open: model.drawer },
@@ -204,31 +239,69 @@ const FreeAgentsPanelNoDeps = Html.component({
       },
     });
 
-    if (!AsyncResult.isSuccess(result))
-      return h.div.class("contents").children(LeagueHeader(h, { competition, league }), QueryState(h, result, { lines: 6 }), drawers);
+    const header = [
+      LeagueHeader(h, { competition, league }),
+      h.div
+        .class("flex flex-wrap items-center justify-between gap-2 px-5 pt-4")
+        .children(
+          PlayersModes(h, { competition: competition.key, league: league.league_id, current: "free-agents" }),
+          offered && Budget(h, { budget: offered.budget }),
+        ),
+    ];
+
+    const picks =
+      offered &&
+      NeedsPicks(h, {
+        picks: picksOf(offered),
+        short: needs?.weak ?? [],
+        onOpen: (id) => FreeAgentsPanelMessage.ClickedPlayer({ id }),
+      });
+
+    const tabs = Tabs(h, {
+      group: "free-agent-views",
+      tabs: tabsOf(offered),
+      current: model.tab,
+      onPick: (tab) => FreeAgentsPanelMessage.PickedTab({ tab }),
+      class: "-my-1 normal-case tracking-normal",
+    });
+
+    // The Watchlist tab with nobody starred lists nobody, rather than asking for everyone.
+    const unstarred = model.tab === "watch" && watchIds !== null && watchIds.length === 0;
+    const result = h.queries.page;
+
+    if (unstarred || !AsyncResult.isSuccess(result))
+      return h.div.class("contents").children(
+        ...header,
+        h.div.class("flex flex-col gap-4 p-5").children(
+          picks,
+          Card(h).children(
+            CardHeader(h).children(tabs),
+            unstarred
+              ? Empty(h, { title: "Nobody starred", detail: "Star a free agent to watch for a role opening." })
+              : QueryState(h, result, { lines: 6 }),
+          ),
+        ),
+        drawers,
+      );
 
     const data = result.value;
     const total = data.total;
     const size = data.limit;
     const shown = data.players.length;
     const offset = model.offset;
+    const foldable = new Set(data.players.flatMap((p) => p.folded));
+    const folded = model.stats ? new Set<string>() : foldable;
+    const marked = data.players.some((p) => p.pickup !== null);
+    const rows = data.players.map((card) => wireRow(card, { folded, marked }));
 
     return h.div.class("contents").children(
-      LeagueHeader(h, { competition, league }),
+      ...header,
       h.div.class("flex flex-col gap-4 p-5").children(
+        picks,
         Card(h).children(
           CardHeader(h).children(
-            data.views.length > 0
-              ? Tabs(h, {
-                  group: "free-agent-views",
-                  tabs: [{ id: "", label: "All" }, ...data.views.map((v) => ({ id: v, label: v }))],
-                  current: model.view,
-                  onPick: (view) => FreeAgentsPanelMessage.PickedViewTab({ view }),
-                  class: "-my-1 normal-case tracking-normal",
-                })
-              : h.span("Available"),
+            tabs,
             h.span.class("flex items-center gap-2").children(
-              Budget(h, { budget: data.budget, class: "normal-case tracking-normal" }),
               judging && Busy(h).children("judging…"),
               judges &&
                 shown > 0 &&
@@ -241,6 +314,16 @@ const FreeAgentsPanelNoDeps = Html.component({
                   },
                   onEmit: { Clicked: () => FreeAgentsPanelMessage.ClickedJudge() },
                 }),
+              foldable.size > 0 &&
+                IconButton(h, {
+                  key: "stats",
+                  props: {
+                    label: model.stats ? "Hide category columns" : "Show category columns",
+                    icon: model.stats ? "eye-off" : "eye",
+                    pressed: model.stats,
+                  },
+                  onEmit: { Clicked: () => FreeAgentsPanelMessage.ClickedStats() },
+                }),
               h.span(total === 0 ? "none" : `${offset + 1}-${offset + shown} of ${total.toLocaleString()}`),
             ),
           ),
@@ -252,10 +335,25 @@ const FreeAgentsPanelNoDeps = Html.component({
               .attrs({ placeholder: "Search by name, club or status", "aria-label": "Search available players" })
               .value(model.search)
               .on("input", ({ value }) => FreeAgentsPanelMessage.UpdatedSearch({ text: value })),
+            // Each of your needs, to rank by that one alone.
+            needs !== null &&
+              needs.weak.length > 0 &&
+              h.span.class("flex flex-wrap items-center gap-2").children(
+                Meta(h).children("Need"),
+                ...needs.weak.map((need) =>
+                  ToggleChip(h, {
+                    pressed: model.need === need,
+                    onClick: FreeAgentsPanelMessage.ClickedNeed({ need }),
+                    group: "free-agent-needs",
+                    class: "font-mono text-[11px] uppercase tracking-[0.06em]",
+                  })
+                    .key(`need-${need}`)
+                    .children(need),
+                ),
+              ),
             // Read off the pool rather than written down: the positions
-            // differ per competition, and a list here would be a fourth place to
-            // edit. Off the unfiltered pool, so choosing one does not
-            // remove the others.
+            // differ per competition. Off the unfiltered pool, so choosing
+            // one does not remove the others.
             ...data.positions.map((p) =>
               ToggleChip(h, {
                 pressed: model.position === p,
@@ -275,31 +373,28 @@ const FreeAgentsPanelNoDeps = Html.component({
           ),
 
           RosterTable(h, {
-            players: [...data.players],
+            players: rows,
             hints: data.hints,
             empty: {
-              title: filtered ? "Nothing matches" : model.view ? `No ${model.view} free agents` : "Nobody available",
-              detail: filtered ? "Try another position, or clear the search." : "",
+              title: filtered ? "Nothing matches" : "Nobody available",
+              detail: filtered ? "Try another filter, or clear them." : "",
             },
             sort: model.sort,
             onSort: (sort) => FreeAgentsPanelMessage.ClickedSortHeader({ sort }),
             onOpen: (id) => FreeAgentsPanelMessage.ClickedPlayer({ id }),
-            detail: (player) => {
-              const call = calls.get(player.player_id);
-              const marked = player.pickup !== null || player.claim !== null || data.watchable;
-
-              const marks =
-                marked &&
-                h.div.key("marks").class("flex items-center gap-x-2").children(
-                  Meta(h, { class: "flex flex-wrap gap-x-2" }).children(...PickupMarks(h, player)),
-                  data.watchable &&
+            inline: (player) =>
+              data.watchable
+                ? [
                     WatchToggle(h, {
                       key: `watch-${player.player_id}`,
                       props: { competition: competition.key, league: league.league_id, player: player.player_id },
                     }),
-                );
+                  ]
+                : [],
+            detail: (player) => {
+              const call = calls.get(player.player_id);
 
-              return call === undefined && !marked ? null : [marks, call !== undefined && CallLine(h, call)];
+              return call === undefined ? null : [CallLine(h, call)];
             },
           }),
 
@@ -338,6 +433,20 @@ function shownIds(page: Page): string[] {
 /** How many rows a page holds, as the server said on the last one. */
 function pageSize(page: Page): number {
   return AsyncResult.isSuccess(page) ? page.value.limit : 0;
+}
+
+type Needs = AsyncResult.AsyncResult<readonly (Short & { readonly is_mine: boolean })[], ApiError>;
+
+/** Your own team's needs, once read; null where the competition reads none or they have not loaded. */
+function short(needs: Needs): Short | null {
+  return AsyncResult.isSuccess(needs) ? (needs.value.find((n) => n.is_mine) ?? null) : null;
+}
+
+type Watched = AsyncResult.AsyncResult<{ readonly player_ids: readonly string[] }, ApiError>;
+
+/** The starred players' ids, once read; null before. */
+function watched(watchlist: Watched): readonly string[] | null {
+  return AsyncResult.isSuccess(watchlist) ? watchlist.value.player_ids : null;
 }
 
 type Capabilities = AsyncResult.AsyncResult<{ readonly ai: boolean; readonly limits: { readonly judged: number } }, ApiError>;

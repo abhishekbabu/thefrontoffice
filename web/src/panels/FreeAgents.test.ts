@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { League, PlayerCall, PlayerCard, PlayerPage } from "@/lib/types";
 import { FreeAgentsPanel, withCalls } from "@/panels/FreeAgents";
+import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
@@ -75,6 +76,7 @@ const wire = (players: PlayerCard[], total = players.length): PlayerPage => ({
 function answering(pages: PlayerPage, offsets: string[] = []) {
   server.use(
     http.get("*/capabilities", () => HttpResponse.json({ ai: true, limits: { judged: 2 } })),
+    http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
     http.get("*/free-agents", ({ request }) => {
       offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
 
@@ -116,7 +118,7 @@ describe("FreeAgents", () => {
       }),
     );
 
-    it.effect("marks each row as a to-do add is marked: streamer or keeper, when his claim clears, and a star", () =>
+    it.effect("marks each row as a to-do add is marked, streamer or keeper, with a star beside his name", () =>
       Effect.gen(function* () {
         const claim = { player_id: "a", clears: "2026-12-09", missed: 1, plays_before: true, label: "Clears Wed 9 Dec · misses 1 game", tone: "warning" as const };
 
@@ -134,8 +136,6 @@ describe("FreeAgents", () => {
         const text = play.root.text();
 
         assert.include(text, "Keeper");
-
-        assert.include(text, "Clears Wed 9 Dec · misses 1 game");
 
         assert.include(text, "Streamer");
 
@@ -199,6 +199,93 @@ describe("FreeAgents", () => {
         yield* play.click(HtmlLocator.role("button", { name: "Clear filters" }));
 
         yield* play.expect(HtmlLocator.role("button", { name: "Clear filters" })).toBeAbsent();
+      }),
+    );
+
+    it.effect("leads with the to-do list's add, naming who it drops, topped up from the ranking", () =>
+      Effect.gen(function* () {
+        const out = { side: "out" as const, player_id: "z", name: "Rudy Gobert", position: "C", team: "MIN", held: "starter" as const, figures: [], as_of: null };
+        const move = actionOf({ key: "add:a", player_id: "a", drop: "z", pickup: "streamer", swings: ["AST"], players: [out] });
+
+        answering({ ...wire([card("a"), card("b"), card("c"), card("d")]), picks: [move] });
+
+        server.use(http.get("*/free-agents/calls", () => HttpResponse.json([])));
+
+        const play = yield* opened;
+        const text = play.root.text();
+
+        assert.include(text, "For your needs");
+
+        assert.include(text, "drop Rudy Gobert");
+      }),
+    );
+
+    it.effect("lists nobody on the Watchlist while nobody is starred, rather than everyone", () =>
+      Effect.gen(function* () {
+        answering({ ...wire([card("a")]), watchable: true });
+
+        server.use(
+          http.get("*/free-agents/calls", () => HttpResponse.json([])),
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+        );
+
+        const play = yield* opened;
+
+        yield* play.click(HtmlLocator.role("tab", { name: "Watchlist" }));
+
+        assert.include(play.root.text(), "Nobody starred");
+      }),
+    );
+
+    it.effect("folds the category columns away until asked for", () =>
+      Effect.gen(function* () {
+        const row = { ...card("a"), columns: { Player: "a", AST: "5.2", Min: "24" }, folded: ["AST"] };
+
+        answering(wire([row]));
+
+        server.use(http.get("*/free-agents/calls", () => HttpResponse.json([])));
+
+        const play = yield* opened;
+
+        assert.notInclude(play.root.text(), "5.2");
+
+        yield* play.click(HtmlLocator.role("button", { name: "Show category columns" }));
+
+        assert.include(play.root.text(), "5.2");
+      }),
+    );
+  });
+});
+
+describe("FreeAgents by need", () => {
+  const needy = competitionOf({ key: "nba-yahoo", reads_needs: true });
+
+  it.layer(page("/nba-yahoo/R1/free-agents"), { buildPerTest: true })("a need picked", (it) => {
+    it.effect("ranks the wire by that category alone", () =>
+      Effect.gen(function* () {
+        const sorts: string[] = [];
+
+        server.use(
+          http.get("*/capabilities", () => HttpResponse.json({ ai: false, limits: { judged: 2 } })),
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+          http.get("*/teams/needs", () =>
+            HttpResponse.json([
+              { team_id: "1", team: "Me", is_mine: true, format: "categories", weak: ["AST"], spare: [], fewer_wins: [], crunch: [] },
+            ]),
+          ),
+          http.get("*/free-agents", ({ request }) => {
+            sorts.push(new URL(request.url).searchParams.get("sort") ?? "");
+
+            return HttpResponse.json(wire([card("a")]));
+          }),
+        );
+
+        const route = yield* Router.currentRoute(AppRoute);
+        const play = yield* HtmlPlay.make(FreeAgentsPanel, { competition: needy, league, route });
+
+        yield* play.click(HtmlLocator.role("button", { name: "AST" }));
+
+        assert.deepStrictEqual(sorts, ["needs", "AST"]);
       }),
     );
   });

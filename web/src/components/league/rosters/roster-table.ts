@@ -39,7 +39,7 @@ export function toOrder(sort: SortState | null): Order {
  * again on `onSort`, and its query keeps the rows on screen while the
  * reordered ones arrive, so a click does not blink the table out and back.
  */
-export function RosterTable<M, D extends View.Children<M> = []>(
+export function RosterTable<M, D extends View.Children<M> = [], I extends View.Children<M> = []>(
   h: Html.H<M>,
   {
     players,
@@ -51,6 +51,7 @@ export function RosterTable<M, D extends View.Children<M> = []>(
     hints,
     untouchable,
     roster,
+    inline,
   }: {
     players: PlayerCard[];
     /** Whether the manager marked a player untouchable: his name carries a lock. */
@@ -63,6 +64,8 @@ export function RosterTable<M, D extends View.Children<M> = []>(
     roster?: { drops: ReadonlySet<string>; lock?: { competition: string; league: string } | undefined } | undefined;
     /** What a column measures, by its heading, where the heading alone would mislead. */
     hints?: Record<string, string> | undefined;
+    /** A control beside his name, on the row's one line: a watch star. */
+    inline?: ((player: PlayerCard) => I) | undefined;
     /** A line under a row, for what a caller has to say about that player. */
     detail?: ((player: PlayerCard) => D | null) | undefined;
     empty: { title: string; detail?: string | undefined };
@@ -133,7 +136,9 @@ export function RosterTable<M, D extends View.Children<M> = []>(
           ? UntouchableToggle(h, { key: `lock-${row.player_id}`, props: { ...roster.lock, player: row.player_id } })
           : locked && UntouchableLock(h, row.player_id);
 
-        if (!lock && !chip && !row.as_of) return h.span.class("font-medium").children(value);
+        const beside = inline?.(row);
+
+        if (!lock && !chip && !row.as_of && !beside?.length) return h.span.class("font-medium").children(value);
 
         // A row read from a copy older than it stays fresh says the day its figures were printed.
         return h.span
@@ -143,6 +148,7 @@ export function RosterTable<M, D extends View.Children<M> = []>(
             lock,
             chip && RoleChip(h, { id: row.player_id, role: chip }),
             row.as_of && AsOf(h, row.as_of),
+            beside,
           );
       }
 
