@@ -7,7 +7,7 @@ import { Meta } from "@/components/ui/label";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { CardNote, Empty, QueryState } from "@/components/ui/state";
 import { Table, Td, Th } from "@/components/ui/table";
-import { ToneMark } from "@/components/ui/tone-mark";
+import { ToneMark, UNMARKED } from "@/components/ui/tone-mark";
 import { signed } from "@/lib/format";
 import { GetAccuracy } from "@/lib/queries/moves";
 import { AppRoute } from "@/lib/route";
@@ -23,9 +23,6 @@ const OUTCOME = {
   wrong: { word: "wrong", tone: "warning" },
   pending: { word: "pending", tone: "neutral" },
 } as const;
-
-/** A tone's word stands in for the sign ToneMark would add: the word already says it. */
-const NO_MARKS = { good: "", warning: "", neutral: "" } as const;
 
 /**
  * How good the app's calls have been, in one league: the answer first — whether
@@ -133,7 +130,7 @@ function Strip<M>(h: Html.H<M>, title: string, calibration: Calibration) {
               `Said ${range(bucket)} · won ${Math.round(bucket.won * 100)}% `,
               Meta(h).children(`of ${bucket.matchups}`),
             ),
-            ToneMark(h, { value: word, tone, label: `${range(bucket)}: ${word}`, marks: NO_MARKS }),
+            ToneMark(h, { value: word, tone, label: `${range(bucket)}: ${word}`, marks: UNMARKED }),
           );
       }),
     ),
@@ -163,7 +160,7 @@ function Calls<M>(h: Html.H<M>, calls: readonly Call[]) {
             Td(h, "w-full").children(call.title),
             Td(h, "whitespace-nowrap text-right").children(
               detail && Meta(h, { class: "mr-2" }).children(detail),
-              ToneMark(h, { value: word, tone, label: `${call.title}: ${word}`, marks: NO_MARKS }),
+              ToneMark(h, { value: word, tone, label: `${call.title}: ${word}`, marks: UNMARKED }),
             ),
           );
         }),

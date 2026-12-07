@@ -9,6 +9,7 @@ from collections.abc import Iterable, Mapping, Sequence
 
 from thefrontoffice.adapters.outbound.competitions.nba.form import ROLE_GAMES, BoxScores
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
+from thefrontoffice.adapters.outbound.competitions.nba.rules import plays_ended
 from thefrontoffice.adapters.outbound.competitions.nba.teammates import usage
 from thefrontoffice.adapters.outbound.competitions.trends import mean
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, NBASeason
@@ -89,9 +90,7 @@ def measures(games: Sequence[NBAGameLog], totals: NBASeason | None) -> list[Oppo
     recent, run = games[:ROLE_GAMES], list(reversed(games[:RUN]))
     if totals is not None and totals.games:
         minutes = totals.minutes / totals.games
-        plays = (
-            totals.totals.get("fga", 0.0) + 0.44 * totals.totals.get("fta", 0.0) + totals.totals.get("to", 0.0)
-        ) / (totals.games)
+        plays = plays_ended(lambda stat: totals.totals.get(stat, 0.0)) / totals.games
     else:
         minutes, plays = mean([g.minutes for g in games]), usage(games)
     return [
