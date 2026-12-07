@@ -293,7 +293,7 @@ const AppNoDeps = AppDef.make({
                 h.nav
                   .class(
                     cn(
-                      "relative z-30 flex flex-col border-b border-border bg-card px-3 py-2 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-4",
+                      "relative z-30 flex flex-col border-b border-border bg-card px-3 py-2 md:col-start-1 md:row-start-1 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-4",
                       inLeague && "max-md:hidden",
                     ),
                   )
@@ -382,8 +382,10 @@ const AppNoDeps = AppDef.make({
                       ),
                   ),
                 // Room at the foot of every page for the assistant's button, which floats
-                // over the bottom right: the last row scrolls clear of it.
-                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 md:row-start-1").children(
+                // over the bottom right: the last row scrolls clear of it. Both columns
+                // are pinned: a definite row alone lets auto-placement seat the page in
+                // the rail's column, ahead of the rail.
+                h.main.class("row-start-2 min-w-0 overflow-y-auto pb-20 md:col-start-2 md:row-start-1").children(
                   // Settings is a place you go and come back from, so it earns the
                   // same rise in as every other view.
                   h.div
