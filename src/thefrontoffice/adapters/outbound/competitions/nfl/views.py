@@ -157,6 +157,9 @@ MARKET_RECENT = 3
 MARKET_SEASON = 4
 """The fewest games a season — this one or the last — is read from for his price: fewer is a run, not a season."""
 
+PROJECTION_COLUMN = "Proj"
+"""The roster column his projection is shown in: his recent run sits beside it."""
+
 
 def market_figures(
     player_ids: Iterable[str], state: Week, last_season: evidence.Evidence
@@ -180,7 +183,8 @@ def market_figures(
 def with_market(rows: Sequence[PlayerCard], state: Week, last_season: evidence.Evidence) -> list[PlayerCard]:
     """Each row with the call on his price (`market_reads`) from his figures (`market_figures`), and whether his
     role is one a teammate's return ends; unchanged with too few games."""
-    return market_reads.with_reads(rows, market_figures((row.player_id for row in rows), state, last_season), "pts")
+    figures = market_figures((row.player_id for row in rows), state, last_season)
+    return market_reads.with_reads(rows, figures, "pts", anchor=PROJECTION_COLUMN)
 
 
 def _playoff_cell(weeks: Sequence[Fixture]) -> str:

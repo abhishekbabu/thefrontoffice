@@ -19,6 +19,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.views import (
     BACK,
     DOWN,
     FORM,
+    GAMES_LEFT,
     UP,
     VALUE,
     by_worth,
@@ -648,6 +649,23 @@ def test_a_category_row_marks_a_value_read_on_a_streak_and_says_which() -> None:
     assert rows["sunk"].columns[VALUE].endswith(DOWN) and rows["sunk"].notes[VALUE].startswith(SLUMP_LABEL)
     assert rows["hot"].columns[VALUE].endswith(UP) and rows["hot"].notes[VALUE].startswith(HOT_LABEL)
     assert VALUE not in rows["steady"].notes
+
+
+def test_a_category_roster_row_counts_his_games_left_and_folds_its_categories() -> None:
+    scored = [StatCategory("12", "PTS"), StatCategory("15", "REB")]
+    out = replace(READING, player=make_player("Out", key="out"), games=None)
+    readings = {r.player.player_key: r for r in (READING, out)}
+
+    held = {
+        r.player_id: r
+        for r in cards([r.player for r in readings.values()], {}, {}, False, scored=scored, readings=readings)
+    }
+    [wire] = cards([READING.player], {}, {}, False, scored=scored, readings=readings, wire=True)
+
+    row = held[READING.player.player_key]
+    assert (row.columns[GAMES_LEFT], row.values[GAMES_LEFT]) == ("3", 3.0)
+    assert held["out"].columns[GAMES_LEFT] == "—" and GAMES_LEFT not in held["out"].values
+    assert row.folded == ["PTS", "REB"] and GAMES_LEFT not in wire.columns
 
 
 def test_a_shooting_collapse_is_its_own_form_row_and_row_note() -> None:

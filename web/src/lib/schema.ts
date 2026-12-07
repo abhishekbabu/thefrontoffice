@@ -2267,6 +2267,19 @@ export interface components {
              */
             measure: string;
             /**
+             * Trend
+             * @description Which way his last few games run against his season, by the call's own margin.
+             * @default flat
+             * @enum {string}
+             */
+            trend: "up" | "down" | "flat";
+            /**
+             * Strong
+             * @description Whether the call is one to act on rather than a lean: a run twice the margin a call needs, or a dated role and a hot run agreeing. A roster flags only these.
+             * @default false
+             */
+            strong: boolean;
+            /**
              * Label
              * @description The call in words: 'Sell high'.
              */
@@ -2752,6 +2765,11 @@ export interface components {
             tones: {
                 [key: string]: "neutral" | "good" | "warning";
             };
+            /**
+             * Folded
+             * @description Columns a compact table may tuck behind a toggle: the per-stat figures a headline column already weighs, such as a category league's nine categories beside its Value. Empty where every column leads.
+             */
+            folded: string[];
             /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
             expected_return: components["schemas"]["ExpectedReturn"] | null;
             /** @description Whether his price is one to sell high, hold or buy low, and the figures it rests on; null where too few games are read. */
@@ -2780,7 +2798,7 @@ export interface components {
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
              */
             readonly roles: {
-                [key: string]: "player" | "status" | "slot" | "opponent";
+                [key: string]: "player" | "status" | "slot" | "opponent" | "market";
             };
         };
         /**

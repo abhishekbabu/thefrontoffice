@@ -21,6 +21,7 @@ const card = (player_id: string, name: string): PlayerCard => ({
   columns: { Player: name, Pos: "WR", Team: "BUF", Proj: "12.4" },
   values: { Proj: 12.4 },
   ruled_out: false,
+  folded: [],
   expected_return: null,
   dependence: null,
   dependences: [],
