@@ -10,10 +10,11 @@ from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 
 from thefrontoffice.adapters.outbound.competitions import trends
+from thefrontoffice.adapters.outbound.competitions.premier_league import teammates
 from thefrontoffice.adapters.outbound.platforms.fpl.client import FPLSource
 from thefrontoffice.adapters.outbound.platforms.fpl.errors import FPLAPIError
 from thefrontoffice.adapters.outbound.platforms.fpl.types import LiveStat, Player
-from thefrontoffice.domain.models import Opportunity, UsageTrend, UsageTrends
+from thefrontoffice.domain.models import Opportunity, RoleDependence, UsageTrend, UsageTrends
 from thefrontoffice.domain.models.trends import opportunity, trend
 
 logger = logging.getLogger(__name__)
@@ -55,12 +56,22 @@ def board(client: FPLSource, squad: Collection[int]) -> UsageTrends:
     results = client.get_results(window) if window else {}
     weeks = [results[week] for week in window]
     matches = _matches(client, len(finished))
+    catalog = client.get_players()
     found = [
         row
-        for player in client.get_players().values()
+        for player in catalog.values()
         if (row := read(player, weeks, played=matches(player.team), mine=player.id in squad)) is not None
     ]
-    return trends.board(found, recent=RECENT, season=SEASON)
+
+    def reasons(rows: Sequence[UsageTrend]) -> dict[str, RoleDependence]:
+        """The rising rows' teammate splits, read in one batch for them alone (`teammates.read`): each costs a player
+        summary for him and each regular at his club, kept until another gameweek finishes."""
+        shown = [catalog[int(t.player_id)] for t in rows]
+        roles = teammates.read(client, shown) if shown else None
+        found = {str(p.id): trends.boosted(roles.dependences(p)) for p in shown} if roles else {}
+        return {pid: role for pid, role in found.items() if role is not None}
+
+    return trends.board(found, recent=RECENT, season=SEASON, reasons=reasons)
 
 
 def _matches(client: FPLSource, finished: int) -> Callable[[str], int]:
@@ -91,6 +102,7 @@ def read(player: Player, weeks: Sequence[Mapping[int, LiveStat]], *, played: int
         held="mine" if mine else "free",
         games=len(recent),
         measures=measures(player, lines, recent, played),
+        starts=[line.starts > 0 for line in lines if line.matches],
     )
 
 

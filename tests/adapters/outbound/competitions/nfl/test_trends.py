@@ -100,3 +100,11 @@ def test_a_player_with_one_game_or_at_a_position_without_snaps_is_not_read() -> 
     roster = SleeperRoster(roster_id=1, owner_id=SLEEPER_USER_ID, player_ids=["te2", "k1"], starter_ids=[])
 
     assert board(week_of(LEAGUE, roster, [], players, lines=lines)).trends == []
+
+
+def test_a_backup_on_the_field_for_most_snaps_since_his_starter_went_out_is_a_new_starter() -> None:
+    [mayer] = [t for t in board(_week()).trends if t.name == "Michael Mayer"]
+    [steady] = [t for t in board(_week()).trends if t.name == "Steady Receiver"]
+
+    assert mayer.new_starter
+    assert not steady.new_starter

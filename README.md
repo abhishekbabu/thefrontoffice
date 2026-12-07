@@ -205,9 +205,12 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   xP likewise, as each gameweek's stood at the deadline), and his projected line lists only what his position is played for.
 - **Trends** (`GET …/players/trends`): each player's shares of the game over his last games against his season —
   NBA minutes and usage (last 5), NFL snap %, target share and touches (last 3), FPL minutes a match and xGI/90
-  (last 4 GWs) — up or down past a per-share step, a sixth of the season and a role's floor; a breakout is two up
-  and none down over 2+ games. Yours, plus the 15 biggest rising roles on the wire and on rivals' rosters, each with
-  the hurt teammate whose work he took (NBA, NFL); Today names the top rising free agent no to-do already does.
+  (last 4 GWs) — up or down past a per-share step, a sixth of the season and a role's floor; rising only while his
+  playing time (the first share) holds within 5%, a breakout two up and none down over 2+ games. Yours, plus the 15
+  biggest rising roles on the wire and on rivals' rosters (the answer counts all of the wire's), each with the hurt
+  teammate whose work he took, read for the shown rows in one batch, else "new starter": every recent game started
+  after under half before (NBA: the five longest first quarters; NFL: half the snaps; FPL: FPL's starts). Today names
+  the top rising free agent no to-do already does.
 - **Compare**: up to four players side by side, added from any player page,
   a move in Activity, or by name (NFL, NBA and FPL). Figures sit under their heading (this week,
   projected line, this season), and the best of each comparable row is
@@ -468,8 +471,11 @@ Players → Planner (`/planner`, where a competition offers it; FPL first) sched
 transfers (up to 12, each by what the best eleven gains each gameweek) and the chips over the 4
 gameweeks: a beam search (40 plans kept, the 8 best moves tried a gameweek, at most 3 moves and one
 hit a gameweek) that rolls a free transfer where two later beat one now, against making them all now.
-A chip with weeks left past the 4 plays only where it adds 1.5× its usual gameweek (Bench Boost,
-Triple Captain), or 20 points (Wildcard) or 15 (Free Hit); moves are weighed one at a time.
+Moves are scored jointly: each gameweek re-picks the best eleven with every transfer made (16 sets
+re-scored per plan and gameweek), and Bench Boost and Triple Captain are valued on that squad. A Free
+Hit fields that gameweek's best affordable fifteen; each half's chips are separate. A chip with
+gameweeks left past the 4 plays only where it beats the best of those gameweeks were each like the
+4 (their median plus Blom's expected maximum in robust spreads).
 
 An FPL player's drawer has four tabs: the week (fixture, xPts, form, his
 position's underlying numbers, set pieces, and the market), his game log from

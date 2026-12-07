@@ -10,6 +10,7 @@ import { answer, FILTERS, filtered, type TrendFilter } from "@/components/league
 import { Moves, TrendLine } from "@/components/league/players/trend-rows";
 import { RoleChip } from "@/components/league/roles/role-chip";
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/overlays/hint";
 import { Card, CardHeader } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { MARKER } from "@/components/ui/controls/tabs";
@@ -31,6 +32,12 @@ const TrendsPanelMessage = UiSchema.TaggedEnum({
   RequestedOpenDrawers: { open: DrawerState },
   RequestedCloseDrawers: {},
 });
+
+/** A row's reason: a fixed sliver of a phone's row, truncated with its tooltip in full; up to 10rem beyond. */
+const WHY = "w-16 shrink-0 overflow-hidden md:w-auto md:max-w-40 md:shrink";
+
+/** What a new starter's tag says in full. */
+const STARTER_NOTE = "Started each of his recent games after mostly coming off the bench";
 
 /** What an empty filter says; the wire's says nothing, its answer above having said it. */
 const EMPTY: Record<TrendFilter, string> = {
@@ -83,27 +90,44 @@ export const TrendsPanel = Html.component({
     const row = (trend: UsageTrend) =>
       h.li
         .key(trend.player_id)
-        .class("flex min-h-11 items-center gap-3 border-b border-border px-4 py-1.5 last:border-b-0")
+        .class("flex min-h-11 items-center gap-2 border-b border-border px-4 py-1.5 last:border-b-0 md:gap-3")
         .children(
           h.span.class("max-md:hidden").children(TrendLine(h, trend)),
           h.button
             .attrs({
               type: "button",
-              class: "min-w-0 shrink truncate text-left text-[13px] font-medium hover:underline",
+              class: "min-w-12 shrink truncate text-left text-[13px] font-medium hover:underline",
             })
             .on("click", TrendsPanelMessage.ClickedPlayer({ id: trend.player_id }))
             .children(trend.name),
-          trend.breakout && Badge(h, { variant: "ok", appearance: "pill" }).children("Breakout"),
+          // In a word, shortened on a phone; a screen reader hears it whole.
+          trend.breakout &&
+            Badge(h, { variant: "ok", appearance: "pill", class: "shrink-0 max-sm:px-1.5" }).children(
+              h.span.class("max-sm:sr-only").children("Breakout"),
+              h.span.attrs({ class: "sm:hidden", "aria-hidden": "true" }).children("BO"),
+            ),
           Moves(h, trend, "ml-auto"),
-          trend.reason &&
-            h.span.class("max-w-40 min-w-0 max-lg:hidden").children(RoleChip(h, { id: trend.player_id, role: trend.reason, short: true })),
+          // Why, where it is known: a teammate out, else a promotion. Truncated on a phone, in full on hover or focus.
+          trend.reason
+            ? h.span.class(WHY).children(RoleChip(h, { id: trend.player_id, role: trend.reason, short: true }))
+            : trend.new_starter &&
+              h.span.class(WHY).children(
+                Hint(h, {
+                  key: `starter-${trend.player_id}`,
+                  props: { label: STARTER_NOTE, name: `New starter. ${STARTER_NOTE}`, class: "min-w-0 max-w-full" },
+                  slots: { content: Badge(h, { variant: "info", class: "block max-w-full truncate px-1.5" }).children("New starter") },
+                }),
+              ),
           trend.held === "free" &&
             h.span.class("flex shrink-0 items-center").children(
-              IconButton(h, {
+              // A phone taps the name for the same drawer, and has no room for both.
+              h.span.class("max-md:hidden").children(
+                IconButton(h, {
                 key: `add-${trend.player_id}`,
                 props: { label: `Add ${trend.name}: open him`, icon: "plus", variant: "ghost" },
-                onEmit: { Clicked: () => TrendsPanelMessage.ClickedPlayer({ id: trend.player_id }) },
-              }),
+                  onEmit: { Clicked: () => TrendsPanelMessage.ClickedPlayer({ id: trend.player_id }) },
+                }),
+              ),
               board?.watchable &&
                 WatchToggle(h, {
                   key: `watch-${trend.player_id}`,
@@ -131,7 +155,7 @@ export const TrendsPanel = Html.component({
           ? QueryState(h, result, { lines: 6 })
           : Card(h).children(
               CardHeader(h).children(h.span("Usage trends"), h.span.class("normal-case tracking-normal").children(`${board.recent} vs ${board.season}`)),
-              h.p.class("px-4 pt-3 text-[15px] font-semibold").children(answer(board.trends)),
+              h.p.class("px-4 pt-3 text-[15px] font-semibold").children(answer(board)),
               h.div.class("flex flex-wrap items-center gap-2 border-b border-border px-4 py-3").children(
                 ...FILTERS.map(({ id, label }) =>
                   ToggleChip(h, {

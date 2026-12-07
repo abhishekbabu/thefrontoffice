@@ -1,7 +1,7 @@
 from support.nba import box_scores, game_log, make_player
 
-from thefrontoffice.adapters.outbound.competitions.nba.trends import read
-from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBASeason
+from thefrontoffice.adapters.outbound.competitions.nba.trends import read, started, starters
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, NBASeason
 
 WARE = make_player("Kel'el Ware", "C", "mia", key="ware")
 
@@ -42,3 +42,34 @@ def test_a_player_the_box_scores_cannot_place_or_with_one_game_is_left_out() -> 
     stranger = make_player("Nobody Known", key="nobody")
 
     assert read([(WARE, "free"), (stranger, "free")], scores, {}) == []
+
+
+def _game(pid: str, day: int, opening: float, minutes: float = 30.0) -> NBAGameLog:
+    return NBAGameLog(
+        player_id=pid, date=f"2026-11-{day:02d}", opponent="BOS", stats={}, team="MIA", minutes=minutes, opening=opening
+    )
+
+
+def _club(days: range, ware: dict[int, float]) -> dict[str, list[NBAGameLog]]:
+    """Five regulars who open every game at 600 seconds of the first quarter, and Ware, who opens with `ware`'s."""
+    logs = {f"r{i}": [_game(f"r{i}", d, 600.0 - i) for d in reversed(days)] for i in range(5)}
+    return logs | {"w1": [_game("w1", d, ware.get(d, 0.0)) for d in reversed(days)]}
+
+
+def test_the_five_longest_first_quarters_started_the_game() -> None:
+    scores = box_scores(_club(range(1, 3), {1: 120.0, 2: 700.0}), {"w1": "Kel'el Ware"})
+
+    cutoff = starters(scores)
+
+    assert cutoff == {("MIA", "2026-11-01"): 596.0, ("MIA", "2026-11-02"): 597.0}
+    assert started(scores.logs["w1"], cutoff) == [False, True]
+    assert started([_game("x", 9, 0.0)], cutoff) == [False]
+
+
+def test_a_player_promoted_into_the_lineup_is_a_new_starter() -> None:
+    bench = dict.fromkeys(range(1, 6), 150.0)
+    scores = box_scores(_club(range(1, 11), bench | dict.fromkeys(range(6, 11), 700.0)), {"w1": "Kel'el Ware"})
+
+    [row] = read([(WARE, "free")], scores, {})
+
+    assert row.new_starter

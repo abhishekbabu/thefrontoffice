@@ -409,6 +409,8 @@ class NBAGameLog:
     team: str = ""
     """The club he played it for, as Sleeper abbreviates it: what a split by who else played is read within."""
     minutes: float = 0.0
+    opening: float = 0.0
+    """Seconds he played of the first quarter: Sleeper names no starters, and the five who play most of it are."""
 
     def get(self, key: str) -> float:
         """A category, treating an absent key as the nought it stands for."""

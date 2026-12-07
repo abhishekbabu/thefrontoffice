@@ -3746,9 +3746,10 @@ export interface components {
             expected: number;
             /**
              * Rolled
-             * @description Whether a free move was kept for later: none made, one there to make, no boost freeing them.
+             * @description Whether a free move was kept for later: none made, one there to make, no boost, and free moves that carry over (`MoveRenewal.rolls`).
+             * @default false
              */
-            readonly rolled: boolean;
+            rolled: boolean;
         };
         /**
          * PlannedMove
@@ -5936,6 +5937,12 @@ export interface components {
             lift: number;
             /** @description The teammate whose absence his role grew in, where one is out; null otherwise. */
             reason: components["schemas"]["RoleDependence"] | null;
+            /**
+             * New Starter
+             * @description Whether he started each of his recent games after coming off the bench before.
+             * @default false
+             */
+            new_starter: boolean;
         };
         /**
          * UsageTrends
@@ -5957,6 +5964,18 @@ export interface components {
              * @description Biggest lift first.
              */
             trends: components["schemas"]["UsageTrend"][];
+            /**
+             * Wire Rising
+             * @description Every rising role nobody holds, the board's cap aside: what the page opens on.
+             * @default 0
+             */
+            wire_rising: number;
+            /**
+             * Wire Breakouts
+             * @description How many of `wire_rising` are breaking out.
+             * @default 0
+             */
+            wire_breakouts: number;
             /**
              * Watchable
              * @description Whether a free agent can be starred, so the to-do list names an add once his role opens.

@@ -16,6 +16,7 @@ import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
 import { allowanceText, budgetLine, headline, moveText, optionLine, signed } from "@/panels/planner/lines";
+import { adds, nowLabel } from "@/panels/planner/words";
 
 /**
  * The moves worth making over the periods ahead, Players' fourth mode where a competition plans them
@@ -63,7 +64,7 @@ export const PlannerPanel = Html.component({
 /** The plan's card: what it gains, a line a period, then the options it beat. */
 function Plan<M>(h: Html.H<M>, plan: MovePlan) {
   const compared = [
-    ...(plan.now ? [{ label: "Transfer now", option: plan.now }] : []),
+    ...(plan.now ? [{ label: nowLabel(plan), option: plan.now }] : []),
     ...plan.alternatives.map((option, i) => ({ label: `Option ${i + 2}`, option })),
   ];
 
@@ -76,7 +77,7 @@ function Plan<M>(h: Html.H<M>, plan: MovePlan) {
       h.p
         .class(cn("font-display text-[19px] font-semibold tracking-tight tabular-nums", toneText(plan.best.gain > 0 ? "good" : "neutral")))
         .children(headline(plan)),
-      plan.now && Meta(h, { as: "p" }).children(`Transfer now ${signed(plan.now.gain)}`),
+      plan.now && Meta(h, { as: "p" }).children(`${nowLabel(plan)} ${signed(plan.now.gain)}`),
     ),
     Steps(h, plan),
     compared.length > 0 &&
@@ -112,7 +113,7 @@ function Plan<M>(h: Html.H<M>, plan: MovePlan) {
 function Steps<M>(h: Html.H<M>, plan: MovePlan) {
   const steps = plan.best.steps;
   const period = (steps[0]?.label ?? "").replace(/\s*\d+$/, "");
-  const allowance = plan.budget.some((budget) => budget.kind === "adds") ? "Adds" : "FT";
+  const allowance = adds(plan) ? "Adds" : "FT";
   const boosts = steps.some((step) => step.boost) || plan.budget.some((budget) => budget.kind === "chips");
   const cell = "px-3 max-md:px-2";
 

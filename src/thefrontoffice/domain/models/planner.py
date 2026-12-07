@@ -5,7 +5,10 @@ A competition supplies what the search needs (`PlanInputs`) and the generic sear
 answers with the schedule worth most over the periods (`MovePlan`).
 """
 
-from pydantic import BaseModel, Field, computed_field
+from collections.abc import Set
+from typing import Protocol, runtime_checkable
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from thefrontoffice.domain.models.moves import MoveBudget
 
@@ -47,24 +50,37 @@ class Boost(BaseModel):
     """A one-off power to play on one period: a chip."""
 
     name: str = Field(description="'Bench Boost', 'Wildcard'.")
+    key: str = Field(
+        default="",
+        description="Which issue of it, where a league issues one twice a season: 'bboost:1-19'. Two issues are two "
+        "boosts, each played once; empty reads as `name`.",
+    )
     periods: list[int] = Field(description="The periods it can be played on, by `PlanPeriod.period`.")
     gains: list[float] = Field(
         default_factory=list,
-        description="What playing it adds in each period, `PlanInputs.periods` order, the roster as it stands; "
-        "empty for one whose worth is in the moves it frees.",
+        description="What playing it would add in each period, `PlanInputs.periods` order, the roster as it stands — "
+        "those outside `periods` too, which its week is measured against; empty for one whose worth is in the moves "
+        "it frees.",
     )
     frees_moves: bool = Field(
         default=False, description="Its period's moves cost nothing and leave the banked ones be: a Wildcard."
     )
-    reverts: bool = Field(
+    rebuilds: bool = Field(
         default=False,
-        description="Its period's moves are free and undone after it: a Free Hit. Implies `frees_moves`.",
+        description="Its period is played by a roster picked whole for it and undone after, so no move is made in "
+        "it and the banked ones are left be: a Free Hit. What that roster adds is its `gains`.",
     )
-    least: float = Field(
-        default=0.0,
-        description="The least it must add in a period to be played there, the moves it frees included: what keeping "
-        "it for a period past the plan is worth; 0 for one that expires inside it.",
+    later: int = Field(
+        default=0,
+        description="Periods it can still be played on after the plan's last: 0 for one that expires inside it, which "
+        "is played or lost; one with some is played inside the plan only where it beats what keeping it is worth "
+        "(`application.planning.threshold`).",
     )
+
+    @property
+    def id(self) -> str:
+        """`key`, or `name` where the league issues it once."""
+        return self.key or self.name
 
 
 class MoveRenewal(BaseModel):
@@ -77,8 +93,24 @@ class MoveRenewal(BaseModel):
     )
 
 
+@runtime_checkable
+class Lineups(Protocol):
+    """What a period expects with several moves made at once, the lineup re-picked with all of them.
+
+    Moves scored one at a time add up wrong: two forwards bought for one place both count, and a chip is
+    valued on a roster about to change. A competition that can re-pick its lineup scores the moves jointly.
+    """
+
+    def expected(self, k: int, moves: Set[str], boost: str) -> float:
+        """What period `k` (`PlanInputs.periods` order) expects with `moves` (by `move_id`) made and `boost`
+        (by `Boost.id`, empty for none) played, on the same footing as `PlanPeriod.base`."""
+        ...
+
+
 class PlanInputs(BaseModel):
     """What a competition hands the planner: the periods, the moves on offer, the allowance and the boosts."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     periods: list[PlanPeriod] = Field(default_factory=list)
     candidates: list[CandidateMove] = Field(default_factory=list)
@@ -94,6 +126,11 @@ class PlanInputs(BaseModel):
         default_factory=dict, description="Places left in each capped group (`CandidateMove.joins`): club → 1."
     )
     budget: list[MoveBudget] = Field(default_factory=list, description="The budget as the page shows it.")
+    lineups: Lineups | None = Field(
+        default=None,
+        exclude=True,
+        description="Scores a period's moves jointly; None adds up each move's `gains` and each boost's alone.",
+    )
 
 
 class PlanStep(BaseModel):
@@ -106,12 +143,11 @@ class PlanStep(BaseModel):
     hits: float = Field(default=0.0, description="What the moves past the free ones cost, in points.")
     boost: str = Field(default="", description="The boost played on it: 'Bench Boost'; empty for none.")
     expected: float = Field(description="What the period expects with the plan as made so far, hits taken off.")
-
-    @computed_field
-    @property
-    def rolled(self) -> bool:
-        """Whether a free move was kept for later: none made, one there to make, no boost freeing them."""
-        return not self.moves and self.free > 0 and not self.boost
+    rolled: bool = Field(
+        default=False,
+        description="Whether a free move was kept for later: none made, one there to make, no boost, and free moves "
+        "that carry over (`MoveRenewal.rolls`).",
+    )
 
 
 class PlanOption(BaseModel):
