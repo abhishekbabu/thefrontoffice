@@ -8,10 +8,15 @@ describe("the strip", () => {
       ["Record", "2-4"],
       ["All-play", "27-27"],
       ["Luck", "−1.0 W"],
-      ["Lineup", "91%"],
+      ["Lineup", "90%"],
     ]);
 
     expect(strip(luck({ lineup: null }), team({ record: null, luck: null })).map((s) => s.label)).toEqual(["All-play"]);
   });
 
+  it("never rounds a lineup short of the best up to all of it", () => {
+    const lineup = { unit: "starts" as const, scored: 231, best: 232, share: 0.9957 };
+
+    expect(strip(luck({ lineup }), team()).find((s) => s.label === "Lineup")?.value).toBe("99%");
+  });
 });

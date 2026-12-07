@@ -29,7 +29,7 @@ describe("Season", () => {
 
         assert.include(text, "Unlucky");
 
-        assert.include(text, "91%");
+        assert.include(text, "90%");
 
         assert.include(text, "Left on the bench");
 

@@ -35,7 +35,7 @@ export function strip(luck: SeasonLuck, mine: TeamLuck): Stat[] {
     mine.record ? figure("Record", record(mine.record)) : null,
     figure("All-play", record(mine.all_play)),
     mine.luck === null || mine.luck === undefined ? null : figure("Luck", luckValue(mine.luck), tone),
-    share === null || share === undefined ? null : figure("Lineup", `${Math.round(share * 100)}%`),
+    share === null || share === undefined ? null : figure("Lineup", `${Math.floor(share * 100)}%`),
   ].filter((stat): stat is Stat => stat !== null);
 }
 
