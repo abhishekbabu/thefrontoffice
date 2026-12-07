@@ -120,6 +120,26 @@ class YahooRead:
         return served_at(self.query, self.league)
 
     @property
+    def what(self) -> str:
+        """What it is, in a word or two, for saying which of a league's reads are stale."""
+        query = self.query
+        if query.startswith(LEAGUES_PREFIX):
+            return "leagues"
+        if query.startswith("team/"):
+            roster = query.split("/", 2)[2]
+            if roster.startswith("roster;week="):
+                return "past lineups"
+            if roster.startswith("roster;date="):
+                return "daily lineups"
+            return "averages" if "/stats" in roster else "rosters"
+        head = query.split("/", 1)[0].split(";", 1)[0]
+        if head == "transactions":
+            return "pending moves" if ";" in query else "moves"
+        if head == "players" and self.player_keys and "/stats" in query:
+            return "averages"
+        return head
+
+    @property
     def lookup(self) -> bool:
         """Whether it asks for players by key or by name, which no plan can know in advance."""
         return bool(self.player_keys or self.search)

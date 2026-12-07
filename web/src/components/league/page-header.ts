@@ -162,7 +162,9 @@ export function LeagueHeader<M, C extends View.Children<M> = []>(
         .class("flex flex-wrap items-center gap-2")
         .children(
           children,
+          // Where the freshness banner shows, the refresh is its, so a page has one.
           competition.refreshes &&
+            !competition.dates_reads &&
             Refresh(h, { key: "refresh", props: { competition: competition.key, league: league.league_id } }),
         ),
     ],

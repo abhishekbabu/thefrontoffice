@@ -10,6 +10,14 @@ type Access = Literal["live", "ok", "expired", "capture"]
 when last sent (`ok`) or refused (`expired`); or from what a browser sync carried (`capture`)."""
 
 
+class StaleRead(BaseModel):
+    """One kind of read a league's pages stand on, held past the time it stays fresh."""
+
+    what: str = Field(description="What it is, in a word or two: rosters, scoreboard, players.")
+    count: int = Field(description="How many of the league's reads of this kind are stale.")
+    since: datetime = Field(description="When the oldest of them was read, aware UTC.")
+
+
 class Freshness(BaseModel):
     """How current one league's reads are, for the banner every page carries."""
 
@@ -24,6 +32,9 @@ class Freshness(BaseModel):
     stale: int = Field(
         default=0,
         description="How many of the league's reads stand on a copy held past the time it stays fresh.",
+    )
+    stale_reads: list[StaleRead] = Field(
+        default_factory=list, description="What those stale reads are, by kind, the oldest first."
     )
     sync_due: bool = Field(
         default=False,

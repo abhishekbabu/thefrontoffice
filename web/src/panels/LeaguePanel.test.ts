@@ -85,6 +85,18 @@ describe("the league table", () => {
       }),
     );
 
+    it.effect("leaves points out where no team has any, as in a league won on categories", () =>
+      Effect.gen(function* () {
+        answering([standing(1, "Rival", "4", { points: "", record: "5-1" }), standing(2, "Mine", "5", { points: "", record: "4-2" })]);
+
+        const play = yield* table;
+
+        const heads = play.root.all(HtmlLocator.role("columnheader")).map(Locator.textOf);
+
+        assert.deepStrictEqual(heads, ["#", "Team", "Record"]);
+      }),
+    );
+
     it.effect("says what each team needs, where the competition reads needs", () =>
       Effect.gen(function* () {
         answering([standing(1, "Rival", "4"), standing(2, "Mine", "5", { is_mine: true })]);

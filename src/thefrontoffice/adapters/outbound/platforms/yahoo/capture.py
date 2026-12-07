@@ -48,6 +48,7 @@ from thefrontoffice.domain.models import (
     CaptureStatus,
     CaptureStep,
     Freshness,
+    StaleRead,
 )
 
 logger = logging.getLogger(__name__)
@@ -482,31 +483,50 @@ class YahooCapture:
         only what is kept."""
         synced = self._cache.lookup(SYNCED, timedelta.max)
         synced_at = synced.stored_at if synced is not None else None
-        stale = self._stale(league_key)
+        stale_reads = self._stale(league_key)
+        stale = sum(read.count for read in stale_reads)
         if self._active:
             due = synced_at is None or (
                 self._sync_every is not None and datetime.now(UTC) - synced_at > self._sync_every
             )
-            return Freshness(session="capture", as_of=synced_at, synced_at=synced_at, stale=stale, sync_due=due)
+            return Freshness(
+                session="capture",
+                as_of=synced_at,
+                synced_at=synced_at,
+                stale=stale,
+                stale_reads=stale_reads,
+                sync_due=due,
+            )
         if self._session is None:
-            return Freshness(session="live", as_of=datetime.now(UTC), synced_at=synced_at, stale=stale)
+            return Freshness(
+                session="live", as_of=datetime.now(UTC), synced_at=synced_at, stale=stale, stale_reads=stale_reads
+            )
         status = self._session.status()
         return Freshness(
-            session="expired" if status.expired else "ok", as_of=status.fetched_at, synced_at=synced_at, stale=stale
+            session="expired" if status.expired else "ok",
+            as_of=status.fetched_at,
+            synced_at=synced_at,
+            stale=stale,
+            stale_reads=stale_reads,
         )
 
-    def _stale(self, league_key: str) -> int:
-        """How many of the league's reads, and of what its pages asked for (`_ask`), are held past their TTL: each
-        page showing one shows what Yahoo said that long ago. One not held at all is missing, not stale."""
+    def _stale(self, league_key: str) -> list[StaleRead]:
+        """Which of the league's reads are held past their TTL, by kind, the oldest first: each page showing one
+        shows what Yahoo said that long ago. One not held at all is missing, not stale."""
         found = self._game_league(league_key)
         if found is None:
-            return 0
+            return []
         reads = {read.path: read for read in self._reads(*found)}
-        return sum(
-            1
-            for read in reads.values()
-            if self._cache.lookup(read.path, read.ttl) is None
-            and self._cache.lookup(read.path, timedelta.max) is not None
+        held: dict[str, list[datetime]] = {}
+        for read in reads.values():
+            if self._cache.lookup(read.path, read.ttl) is not None:
+                continue
+            kept = self._cache.lookup(read.path, timedelta.max)
+            if kept is not None:
+                held.setdefault(read.what, []).append(kept.stored_at)
+        return sorted(
+            (StaleRead(what=what, count=len(ats), since=min(ats)) for what, ats in held.items()),
+            key=lambda stale: stale.since,
         )
 
 
