@@ -260,9 +260,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   played counts the starts actually made, from Yahoo's lineup that day and the box scores), linking the Schedule grid, or each starter's fixture difficulty (FPL). The Schedule grid (`/grid`, wherever a
   competition draws one) leads with its answer in a line, then every club across the league's lineup periods — the
   NFL's weeks from the one shown through the fantasy final (playoff weeks starred, each opponent's rank against the
-  position picked, byes and a playoff run in a word), FPL's fixture ticker over the next 6 gameweeks (FPL's difficulty
+  position picked as it stood entering that week — a week after the next one, as of the latest played, said so — each
+  week's fantasy opponent and the clubs they hold, byes and a playoff run in a word), FPL's fixture ticker over the next 6 gameweeks (FPL's difficulty
   per match, blanks, doubles, Σ, your squad's clubs), or a daily league's fantasy week, every day of it (a day with no games says so): each day's opponent (`@` away; `+`/`−` a defense in the league's
-  softest/toughest quarter against every position, or against the positions picked), games,
+  softest/toughest quarter against every position, or against the positions picked by their average rank), games,
   Fits (games on a day your lineup has a slot open; with position chips, one any picked position can fill by the league's slots, preset from Free agents' position filter, G or F as its positions), Off (games on a day fewer clubs play than the week's median day) and
   back-to-backs, the clubs your and your opponent's players are on, and each day's clubs playing and both lineups' starts;
   day chips keep the clubs playing every day checked, and a club opens its free agents. A week's real games grouped by kickoff, each naming your

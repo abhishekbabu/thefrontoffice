@@ -60,6 +60,13 @@ class GridPeriod(BaseModel):
         default_factory=list,
         description="The positions a pickup could start at in it: each a slot left open can take. Empty where none.",
     )
+    facing: str = Field(
+        default="", description="Your fantasy opponent in it, where the league's schedule says; empty where not."
+    )
+    against: dict[str, int] = Field(
+        default_factory=dict,
+        description="That opponent's rostered players on each club, by club; empty where `facing` is.",
+    )
 
 
 class GridRow(BaseModel):

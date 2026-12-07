@@ -195,7 +195,7 @@ export const GridPanel = Html.component({
                   "+ soft, − tough (the scale's quarters)",
                   grid.periods.some((p) => p.mark) && `★ ${grid.periods.find((p) => p.mark)?.mark ?? ""}`,
                   grid.numbered && "the number is the rank, 1 the easiest",
-                  board.fits && "Y/O: your and your opponent's players",
+                  (board.fits || grid.periods.some((p) => p.facing)) && "Y/O: your players, and that period's opponent's",
                 ]
                   .filter(Boolean)
                   .join(" · "),

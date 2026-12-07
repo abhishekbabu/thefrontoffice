@@ -163,5 +163,17 @@ describe("the schedule grid", () => {
         assert.notInclude(text, "Fits");
       }),
     );
+
+    it.effect("marks each week's fantasy opponent and the clubs they hold that week", () =>
+      Effect.gen(function* () {
+        const facing = WEEKS.periods.map((p) => (p.key === "16" ? { ...p, facing: "Rival", against: { DET: 2 } } : p));
+
+        const play = yield* open({ ...WEEKS, periods: facing });
+
+        yield* play.expect(HtmlLocator.label("Rival has 2 here")).toExist();
+
+        assert.include(play.root.text(), "FacingRival");
+      }),
+    );
   });
 });

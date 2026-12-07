@@ -31,6 +31,20 @@ function GameCell<M>(h: Html.H<M>, game: Game, picked: readonly string[], number
   });
 }
 
+/** "O2": the period's fantasy opponent holds two players on `club`, said in words to a reader; nothing where none. */
+function Against<M>(h: Html.H<M>, day: Day | undefined, club: string) {
+  const held = day?.against[club] ?? 0;
+
+  if (!held || !day) return null;
+
+  return h.span
+    .attrs({
+      "aria-label": `${day.facing} has ${held} here`,
+      class: "block font-mono text-[10.5px] text-muted-foreground",
+    })
+    .children(`O${held}`);
+}
+
 /** A club and whose players it carries: "Y2" yours, "O1" your opponent's, in words to a reader. */
 function ClubLink<M>(h: Html.H<M>, row: Row, href: string) {
   const held = [row.yours && `${row.yours} yours`, row.theirs && `${row.theirs} your opponent's`].filter(Boolean).join(", ");
@@ -160,6 +174,7 @@ export function GridTable<M>(
         summary("Teams", teams),
         counted && summary("You", (i) => String(days[i]?.yours ?? 0)),
         counted && summary("Opp", (i) => String(days[i]?.theirs ?? 0)),
+        days.some((d) => d.facing) && summary("Facing", (i) => days[i]?.facing ?? ""),
         fits && summary("Open", (i) => String(days[i]?.open ?? 0)),
       ),
       h.tbody.children(
@@ -192,6 +207,7 @@ export function GridTable<M>(
                     games.length
                       ? games.map((game, n) => h.span.key(String(n)).children(GameCell(h, game, picked, grid.numbered)))
                       : grid.idle && (days[i]?.teams ?? 0) > 0 && h.span.class("font-mono text-[11px] uppercase text-muted-foreground").children(grid.idle),
+                    Against(h, days[i], row.club),
                   ),
               ),
             ),

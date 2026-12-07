@@ -109,3 +109,20 @@ def test_a_clubs_strength_is_its_defense_against_every_position_then_each_one_it
 
 def _no(club: str) -> list[GridStrength]:
     return []
+
+
+def test_each_period_can_read_its_opponents_by_its_own_ranks() -> None:
+    periods = _periods("", "")
+    by_period = [lambda club: _ranked(1), lambda club: _ranked(9)]
+
+    [_, det] = schedule_grid.rows(periods, [(0, "DET", "ATL"), (1, "DET", "ATL")], _no, by_period=by_period)
+
+    assert [week[0].strength[0].rank for week in det.games] == [1, 9]
+
+
+def test_a_rank_read_as_of_another_period_says_so_after_its_detail() -> None:
+    allowed = {("ATL", "RB"): Matchup(opponent="ATL", position="RB", allowed=20.0, rank=2, defenses=32)}
+
+    strength = schedule_grid.matchup_strengths(allowed, {"ATL": Defense("ATL", 5, 32)}, ["RB"], "rank as of W14")
+
+    assert all(s.detail.endswith("· rank as of W14") for s in strength("ATL"))
