@@ -221,7 +221,15 @@ export const RostersPanel = Html.component({
 
       AsyncResult.isSuccess(roster) &&
         h.div.class("flex flex-col gap-4 p-5").children(
-          // The table on a wide screen; the grouped roster on a phone, where seventeen columns cannot fit.
+          // The grouped roster on a phone, where seventeen columns cannot fit; the table on a wide screen.
+          h.div.class("md:hidden").children(
+            GroupedRoster(h, {
+              players: roster.value,
+              drops,
+              onOpen: open,
+              locked: (id) => mine && untouchables.includes(id),
+            }),
+          ),
           Card(h, "max-md:hidden").children(
             CardHeader(h).children(
               h.span.class("flex items-center gap-1").children(
@@ -247,14 +255,6 @@ export const RostersPanel = Html.component({
               onSort: (sort) => RostersPanelMessage.ClickedSortHeader({ sort }),
               untouchable: mine ? (id) => untouchables.includes(id) : undefined,
               roster: { drops, lock: mine ? at : undefined },
-            }),
-          ),
-          h.div.class("md:hidden").children(
-            GroupedRoster(h, {
-              players: roster.value,
-              drops,
-              onOpen: open,
-              locked: (id) => mine && untouchables.includes(id),
             }),
           ),
           // Nothing planned is a line that opens to plan one, not a card saying so.

@@ -172,7 +172,7 @@ export const PAGE_ANSWERS = {
   "/api/competitions/nfl-sleeper/leagues/L1/roster": PLAYERS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams": TEAMS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams/2/roster": PLAYERS,
-  "/api/competitions/nfl-sleeper/leagues/L1/plans": [],
+  "/api/competitions/nfl-sleeper/leagues/L1/plans": { moves: [], move: "waiver" },
   "/api/competitions/nfl-sleeper/leagues/L1/free-agents": FREE_AGENTS,
   "/api/competitions/nfl-sleeper/leagues/L1/watchlist": { player_ids: [] },
   "/api/competitions/nfl-sleeper/leagues/L1/players/wr9": FREE_AGENT,
