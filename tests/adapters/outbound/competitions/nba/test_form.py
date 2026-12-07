@@ -174,6 +174,29 @@ def test_a_players_game_log_is_every_game_in_the_window_newest_first() -> None:
     assert games[0].date == "2026-01-01"
 
 
+def _season(n: int) -> dict[str, list[NBAGameLog]]:
+    """`n` games, one a day from 1 December, newest first as Sleeper's logs are kept."""
+    return {"p1": [_game(f"2025-12-{i + 1:02d}", pts=i) for i in reversed(range(n))]}
+
+
+@pytest.mark.parametrize("season", ["2026", None], ids=["a season named", "the season being played"])
+def test_his_run_before_a_day_is_his_last_fifteen_games_of_the_season_before_it(season: str | None) -> None:
+    form = SleeperNBAForm(client=FakeSleeperNBA(logs=_season(25)), season=season)
+
+    games = form.games_before("Nikola Jokic", date(2025, 12, 21))
+
+    assert len(games) == RECENT_GAMES
+    assert (games[0].date, games[-1].date) == ("2025-12-20", "2025-12-06")
+    assert form.games_before("Someone Else Entirely", date(2025, 12, 21)) == []
+
+
+def test_a_season_whose_games_will_not_load_fails_his_run_before_a_day() -> None:
+    form = SleeperNBAForm(client=FakeSleeperNBA(error=SleeperAPIError("down")), season="2026")
+
+    with pytest.raises(SleeperAPIError):
+        form.games_before("Nikola Jokic", date(2025, 12, 21))
+
+
 def test_a_players_profile_is_his_catalog_entry() -> None:
     form = _form()
 

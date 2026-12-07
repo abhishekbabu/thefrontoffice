@@ -298,7 +298,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   they were added for (the week, in a points league), trades on being ahead since. A week with no chance kept before it
   began (before keeping started, or first read mid-week) is filled by its replay, marked replayed; a league with fewer than 10 settled weeks also shows every league's pooled. How the
   projections missed your players by position and player: Sleeper's for NFL and NBA (fantasy points, or category value
-  in a category league), FPL's xP against points; a league with no tie to forecast (FPL classic) leads on that. Below the live record, every matchup of the finished weeks replayed after the fact (NFL; each week once,
+  in a category league), FPL's xP against points; a league with no tie to forecast (FPL classic) leads on that. Below the live record, every matchup of the finished weeks replayed after the fact (NFL and NBA; each week once,
   kept). Each sell-high/buy-low call on your roster or a drawer is kept as first made and graded four weeks later on
   the player's recent figure: a sell is right where it fell, a buy where it rose.
 - **AI, if you add a key**: a verdict on each to-do item and free agent, and an
