@@ -1480,6 +1480,42 @@ export interface components {
             readonly tone: "neutral" | "good" | "warning";
         };
         /**
+         * ClubWeek
+         * @description One club in a week where lineups are set a day at a time: whose players it carries, and how soft it plays.
+         */
+        ClubWeek: {
+            /**
+             * Club
+             * @description As the week's games abbreviate it.
+             */
+            club: string;
+            /**
+             * Yours
+             * @description Your rostered players on it.
+             * @default 0
+             */
+            yours: number;
+            /**
+             * Theirs
+             * @description Your opponent's rostered players on it.
+             * @default 0
+             */
+            theirs: number;
+            /**
+             * Defense
+             * @description How much it gives up, against the rest, in words: '4th-softest of 30'. Empty where unread.
+             * @default
+             */
+            defense: string;
+            /**
+             * Tone
+             * @description Good for a defense in the softest quarter to play against, a warning in the toughest.
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "good" | "warning";
+        };
+        /**
          * Competition
          * @description One registry entry as the picker sees it: who it is, what it can do, and whether it can be opened.
          */
@@ -2238,6 +2274,12 @@ export interface components {
              */
             label: string;
             /**
+             * Day
+             * Format: date
+             * @description The day itself, so two days can be told apart as consecutive.
+             */
+            day: string;
+            /**
              * Yours
              * @description Your players who can play that day — none in an injured slot or ruled out for it — as many as your lineup's slots seat.
              */
@@ -2247,6 +2289,12 @@ export interface components {
              * @description Your opponent's, counted the same way.
              */
             theirs: number;
+            /**
+             * Open
+             * @description Scoring slots your lineup leaves empty that day, where a pickup's game would start; none on a day already played.
+             * @default 0
+             */
+            open: number;
         };
         /**
          * LoggedMove
@@ -3810,6 +3858,11 @@ export interface components {
              * @description Each day of the week with games, in order, and the games each side's lineup can start on it, where lineups are set a day at a time; empty elsewhere.
              */
             days: components["schemas"]["LineupDay"][];
+            /**
+             * Clubs
+             * @description Every club playing that week, alphabetical, where lineups are set a day at a time; empty elsewhere.
+             */
+            clubs: components["schemas"]["ClubWeek"][];
         };
         /**
          * Spot
@@ -7383,6 +7436,8 @@ export interface operations {
                 limit?: number;
                 /** @description Keep only this position. Empty keeps all. */
                 position?: string;
+                /** @description Keep only this club's players, as its table abbreviates it. Empty keeps all. */
+                club?: string;
                 /** @description Substring match across a row's own values. */
                 search?: string;
                 /** @description One of the page's `views` to list instead of the whole pool. Empty is the pool. */

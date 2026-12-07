@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from support.nba import FakeSleeperNBA, make_player
 
+from thefrontoffice.adapters.outbound.competitions.matchups import Defense
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, week
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, FIELD_GOALS, PACIFIC, POINTS, TURNOVERS
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
@@ -439,3 +440,32 @@ def test_each_day_of_the_week_carries_the_games_each_sides_lineup_can_start() ->
 
     assert [(d.yours, d.theirs) for d in days] == [(2, 0), (0, 0), (0, 1)]
     assert days[0].label.startswith("Mon")
+    assert [d.day for d in days] == [date(2026, 11, 23), date(2026, 11, 24), date(2026, 11, 25)]
+
+
+def test_a_days_open_slots_are_those_your_lineup_leaves_empty_and_none_once_it_has_passed() -> None:
+    """Two slots, one Laker. Monday has passed; Tuesday he plays, one slot left; Wednesday nobody plays, both."""
+    games = [
+        ScheduledGame(week=0, date="2026-11-23", home="LAL", away="BOS"),
+        ScheduledGame(week=0, date="2026-11-24", home="LAL", away="MIA"),
+        ScheduledGame(week=0, date="2026-11-25", home="DEN", away="PHX"),
+    ]
+    mine = [make_player("A", "SF", "LAL", key="A", selected_position="SF")]
+    played = lineup.Week(games, ("SF", "Util"), date(2026, 11, 24), date(2026, 11, 29))
+
+    assert [d.open for d in week.lineup_days(played, mine, [], {})] == [0, 1, 2]
+
+
+def test_each_club_in_the_weeks_games_carries_each_sides_players_on_it_and_its_defense() -> None:
+    games = [
+        ScheduledGame(week=0, date="2026-11-23", home="lal", away="BOS"),
+        ScheduledGame(week=0, date="2026-11-24", home="NYK", away="LAL"),
+    ]
+    mine = [make_player("A", "SF", "LAL", key="A"), make_player("B", "SF", "LAL", key="B")]
+    theirs = [make_player("C", "SF", "NYK", key="C"), make_player("D", "SF", "MIA", key="D")]
+
+    clubs = week.club_weeks(games, mine, theirs, {"BOS": Defense("BOS", 1, 30)})
+
+    assert [(c.club, c.yours, c.theirs) for c in clubs] == [("BOS", 0, 0), ("LAL", 2, 0), ("NYK", 0, 1)]
+    assert (clubs[0].defense, clubs[0].tone) == ("softest of 30", "good")
+    assert (clubs[1].defense, clubs[1].tone) == ("", "neutral")

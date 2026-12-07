@@ -69,6 +69,7 @@ from thefrontoffice.domain.models.inbox import (
     pressing,
 )
 from thefrontoffice.domain.models.league import (
+    ClubWeek,
     LeagueSchedule,
     LineupDay,
     Match,
@@ -99,6 +100,7 @@ from thefrontoffice.domain.models.needs import TeamNeeds
 from thefrontoffice.domain.models.pages import PlayerPage
 from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
+    CLUB_COLUMN,
     FIT_COLUMN,
     GAMES_COLUMN,
     MARKET_COLUMN,
@@ -263,6 +265,7 @@ __all__ = [
     "Judgment",
     "LOCKED",
     "SWING",
+    "ClubWeek",
     "LeagueSchedule",
     "Lineup",
     "LineupDay",
@@ -298,6 +301,7 @@ __all__ = [
     "PAGE_SIZE",
     "OPPONENT_COLUMN",
     "PLAYER_COLUMN",
+    "CLUB_COLUMN",
     "POSITION_COLUMN",
     "Pickup",
     "PickupChance",

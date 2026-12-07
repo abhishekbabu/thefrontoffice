@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { asked, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
+import { Option } from "effect";
+import { asked, clubOf, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
+import { AppRoute } from "@/lib/route";
 
 const choices = { tab: "needs", need: "", sort: null, search: "", position: "", offset: 0 };
 const categories: Short = { format: "categories", weak: ["AST", "TO"], fewer_wins: ["TO"] };
@@ -45,6 +47,18 @@ describe("what the table asks for", () => {
     const sort = { column: "Min", descending: false };
 
     expect(asked({ ...choices, need: "AST", sort }, categories, null)).toMatchObject({ sort: "Min", descending: false });
+  });
+
+  it("keeps the club the address asks for, whatever the tab", () => {
+    expect(asked({ ...choices, tab: "value", club: "LAL" }, null, null)).toMatchObject({ club: "LAL", sort: "" });
+  });
+});
+
+describe("the club asked for", () => {
+  it("reads `?club=` off a league page's address, and nothing elsewhere", () => {
+    expect(clubOf(Option.getOrThrow(AppRoute.parse("/nba-yahoo/L1/players?club=LAL")))).toBe("LAL");
+    expect(clubOf(Option.getOrThrow(AppRoute.parse("/nba-yahoo/L1/players")))).toBe("");
+    expect(clubOf(Option.getOrThrow(AppRoute.parse("/settings")))).toBe("");
   });
 });
 

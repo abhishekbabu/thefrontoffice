@@ -181,6 +181,33 @@ test("a daily league's header is one line: the switcher, the freshness dot, a we
   expect(await smallTargets(page, "main header")).toEqual([]);
 });
 
+test("the schedule grid keeps the club, games, fits and off-nights on screen, its days scrolling beside them", async ({ page }) => {
+  await serveApi(page);
+
+  await page.goto("/nba-yahoo/D1/grid");
+
+  const table = page.getByRole("table", { name: "Schedule grid" });
+
+  const pinned = ["Team", "Games", "Fits", "Off"].map((column) => table.getByRole("button", { name: new RegExp(`Sort by ${column}`) }));
+
+  await expect(table.getByRole("link", { name: /^ATL free agents/ })).toBeVisible();
+
+  expect(await overflow(page)).toBe(0);
+
+  expect(await smallTargets(page, "main")).toEqual([]);
+
+  // The days run past the screen inside the table's own scroller, not the page.
+  const scroller = table.locator("xpath=..");
+
+  expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0);
+
+  await scroller.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+
+  for (const heading of pinned) await expect(heading).toBeInViewport({ ratio: 1 });
+
+  await expect(table.getByRole("button", { name: /Sort by Sun 13/ })).toBeInViewport();
+});
+
 test("a free agent's drawer, its watchlist star included, has no target under 44px", async ({ page }) => {
   await serveApi(page);
 

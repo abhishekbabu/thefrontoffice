@@ -8,7 +8,7 @@ import { WatchToggle } from "@/components/league/moves/watch";
 import { LeagueHeader } from "@/components/league/page-header";
 import { PlayersModes } from "@/components/league/players/modes";
 import { NeedsPicks, picksOf } from "@/components/league/players/picks";
-import { asked, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
+import { asked, clubOf, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
 import { wireRow } from "@/components/league/players/wire-rows";
 import { RosterTable } from "@/components/league/rosters/roster-table";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -27,7 +27,10 @@ import { fetching } from "@/lib/queries/cache";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
 import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetWatchlist } from "@/lib/queries/watch";
-import { AppRoute } from "@/lib/route";
+import { AppRoute, href } from "@/lib/route";
+import { pressable } from "@/lib/motion/press";
+import { cn } from "@/lib/utils";
+import { Icon } from "@/components/ui/icon";
 import type { Variant } from "@/lib/tone";
 import type { Competition, League, PlayerCall } from "@/lib/types";
 import { wire } from "@/lib/wire";
@@ -157,7 +160,7 @@ const FreeAgentsPanelNoDeps = Html.component({
     page: {
       query: GetFreeAgents,
       args: ({ props, model, queries }) => {
-        const query = asked(model, short(queries.needs), watched(queries.watchlist));
+        const query = asked({ ...model, club: clubOf(props.route) }, short(queries.needs), watched(queries.watchlist));
 
         return query && { competition: props.competition.key, league: props.league.league_id, ...query };
       },
@@ -229,7 +232,8 @@ const FreeAgentsPanelNoDeps = Html.component({
     const needs = short(h.queries.needs);
     const offered = AsyncResult.isSuccess(h.queries.picks) ? h.queries.picks.value : null;
     const watchIds = watched(h.queries.watchlist);
-    const filtered = Boolean(model.search || model.position || model.need);
+    const club = clubOf(h.props.route);
+    const filtered = Boolean(model.search || model.position || model.need || club);
 
     const drawers = Drawers(h, {
       props: { competition: competition.key, league: league.league_id, open: model.drawer },
@@ -244,7 +248,7 @@ const FreeAgentsPanelNoDeps = Html.component({
       h.div
         .class("flex flex-wrap items-center justify-between gap-2 px-5 pt-4")
         .children(
-          PlayersModes(h, { competition: competition.key, league: league.league_id, current: "players" }),
+          PlayersModes(h, { competition: competition.key, league: league.league_id, current: "players", grid: competition.browses_days }),
           offered && Budget(h, { budget: offered.budget }),
         ),
     ];
@@ -351,6 +355,19 @@ const FreeAgentsPanelNoDeps = Html.component({
                     .children(need),
                 ),
               ),
+            // The club a schedule grid sent you here for: its own link back to every club.
+            club &&
+              h.a
+                .key("club")
+                .attrs({
+                  href: href(competition.key, league.league_id, "players"),
+                  "aria-label": `${club} only: show every club`,
+                  class: cn(
+                    "flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 font-mono text-[11px] uppercase tracking-[0.06em] text-primary-foreground max-md:h-11",
+                    pressable,
+                  ),
+                })
+                .children(club, Icon(h, "x", { class: "size-3" })),
             // Read off the pool rather than written down: the positions
             // differ per competition. Off the unfiltered pool, so choosing
             // one does not remove the others.

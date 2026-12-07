@@ -11,6 +11,7 @@ from thefrontoffice.adapters.outbound.competitions.matchups import (
     Recent,
     Scored,
     allowed,
+    defenses,
     matchup_factor,
 )
 
@@ -211,3 +212,43 @@ def test_a_matchups_line_carries_its_recent_rank() -> None:
     assert matchup.recent is not None
     assert f"{matchup.recent.rank}st over last {RECENT_GAMES}" in matchup.allowed_to()
     assert "20.00" in matchup.describe()
+
+
+def test_a_club_is_ranked_against_every_position_at_once_by_its_mean_standing() -> None:
+    """BOS gives up the most to both; LAL the most to nobody but more than MIA to centres."""
+    found = {
+        ("BOS", "PG"): Matchup(opponent="BOS", position="PG", allowed=30.0, rank=1, defenses=3),
+        ("BOS", "C"): Matchup(opponent="BOS", position="C", allowed=20.0, rank=1, defenses=3),
+        ("LAL", "PG"): Matchup(opponent="LAL", position="PG", allowed=20.0, rank=3, defenses=3),
+        ("LAL", "C"): Matchup(opponent="LAL", position="C", allowed=15.0, rank=2, defenses=3),
+        ("MIA", "PG"): Matchup(opponent="MIA", position="PG", allowed=25.0, rank=2, defenses=3),
+        ("MIA", "C"): Matchup(opponent="MIA", position="C", allowed=10.0, rank=3, defenses=3),
+    }
+
+    ranked = defenses(found)
+
+    assert [(club, d.rank) for club, d in sorted(ranked.items(), key=lambda kv: kv[1].rank)] == [
+        ("BOS", 1),
+        ("LAL", 2),
+        ("MIA", 3),
+    ]
+    assert ranked["BOS"].defenses == 3
+
+
+@pytest.mark.parametrize(
+    ("rank", "described", "tone"),
+    [
+        (1, "softest of 30", "good"),
+        (7, "7th-softest of 30", "good"),
+        (15, "15th-softest of 30", "neutral"),
+        (24, "24th-softest of 30", "warning"),
+        (30, "toughest of 30", "warning"),
+    ],
+)
+def test_a_clubs_defense_reads_as_its_rank_and_is_toned_by_quarter(rank: int, described: str, tone: str) -> None:
+    [found] = defenses(
+        {("BOS", "PG"): Matchup(opponent="BOS", position="PG", allowed=1.0, rank=1, defenses=1)}
+    ).values()
+    club = replace(found, rank=rank, defenses=30)
+
+    assert (club.describe(), club.tone) == (described, tone)

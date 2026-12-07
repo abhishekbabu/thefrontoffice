@@ -69,7 +69,7 @@ const SortHeaderEvents = UiSchema.TaggedEnum({ Clicked: {} });
  * click is, which is not guessable from an arrow. Through the shared tooltip
  * rather than `title`, so it is styled, prompt, and reachable by keyboard.
  */
-const SortHeader = Html.component({
+export const SortHeader = Html.component({
   name: "SortHeader",
   props: Schema.Struct({
     column: Schema.String,
@@ -135,6 +135,22 @@ const SortHeader = Html.component({
   },
 });
 
+/**
+ * Biggest first, then smallest, then back to the order it arrived in.
+ *
+ * The third click is the one that matters: the order rows come in is an
+ * answer of its own — the competition's own ranking, or the lineup in the
+ * order it is played — and without a way back the only route to it was to
+ * leave the page and return.
+ */
+export function nextSort(sort: SortState | null, column: string): SortState | null {
+  if (sort?.column !== column) return { column, descending: true };
+
+  if (sort.descending) return { column, descending: false };
+
+  return null;
+}
+
 type Row = { player_id: string; columns: Record<string, string> };
 
 export function DataTable<M, R extends Row, D extends View.Children<M> = [], C extends View.Input<M, any> = string>(
@@ -184,22 +200,6 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
   // A league scoring nine categories sends fifteen columns: at the usual padding they truncate.
   const dense = tight ?? columns.length > 10;
 
-  /**
-   * Biggest first, then smallest, then back to the order it arrived in.
-   *
-   * The third click is the one that matters: the order rows come in is an
-   * answer of its own — the competition's own ranking, or the lineup in the
-   * order it is played — and without a way back the only route to it was to
-   * leave the page and return.
-   */
-  const nextSort = (column: string): SortState | null => {
-    if (!isActive(column)) return { column, descending: true };
-
-    if (sort?.descending) return { column, descending: false };
-
-    return null;
-  };
-
   const sortLabel = (column: string) => {
     const hint = hints[column] ? `${hints[column]}. ` : "";
 
@@ -221,7 +221,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
           numeric: isNumeric(column),
           dense,
         },
-        onEmit: { Clicked: () => onSort(nextSort(column)) },
+        onEmit: { Clicked: () => onSort(nextSort(sort, column)) },
       });
 
     const hint = hints[column];

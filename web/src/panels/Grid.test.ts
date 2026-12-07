@@ -1,0 +1,117 @@
+import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
+import { assert, describe, it } from "@effect/vitest";
+import { Effect, Option } from "effect";
+import { http, HttpResponse } from "msw";
+import { AppRoute } from "@/lib/route";
+import type { Slate } from "@/lib/types";
+import { GridPanel } from "@/panels/Grid";
+import { competitionOf, leagueOf } from "@/test/leagues";
+import { page } from "@/test/play";
+import { WEEK } from "@/test/slates";
+import { server } from "@/test/server";
+
+const AT = "/nba-yahoo/L1/grid";
+
+const LEAGUE = leagueOf("L1");
+
+const DAILY = competitionOf({ key: "nba-yahoo", browses_weeks: true, browses_days: true });
+
+const open = (slate: Slate) => {
+  server.use(
+    http.get("*/week", () => HttpResponse.json({ weeks: { week: 7, current: 7, first: 1, last: 20 } })),
+    http.get("*/weeks/:week/games", () => HttpResponse.json(slate)),
+  );
+
+  return HtmlPlay.make(GridPanel, { competition: DAILY, league: LEAGUE, route: Option.getOrThrow(AppRoute.parse(AT)) });
+};
+
+/** Each club's link in the table, top to bottom. */
+const CLUBS = HtmlLocator.role("link", { name: / free agents/ });
+
+describe("the schedule grid", () => {
+  it.layer(page(AT), { buildPerTest: true })("a daily-lineup week", (it) => {
+    it.effect("lists every club, most games that fit your lineup first, each opening its free agents", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.expect(HtmlLocator.role("link", { name: /^DEN free agents/ })).toHaveAttribute("href", "/nba-yahoo/L1/players?club=DEN");
+
+        yield* play.expect(HtmlLocator.role("link", { name: "LAL free agents (2 yours, 1 your opponent's)" })).toExist();
+
+        assert.deepEqual(
+          play.root.all(CLUBS).map((link) => link.attrs?.href ?? ""),
+          ["DEN", "BOS", "LAL", "MIA", "NYK", "PHX"].map((club) => `/nba-yahoo/L1/players?club=${club}`),
+        );
+      }),
+    );
+
+    it.effect("heads each day with the teams playing it, an off-night said in a word, and both sides' starts", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.expect(Locator.text("Teams")).toExist();
+
+        const text = play.root.text();
+
+        assert.include(text, "2 off");
+
+        assert.include(text, "You9");
+
+        assert.include(text, "Opp8");
+      }),
+    );
+
+    it.effect("marks a soft or tough defense in a sign as well as colour, and says it in full", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.expect(HtmlLocator.label("vs BOS, softest of 30")).toExist();
+
+        yield* play.expect(HtmlLocator.label("at PHX, toughest of 30")).toExist();
+      }),
+    );
+
+    it.effect("keeps only the clubs playing on every day checked", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plays Tue 1 Dec" }));
+
+        yield* play.expect(HtmlLocator.role("link", { name: /^BOS free agents/ })).toBeAbsent();
+
+        yield* play.expect(Locator.text("2 of 6 teams · 4 days")).toExist();
+
+        assert.lengthOf(play.root.all(CLUBS), 2);
+      }),
+    );
+
+    it.effect("sorts by a heading clicked", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.click(HtmlLocator.role("button", { name: /Sort by Team/ }));
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Sort by Team, fewest first/ })).toExist();
+      }),
+    );
+
+    it.effect("says so rather than drawing an empty grid where the slate counts no days", () =>
+      Effect.gen(function* () {
+        const play = yield* open({ ...WEEK, days: [], clubs: [] });
+
+        yield* play.expect(Locator.text("No daily lineups this week")).toExist();
+      }),
+    );
+
+    it.effect("offers itself beside Free agents and Compare", () =>
+      Effect.gen(function* () {
+        const play = yield* open(WEEK);
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Schedule grid" })).toExist();
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Compare" })).toExist();
+      }),
+    );
+  });
+});

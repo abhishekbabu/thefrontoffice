@@ -1159,6 +1159,34 @@ def test_a_weeks_days_count_who_each_lineup_can_start_and_none_without_daily_slo
     assert nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).days == []
 
 
+def test_a_daily_weeks_clubs_carry_each_sides_players_and_none_where_lineups_are_weekly() -> None:
+    """A guard scored against BOS, so BOS is the only defense ranked and the softest of one."""
+    slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="BOS")]
+    yahoo = FakeYahoo(roster=[make_player("Mine", key="mine")])
+    yahoo.others["t.2"] = [make_player("Theirs", key="theirs")]
+    yahoo.slots = {"PF": 2, "BN": 2}
+    scores = box_scores({"g1": [game_log("g1", 1, pts=20)]}, {"g1": "A Guard"}, positions={"g1": "PG"})
+
+    clubs = nba_provider(yahoo, nba=FakeNBA(slate=slate, scores=scores)).games_of("", 5).clubs
+
+    assert [(c.club, c.yours, c.theirs, c.defense) for c in clubs] == [("BOS", 0, 0, "softest of 1"), ("LAL", 1, 1, "")]
+    yahoo.weekly_lineups = True
+    assert nba_provider(yahoo, nba=FakeNBA(slate=slate)).games_of("", 5).clubs == []
+
+
+def test_a_daily_weeks_clubs_go_unshaded_where_the_box_scores_would_not_load() -> None:
+    slate = [ScheduledGame(week=0, date="2026-02-10", home="LAL", away="GSW")]
+    yahoo = FakeYahoo(roster=[make_player("Mine", key="mine")])
+    yahoo.slots = {"PF": 2, "BN": 2}
+
+    nba = FakeNBA(slate=slate)
+    nba.scores_error = SleeperAPIError("down")
+
+    clubs = nba_provider(yahoo, nba=nba).games_of("", 5).clubs
+
+    assert [c.defense for c in clubs] == ["", ""]
+
+
 def test_a_week_with_no_matchup_has_no_dates_to_list_games_by() -> None:
     assert nba_provider(FakeYahoo(matchup_dates=None)).games_of("", 5).games == []
 
