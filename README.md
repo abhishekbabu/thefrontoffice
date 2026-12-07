@@ -69,7 +69,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   on its row and on Today ("Kickoff in 2h 15m"). A league that fails shows its own error.
 - **Navigation**: five sections — Today, Roster, Players, Trades (where offered),
   League — in the rail, or a bottom bar on a phone. A league's name heads each page
-  and switches league, listing every league with your record and this week's win chance.
+  and switches league (to the same page, or Today where that league lacks it), listing every league
+  with your record and this week's win chance, beside Settings and light/dark.
   Old addresses (`/matchup`, `/rosters`, `/free-agents`, `/league`) open the page each became.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
