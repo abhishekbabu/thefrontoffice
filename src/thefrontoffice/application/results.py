@@ -1,5 +1,6 @@
 """How a simulated score is read, the same way by every simulation: a result, and a point in a range."""
 
+import math
 from collections.abc import Sequence
 
 from thefrontoffice.domain.models import Outcome, outcome
@@ -12,6 +13,12 @@ def result(mine: float, theirs: float) -> float:
     return WORTH[outcome(mine, theirs)]
 
 
-def quantile(ordered: Sequence[float], share: float) -> float:
-    """The value `share` of the way up `ordered`, which must be sorted and not empty."""
-    return ordered[min(len(ordered) - 1, int(share * len(ordered)))]
+def quantile[T: float](ordered: Sequence[T], share: float) -> T:
+    """The value `share` of the way up `ordered`, which must be sorted and not empty: the nearest rank — the least
+    value at or above which `share` of them sit, `ordered[ceil(share * n) - 1]`, never interpolated.
+
+    The one definition every engine reads, so a simulation's floor and a manager's bid guide mean the same thing
+    by the 10th or the 50th of a list. Nearest rank because it is always a value the list holds (a bid somebody
+    made, a score a simulation drew) and because "beats `share` of them" is then one more than it, exactly.
+    """
+    return ordered[max(0, math.ceil(share * len(ordered)) - 1)]

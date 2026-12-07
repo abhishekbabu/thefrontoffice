@@ -17,6 +17,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.lineup import (
     seated,
     slot_count,
     slots,
+    started,
     starts,
     streamed,
 )
@@ -188,3 +189,48 @@ def test_a_roster_starts_its_filled_slots_or_every_active_player_where_it_sets_n
     hurt = [_player("C", "SF", "LAL", slot="IL")]
     assert slot_count([*set_today, *hurt]) == 1
     assert slot_count([*unset, *hurt]) == 2
+
+
+# ── games started in a priced week (`started`) ─────────────────────────
+
+
+def test_each_night_starts_the_best_who_play_up_to_the_slots() -> None:
+    days = {"best": frozenset({MON, TUE}), "next": frozenset({MON, TUE}), "third": frozenset({MON, TUE, WED})}
+
+    assert started(["best", "next", "third"], days, slots=2) == {"best": 2, "next": 2, "third": 1}
+
+
+def test_without_slots_everybody_who_plays_starts() -> None:
+    days = {"a": frozenset({MON, TUE}), "b": frozenset({MON, TUE})}
+
+    assert started(["a", "b"], days, slots=0) == {"a": 2, "b": 2}
+
+
+def test_a_lineup_set_for_the_week_plays_its_starters_every_game_and_nobody_else() -> None:
+    """The best who play that week are set, a player with no games passed over for one who has them."""
+    days = {"idle": frozenset(), "a": frozenset({MON, TUE, WED}), "b": frozenset({MON, TUE, WED, THU})}
+
+    assert started(["idle", "a", "b"], days, slots=1, weekly=True) == {"a": 3}
+
+
+CENTRES = {"c1": "C", "c2": "C", "c3": "C", "pg": "PG"}
+"""Three centres and a point guard, best first in that order."""
+
+NIGHTS = {key: frozenset({MON, TUE}) for key in CENTRES}
+
+
+def test_a_third_centre_sits_where_the_slots_take_two_and_a_guard_starts_in_his_place() -> None:
+    """One C and a Util take two centres; the third, however good, sits, and the PG slot goes to the guard."""
+    lineup = ("C", "Util", "PG")
+
+    by_count = started(list(CENTRES), NIGHTS, slots=3)
+    seated = started(list(CENTRES), NIGHTS, slots=3, lineup=lineup, positions=CENTRES)
+
+    assert by_count == {"c1": 2, "c2": 2, "c3": 2}
+    assert seated == {"c1": 2, "c2": 2, "pg": 2}
+
+
+def test_a_lineup_set_for_the_week_seats_its_starters_by_position_too() -> None:
+    seated = started(list(CENTRES), NIGHTS, slots=3, weekly=True, lineup=("C", "Util", "PG"), positions=CENTRES)
+
+    assert seated == {"c1": 2, "c2": 2, "pg": 2}

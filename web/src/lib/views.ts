@@ -67,7 +67,8 @@ export const RENAMED: ReadonlyMap<string, View> = new Map([
 /**
  * Whether a competition offers a page at all: only one that finds trades has a
  * Trades page, only one that draws a schedule grid one, only one whose moves can be planned over
- * periods a Planner, only one whose weeks are forecast an accuracy page, only one that reads its
+ * periods a Planner, only one reading something the accuracy page grades (`grades_calls`: forecast weeks,
+ * projections kept, trades made) that page, only one that reads its
  * players' shares of the game usage trends, and only one whose season played can be read for luck a
  * Season tab. The rest every competition has, if only to say it is empty.
  */
@@ -76,7 +77,7 @@ export function offers(
     finds_trades: boolean;
     draws_grid: boolean;
     plans_moves?: boolean | undefined;
-    forecasts?: boolean | undefined;
+    grades_calls?: boolean | undefined;
     reads_trends?: boolean | undefined;
     reads_luck?: boolean | undefined;
   },
@@ -86,7 +87,7 @@ export function offers(
 
   if (view === "planner") return competition.plans_moves ?? false;
 
-  if (view === "accuracy") return competition.forecasts ?? false;
+  if (view === "accuracy") return competition.grades_calls ?? false;
 
   if (view === "trends") return competition.reads_trends ?? false;
 

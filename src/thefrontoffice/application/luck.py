@@ -6,7 +6,6 @@ against every other each week for its all-play record, and the share of those
 it wins is what a week against one opponent was worth in expectation.
 """
 
-import statistics
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
@@ -18,6 +17,7 @@ from thefrontoffice.domain.models import (
     LineupCost,
     LineupEfficiency,
     LineupPeriod,
+    Outcome,
     PlayedWeek,
     ScoredCategory,
     SeasonLuck,
@@ -25,6 +25,8 @@ from thefrontoffice.domain.models import (
     TeamLuck,
     TeamScore,
     WinLoss,
+    median_outcomes,
+    outcome,
 )
 from thefrontoffice.domain.ports import SeasonResultsProvider
 
@@ -32,6 +34,9 @@ LUCKY = 0.5
 """The wins over or under expectation at which a season reads as lucky or unlucky: half a week's result."""
 
 Result = Literal["win", "loss", "tie"]
+"""A result as the season page says it (`LineupCost.was`): the domain's `Outcome`, in the page's words."""
+
+RESULT: dict[Outcome, Result] = {"won": "win", "lost": "loss", "drawn": "tie"}
 
 
 def result(mine: TeamScore, theirs: TeamScore, categories: Sequence[ScoredCategory]) -> Result | None:
@@ -58,7 +63,7 @@ def by_category(mine: TeamScore, theirs: TeamScore, categories: Sequence[ScoredC
 
 
 def _compare(a: float, b: float) -> Result:
-    return "win" if a > b else "loss" if a < b else "tie"
+    return RESULT[outcome(a, b)]
 
 
 def _add(record: WinLoss, outcome: Result) -> WinLoss:
@@ -89,11 +94,8 @@ def all_play(week: PlayedWeek, categories: Sequence[ScoredCategory]) -> dict[str
 
 def median_results(week: PlayedWeek) -> dict[str, Result]:
     """Each team's result against the week's median, in a league that plays it: a win in the top half."""
-    points = [score.points for score in week.scores if score.points is not None]
-    if not points:
-        return {}
-    middle = statistics.median(points)
-    return {score.team_id: _compare(score.points, middle) for score in week.scores if score.points is not None}
+    points = {score.team_id: score.points for score in week.scores if score.points is not None}
+    return {team: RESULT[found] for team, found in median_outcomes(points).items()}
 
 
 def season_luck(results: SeasonResults) -> SeasonLuck:

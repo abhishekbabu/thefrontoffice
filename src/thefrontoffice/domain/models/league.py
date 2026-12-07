@@ -1,5 +1,7 @@
 """The league's season: the schedule, standings, the week's matches and recent moves."""
 
+import statistics
+from collections.abc import Mapping
 from datetime import date, datetime
 from typing import Literal
 
@@ -16,6 +18,15 @@ Outcome = Literal["won", "lost", "drawn"]
 def outcome(mine: float, theirs: float) -> Outcome:
     """How a played matchup ended for the side scoring `mine`."""
     return "won" if mine > theirs else "lost" if mine < theirs else "drawn"
+
+
+def median_outcomes[K](points: Mapping[K, float]) -> dict[K, Outcome]:
+    """Each side's result against the median of every side's `points`: what a league playing its median counts
+    as a second game each week. Empty for no points."""
+    if not points:
+        return {}
+    middle = statistics.median(points.values())
+    return {side: outcome(scored, middle) for side, scored in points.items()}
 
 
 def record(wins: int, losses: int, ties: int = 0) -> str:

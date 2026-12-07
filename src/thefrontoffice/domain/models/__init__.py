@@ -127,6 +127,7 @@ from thefrontoffice.domain.models.league import (
     Slate,
     StandingRow,
     TeamRef,
+    median_outcomes,
     outcome,
     record,
 )
@@ -537,6 +538,7 @@ __all__ = [
     "locked",
     "inbox_order",
     "league_order",
+    "median_outcomes",
     "outcome",
     "pressing",
     "pushed",
