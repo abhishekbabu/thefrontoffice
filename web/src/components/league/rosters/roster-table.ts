@@ -93,6 +93,7 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
     hints,
     // A roster sits beside the rail on a laptop: its padding is a table's narrow one.
     dense: roster ? true : undefined,
+    fit: roster ? true : undefined,
     render: (column, value, row) => {
       const role = row.roles[column];
       // A cell that abbreviates something says it in full on hover and focus.
@@ -112,7 +113,7 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
         const back = value && row.expected_return?.day ? `~${dayMonth(row.expected_return.day)}` : "";
 
         return h.span
-          .class("inline-flex items-center gap-1")
+          .class("flex min-w-0 max-w-full items-center gap-1")
           .children(status, back && Meta(h).children(back), row.dependence && RoleChip(h, { id: row.player_id, role: row.dependence, short: true }));
       }
 
@@ -163,12 +164,12 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
       const tone = row.tones[column];
       const shown = tone ? h.span.class(toneText(tone)).children(value) : value;
 
-      // On a roster a long cell with a fuller reading truncates: the reading is its hint.
+      // On a roster a cell with a fuller reading truncates only where its column runs out: the reading is its hint.
       if (note && roster)
         return Hint(h, {
           key,
-          props: { label: note, name: `${value}: ${note}`, dotted: true },
-          slots: { content: h.span.class(cn("inline-block max-w-[5rem] truncate align-bottom", tone && toneText(tone))).children(value) },
+          props: { label: note, name: `${value}: ${note}`, dotted: true, class: "min-w-0 max-w-full" },
+          slots: { content: h.span.class(cn("block max-w-full truncate", tone && toneText(tone))).children(value) },
         });
 
       if (note) return Hint(h, { key, props: { label: note, name: `${value}: ${note}`, dotted: true }, slots: { content: shown } });

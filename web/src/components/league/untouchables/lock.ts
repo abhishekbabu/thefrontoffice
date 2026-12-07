@@ -120,15 +120,31 @@ const UntouchableToggleNoDeps = Html.component({
         .on("click", UntouchableToggleMessage.ClickedToggle())
         .children(Icon(h, on ? "lock" : "lock-open"), model.failed ? "Not saved: retry" : on ? "Untouchable" : "Make untouchable");
 
+    // In a row, a mark shows as a closed lock in the state colour; an open one is offered only on the
+    // row's hover or focus — on every row it read as one more mark — and on a phone from the drawer.
     return IconButton(h, {
       key: "untouchable",
-      props: { label, icon: on ? "lock" : "lock-open", pressed: on, disabled: busy },
+      props: {
+        label,
+        icon: on ? "lock" : "lock-open",
+        pressed: on,
+        disabled: busy,
+        iconClass: on ? MARKED : undefined,
+        class: on ? undefined : OFFERED,
+      },
       onEmit: { Clicked: () => UntouchableToggleMessage.ClickedToggle() },
     });
   },
 });
 
 export const UntouchableToggle = UntouchableToggleNoDeps.pipe(Component.provide(MarkUntouchable.layer));
+
+/** A marked player's lock: the state colour, beside its closed shape, so it reads at a glance. */
+const MARKED = "text-accent-foreground";
+
+/** An unmarked row's open lock: out of sight until its row is hovered or focused, and off a phone's rows. */
+const OFFERED =
+  "opacity-0 focus-visible:opacity-100 [tr:hover_&]:opacity-100 [tr:focus-within_&]:opacity-100 max-md:hidden motion-safe:transition-opacity";
 
 /** Whether `player` is on the roster `roster` holds, once it has loaded. */
 export function mine(roster: AsyncResult.AsyncResult<Answer<LeagueApi["roster"]>, ApiError>, player: string): boolean {
@@ -148,6 +164,6 @@ export function UntouchableLock<M>(h: Html.H<M>, key: string) {
   return Hint(h, {
     key: `untouchable-${key}`,
     props: { label: "Untouchable", name: "Untouchable", class: "inline-flex shrink-0" },
-    slots: { content: Icon(h, "lock", { class: "size-3 text-muted-foreground" }) },
+    slots: { content: Icon(h, "lock", { class: `size-3 ${MARKED}` }) },
   });
 }

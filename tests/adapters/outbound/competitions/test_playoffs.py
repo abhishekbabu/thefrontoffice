@@ -47,6 +47,17 @@ def test_the_column_follows_the_opponent_sorts_by_strength_and_names_each_period
     assert PLAYOFFS_COLUMN not in untouched.columns
 
 
+def test_a_brief_cell_counts_his_games_and_moves_the_summary_to_the_hover() -> None:
+    card = PlayerCard(player_id="1", columns={"Player": "A"})
+    found = run([W15, W16], [1.0], 2.0, "1 game · usual 2")
+    assert found is not None
+
+    [shown] = with_runs([card], {"1": found}, brief=True)
+
+    assert shown.columns[PLAYOFFS_COLUMN] == "1 g"
+    assert shown.notes[PLAYOFFS_COLUMN].split(" · ")[:2] == ["1 game", "usual 2"]
+
+
 def _run(games: int, strength: float) -> PlayoffRun:
     return PlayoffRun(periods=[], games=games, strength=strength, summary="")
 
