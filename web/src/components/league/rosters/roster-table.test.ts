@@ -2,10 +2,10 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { RosterTable, toOrder } from "@/components/league/rosters/roster-table";
+import { foldOrder, RosterTable, toOrder } from "@/components/league/rosters/roster-table";
 import type { PlayerCard } from "@/lib/types";
 import { page, showing } from "@/test/play";
-import { role } from "@/test/players";
+import { cardOf, role } from "@/test/players";
 
 const card = (id: string, without: string, notes: Record<string, string> = {}): PlayerCard => ({
   player_id: id,
@@ -50,7 +50,9 @@ const classes = (node: Locator.Node) => (node.attrs?.class ?? "").split(" ");
 const noted = (play: Effect.Success<ReturnType<typeof table>>) =>
   play.root
     .all(Locator.inside(Locator.tag("td"), Locator.attr("aria-label")))
-    .map((node) => node.attrs?.["aria-label"]);
+    .map((node) => node.attrs?.["aria-label"])
+    // Not the note on folded columns, which a laptop shows only where a column folds.
+    .filter((label) => !label?.startsWith("More: "));
 
 describe("RosterTable", () => {
   it.layer(page(), { buildPerTest: true })("a roster", (it) => {
@@ -198,5 +200,17 @@ describe("toOrder", () => {
     assert.deepStrictEqual(toOrder(null), {});
 
     assert.deepStrictEqual(toOrder({ column: "Proj", descending: false }), { sort: "Proj", descending: false });
+  });
+});
+
+describe("which columns fold on a laptop", () => {
+  it("folds the words that describe him, from the right, and never his name, a figure, a status or a call", () => {
+    const row = cardOf("1", {
+      columns: { Player: "Shai", Pos: "PG", Team: "OKC", Slot: "Util", PTS: "32.8", Status: "GTD", Playoffs: "11 g", Trade: "Sell high" },
+      values: { PTS: 32.8 },
+      roles: { Player: "player", Slot: "slot", Status: "status", Trade: "market" },
+    });
+
+    assert.deepStrictEqual(foldOrder(row, new Set(["PTS"])), { Playoffs: 1, Slot: 2, Team: 3, Pos: 4 });
   });
 });

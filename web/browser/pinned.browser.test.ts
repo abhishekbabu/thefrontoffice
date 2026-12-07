@@ -6,15 +6,15 @@ import { FREE_AGENTS } from "./pages";
 // under its name), narrow enough that a category league's sixteen columns scroll sideways inside the card.
 test.use({ viewport: { width: 800, height: 900 } });
 
-/** The wire with sixteen stat columns beside each name: more than a tablet's width holds. */
+const STATS = Array.from({ length: 16 }, (_, i) => [`Stat ${i + 1}`, i * 3.7] as const);
+
+/** The wire with sixteen stat columns beside each name, figures as a category league's are: more than a tablet's width holds, and none folds. */
 const WIDE = {
   ...FREE_AGENTS,
   players: FREE_AGENTS.players.map((card) => ({
     ...card,
-    columns: {
-      ...card.columns,
-      ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`Stat ${i + 1}`, `${(i * 3.7).toFixed(1)}`])),
-    },
+    columns: { ...card.columns, ...Object.fromEntries(STATS.map(([stat, value]) => [stat, value.toFixed(1)])) },
+    values: { ...card.values, ...Object.fromEntries(STATS) },
   })),
 };
 

@@ -6,14 +6,15 @@
  * keys off the first row and renders whatever arrives, which is also what
  * makes adding a competition a backend change alone.
  */
-import { Component, Mount, UiSchema } from "@effect/ui";
+import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import type { View } from "@effect/ui";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { Icon } from "@/components/ui/icon";
 import { Hint } from "@/components/ui/overlays/hint";
 import { Side, Tip } from "@/components/ui/overlays/tooltip";
 import { Table, Td, Th } from "@/components/ui/table";
+import { FitColumns, foldable } from "@/components/ui/fit/columns";
 import { Clickable } from "@/lib/clickable";
 import { pressableRow } from "@/lib/motion/press";
 import { cn } from "@/lib/utils";
@@ -21,50 +22,6 @@ import { cn } from "@/lib/utils";
 export const SortState = Schema.Struct({ column: Schema.String, descending: Schema.Boolean });
 
 export type SortState = typeof SortState.Type;
-
-/**
- * Column widths, measured once from the real content and then held.
- *
- * Left to itself the browser sizes a table from the cells it can see, and
- * sorting changes which cells those are — so every column shifted a little
- * and the sorted one jumped, moving whatever you meant to click next.
- *
- * A proportional rule was the obvious fix and cannot work: `Status` carries
- * a pill and `Pos` carries three letters, and no rule that knows only
- * "not a number" can give one 145px and the other 65. So the first paint is
- * measured — with the browser doing what it is good at — and every render
- * after it uses that answer. Held as percentages, so the table still follows
- * its container without being measured again — and with the width they
- * summed to as its floor, so on a phone the table scrolls inside its card
- * rather than squeezing every column to a letter.
- *
- * Measured once per table element, which is keyed by its columns: a different
- * competition or league gets a new one, a sort never does.
- */
-const FreezeWidths = Mount.make("FreezeWidths", { args: { fit: Schema.Boolean } }, (table: HTMLTableElement, { fit }) =>
-  Effect.sync(() => {
-    const cells = [...(table.tHead?.rows[0]?.cells ?? [])];
-    const sizes = cells.map((cell) => cell.getBoundingClientRect().width);
-    const total = sizes.reduce((sum, size) => sum + size, 0);
-
-    if (!total) return;
-
-    cells.forEach((cell, i) => {
-      cell.style.width = `${(((sizes[i] ?? 0) / total) * 100).toFixed(3)}%`;
-    });
-
-    table.style.tableLayout = "fixed";
-
-    // `fit`: a table that must not scroll on a laptop takes its container's width where that is
-    // narrower, and its long cells truncate; under `FIT_FLOOR` it scrolls like any other.
-    const room = table.parentElement?.clientWidth ?? total;
-
-    table.style.minWidth = `${Math.ceil(fit ? Math.min(total, Math.max(room, FIT_FLOOR)) : total)}px`;
-  }).pipe(Effect.as(Component.noop)),
-);
-
-/** The narrowest a fitted table squeezes to before it scrolls instead: past it every column reads as a letter. */
-const FIT_FLOOR = 720;
 
 const SortHeaderMessage = UiSchema.TaggedEnum({ RequestedOpenTip: {}, RequestedCloseTip: {}, ClickedHeader: {} });
 
@@ -129,7 +86,8 @@ export const SortHeader = Html.component({
           .on("click", SortHeaderMessage.ClickedHeader())
           .children(
             // Dense headers are a category's few letters: kept whole, so the browser sizes the column to them.
-            h.span.attr("class", cn(!dense && "truncate") || undefined).children(column),
+            // Compact (`data-compact`, index.css), a heading stops widening its column and is cut, its tooltip saying it whole.
+            h.span.attrs({ class: cn(!dense && "truncate") || undefined, "data-heading": "" }).children(column),
             // Only the sorted column shows an arrow — one on every header is
             // decoration, one here answers "what am I looking at". The space
             // is kept on all of them regardless, or sorting a column widens it
@@ -193,16 +151,20 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
     onSort,
     detail,
     hints = {},
-    dense: tight,
-    fit,
+    dense,
+    priority = {},
   }: {
     rows: R[];
     /** What a column measures, by its heading, where the heading alone would mislead: said on hover. */
     hints?: Record<string, string> | undefined;
-    /** Narrow cell padding however few the columns: a table that has to fit beside the rail. */
+    /** Narrow cell padding from the start, however few the columns; any table goes compact once it would not fit. */
     dense?: boolean | undefined;
-    /** Squeeze to the container, long cells truncating, rather than scroll: a table that must fit a laptop. */
-    fit?: boolean | undefined;
+    /**
+     * Columns that may fold away where the table would not fit otherwise, the
+     * lowest first; each row's note beside its name then says their values.
+     * A column with none never folds.
+     */
+    priority?: Readonly<Record<string, number>> | undefined;
     /**
      * A full-width line under a row, where there is one. For a note about the
      * row that a cell is too narrow to hold — the model's call on a player —
@@ -229,8 +191,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
   const columns = rows[0] ? Object.keys(rows[0].columns) : [];
   const isNumeric = (column: string) => numeric?.has(column) ?? false;
   const isActive = (column: string) => sort?.column === column;
-  // A league scoring nine categories sends fifteen columns: at the usual padding they truncate.
-  const dense = tight ?? columns.length > 10;
+  const foldsAny = columns.some((column) => priority[column] !== undefined);
 
   const heading = (column: string) => {
     if (onSort)
@@ -243,7 +204,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
           active: isActive(column),
           descending: sort?.descending ?? false,
           numeric: isNumeric(column),
-          dense,
+          dense: dense ?? false,
         },
         onEmit: { Clicked: () => onSort(nextSort(sort, column)) },
       });
@@ -260,17 +221,30 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
     return column;
   };
 
+  /** A folding column's cells, shown until the fit folds them (`ui/fit/columns.ts`). */
+  const folds = (column: string) => (priority[column] === undefined ? {} : foldable(columns.indexOf(column)));
+
+  /** What a row's folded columns said, for the note beside its name once any fold. */
+  const folded = (row: R) =>
+    columns
+      .filter((column) => priority[column] !== undefined && row.columns[column])
+      .map((column) => `${column} ${row.columns[column]}`)
+      .join(" · ");
+
   // `data-stack`: on a phone each row stacks its figures under their labels (index.css).
+  // Keyed by its columns, so a different competition or league is fitted anew and a sort never is.
   return Table(h)
     .attr("data-stack", "")
     .key(columns.join("|"))
-    .onMount(FreezeWidths({ fit: fit ?? false }))
+    .onMount(FitColumns())
     .children(
       h.thead.children(
         h.tr.children(
           columns.map((column) =>
             Th(h, cn(isNumeric(column) && "text-right", dense && "px-2", onSort && "p-0", column === columns[0] && PINNED_NAME))
               .key(column)
+              .attrs({ "data-numeric": isNumeric(column) ? "" : undefined, "data-priority": priority[column]?.toString() })
+              .style(folds(column))
               .children(heading(column)),
           ),
         ),
@@ -295,19 +269,41 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
 
                   // A row with a note under it ends at the note, not here: a rule
                   // between them reads as two rows rather than one and its note.
+                  const first = column === columns[0];
+                  const said = folded(row);
+
+                  // Not cut at the cell, which would cut a chip's focus ring too: the fit gives a figure or a
+                  // chip its whole width, and only words give way, each truncating itself.
                   return Td(
                     h,
                     cn(
-                      "truncate",
+                      "whitespace-nowrap",
                       dense && "px-2",
                       isNumeric(column) && "text-right",
                       note !== null && "border-b-0 pb-1.5",
-                      column === columns[0] && PINNED_NAME,
+                      first && PINNED_NAME,
+                      first && foldsAny && "relative pr-6",
                     ),
                   )
                     .key(column)
-                    .attr("data-label", column === columns[0] ? undefined : column)
-                    .children(render?.(column, value, row) ?? value);
+                    .attr("data-label", first ? undefined : column)
+                    .style(folds(column))
+                    .children(
+                      render?.(column, value, row) ?? h.span.class("block truncate").children(value),
+                      first &&
+                        foldsAny &&
+                        said &&
+                        h.span
+                          .attrs({ "data-fold-note": "", class: "absolute right-1 top-1/2 -translate-y-1/2" })
+                          .children(
+                            Hint(h, {
+                              key: `folded-${row.player_id}`,
+                              props: { label: said, name: `More: ${said}`, class: "flex text-muted-foreground" },
+                              // Not a plus, which beside a name on the wire reads as "add him".
+                              slots: { content: "⋯" },
+                            }),
+                          ),
+                    );
                 }),
               ),
             note !== null &&
