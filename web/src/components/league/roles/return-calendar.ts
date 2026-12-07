@@ -180,7 +180,7 @@ export function ReturnCalendar<M>(
   const opener = (id: string, name: string) =>
     h.button
       .attrs({ type: "button" })
-      .class("font-medium hover:underline focus-visible:underline")
+      .class("font-medium hover:underline focus-visible:underline max-md:inline-flex max-md:min-h-11 max-md:items-center")
       .on("click", onOpen(id))
       .children(name);
 

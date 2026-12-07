@@ -200,7 +200,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   link to it, and it can be carried over to this page. A measure over each
   player's latest games shares one row whatever his window ("82% (last 3)"
   beside "46% (last 2)").
-- **Roster**: any team's squad, yours by default (a team picker), the table first: status carries the return day
+- **Roster**: any team's squad, yours by default (a team picker), the table first, in lineup order (starters by the league's own slot order, then bench, then IL/IR), fitting 1280px beside the rail: status carries the return day
   and role, a chip only for a strong call or a drop the to-do list makes, per-stat columns behind Stats, and the lock
   toggled on your own rows; on a phone, Act on then Starting / Bench / Out. Plans, Returns and the weeks ahead
   follow, Plans and Returns folded to a line. Each player with his Playoffs run as on the wire
@@ -211,7 +211,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   last year (within 10%) buys; a category league reads its value a game by a one-category margin; also in his drawer.
   The column shows only strong calls: twice the margin (40%+, or two categories), or a dated role with a hot run.
   Lately is his last few games a game beside the headline figure, ↑/↓ where they run a margin off his season.
-  NBA category rosters add G left (games left this week) and fold the categories behind a toggle —
+  NBA category rosters, and every NBA wire, add G left (games left this week); category rosters fold the categories behind a toggle —
   and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
@@ -239,8 +239,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   gameweek a blank or double lands on the squad names who.
 - **League** (tabs Standings, Schedule, Activity, Fixtures): weeks played as W/L chips, then each future opponent with
   their record now and, where the season is simulated, your chance of winning that week. Fixtures leads with
-  how many of your players and your opponent's play each day (daily lineups) or each starter's fixture difficulty
-  (FPL). A week's real games grouped by kickoff, each naming your
+  the games each side's lineup can start each day (daily lineups: no IL, no one ruled out, capped at the
+  slots) or each starter's fixture difficulty (FPL). A week's real games grouped by kickoff, each naming your
   players and your opponent's in it, with the week's byes (FPL: blanks) on one
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
@@ -595,7 +595,7 @@ Set `YAHOO_SOURCE=browser` (no client id or secret needed), then in
    network. Allow it: that's how the page reaches the app on `127.0.0.1`.
 
 A banner on the page shows progress and the result (`Synced 5 leagues`). Run it
-again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are stale, and "Sync needed" once it is older than `YAHOO_SYNC_MINUTES` (red once a session expires). The app
+again whenever you want fresh data; a line above every league page says how long ago it ran and how many reads are old enough to change a decision (none within `YAHOO_SYNC_MINUTES` of a sync), and "Sync needed" once it is older than `YAHOO_SYNC_MINUTES` (red once a session expires). The app
 reads only the sync in this mode and never calls Yahoo, and a sync older than
 30 days is refused as stale.
 

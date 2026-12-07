@@ -33,6 +33,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.views import (
     cards,
     cell,
     compared,
+    in_lineup,
     lineup,
     priced,
     standing,
@@ -54,7 +55,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
 )
 from thefrontoffice.application.comparing import comparison
 from thefrontoffice.domain.errors import PlayerNotFoundError
-from thefrontoffice.domain.models import PlayerQuery
+from thefrontoffice.domain.models import PlayerCard, PlayerQuery
 
 
 def test_a_roster_card_carries_the_row_and_what_a_row_cannot() -> None:
@@ -69,6 +70,25 @@ def test_a_roster_card_carries_the_row_and_what_a_row_cannot() -> None:
     assert card.player_id
     assert card.ruled_out
     assert card.lineup == "reserve"
+
+
+def test_a_roster_reads_as_yahoo_lists_it_starters_by_the_leagues_slot_order_then_bench_then_injured() -> None:
+    def row(name: str, slot: str) -> PlayerCard:
+        return PlayerCard(player_id=name, columns={"Player": name, "Slot": slot}, lineup=lineup(slot))
+
+    # Ranked by value as they arrive: the bench's best first, which the bench keeps.
+    rows = [
+        row("il", "IL"),
+        row("bench-best", "BN"),
+        row("util", "Util"),
+        row("c", "C"),
+        row("bench", "BN"),
+        row("pg", "PG"),
+    ]
+
+    ordered = in_lineup(rows, ["PG", "SG", "C", "Util", "BN", "IL"])
+
+    assert [r.player_id for r in ordered] == ["pg", "c", "util", "bench-best", "bench", "il"]
 
 
 def test_a_roster_card_reads_its_slot_as_starting_or_benched() -> None:
@@ -746,3 +766,9 @@ def test_a_points_league_wire_row_has_no_standing() -> None:
     [row] = cards([READING.player], {}, {}, True, readings={READING.player.player_key: READING}, wire=True)
 
     assert standing([row], {READING.player.player_key: READING}, ()) == [row]
+
+
+def test_a_points_league_wire_row_counts_his_games_left_as_a_category_row_does() -> None:
+    [row] = cards([READING.player], {}, {}, True, readings={READING.player.player_key: READING}, wire=True)
+
+    assert (row.columns[GAMES_LEFT], row.values[GAMES_LEFT], row.roles[GAMES_LEFT]) == ("3", 3.0, "games")

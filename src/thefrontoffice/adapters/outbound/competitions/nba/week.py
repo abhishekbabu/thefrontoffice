@@ -21,7 +21,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal, Protocol
 
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day, span, weekday_day_month
-from thefrontoffice.adapters.outbound.competitions.nba import views
+from thefrontoffice.adapters.outbound.competitions.nba import lineup, views
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.league import ended
 from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, Player, WeekSide
@@ -33,6 +33,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGa
 from thefrontoffice.domain.models import (
     Action,
     CategoryLine,
+    LineupDay,
     Match,
     PlayerRef,
     Side,
@@ -358,6 +359,19 @@ def match(game: ScheduledGame, roster: Sequence[Player], theirs: Sequence[Player
         yours=playing(roster),
         theirs=playing(theirs),
     )
+
+
+def lineup_days(
+    week: lineup.Week, roster: Sequence[Player], theirs: Sequence[Player], backs: lineup.Backs
+) -> list[LineupDay]:
+    """Each day of `week`'s games, in order, with the games each side's lineup can start on it (`lineup.nightly`):
+    the same count as the games left the header races (`Side.starts_left`), so nobody in an injured slot or ruled
+    out that day, and no more than the slots seat."""
+    mine, others = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
+    played = sorted({day for g in week.games if (day := parse_day(g.date)) is not None})
+    return [
+        LineupDay(label=weekday_day_month(day), yours=mine.get(day, 0), theirs=others.get(day, 0)) for day in played
+    ]
 
 
 NOT_FINAL = Stat(label="Schedule", value="not final", tone="warning")

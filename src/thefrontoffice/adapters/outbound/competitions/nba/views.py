@@ -143,8 +143,8 @@ def cards(
     `recent` is each player's averages over the last month, by Yahoo's key, as
     Yahoo prints them: in a points league his fantasy points a game and the
     categories a row has room for; in a category league every category it
-    scores (`scored`), then his `VALUE` a game from `readings` and his games
-    left this week (`GAMES_LEFT`). The per-stat columns are
+    scores (`scored`), then his `VALUE` a game from `readings`; in either, his games left this
+    week (`GAMES_LEFT`) wherever `readings` read his week. The per-stat columns are
     `folded`, for a compact table to tuck away. The lineup slot
     is a column only where somebody holds one: on the wire nobody does, and
     the column would be blank down its whole length. `returns` is the day ESPN
@@ -176,10 +176,12 @@ def cards(
             game = reading.per_game if reading else None
             shown[VALUE] = f"{game:.2f}" if game is not None else ""
             cells[VALUE] = f"{game:.1f}{streaking(reading)}" if game is not None else NO_FIGURE
-            if valued:
-                cells[GAMES_LEFT] = (games_left(reading) if reading else "") or NO_FIGURE
-                if reading and reading.games is not None:
-                    shown[GAMES_LEFT] = str(reading.games)
+        # His games left this week, in either kind of league, wherever his week was read.
+        if valued:
+            reading = valued.get(player.player_key)
+            cells[GAMES_LEFT] = (games_left(reading) if reading else "") or NO_FIGURE
+            if reading and reading.games is not None:
+                shown[GAMES_LEFT] = str(reading.games)
         trends = trending(player, valued.get(player.player_key), rostered) if wire else {}
         for column, (cell, figure, _) in trends.items():
             cells[column] = cell
@@ -296,6 +298,22 @@ def status(player: Player) -> str:
 def status_note(player: Player, back: date | None) -> str:
     """The status cell in full: 'back ~3 Dec', 'Waivers · clears Wed 25 Nov', or both; empty for neither."""
     return "; ".join(part for part in (f"back {approximately(back)}" if back else "", clears(player)) if part)
+
+
+LINEUP_GROUPS: dict[Lineup | None, int] = {"starter": 0, "bench": 1, "reserve": 2, None: 3}
+"""Where each part of a lineup reads in a roster: starters, then the bench, then the injured slots."""
+
+
+def in_lineup(rows: Sequence[PlayerCard], slots: Sequence[str]) -> list[PlayerCard]:
+    """A roster as Yahoo lists it: starters by their slot in the league's own order (`slots`, as its settings list
+    the roster positions: 'PG', 'SG', 'G', … 'Util'), then the bench, then the injured slots; the order `rows` came
+    in breaks every tie, and a slot the settings do not list follows those they do."""
+    order = {slot: i for i, slot in enumerate(slots)}
+
+    def key(row: PlayerCard) -> tuple[int, int]:
+        return LINEUP_GROUPS[row.lineup], order.get(row.columns.get(SLOT_COLUMN, ""), len(order))
+
+    return sorted(rows, key=key)
 
 
 def ranked(rows: list[PlayerCard], by_points: bool) -> list[PlayerCard]:

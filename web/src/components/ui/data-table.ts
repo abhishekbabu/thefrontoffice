@@ -148,10 +148,13 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
     onSort,
     detail,
     hints = {},
+    dense: tight,
   }: {
     rows: R[];
     /** What a column measures, by its heading, where the heading alone would mislead: said on hover. */
     hints?: Record<string, string> | undefined;
+    /** Narrow cell padding however few the columns: a table that has to fit beside the rail. */
+    dense?: boolean | undefined;
     /**
      * A full-width line under a row, where there is one. For a note about the
      * row that a cell is too narrow to hold — the model's call on a player —
@@ -179,7 +182,7 @@ export function DataTable<M, R extends Row, D extends View.Children<M> = [], C e
   const isNumeric = (column: string) => numeric?.has(column) ?? false;
   const isActive = (column: string) => sort?.column === column;
   // A league scoring nine categories sends fifteen columns: at the usual padding they truncate.
-  const dense = columns.length > 10;
+  const dense = tight ?? columns.length > 10;
 
   /**
    * Biggest first, then smallest, then back to the order it arrived in.

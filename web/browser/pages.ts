@@ -6,7 +6,7 @@
 import type { paths } from "@/lib/schema";
 import type { Action, PlayerCard, PlayerDetail } from "@/lib/types";
 import { actionOf } from "@/test/actions";
-import { playerDetail, REED_WHITE } from "@/test/players";
+import { playerDetail, REED_WHITE, role } from "@/test/players";
 
 /** What a GET of `path` answers. */
 type Answer<P extends keyof paths> = paths[P] extends { get: { responses: { 200: { content: { "application/json": infer T } } } } }
@@ -51,6 +51,61 @@ export const TODO: Action = actionOf({
 });
 
 const PLAYERS: PlayerCard[] = [card("wr9", "Wide Nine"), card("wr8", "Wide Eight")];
+
+/** Nine categories, folded behind the Stats toggle as a category league's are. */
+const CATEGORIES = ["FG%", "FT%", "3PTM", "PTS", "REB", "AST", "ST", "BLK", "TO"];
+
+/**
+ * A roster as wide as a real one reads: a category league's columns, long
+ * names, a status with a return and a role, a strong call — what has to fit a
+ * laptop's width beside the rail.
+ */
+const rostered = (player_id: string, name: string, more: Partial<PlayerCard> = {}): PlayerCard => ({
+  ...card(player_id, name),
+  columns: {
+    Player: name,
+    Pos: "PG,SG,SF",
+    Team: "OKC",
+    Slot: "Util",
+    ...Object.fromEntries(CATEGORIES.map((c) => [c, "12.3"])),
+    Value: "18.3 ↑",
+    Lately: "16.5 ↑",
+    "G left": "3",
+    Status: "GTD",
+    Playoffs: "11 games · usual 11",
+    Trade: "Sell high",
+  },
+  values: { Value: 18.3, Lately: 16.5, "G left": 3 },
+  folded: CATEGORIES,
+  folded_over: "Last 30 days, a game",
+  lineup: "starter",
+  expected_return: { day: "2027-01-02", firm: true, source: "ESPN", status: "Out", word: "", as_of: null, url: "" },
+  dependence: role("boosted", {
+    teammates: [{ ...role("boosted").teammates[0]!, name: "Giannis Antetokounmpo" }, { ...role("boosted").teammates[0]!, name: "Shai Gilgeous-Alexander" }],
+  }),
+  market: {
+    call: "sell_high",
+    recent: 16.5,
+    season: 11.2,
+    prior: 10.9,
+    inflated: true,
+    measure: "value",
+    trend: "up",
+    strong: true,
+    label: "Sell high",
+    reasons: "16.5 value lately · 11.2 season",
+  },
+  roles: { Player: "player", Status: "status", Slot: "slot", Trade: "market" },
+  notes: { Playoffs: "W21 3 games · W22 4 games · W23 4 games", Lately: "16.5 value lately · 11.2 season", Trade: "16.5 value lately · 11.2 season" },
+  ...more,
+});
+
+const ROSTER: PlayerCard[] = [
+  rostered("wr9", "Wide Nine"),
+  rostered("wr8", "Wide Eight"),
+  rostered("sga", "Shai Gilgeous-Alexander Jr."),
+  rostered("jjj", "Jaren Jackson Jr.", { lineup: "reserve", ruled_out: true }),
+];
 
 /** The wire's rows, marked as a to-do add is: streamer or keeper, and when a claim on one clears. */
 const WIRE: PlayerCard[] = [
@@ -193,7 +248,7 @@ export const PAGE_ANSWERS = {
     ],
     failures: [],
   },
-  "/api/competitions/nfl-sleeper/leagues/L1/roster": PLAYERS,
+  "/api/competitions/nfl-sleeper/leagues/L1/roster": ROSTER,
   "/api/competitions/nfl-sleeper/leagues/L1/teams": TEAMS,
   "/api/competitions/nfl-sleeper/leagues/L1/teams/2/roster": PLAYERS,
   "/api/competitions/nfl-sleeper/leagues/L1/plans": { moves: [], move: "waiver" },

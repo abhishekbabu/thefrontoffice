@@ -7,6 +7,7 @@ from support.nba import make_player
 from thefrontoffice.adapters.outbound.competitions.nba.lineup import (
     Week,
     needed_nights,
+    nightly,
     open_nights,
     seated,
     slots,
@@ -85,6 +86,21 @@ def test_a_roster_starts_each_night_as_many_as_its_slots_seat() -> None:
     ]
 
     assert starts(roster, _week("SF", "C"), {}) == 4
+
+
+def test_each_night_counts_who_can_play_as_many_as_the_slots_seat() -> None:
+    """Monday three play for two slots; Tuesday the Nugget; Wednesday the Laker; the injured list and the Knick
+    ruled out until Thursday never."""
+    roster = [
+        _player("Laker", "SF", "LAL", "SF"),
+        _player("Celtic", "SF", "BOS", "BN"),
+        _player("Nugget", "C", "DEN", "C"),
+        _player("Injured", "C", "MIA", "IL", status="O"),
+        _player("Knick", "C", "NYK", "BN", status="O"),
+    ]
+
+    assert nightly(roster, _week("SF", "C"), {"Knick": THU}) == {MON: 2, TUE: 1, WED: 1}
+    assert sum(nightly(roster, _week("SF", "C"), {"Knick": THU}).values()) == starts(roster, _week("SF", "C"), {})
 
 
 def test_the_days_without_games_before_a_return_are_the_free_adds() -> None:
