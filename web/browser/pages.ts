@@ -20,6 +20,7 @@ const card = (player_id: string, name: string): PlayerCard => ({
   player_id,
   helps: [],
   standing: {},
+  this_week: null,
   columns: { Player: name, Pos: "WR", Team: "BUF", Proj: "12.4" },
   values: { Proj: 12.4 },
   ruled_out: false,

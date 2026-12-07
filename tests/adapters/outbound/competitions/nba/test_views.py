@@ -766,3 +766,9 @@ def test_a_points_league_wire_row_has_no_standing() -> None:
     [row] = cards([READING.player], {}, {}, True, readings={READING.player.player_key: READING}, wire=True)
 
     assert standing([row], {READING.player.player_key: READING}, ()) == [row]
+
+
+def test_a_points_league_wire_row_counts_his_games_left_as_a_category_row_does() -> None:
+    [row] = cards([READING.player], {}, {}, True, readings={READING.player.player_key: READING}, wire=True)
+
+    assert (row.columns[GAMES_LEFT], row.values[GAMES_LEFT], row.roles[GAMES_LEFT]) == ("3", 3.0, "games")

@@ -13,7 +13,8 @@ import { playerName } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
-import type { Action, PlayerCard } from "@/lib/types";
+import { toneText } from "@/lib/tone";
+import type { Action, PlayerCard, Stat } from "@/lib/types";
 
 /** One of the picks: the player, and the to-do list's add of him where it names one. */
 export type Pick = { card: PlayerCard; move: Action | undefined };
@@ -43,6 +44,23 @@ export function helpsOf({ card, move }: Pick): readonly string[] {
   return move && move.swings.length > 0 ? move.swings : card.helps;
 }
 
+/**
+ * His week as a pick reads it: the competition's own read where it sends one
+ * ('vs BUF · 12.4 proj', 'Double · 9.2 xP', toned), else his games left and
+ * value from the columns that hold them ('3 g', 'val 10.9'). Empty where neither.
+ */
+export function weekOf(card: PlayerCard): { text: string; tone: Stat["tone"] }[] {
+  if (card.this_week) return [{ text: `${card.this_week.label} · ${card.this_week.value}`, tone: card.this_week.tone }];
+
+  const games = cellOf(card, "games");
+  const value = cellOf(card, "value");
+
+  return [
+    ...(games ? [{ text: `${games} g`, tone: "neutral" as const }] : []),
+    ...(value ? [{ text: `val ${value}`, tone: "neutral" as const }] : []),
+  ];
+}
+
 /** The picks, each opening his drawer; nothing where there are none. */
 export function NeedsPicks<M>(
   h: Html.H<M>,
@@ -61,8 +79,6 @@ function PickRow<M>(h: Html.H<M>, pick: Pick, onOpen: (id: string) => M) {
   const { card, move } = pick;
   const pickup = move?.pickup ?? card.pickup;
   const helps = helpsOf(pick);
-  const games = cellOf(card, "games");
-  const value = cellOf(card, "value");
   const drop = dropOf(move);
 
   return ListRow(h, { onClick: onOpen(card.player_id), class: "flex-wrap items-center" })
@@ -74,8 +90,8 @@ function PickRow<M>(h: Html.H<M>, pick: Pick, onOpen: (id: string) => M) {
       h.span.class("font-medium").children(playerName(card)),
       helps.length > 0 && Meta(h).children(helps.join(" · ")),
       h.span.class("ml-auto flex items-center gap-3 font-mono text-[12px] tabular-nums").children(
-        games && Meta(h).children(`${games} g`),
-        move?.chance ? h.span.children(move.chance.value) : value && Meta(h).children(`val ${value}`),
+        ...weekOf(card).map(({ text, tone }) => h.span.key(text).class(toneText(tone)).children(text)),
+        move?.chance && h.span.children(move.chance.value),
         drop && Meta(h).children(`drop ${drop}`),
       ),
     );

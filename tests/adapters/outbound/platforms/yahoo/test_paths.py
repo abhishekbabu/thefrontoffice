@@ -183,6 +183,39 @@ def test_a_scoreboard_holds_as_long_as_its_week_can_still_change(week: int, live
     assert paths.scoreboard("466.l.1", week, current=5, live=live).ttl == ttl
 
 
+@pytest.mark.parametrize(
+    ("week", "live", "trust"),
+    [
+        (5, True, timedelta(minutes=30)),
+        (5, False, timedelta(hours=6)),
+        (4, True, None),
+        (2, True, None),
+        (6, True, None),
+    ],
+    ids=["playing-live", "playing-quiet", "last-week", "settled", "to-come"],
+)
+def test_a_scoreboard_is_trusted_as_long_as_it_could_not_change_a_decision(
+    week: int, live: bool, trust: timedelta | None
+) -> None:
+    assert paths.scoreboard("466.l.1", week, current=5, live=live).trust == trust
+
+
+def test_a_read_is_trusted_longer_than_it_is_held_and_a_day_that_stood_for_good() -> None:
+    held = [
+        paths.roster("466.l.1.t.2"),
+        paths.teams("466.l.1"),
+        paths.standings("466.l.1"),
+        paths.transactions("466.l.1"),
+        paths.available("466.l.1", 25)[0],
+        paths.search("466.l.1", "Reaves"),
+        paths.roster_averages("466.l.1.t.2", Average.SEASON),
+    ]
+    stood = paths.day_roster("466.l.1.t.2", date(2026, 12, 1), now=datetime(2026, 12, 6, 12, tzinfo=UTC))
+
+    assert all(read.trust is not None and read.trust > read.ttl for read in held)
+    assert (paths.settings("466.l.1").trust, stood.trust) == (None, None)
+
+
 def test_a_scoreboard_with_no_week_being_played_known_is_read_as_that_week() -> None:
     assert paths.scoreboard("466.l.1", 2).ttl == paths.SCOREBOARD_TTL
 
