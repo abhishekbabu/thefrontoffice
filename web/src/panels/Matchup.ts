@@ -27,7 +27,7 @@ import { fetching, type Answer, type LeagueApi } from "@/lib/queries/cache";
 import { GetUntouchables } from "@/lib/queries/teams";
 import { GetDayOf, GetJudgment, GetWeek, GetWeekOf } from "@/lib/queries/week";
 import { AppRoute } from "@/lib/route";
-import { moment } from "@/lib/times";
+import { moment, shortDate } from "@/lib/times";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
@@ -472,7 +472,7 @@ export function JudgedAt<M>(
   }: { at: string; stale: boolean; superseded?: boolean | undefined; judging?: boolean | undefined },
 ) {
   if (superseded) {
-    const day = new Date(when).toLocaleDateString(undefined, { weekday: "short" });
+    const day = shortDate(when, "weekday");
 
     return h.span
       .class("font-normal text-warn")

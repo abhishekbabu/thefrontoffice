@@ -8,11 +8,12 @@ from thefrontoffice.adapters.outbound.competitions.premier_league.forecast impor
     Gameweek,
     everyone,
     matchup,
+    played,
     recent_from,
     side,
 )
 from thefrontoffice.adapters.outbound.competitions.premier_league.rules import Roster, roster
-from thefrontoffice.adapters.outbound.platforms.fpl.types import LiveStat, Opponent, Pick, Player, Squad
+from thefrontoffice.adapters.outbound.platforms.fpl.types import Fixture, LiveStat, Opponent, Pick, Player, Squad
 from thefrontoffice.application.forecasting import simulate
 
 CLUBS = ("ARS", "MCI")
@@ -177,3 +178,18 @@ def test_a_player_with_no_matches_to_draw_from_draws_his_worth() -> None:
     drawn = by_id(side(squad(captain=9, catalog=blank_log), centred, "mine"))["8"][0]
 
     assert drawn.samples == (7.0,)
+
+
+def test_a_gameweek_played_is_rebuilt_on_its_matches_unplayed_and_the_ones_before_it_alone() -> None:
+    """GW6, Arsenal's one match long over. P3 is ruled out and P4 drew blanks for the season now, neither then."""
+    catalog = {**SQUAD_PLAYERS, 3: player(3, "DEF", 6.0, status="i", chance_of_playing=0), 4: player(4, "DEF", 0.0)}
+    games = {3: [game(4, 6), game(5, 2), game(6, 15)], 4: [game(5, 0, minutes=0)]}
+    fixtures = [Fixture(6, "ARS", "LIV", 2, 4, started=True, finished=True)]
+
+    found = played(squad(catalog=catalog), squad(catalog=catalog), fixtures, games, 6, seed=1)
+
+    drawn = by_id(found.mine)
+    assert (drawn["3"][0].samples, drawn["3"][0].plays, drawn["3"][0].games) == ((6.0, 2.0), 1.0, 1)
+    # No match to draw from, and no published figure of the gameweek's to stand in: he adds nothing.
+    assert (drawn["4"][0].samples, drawn["4"][0].plays) == ((), 0.0)
+    assert not found.begun
