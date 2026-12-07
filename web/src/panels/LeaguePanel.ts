@@ -2,6 +2,8 @@ import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { type ManagerProfiles, profileOf } from "@/components/league/managers/profiles";
+import { StyleTag } from "@/components/league/managers/style";
 import { LeagueHeader } from "@/components/league/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -9,6 +11,7 @@ import { Meta } from "@/components/ui/label";
 import { Empty, QueryState } from "@/components/ui/state";
 import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
+import { GetManagers } from "@/lib/queries/managers";
 import { GetSeason } from "@/lib/queries/teams";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, LeagueSchedule } from "@/lib/types";
@@ -21,6 +24,8 @@ const LeaguePanelMessage = UiSchema.TaggedEnum({ ClickedTeam: { team: Schema.Str
  * The league table: who, then how they stand — record, points for and
  * against, playoff chance — then what they have left to spend: FAAB and
  * waiver order. A row opens that team's roster; every team's needs are on Trades.
+ * Where the league's moves are profiled, each team's name carries how its
+ * manager plays (dealer, streamer, holder), the figures on hover.
  */
 export const LeaguePanel = Html.component({
   name: "LeaguePanel",
@@ -31,6 +36,13 @@ export const LeaguePanel = Html.component({
     schedule: {
       query: GetSeason,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
+    },
+    managers: {
+      query: GetManagers,
+      args: ({ props }) =>
+        props.competition.profiles_managers
+          ? { competition: props.competition.key, league: props.league.league_id }
+          : undefined,
     },
   },
 }).make({
@@ -50,6 +62,7 @@ export const LeaguePanel = Html.component({
   view: (h) => {
     const { competition, league } = h.props;
     const standings = Option.getOrUndefined(AsyncResult.value(h.queries.schedule))?.standings;
+    const profiles = Option.getOrUndefined(AsyncResult.value(h.queries.managers));
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league, tab: "standings" }),
@@ -57,7 +70,7 @@ export const LeaguePanel = Html.component({
       standings !== undefined && standings.length === 0 && Empty(h, { title: "No table" }),
       standings !== undefined &&
         standings.length > 0 &&
-        h.div.class("p-5").children(Standings(h, { rows: standings, onOpen: (team) => LeaguePanelMessage.ClickedTeam({ team }) })),
+        h.div.class("p-5").children(Standings(h, { rows: standings, profiles, onOpen: (team) => LeaguePanelMessage.ClickedTeam({ team }) })),
     );
   },
 });
@@ -66,8 +79,9 @@ function Standings<M>(
   h: Html.H<M>,
   {
     rows,
+    profiles,
     onOpen,
-  }: { rows: LeagueSchedule["standings"]; onOpen: (teamId: string) => M },
+  }: { rows: LeagueSchedule["standings"]; profiles: ManagerProfiles | undefined; onOpen: (teamId: string) => M },
 ) {
   // Only the columns this league fills: FPL has no waiver budget, a league won
   // on categories has no points, and one that is not simulated no playoff chance.
@@ -90,8 +104,10 @@ function Standings<M>(
         ),
       ),
       h.tbody.children(
-        rows.map((row) =>
-          Clickable(h, "tr", row.team_id ? onOpen(row.team_id) : undefined)
+        rows.map((row) => {
+          const profile = profileOf(profiles, row.name);
+
+          return Clickable(h, "tr", row.team_id ? onOpen(row.team_id) : undefined)
             .key(`${row.rank}-${row.name}`)
             .attr("class", cn(row.team_id && "cursor-pointer hover:bg-muted", row.is_mine && "bg-muted/60"))
             .children(
@@ -100,6 +116,7 @@ function Standings<M>(
                 h.span.class("flex min-w-0 items-center gap-2").children(
                   h.span.class("truncate").children(row.name),
                   row.is_mine && Badge(h, { variant: "muted", appearance: "label", class: "shrink-0" }).children("you"),
+                  profile && profiles && StyleTag(h, { profile, profiles }),
                   row.detail && Meta(h, { class: "hidden truncate sm:block" }).children(row.detail),
                 ),
               ),
@@ -109,8 +126,8 @@ function Standings<M>(
               has("playoffs") && Td(h, "text-right font-mono text-muted-foreground").children(row.playoffs),
               has("waiver_budget") && Td(h, "text-right font-mono").children(row.waiver_budget),
               has("waiver_order") && Td(h, "text-right font-mono").children(row.waiver_order),
-            ),
-        ),
+            );
+        }),
       ),
     ),
   );

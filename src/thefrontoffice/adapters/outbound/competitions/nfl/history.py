@@ -15,7 +15,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueMove, 
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
 from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.domain.errors import PlatformError
-from thefrontoffice.domain.models import ActivityRow, Stat, TradeLog
+from thefrontoffice.domain.models import ActivityRow, MoveLog, Stat, TradeLog
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,25 @@ def moves(client: NFLSource, state: Week, player_id: str) -> list[ActivityRow]:
         logger.warning(f"Leaving week {week} out of a player's history: {error}")
     involved = [t for ts in batch.values.values() for t in ts if _involves(t, player_id)]
     return [row for _, row in sorted(activity_rows(involved, state, by_roster), key=lambda pair: pair[0])]
+
+
+def season(client: NFLSource, state: Week) -> MoveLog:
+    """Every completed move in the league this season, oldest first, as the league's activity shows each.
+
+    A week whose moves would not load is left out, as `moves` leaves one out: the
+    profiles count a little less rather than none.
+    """
+    by_roster = {team.roster_id: team for team in state.rosters}
+    batch = client.get_transactions_bulk(state.league.league_id, list(range(1, state.week + 1)))
+    for week, error in batch.failures.items():
+        logger.warning(f"Leaving week {week} out of the league's move log: {error}")
+    moved = [t for ts in batch.values.values() for t in ts]
+    return MoveLog(
+        moves=[row for _, row in sorted(activity_rows(moved, state, by_roster), key=lambda pair: pair[0])],
+        weeks=max(1, state.week),
+        teams=[state.team_name(team) for team in state.rosters],
+        mine=state.team_name(state.roster),
+    )
 
 
 def drafted(client: NFLSource, state: Week, player_id: str) -> list[Stat]:

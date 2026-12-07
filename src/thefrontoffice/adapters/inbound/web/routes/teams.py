@@ -5,8 +5,9 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, Provider
-from thefrontoffice.domain.models import Outlook, PlayerCard, PlayerOrder, TeamNeeds, TeamRef
-from thefrontoffice.domain.ports import OutlookProvider, TeamNeedsProvider
+from thefrontoffice.application import managers
+from thefrontoffice.domain.models import ManagerProfiles, Outlook, PlayerCard, PlayerOrder, TeamNeeds, TeamRef
+from thefrontoffice.domain.ports import MoveLogProvider, OutlookProvider, TeamNeedsProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -23,6 +24,14 @@ def team_needs(
 ) -> list[TeamNeeds]:
     """Each team's needs, yours first: what it is short of, has to spare, and has coming back with no room."""
     return provider.team_needs(league_id)
+
+
+@router.get("/teams/managers", response_model=ManagerProfiles)
+def team_managers(
+    key: str, league_id: str, provider: Annotated[MoveLogProvider, Capability(MoveLogProvider)]
+) -> ManagerProfiles:
+    """How each manager plays, from the season's moves, and what blind bids have won, where waivers take them."""
+    return managers.profile(provider.move_log(league_id))
 
 
 @router.get("/teams/{team_id}/roster", response_model=list[PlayerCard])

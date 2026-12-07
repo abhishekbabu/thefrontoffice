@@ -1,9 +1,13 @@
 /**
  * Every team's needs, on the Trades page, ranked by how well each fits yours:
  * its spares against what you are short of, and its shortfalls against what
- * you can spare. A row opens the shop with that team.
+ * you can spare. A row opens the shop with that team. Where the league's moves
+ * are profiled, how each manager plays and his trades sit beside his fit: a
+ * dealer is who to call first.
  */
 import type { Html } from "@effect/ui/html";
+import { type ManagerProfiles, profileOf } from "@/components/league/managers/profiles";
+import { StyleTag } from "@/components/league/managers/style";
 import type { TeamNeeds } from "@/components/league/rosters/needs";
 import { Meta } from "@/components/ui/label";
 import { ListCard } from "@/components/ui/list";
@@ -34,7 +38,11 @@ export function ranked(needs: readonly TeamNeeds[]): (Fit & { team: TeamNeeds })
 
 export function NeedsMap<M>(
   h: Html.H<M>,
-  { needs, onTeam }: { needs: readonly TeamNeeds[]; onTeam: (teamId: string) => M },
+  {
+    needs,
+    profiles,
+    onTeam,
+  }: { needs: readonly TeamNeeds[]; profiles?: ManagerProfiles | undefined; onTeam: (teamId: string) => M },
 ) {
   const mine = needs.find((n) => n.is_mine);
   const rows = ranked(needs);
@@ -47,11 +55,21 @@ export function NeedsMap<M>(
     children: [
       Table(h).children(
         h.thead.children(
-          h.tr.children(Th(h).children("Team"), Th(h).children("Short"), Th(h).children("Spare"), Th(h, "text-right").children("Fit")),
+          h.tr.children(
+            Th(h).children("Team"),
+            Th(h).children("Short"),
+            Th(h).children("Spare"),
+            Th(h, "text-right").children("Fit"),
+            profiles && Th(h).children("Style"),
+            // The style's hint says the trades too, so a phone keeps the column it needs.
+            profiles && Th(h, "hidden text-right sm:table-cell").children("Trades"),
+          ),
         ),
         h.tbody.children(
-          rows.map(({ team, gives, takes, fit }) =>
-            Clickable(h, "tr", onTeam(team.team_id))
+          rows.map(({ team, gives, takes, fit }) => {
+            const profile = profileOf(profiles, team.team);
+
+            return Clickable(h, "tr", onTeam(team.team_id))
               .key(team.team_id)
               .attrs({ class: "cursor-pointer hover:bg-muted", "aria-label": `Shop with ${team.team}` })
               .children(
@@ -59,8 +77,11 @@ export function NeedsMap<M>(
                 Td(h).children(Margins(h, team.weak, takes)),
                 Td(h).children(Margins(h, team.spare, gives)),
                 Td(h, "whitespace-nowrap text-right").children(Dots(h, fit)),
-              ),
-          ),
+                profiles && Td(h).children(profile && StyleTag(h, { profile, profiles })),
+                profiles &&
+                  Td(h, "hidden text-right font-mono sm:table-cell").children(profile ? String(profile.trades) : "—"),
+              );
+          }),
         ),
       ),
       Meta(h, { as: "p", class: "px-4 py-2" }).children("Bold: what fits you. A row shops with that team."),

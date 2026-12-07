@@ -14,6 +14,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { Clickable } from "@/lib/clickable";
 import { traded } from "@/lib/comparing";
 import { percent, percentPoints, signed } from "@/lib/format";
+import { GetManagers } from "@/lib/queries/managers";
 import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetTrades } from "@/lib/queries/trades";
 import { AppRoute } from "@/lib/route";
@@ -73,6 +74,13 @@ export const TradesPanel = Html.component({
       query: GetTrades,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
     },
+    managers: {
+      query: GetManagers,
+      args: ({ props }) =>
+        props.competition.profiles_managers
+          ? { competition: props.competition.key, league: props.league.league_id }
+          : undefined,
+    },
     needs: {
       query: GetTeamNeeds,
       args: ({ props }) =>
@@ -120,7 +128,10 @@ export const TradesPanel = Html.component({
         competition.evaluates_offers &&
           OfferCard(h, { key: "offer", props: { competition, league } }),
         AsyncResult.isSuccess(h.queries.needs) &&
-          NeedsMap(h, { needs: h.queries.needs.value, onTeam: (team) => TradesPanelMessage.ClickedNeedsTeam({ team }) }),
+          NeedsMap(h, {
+            needs: h.queries.needs.value,
+            profiles: Option.getOrUndefined(AsyncResult.value(h.queries.managers)),
+            onTeam: (team) => TradesPanelMessage.ClickedNeedsTeam({ team }) }),
         // None found is an answer worth a line, not a card.
         ideas?.length === 0
           ? Meta(h, { as: "p", class: "px-1" }).children(`No trades worth offering${closes}.`)

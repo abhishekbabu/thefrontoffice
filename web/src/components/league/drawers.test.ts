@@ -98,6 +98,8 @@ describe("a page's drawers", () => {
             is_mine: true,
             is_opponent: false,
             bid: "",
+            bid_value: null,
+            at: null,
             moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me" }],
           }),
         );
@@ -131,6 +133,8 @@ describe("a page's drawers", () => {
             is_mine: true,
             is_opponent: false,
             bid: "",
+            bid_value: null,
+            at: null,
             moves: [{ player_id: "p.1", player: "Paul Reed", position: "C", team: "DET", change: "added", manager: "Me" }],
           }),
         );

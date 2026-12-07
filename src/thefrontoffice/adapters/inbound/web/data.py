@@ -69,6 +69,9 @@ class Competition(BaseModel):
     reads_needs: bool
     """Whether each team can be read for what it is short of, has to spare, and has coming back."""
 
+    profiles_managers: bool
+    """Whether the season's moves can be read whole, for how each manager plays and what blind bids have won."""
+
     searches_players: bool
     """Whether any player can be found by name, rostered or not: who a comparison adds."""
 

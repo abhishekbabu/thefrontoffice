@@ -12,6 +12,8 @@ describe("sections", () => {
       is_mine: true,
       is_opponent: false,
       bid: "$14",
+      bid_value: null,
+      at: null,
       moves: [
         { player_id: "wr9", player: "Waiver WR", position: "WR", team: "NYJ", change: "added", manager: "Me" },
         { player_id: "rb1", player: "Good RB", position: "RB", team: "BUF", change: "dropped", manager: "Me" },

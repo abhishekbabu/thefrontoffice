@@ -113,6 +113,7 @@ from thefrontoffice.domain.models import (
     LeagueSchedule,
     MatchupInput,
     MoveBudget,
+    MoveLog,
     Offer,
     Outcomes,
     Outlook,
@@ -862,6 +863,10 @@ class SleeperNFLProvider:
         state = self._week(league_id)
         seed = self._season_seed(league_id, state)
         return market.shop(self.client, state, seed, player_id, team_id, scoreboard=self.scoreboard)
+
+    def move_log(self, league_id: str) -> MoveLog:
+        """Every completed move in the league this season, a request a week, each cached."""
+        return history.season(self.client, self._week(league_id))
 
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your roster made this season, each side's fantasy points in the weeks since."""

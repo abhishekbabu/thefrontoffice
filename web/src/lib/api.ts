@@ -195,6 +195,9 @@ export function leagueApi(key: string, league: string) {
     teams: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams", { params: { path: at } })),
     /** Every team's needs, yours first. */
     needs: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/needs", { params: { path: at } })),
+    /** How each manager plays, from the season's moves, and what blind bids have won. */
+    managers: () =>
+      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/managers", { params: { path: at } })),
     teamRoster: (team: string, order: Loose<PlayerOrder> = {}) =>
       settle(
         client.GET("/api/competitions/{key}/leagues/{league_id}/teams/{team_id}/roster", {
