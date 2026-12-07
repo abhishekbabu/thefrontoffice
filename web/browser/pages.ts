@@ -266,4 +266,11 @@ export const PAGE_ANSWERS = {
   "/api/competitions/nfl-sleeper/leagues/L1/trades/window": TRADES.window,
   "/api/competitions/nfl-sleeper/leagues/L1/weeks/13/games": { games: [match("Sun", "BUF", "MIA")], byes: ["KC"], note: "" },
   "/api/competitions/nfl-sleeper/leagues/L1/compare": REED_WHITE,
+  // The daily league's pages, as wide as a category league's: what the page sweep opens.
+  "/api/competitions/nba-yahoo/leagues/D1/roster": ROSTER,
+  "/api/competitions/nba-yahoo/leagues/D1/teams": TEAMS,
+  "/api/competitions/nba-yahoo/leagues/D1/plans": { moves: [], move: "waiver" },
+  "/api/competitions/nba-yahoo/leagues/D1/free-agents": FREE_AGENTS,
+  "/api/competitions/nba-yahoo/leagues/D1/watchlist": { player_ids: [] },
+  "/api/competitions/nba-yahoo/leagues/D1/weeks/7/games": { games: [match("Mon", "BOS", "MIA")], byes: [], note: "" },
 };

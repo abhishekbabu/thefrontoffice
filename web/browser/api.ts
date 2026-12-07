@@ -10,6 +10,7 @@ import { competitionOf, leagueOf } from "@/test/leagues";
 import { playerDetail } from "@/test/players";
 import type { ScheduleGrid } from "@/panels/grid/counts";
 import { period, rowsOf } from "@/test/slates";
+import { offers, VIEWS } from "@/lib/views";
 import { PAGE_ANSWERS, SEASON_ROWS, TODO } from "./pages";
 
 export const COMPETITION = competitionOf({ key: "nfl-sleeper", name: "NFL", label: "NFL", sport: "football", finds_trades: true });
@@ -163,6 +164,12 @@ const GRID: ScheduleGrid = {
   note: "",
 };
 
+/** Every page the fixtures' two leagues offer, as the navigation offers them: what the page sweep opens. */
+export const OFFERED: string[] = [
+  { competition: COMPETITION, league: "L1" },
+  { competition: DAILY, league: "D1" },
+].flatMap(({ competition, league }) => VIEWS.filter((view) => offers(competition, view)).map((view) => `/${competition.key}/${league}/${view}`));
+
 /** Every answer, by the API path it answers. */
 const ANSWERS = new Map(
   Object.entries({
@@ -173,6 +180,7 @@ const ANSWERS = new Map(
   // The week before, which the page reads ahead for the step back.
   [`${DAILY_AT}/weeks/6`]: { ...DAY, weeks: { ...DAY.weeks, week: 6 }, days: null },
   [`${DAILY_AT}/grid`]: GRID,
+  [`${DAILY_AT}/season`]: SEASON,
   [`${DAILY_AT}/moves`]: [],
   [`${DAILY_AT}/untouchables`]: { player_ids: [] },
   [`${DAILY_AT}/freshness`]: { session: "live", as_of: null, synced_at: null, stale: 0, stale_reads: [], renews: false, sync_due: false, syncs: false },

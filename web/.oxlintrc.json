@@ -14,6 +14,7 @@
   "ignorePatterns": ["dist/**", ".shots/**", "scripts/**", "src/lib/schema.ts", "lint/anti-slop/**"],
   "jsPlugins": [
     "./lint/front-office.ts",
+    { "name": "layout", "specifier": "./lint/layout.ts" },
     { "name": "landmines", "specifier": "@interfere/landmines" },
     { "name": "anti-slop", "specifier": "./lint/anti-slop/index.ts" }
   ],
@@ -21,6 +22,8 @@
     "front-office/semantic-color": "error",
     "front-office/no-native-title": "error",
     "front-office/no-native-select": "error",
+    "layout/no-truncated-chip": "error",
+    "layout/no-clipped-table": "error",
     // Every tooltip goes through `Tip` (components/ui/overlays/tooltip.ts), which
     // keeps it inside the screen: a second drawing of the kit's would not.
     "no-restricted-imports": [
