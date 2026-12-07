@@ -6,6 +6,7 @@ import { ComparisonGrid } from "@/components/league/compare";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { DrawerState, Drawers, playerDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
+import { PlayersModes } from "@/components/league/players/modes";
 import { Card, CardHeader } from "@/components/ui/card";
 import { SearchInput } from "@/components/ui/controls/input";
 import { Icon } from "@/components/ui/icon";
@@ -60,6 +61,9 @@ export const ComparePanel = Html.component({
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
+      h.div
+        .class("px-5 pt-4")
+        .children(PlayersModes(h, { competition: competition.key, league: league.league_id, current: "compare" })),
       h.div.class("flex flex-col gap-4 p-5").children(
         competition.searches_players &&
           ids.length < MAX_COMPARED &&

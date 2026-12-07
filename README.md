@@ -143,7 +143,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   evaluated as an offer first (calls kept a year, 40 a league).
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of (a points league: the positions), then the rest;
-  `pickup=` and `ids=` filter to streamers, keepers or named players. Otherwise best fit first, so a 1QB league's list does not open on
+  `pickup=` and `ids=` filter to streamers, keepers or named players. The page (Players, with Compare as its
+  second mode) opens on the top 3–5 of that ranking, each with its drop, over tabs Fits needs, Value, Streamers,
+  Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.
+  By Value, best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
   lineup he could replace, who on hover, both valued as the to-do list values a
   pickup and its drop (recent form and projection, fill-in work, snaps) and then

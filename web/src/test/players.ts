@@ -1,5 +1,30 @@
 import type { RoleDependence } from "@/components/league/roles/role-chip";
-import type { PlayerComparison, PlayerDetail } from "@/lib/types";
+import type { PlayerCard, PlayerComparison, PlayerDetail } from "@/lib/types";
+
+/** A row of a player table as the app receives it: a name and nothing else, with whatever a test sets. */
+export function cardOf(id: string, extra: Partial<PlayerCard> = {}): PlayerCard {
+  return {
+    player_id: id,
+    helps: [],
+    folded: [],
+    folded_over: "",
+    lineup: null,
+    columns: { Player: id },
+    values: {},
+    pickup: null,
+    claim: null,
+    ruled_out: false,
+    notes: {},
+    tones: {},
+    expected_return: null,
+    dependence: null,
+    dependences: [],
+    market: null,
+    as_of: null,
+    roles: { Player: "player" },
+    ...extra,
+  };
+}
 
 /** A player as the drawer receives him, with nothing in it but what a test sets. */
 export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
