@@ -62,7 +62,7 @@ const PAGES = {
   "/nfl-sleeper/L1/fixtures": "Star QB",
   "/nfl-sleeper/L1/roster": "Wide Eight",
   "/nfl-sleeper/L1/trades": "Bad RB",
-  "/nfl-sleeper/L1/players": "Clears Wed 9 Dec",
+  "/nfl-sleeper/L1/players": "For your needs",
   "/nfl-sleeper/L1/activity": "Rival ↔ Me",
   "/nfl-sleeper/L1/standings": "1,312.6",
   "/nfl-sleeper/L1/compare": "Coby White",
@@ -141,7 +141,7 @@ test("a free agent's drawer, its watchlist star included, has no target under 44
 
   await page.goto("/nfl-sleeper/L1/players");
 
-  await page.locator("main").getByText("Wide Nine").click();
+  await page.locator("main").getByRole("cell").getByText("Wide Nine").click();
 
   const drawer = page.getByRole("dialog");
 

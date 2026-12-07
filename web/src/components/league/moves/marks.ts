@@ -8,6 +8,11 @@ const PICKUP: Record<Pickup, string> = {
   keeper: "Keeper",
 };
 
+/** What an add is for, in a word: "Streamer", "Keeper". */
+export function pickupLabel(pickup: Pickup): string {
+  return PICKUP[pickup];
+}
+
 /**
  * What an add of him is for and when a claim on him clears: "Keeper",
  * "Clears Wed 25 Nov · misses 1 game". The same words on a to-do add and on
