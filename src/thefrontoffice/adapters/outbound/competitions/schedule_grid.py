@@ -7,7 +7,7 @@ to back days, a run through the league's marked periods, a difficulty total,
 blanks and doubles. Which figures a grid shows is the competition's choice.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date
 from statistics import mean, median
@@ -29,6 +29,13 @@ DIFFICULTY = GridFigure(
 BLANKS = GridFigure(label="Blank", hint="Periods without a game", lower_is_better=True)
 DOUBLES = GridFigure(label="×2", hint="Periods with two games")
 BYES = GridFigure(label="Bye", hint="Weeks without a game", lower_is_better=True)
+
+
+def held(mine: Iterable[str], theirs: Iterable[str] = ()) -> dict[str, tuple[int, int]]:
+    """Each club's rostered players, yours then theirs, from each side's players' clubs: what `rows` marks a row
+    with. Upper-cased as `rows` keys its clubs, so a platform's casing never loses a count."""
+    yours, others = Counter(club.upper() for club in mine), Counter(club.upper() for club in theirs)
+    return {club: (yours[club], others[club]) for club in {*yours, *others}}
 
 
 def rows(
