@@ -7,7 +7,7 @@ from support.stores import FakeAnswers, FakeBuildStore, FakeUntouchable
 from support.wiring import FakeCompetition
 
 from thefrontoffice.application.builds import BuildEngine, Builds, applied
-from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError, UnsupportedError
+from thefrontoffice.domain.errors import InvalidRequestError, TeamNotFoundError, TradingClosedError, UnsupportedError
 from thefrontoffice.domain.models import (
     PLAYER_COLUMN,
     Build,
@@ -62,7 +62,13 @@ class _League(FakeCompetition):
         return PlayerPage(players=WIRE, total=len(WIRE))
 
     def roster(self, league_id: str) -> list[PlayerCard]:
-        return ROSTER
+        return self.mine
+
+    def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
+        return self.theirs
+
+    mine: list[PlayerCard] = ROSTER
+    theirs: list[PlayerCard] = [_card("wing", REB=6.0)]
 
 
 class _Odds:
@@ -262,13 +268,13 @@ def test_without_your_needs_a_build_names_no_changes() -> None:
 # ── what a build buys ───────────────────────────────────────────────────
 
 
-def _target(call: OfferCall, name: str) -> ShopTarget:
+def _target(call: OfferCall, name: str, gives: str = "guard") -> ShopTarget:
     idea = TradeIdea(
         team_id="t.2",
         team="Lizzo",
-        giving=["Guard"],
+        giving=[gives.title()],
         receiving=[name],
-        giving_ids=["guard"],
+        giving_ids=[gives],
         receiving_ids=[name.lower()],
         playoffs=0.6,
         playoffs_change=0.04,
@@ -286,8 +292,10 @@ def _target(call: OfferCall, name: str) -> ShopTarget:
 
 
 class _Shop:
-    def __init__(self, *targets: ShopTarget, closed: bool = False) -> None:
-        self.targets = list(targets)
+    """Each player's shop, by id: the targets a trade giving him finds; nobody named finds none."""
+
+    def __init__(self, targets: dict[str, list[ShopTarget]] | None = None, *, closed: bool = False) -> None:
+        self.targets = targets or {}
         self.closed = closed
         self.asked: list[str] = []
 
@@ -295,16 +303,28 @@ class _Shop:
         self.asked.append(player_id)
         if self.closed:
             raise TradingClosedError()
-        return Shopping(player_id=player_id, targets=self.targets)
+        return Shopping(player_id=player_id, targets=self.targets.get(player_id, []))
+
+
+DIMERS = [
+    _card(pid, AST=float(assists), REB=2.0, BLK=0.1)
+    for pid, assists in (("guard", 11), ("point", 10), ("combo", 9), ("backup", 8.5))
+]
+"""Four of yours whose value is all assists, best first: each one a build punting AST would sell."""
 
 
 def _buying(
-    shop: _Shop, *, answers: FakeAnswers | None = None, day: int = 7, window: TradeWindow | None = None
+    shop: _Shop,
+    *,
+    answers: FakeAnswers | None = None,
+    day: int = 7,
+    league: _League | None = None,
+    window: TradeWindow | None = None,
 ) -> BuildEngine:
     store = FakeBuildStore()
     Builds(store, "nba-yahoo").save("L1", Build(punted=["AST"]))
     return BuildEngine(
-        _League(),
+        league or _League(),
         builds=Builds(store, "nba-yahoo"),
         marks=FakeUntouchable(),
         odds=_Odds(),
@@ -317,17 +337,37 @@ def _buying(
 
 
 def test_a_build_buys_the_first_target_the_other_side_takes_for_its_player_to_sell() -> None:
-    shop = _Shop(_target("decline", "Bad"), _target("accept", "Wing"))
+    shop = _Shop({"guard": [_target("decline", "Bad"), _target("accept", "Wing")]})
 
     (buy,) = _buying(shop).buys("L1").buys
 
     assert shop.asked == ["guard"]
-    assert (buy.kind, buy.name, buy.team, buy.gives) == ("buy", "Wing", "Lizzo", "Guard")
+    assert (buy.kind, buy.name, buy.team, buy.team_id, buy.gives) == ("buy", "Wing", "Lizzo", "t.2", "Guard")
     assert buy.categories == ["REB", "BLK"]
 
 
-def test_a_buy_is_kept_for_the_day_and_searched_again_the_next() -> None:
-    shop, answers = _Shop(_target("accept", "Wing")), FakeAnswers()
+def test_a_buy_tries_the_next_player_to_sell_where_the_first_has_no_taker() -> None:
+    league = _League()
+    league.mine = DIMERS
+    shop = _Shop({"combo": [_target("accept", "Wing", gives="combo")]})
+
+    (buy,) = _buying(shop, league=league).buys("L1").buys
+
+    assert shop.asked == ["guard", "point", "combo"]
+    assert buy.gives == "Combo"
+
+
+def test_a_buy_searches_three_players_to_sell_at_most() -> None:
+    league = _League()
+    league.mine = DIMERS
+    shop = _Shop({"backup": [_target("accept", "Wing", gives="backup")]})
+
+    assert _buying(shop, league=league).buys("L1").buys == []
+    assert shop.asked == ["guard", "point", "combo"]
+
+
+def test_a_buy_is_kept_while_both_rosters_and_the_day_hold() -> None:
+    shop, answers = _Shop({"guard": [_target("accept", "Wing")]}), FakeAnswers()
 
     _buying(shop, answers=answers).buys("L1")
     _buying(shop, answers=answers).buys("L1")
@@ -336,13 +376,48 @@ def test_a_buy_is_kept_for_the_day_and_searched_again_the_next() -> None:
     assert shop.asked == ["guard", "guard"]
 
 
+def test_a_move_on_your_roster_searches_the_buy_again_the_same_day() -> None:
+    shop, answers, league = _Shop({"guard": [_target("accept", "Wing")]}), FakeAnswers(), _League()
+    _buying(shop, answers=answers, league=league).buys("L1")
+
+    league.mine = [*ROSTER, _card("added", REB=4.0)]
+    _buying(shop, answers=answers, league=league).buys("L1")
+
+    assert shop.asked == ["guard", "guard"]
+
+
+def test_a_move_on_the_partners_roster_searches_the_buy_again_the_same_day() -> None:
+    shop, answers, league = _Shop({"guard": [_target("accept", "Wing")]}), FakeAnswers(), _League()
+    _buying(shop, answers=answers, league=league).buys("L1")
+
+    league.theirs = []
+    _buying(shop, answers=answers, league=league).buys("L1")
+
+    assert shop.asked == ["guard", "guard"]
+
+
+class _Unread(_League):
+    def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
+        raise TeamNotFoundError(team_id)
+
+
+def test_a_buy_whose_rosters_will_not_load_is_not_kept() -> None:
+    shop, answers = _Shop({"guard": [_target("accept", "Wing")]}), FakeAnswers()
+
+    _buying(shop, answers=answers, league=_Unread()).buys("L1")
+    (buy,) = _buying(shop, answers=answers, league=_Unread()).buys("L1").buys
+
+    assert buy.name == "Wing"
+    assert shop.asked == ["guard", "guard"]
+
+
 def test_no_trade_worth_offering_or_trading_closed_buys_nothing() -> None:
-    assert _buying(_Shop(_target("decline", "Bad"))).buys("L1").buys == []
+    assert _buying(_Shop({"guard": [_target("decline", "Bad")]})).buys("L1").buys == []
     assert _buying(_Shop(closed=True)).buys("L1").buys == []
 
 
 def test_a_closed_trade_window_buys_nothing_and_shops_no_one() -> None:
-    shop, answers = _Shop(_target("accept", "Wing")), FakeAnswers()
+    shop, answers = _Shop({"guard": [_target("accept", "Wing")]}), FakeAnswers()
     closed = TradeWindow(open=False, closed_because="deadline_passed")
 
     assert _buying(shop, answers=answers, window=closed).buys("L1").buys == []
@@ -352,7 +427,7 @@ def test_a_closed_trade_window_buys_nothing_and_shops_no_one() -> None:
 
 def test_no_punt_or_no_shop_buys_nothing() -> None:
     assert _engine().buys("L1").buys == []
-    shop = _Shop(_target("accept", "Wing"))
+    shop = _Shop({"guard": [_target("accept", "Wing")]})
     engine = _buying(shop)
     engine.builds.save("L1", Build())
     assert engine.buys("L1").buys == []

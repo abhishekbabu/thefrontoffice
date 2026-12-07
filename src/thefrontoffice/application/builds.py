@@ -15,7 +15,7 @@ import logging
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
-from thefrontoffice.application.answers import Answers, scope
+from thefrontoffice.application.answers import Answers, is_current, scope
 from thefrontoffice.application.fitting import ranked, standings
 from thefrontoffice.domain.errors import FrontOfficeError, InvalidRequestError
 from thefrontoffice.domain.models import (
@@ -54,6 +54,10 @@ CLIMB_WITHIN = 10
 
 CHANGES_SHOWN = 2
 """Adds named, and sells named: the one-line changes a build card lists of each."""
+
+BUY_TRIES = 3
+"""The players to sell a buy is searched for, in order, until one has a trade the other side takes: a shop each, so
+past three the card waits on a search nobody asked for."""
 
 SELL_SHARE = 0.4
 """The share of a player's value above the pool's that must sit in punted categories for him to be one to sell."""
@@ -111,7 +115,7 @@ class BuildEngine:
             needs: your team's needs, which the wire is ranked by; None names no adds or sells.
             shop: one of your players shopped under the league's build (`ShopEngine.shop`); None names no buy.
             window: whether the league takes trades now; while it does not, no buy is searched for or named.
-            answers: where a buy is kept for the day, a trade search being seconds; None searches every time.
+            answers: where a buy is kept while the build, the day and both rosters hold; None searches every time.
         """
         self.provider = provider
         self.builds = builds
@@ -162,9 +166,10 @@ class BuildEngine:
         return self.plan(league_id)
 
     def buys(self, league_id: str) -> BuildBuys:
-        """The trade the chosen build points to: its first player to sell (`BuildPlan.changes`), shopped under the
-        build, for the first target the other side would take — kept for the day, per build. None for no punt,
-        nobody to sell, a competition that cannot shop, or no trade worth offering."""
+        """The trade the chosen build points to: its players to sell, in order (`BUY_TRIES` at most), each shopped
+        under the build until one has a target the other side would take. Kept against a fingerprint of the build
+        and both rosters it reads — yours, and the partner's — so a trade or an add clears it the same day. None for
+        no punt, nobody to sell, a competition that cannot shop, or no trade worth offering."""
         build = self.builds.of(league_id)
         if self.shop is None or not build.punted:
             return BuildBuys()
@@ -172,36 +177,63 @@ class BuildEngine:
             return BuildBuys()
         if self.answers is None:
             return self._buys(league_id)
-        inputs = f"{','.join(build.punted)}|{self.clock().date().isoformat()}"
         scoped = scope("buy", self.builds.key, league_id)
-        return self.answers.answer(scoped, inputs, BuildBuys, lambda: self._buys(league_id)).answer
+        kept = self.answers.latest(scoped, BuildBuys)
+        inputs = self._fingerprint(league_id, build, kept.answer) if kept is not None else None
+        if kept is not None and inputs is not None and is_current(kept, inputs):
+            return kept.answer
+        found = self._buys(league_id)
+        inputs = self._fingerprint(league_id, build, found)
+        if inputs is not None:
+            self.answers.keep(scoped, inputs, found)
+        return found
+
+    def _fingerprint(self, league_id: str, build: Build, buys: BuildBuys) -> str | None:
+        """The build, the day, your roster and the partner's of the buy in `buys`, as kept answers compare them;
+        None where a roster will not load, which keeps nothing rather than something that cannot be checked."""
+        try:
+            rosters = [self.provider.roster(league_id)]
+            rosters += [self.provider.roster_of(league_id, buy.team_id) for buy in buys.buys if buy.team_id]
+        except FrontOfficeError as e:
+            logger.warning(f"Searching the build's buy again, its rosters unread: {e}")
+            return None
+        held = ["/".join(sorted(card.player_id for card in roster)) for roster in rosters]
+        return "|".join([",".join(build.punted), self.clock().date().isoformat(), *held])
 
     def _buys(self, league_id: str) -> BuildBuys:
-        sell = next((change for change in self.plan(league_id).changes if change.kind == "sell"), None)
-        if sell is None or self.shop is None:
+        """The first of the build's players to sell whose shop has a target the other side would take, as a buy."""
+        if self.shop is None:
             return BuildBuys()
-        try:
-            shopping = self.shop(league_id, sell.player_id)
-        except FrontOfficeError as e:
-            logger.warning(f"Showing the build without a buy: {e}")
-            return BuildBuys()
-        target = next((t for t in shopping.targets if t.call == "accept" and t.idea.receiving_ids), None)
-        if target is None:
-            return BuildBuys()
-        idea = target.idea
-        lifted = sorted((line for line in target.fit if line.change > 0), key=lambda line: -line.change)
-        return BuildBuys(
-            buys=[
-                BuildChange(
-                    kind="buy",
-                    player_id=idea.receiving_ids[0],
-                    name=idea.receiving[0],
-                    team=idea.team,
-                    gives=sell.name,
-                    categories=[line.name for line in lifted[:2]],
-                )
-            ]
-        )
+        for sell in self._candidates(league_id):
+            try:
+                shopping = self.shop(league_id, sell.player_id)
+            except FrontOfficeError as e:
+                logger.warning(f"Showing the build without a buy: {e}")
+                return BuildBuys()
+            target = next((t for t in shopping.targets if t.call == "accept" and t.idea.receiving_ids), None)
+            if target is None:
+                continue
+            idea = target.idea
+            lifted = sorted((line for line in target.fit if line.change > 0), key=lambda line: -line.change)
+            buy = BuildChange(
+                kind="buy",
+                player_id=idea.receiving_ids[0],
+                name=idea.receiving[0],
+                team=idea.team,
+                team_id=idea.team_id,
+                gives=sell.name,
+                categories=[line.name for line in lifted[:2]],
+            )
+            return BuildBuys(buys=[buy])
+        return BuildBuys()
+
+    def _candidates(self, league_id: str) -> list[BuildChange]:
+        """The build's players to sell, in the plan's order, as many as a buy is tried for (`BUY_TRIES`)."""
+        chances, _ = self._chances(league_id)
+        categories = list(chances)
+        build = self.builds.of(league_id).within(categories)
+        changes = self._changes(league_id, build, categories, limit=BUY_TRIES)
+        return [change for change in changes if change.kind == "sell"]
 
     def _chances(self, league_id: str) -> tuple[dict[str, float], ChancesFrom]:
         """Your chance of each category a week: the weeks left where they can be projected, else the season so far."""
@@ -215,7 +247,9 @@ class BuildEngine:
                 return found, "forecast"
         return self.profile(league_id).chances(), "season"
 
-    def _changes(self, league_id: str, build: Build, categories: Sequence[str]) -> list[BuildChange]:
+    def _changes(
+        self, league_id: str, build: Build, categories: Sequence[str], limit: int = CHANGES_SHOWN
+    ) -> list[BuildChange]:
         """What `build` moves against no build: the free agents who climb the wire ranked by your needs, then your
         players whose value rests on what it punts. None for no punt, or where your needs cannot be read."""
         mine = self._mine(league_id) if build.punted else None
@@ -227,7 +261,7 @@ class BuildEngine:
         except FrontOfficeError as e:
             logger.warning(f"Showing the build without what it changes: {e}")
             return []
-        sells = self._sells(league_id, roster, pool, mine, build, categories)
+        sells = self._sells(league_id, roster, pool, mine, build, categories)[:limit]
         if sells and self.window is not None and not self.window(league_id).open:
             sells = _droppable(sells, roster, pool, build.needs(mine))
         return [*_adds(pool, mine, build), *sells]
@@ -246,7 +280,7 @@ class BuildEngine:
         for card, punted, share, lost in _resting(roster, [*pool, *roster], build, categories, mine.fewer_wins):
             if card.player_id not in marked and share >= SELL_SHARE and lost >= SELL_LEAST:
                 found.append(BuildChange(kind="sell", player_id=card.player_id, name=_name(card), categories=punted))
-        return found[:CHANGES_SHOWN]
+        return found
 
     def _mine(self, league_id: str) -> TeamNeeds | None:
         if self.needs is None:
