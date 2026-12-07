@@ -66,7 +66,7 @@ describe("a player's pricing", () => {
 });
 
 const competition = competitionOf({ key: "nfl-sleeper" });
-const league: League = { league_id: "T1", name: "Sunday Money", detail: "", url: "" };
+const league: League = { league_id: "T1", name: "Sunday Money", detail: "", url: "", public: false };
 const AT = "/nfl-sleeper/T1/trades";
 
 function shown(trades: Trades) {

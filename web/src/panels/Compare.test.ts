@@ -13,7 +13,7 @@ import { playerDetail } from "@/test/players";
 import { server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper", searches_players: false });
-const league: League = { league_id: "C1", name: "Sunday Money", detail: "", url: "" };
+const league: League = { league_id: "C1", name: "Sunday Money", detail: "", url: "", public: false };
 const AT = "/nfl-sleeper/C1/compare";
 
 const header = (id: string, name: string, owner = ""): PlayerDetail =>

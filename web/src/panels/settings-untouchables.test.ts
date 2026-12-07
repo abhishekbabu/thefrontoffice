@@ -11,8 +11,8 @@ import { server } from "@/test/server";
 
 const NFL = competitionOf({ key: "nfl-sleeper", label: "NFL" });
 const FPL = competitionOf({ key: "premier-league-fpl", label: "FPL", one_squad: true });
-const WORK: League = { league_id: "900", name: "Work", detail: "", url: "" };
-const HOME: League = { league_id: "901", name: "Home", detail: "", url: "" };
+const WORK: League = { league_id: "900", name: "Work", detail: "", url: "", public: false };
+const HOME: League = { league_id: "901", name: "Home", detail: "", url: "", public: false };
 
 const card = (player_id: string, name: string): PlayerCard => ({
   player_id,

@@ -15,7 +15,7 @@ type TradeLog = Answer<LeagueApi["tradeLog"]>;
 type LoggedTrade = TradeLog["trades"][number];
 
 const competition = competitionOf({ key: "nfl-sleeper", logs_trades: true });
-const league: League = { league_id: "L1", name: "Sunday Money", detail: "", url: "" };
+const league: League = { league_id: "L1", name: "Sunday Money", detail: "", url: "", public: false };
 
 const trade = (over: Partial<LoggedTrade> = {}): LoggedTrade => ({
   when: "2026-11-20T18:00:00Z",

@@ -288,6 +288,12 @@ def test_every_league_of_the_login_is_listed() -> None:
     assert [(r.league_id, r.name, r.detail) for r in leagues] == [("1", "One", "head"), ("2", "Two", "head")]
 
 
+def test_a_public_league_is_listed_as_one() -> None:
+    auth = FakeYahooAuth([replace(yahoo_league("1", "One"), league_type="public"), yahoo_league("2", "Two")])
+
+    assert [r.public for r in _two_league_provider(auth).list_leagues()] == [True, False]
+
+
 def test_this_seasons_nba_leagues_are_looked_up_once_per_provider() -> None:
     auth = FakeYahooAuth([yahoo_league("1", "One")])
     provider = _two_league_provider(auth)

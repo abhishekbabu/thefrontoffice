@@ -16,6 +16,7 @@ from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.offers import EvaluateOfferEngine
+from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.application.plans import RosterPlans
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
@@ -39,6 +40,7 @@ from thefrontoffice.domain.ports import (
     ContextProvider,
     CounterProvider,
     ForecastProvider,
+    LeaguePinStore,
     MoveBudgetProvider,
     OfferProvider,
     PlatformSync,
@@ -295,6 +297,9 @@ class Wiring:
     watchlists: PlayerListStore
     """The free agents each league's manager is watching, which the to-do list reads for a role opening."""
 
+    league_pins: LeaguePinStore
+    """The leagues the manager pinned, which head the landing page."""
+
     verdicts: VerdictStore
     """The calls on offers evaluated, per league, which the trade log reads its trades against."""
 
@@ -412,7 +417,14 @@ class Wiring:
 
         One that is not is left out rather than reported: the landing page already says what it lacks.
         """
-        return InboxEngine([self._inbox_source(entry) for entry in self.registry.entries if entry.blocker() is None])
+        return InboxEngine(
+            [self._inbox_source(entry) for entry in self.registry.entries if entry.blocker() is None],
+            pins=self.pins(),
+        )
+
+    def pins(self) -> LeaguePins:
+        """The leagues the manager pinned, across every competition."""
+        return LeaguePins(self.league_pins)
 
     def _inbox_source(self, entry: CompetitionEntry) -> InboxSource:
         provider = cache(entry.open)

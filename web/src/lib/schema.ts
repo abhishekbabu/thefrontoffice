@@ -138,6 +138,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin
+         * @description Pin one league to head the landing page, or take its pin off; every pinned league after it.
+         */
+        post: operations["pin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -2029,6 +2049,21 @@ export interface components {
             at: string;
         };
         /**
+         * LeaguePin
+         * @description Pin a league, or take its pin off.
+         */
+        LeaguePin: {
+            /**
+             * Key
+             * @description The competition's registry key: 'nba-yahoo'.
+             */
+            key: string;
+            /** League Id */
+            league_id: string;
+            /** Pinned */
+            pinned: boolean;
+        };
+        /**
          * LeagueRef
          * @description A league the user is in, in whatever platform the competition uses.
          */
@@ -2047,6 +2082,11 @@ export interface components {
              * @default
              */
             url: string;
+            /**
+             * Public
+             * @default false
+             */
+            public: boolean;
         };
         /**
          * LeagueSchedule
@@ -2100,6 +2140,47 @@ export interface components {
              * @description Your chance of winning this week; None where it is not forecast.
              */
             win: number | null;
+            /**
+             * Detail
+             * @description What the league lists beside its name: format, rank, team count.
+             * @default
+             */
+            detail: string;
+            /**
+             * Url
+             * @description The league on its own platform; empty where it has no page.
+             * @default
+             */
+            url: string;
+            /**
+             * Public
+             * @description Open to anybody, played among strangers.
+             * @default false
+             */
+            public: boolean;
+            /**
+             * Pinned
+             * @description Pinned by the manager, to head every list of leagues.
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * Window
+             * @description The week being played, as its page heads it: 'Week 7 · Dec 1-7'.
+             * @default
+             */
+            window: string;
+            /**
+             * Opponent
+             * @description Who you play this week; empty where nobody is.
+             * @default
+             */
+            opponent: string;
+            /**
+             * Budget
+             * @description What is left of the moves the league rations; empty where it rations none.
+             */
+            budget: components["schemas"]["MoveBudget"][];
         };
         /**
          * Limits
@@ -2598,6 +2679,27 @@ export interface components {
              * @description Each week a blank or a double lands on the roster, naming who: 'GW14' — '3 blank: Saka, Rice, Raya'.
              */
             warnings: components["schemas"]["Stat"][];
+        };
+        /**
+         * PinnedLeague
+         * @description A league the manager pinned to head every list of leagues, by competition and id.
+         */
+        PinnedLeague: {
+            /**
+             * Key
+             * @description The competition's registry key: 'nba-yahoo'.
+             */
+            key: string;
+            /** League Id */
+            league_id: string;
+        };
+        /**
+         * PinnedLeagues
+         * @description Every league pinned, in the order pinned.
+         */
+        PinnedLeagues: {
+            /** Leagues */
+            leagues: components["schemas"]["PinnedLeague"][];
         };
         /**
          * PlannedMove
@@ -4802,6 +4904,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Inbox"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaguePin"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PinnedLeagues"];
                 };
             };
             /** @description Bad Request */

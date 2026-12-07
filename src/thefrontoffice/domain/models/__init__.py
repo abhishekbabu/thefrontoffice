@@ -57,7 +57,17 @@ from thefrontoffice.domain.models.contest import (
 )
 from thefrontoffice.domain.models.decisions import LoggedMove, MovedPlayer
 from thefrontoffice.domain.models.freshness import Access, Freshness
-from thefrontoffice.domain.models.inbox import InboxItem, LeagueStatus, WeekGlance, inbox_order, pressing
+from thefrontoffice.domain.models.inbox import (
+    InboxItem,
+    LeaguePin,
+    LeagueStatus,
+    PinnedLeague,
+    PinnedLeagues,
+    WeekGlance,
+    inbox_order,
+    league_order,
+    pressing,
+)
 from thefrontoffice.domain.models.league import (
     LeagueSchedule,
     Match,
@@ -235,6 +245,9 @@ __all__ = [
     "Freshness",
     "Held",
     "InboxItem",
+    "LeaguePin",
+    "PinnedLeague",
+    "PinnedLeagues",
     "LeagueStatus",
     "WeekGlance",
     "ItemDecision",
@@ -347,6 +360,7 @@ __all__ = [
     "calibration",
     "locked",
     "inbox_order",
+    "league_order",
     "outcome",
     "pressing",
     "pushed",

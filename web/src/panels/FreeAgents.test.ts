@@ -34,7 +34,7 @@ describe("the calls a judging makes", () => {
 });
 
 const competition = competitionOf({ key: "nfl-sleeper", judges_wire: true });
-const league: League = { league_id: "R1", name: "Sunday Money", detail: "", url: "" };
+const league: League = { league_id: "R1", name: "Sunday Money", detail: "", url: "", public: false };
 
 const card = (id: string): PlayerCard => ({
   player_id: id,

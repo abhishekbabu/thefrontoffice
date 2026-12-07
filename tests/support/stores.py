@@ -9,7 +9,7 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
 from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
-from thefrontoffice.domain.models import ItemState, KeptVerdict, LoggedMove, PlannedMove, Remembered
+from thefrontoffice.domain.models import ItemState, KeptVerdict, LoggedMove, PinnedLeague, PlannedMove, Remembered
 from thefrontoffice.domain.ports import TModel
 
 type Json = dict[str, object]
@@ -66,6 +66,19 @@ class FakePlayerListStore:
 
     def save(self, scope: str, player_ids: list[str]) -> None:
         self._saved[scope] = list(player_ids)
+
+
+class FakeLeaguePinStore:
+    """Stands in for the pinned-league store: one list, in memory."""
+
+    def __init__(self) -> None:
+        self._saved: list[Json] = []
+
+    def pinned(self) -> list[PinnedLeague]:
+        return [PinnedLeague.model_validate(league) for league in self._saved]
+
+    def save(self, leagues: list[PinnedLeague]) -> None:
+        self._saved = [league.model_dump(mode="json") for league in leagues]
 
 
 class FakePlanStore:

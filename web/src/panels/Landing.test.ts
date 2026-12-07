@@ -13,7 +13,7 @@ import { server } from "@/test/server";
 
 // Only what the landing page reads; the rest of a competition is other pages' business.
 const NFL = competitionOf({ key: "nfl-sleeper", label: "NFL", configured: true, blocked: null });
-const LEAGUE: League = { league_id: "900", name: "Work League", detail: "3 of 12", url: "https://sleeper.example/900" };
+const LEAGUE: League = { league_id: "900", name: "Work League", detail: "3 of 12", url: "https://sleeper.example/900", public: false };
 
 const NOTHING: Inbox = { items: [], leagues: [], failures: [] };
 

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.remedies import ErrorBody
 from thefrontoffice.adapters.inbound.web.routes.deps import CurrentWiring
-from thefrontoffice.domain.models import InboxItem, LeagueStatus
+from thefrontoffice.domain.models import InboxItem, LeaguePin, LeagueStatus, PinnedLeagues
 
 router = APIRouter()
 
@@ -50,3 +50,9 @@ def inbox(wiring: CurrentWiring) -> Inbox:
             for failure in view.failures
         ],
     )
+
+
+@router.post("/api/pins", response_model=PinnedLeagues)
+def pin(change: LeaguePin, wiring: CurrentWiring) -> PinnedLeagues:
+    """Pin one league to head the landing page, or take its pin off; every pinned league after it."""
+    return wiring.pins().pin(change)
