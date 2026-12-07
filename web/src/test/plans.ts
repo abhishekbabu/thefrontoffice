@@ -31,5 +31,7 @@ export const PLAN: MovePlan = {
     { kind: "transfers", amount: 1, limit: null, hit: 4, chip: null, chips: [], label: "1 FT, next −4", tone: "neutral" },
     { kind: "chips", amount: 2, limit: null, hit: 0, chip: null, chips: ["Free Hit", "Bench Boost"], label: "Chips: Free Hit, Bench Boost", tone: "neutral" },
   ],
+  allowance: { kind: "transfers", amount: 1, limit: null, hit: 4, chip: null, chips: [], label: "1 FT, next −4", tone: "neutral" },
+  unit: "pts",
   funds: "£0.8m",
 };

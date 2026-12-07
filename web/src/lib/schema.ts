@@ -3513,6 +3513,14 @@ export interface components {
             alternatives: components["schemas"]["PlanOption"][];
             /** Budget */
             budget: components["schemas"]["MoveBudget"][];
+            /** @description The moves the plan was rationed by (`PlanInputs.allowance`): transfers, or adds. */
+            allowance: components["schemas"]["MoveBudget"] | null;
+            /**
+             * Unit
+             * @description What `expected` and `gain` count, as the page says it: 'pts', 'value'.
+             * @default pts
+             */
+            unit: string;
             /**
              * Funds
              * @description Money in the bank, as the league says it; empty where moves cost none.

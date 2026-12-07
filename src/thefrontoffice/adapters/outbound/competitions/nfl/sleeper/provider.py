@@ -47,6 +47,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     league,
     market,
     outlook,
+    planner,
     playoff_stash,
     pregame,
     prompt,
@@ -120,6 +121,7 @@ from thefrontoffice.domain.models import (
     Offer,
     Outcomes,
     Outlook,
+    PlanInputs,
     PlayedMatchup,
     PlayerCard,
     PlayerDetail,
@@ -858,6 +860,13 @@ class SleeperNFLProvider:
         if team_id:
             state = replace(state, roster=self._team(state, team_id))
         return outlook.build(self.client, state, self.scoreboard.schedule(state.season), self._signable(state))
+
+    def plan_inputs(self, league_id: str) -> PlanInputs:
+        """The outlook's weeks, the free agents projected most paired with the to-do's drops, each with the points the
+        best lineup gains in every week, and the adds a plan makes a week (`nfl/planner.py`); no weeks after the
+        regular season."""
+        state = self._week(league_id)
+        return planner.inputs(self.client, state, self._signable(state), self.move_budget(league_id))
 
     def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season, with the one-for-one trades that would help both lineups. A points league has no

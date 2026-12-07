@@ -126,6 +126,9 @@ class PlanInputs(BaseModel):
         default_factory=dict, description="Places left in each capped group (`CandidateMove.joins`): club → 1."
     )
     budget: list[MoveBudget] = Field(default_factory=list, description="The budget as the page shows it.")
+    unit: str = Field(
+        default="pts", description="What `base` and every gain count, as the page says it: 'pts', 'value'."
+    )
     lineups: Lineups | None = Field(
         default=None,
         exclude=True,
@@ -167,4 +170,10 @@ class MovePlan(BaseModel):
     )
     alternatives: list[PlanOption] = Field(default_factory=list, description="The next best schedules, best first.")
     budget: list[MoveBudget] = Field(default_factory=list)
+    allowance: MoveBudget | None = Field(
+        default=None, description="The moves the plan was rationed by (`PlanInputs.allowance`): transfers, or adds."
+    )
+    unit: str = Field(
+        default="pts", description="What `expected` and `gain` count, as the page says it: 'pts', 'value'."
+    )
     funds: str = Field(default="", description="Money in the bank, as the league says it; empty where moves cost none.")

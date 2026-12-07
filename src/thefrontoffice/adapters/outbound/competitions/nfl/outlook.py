@@ -57,20 +57,15 @@ def build(
     `adds` and `drops` are the to-do list's own pickups and drops: the weeks ahead are read on the roster
     they leave, so a slot a listed pickup already fills is not short, and its fix goes to the one that is.
     """
-    weeks = list(range(state.week + 1, min(state.week + WEEKS_AHEAD, SEASON_WEEKS) + 1))
+    weeks = weeks_ahead(state)
     if not weeks:
         return Outlook()
     playing = {week: set(by_club(games)) for week, games in schedule.items()}
     held = [pid for pid in active(state.roster) if pid not in drops] + [pid for pid in adds if pid not in drops]
-    projections = {
-        week: client.get_projections(
-            state.season, week, state.league.scoring_format, FANTASY_POSITIONS, state.league.scoring_rules
-        )
-        for week in weeks
-    }
+    projections = projected(client, state, weeks)
 
     def lineup(ids: list[str], week: int) -> list[LineupSlot]:
-        return lineup_for(state, [pid for pid in ids if not _ruled_out(pid, state)], projections[week])
+        return available_lineup(state, ids, projections[week])
 
     lineups = {week: lineup(held, week) for week in weeks}
     usual = statistics.median(lineup_points(slots) for slots in lineups.values())
@@ -122,6 +117,25 @@ def build(
             )
         ahead.append(row)
     return Outlook(usual=usual, weeks=ahead)
+
+
+def weeks_ahead(state: Week) -> list[int]:
+    """The `WEEKS_AHEAD` weeks after this one, none past the regular season."""
+    return list(range(state.week + 1, min(state.week + WEEKS_AHEAD, SEASON_WEEKS) + 1))
+
+
+def projected(client: NFLSource, state: Week, weeks: Sequence[int]) -> dict[int, Mapping[str, Projection]]:
+    """Each of `weeks`' projections, in the league's scoring."""
+    league = state.league
+    return {
+        week: client.get_projections(state.season, week, league.scoring_format, FANTASY_POSITIONS, league.scoring_rules)
+        for week in weeks
+    }
+
+
+def available_lineup(state: Week, ids: Sequence[str], projections: Mapping[str, Projection]) -> list[LineupSlot]:
+    """The best lineup of `ids` on `projections`, nobody whose ruling reaches past this week in it."""
+    return lineup_for(state, [pid for pid in ids if not _ruled_out(pid, state)], projections)
 
 
 def weeks_left(client: NFLSource, state: Week) -> dict[int, Mapping[str, Projection]] | None:

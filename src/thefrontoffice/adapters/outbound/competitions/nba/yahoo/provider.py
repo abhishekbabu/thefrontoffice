@@ -12,11 +12,12 @@ scout's prompts), `trading.py` (trades) and `drawn.py` (a player's week in the d
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import (
     accuracy,
+    adds_plan,
     budget,
     claims,
     deadlines,
@@ -39,6 +40,7 @@ from thefrontoffice.adapters.outbound.competitions.nba import league as nba_leag
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import outlook as nba_outlook
+from thefrontoffice.adapters.outbound.competitions.nba import planner as nba_planner
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
@@ -102,6 +104,7 @@ from thefrontoffice.domain.models import (
     MoveLog,
     Offer,
     Outlook,
+    PlanInputs,
     PlayedMatchup,
     PlayerCard,
     PlayerDetail,
@@ -134,6 +137,20 @@ logger = logging.getLogger(__name__)
 def _stood(day: date) -> bool:
     """Whether `day`'s games have all stood, on the league's clock (`paths.DAY_STANDS`): nothing in it moves again."""
     return datetime.now(PACIFIC) >= datetime.combine(day + timedelta(days=1), DAY_STANDS, tzinfo=PACIFIC)
+
+
+@dataclass(frozen=True)
+class _Ahead:
+    """The weeks after this one, and what the outlook and the planner read them on."""
+
+    windows: list[nba_outlook.Window]
+    roster: Sequence[Player]
+    wire: Sequence[Player]
+    readings: Mapping[str, Reading]
+    returns: Mapping[str, date]
+    lineup: tuple[str, ...]
+    points: bool = False
+    """Whether the readings are the league's points rather than its categories' value."""
 
 
 class YahooNBAProvider:
@@ -776,9 +793,6 @@ class YahooNBAProvider:
     def weeks_ahead(self, league_id: str, team_id: str = "") -> Outlook:
         """The next few matchup weeks of a roster, yours where `team_id` is empty, counted in games (`outlook.build`).
 
-        The weeks' dates are Yahoo's scoreboards, which the season page reads
-        too and which hold for a week; their games are Sleeper's schedule.
-
         Raises:
             TeamNotFoundError: no team in the league has that id.
             PlatformError: the schedule would not load.
@@ -787,10 +801,56 @@ class YahooNBAProvider:
         yahoo = self._yahoo_for(league)
         if team_id and not any(t.team_key == team_id for t in yahoo.teams()):
             raise TeamNotFoundError(team_id)
-        team_key = team_id or yahoo.get_user_team().team_key
+        ahead = self._ahead(league, yahoo, team_id or yahoo.get_user_team().team_key)
+        if ahead is None:
+            return Outlook(measure="games")
+        # Only your own roster carries the marks; another's has none to honour.
+        untouchable = frozenset() if team_id else self.untouchable.of(league.league_key)
+        return nba_outlook.build(
+            ahead.windows,
+            ahead.roster,
+            ahead.wire,
+            ahead.readings,
+            ahead.returns,
+            self._add_limit(yahoo),
+            ahead.lineup,
+            untouchable,
+        )
+
+    def plan_inputs(self, league_id: str) -> PlanInputs:
+        """The outlook's weeks, the wire's best paired with the to-do's drops, each with the games' worth its lineups
+        gain in every week, and the league's weekly adds (`nba/planner.py`); no weeks once the season has none left.
+
+        The weeks begin after this one: this week's adds are the to-do list's.
+        """
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        limit = self._add_limit(yahoo)
+        held = self.move_budget(league_id)
+        ahead = self._ahead(league, yahoo, yahoo.get_user_team().team_key)
+        if ahead is None:
+            return adds_plan.nothing(limit, held)
+        return nba_planner.inputs(
+            ahead.windows,
+            ahead.roster,
+            ahead.wire,
+            ahead.readings,
+            ahead.returns,
+            ahead.lineup,
+            limit=limit,
+            budget=held,
+            untouchable=self.untouchable.of(league.league_key),
+            points=ahead.points,
+        )
+
+    def _ahead(self, league: YahooLeague, yahoo: YahooSource, team_key: str) -> _Ahead | None:
+        """The next few matchup weeks of `team_key`'s roster, and everything they are read on; None where none is left.
+
+        The weeks' dates are Yahoo's scoreboards; their games Sleeper's schedule.
+        """
         current = league.current_week
         if not current:
-            return Outlook(measure="games")
+            return None
         last = min(current + nba_outlook.WEEKS_AHEAD, league.last_week(current))
         pairings = yahoo.season(team_key, list(range(current + 1, last + 1)))
         windows = [
@@ -805,7 +865,7 @@ class YahooNBAProvider:
             if found is not None
         ]
         if not windows:
-            return Outlook(measure="games")
+            return None
         roster = yahoo.roster(team_key)
         try:
             wire = reads.wire(yahoo, reads.STREAM_DEPTH)
@@ -814,11 +874,15 @@ class YahooNBAProvider:
             wire = []
         weights = reads.weights(league, yahoo)
         readings = weighing.read_week(self.feeds, yahoo, weights, [*roster, *wire], windows[0].start, windows[-1].end)
-        returns = reads.returns([*roster, *wire], self.feeds.reports())
-        lineup = nba_lineup.slots(yahoo.settings().slots)
-        # Only your own roster carries the marks; another's has none to honour.
-        untouchable = frozenset() if team_id else self.untouchable.of(league.league_key)
-        return nba_outlook.build(windows, roster, wire, readings, returns, self._add_limit(yahoo), lineup, untouchable)
+        return _Ahead(
+            windows=windows,
+            roster=roster,
+            wire=wire,
+            readings=readings,
+            returns=reads.returns([*roster, *wire], self.feeds.reports()),
+            lineup=nba_lineup.slots(yahoo.settings().slots),
+            points=weights is not None,
+        )
 
     # ── the week, simulated ─────────────────────────────────────────
 

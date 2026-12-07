@@ -471,7 +471,8 @@ named while a first-half chip is unplayed. The scout prices a transfer at the
 outgoing player's selling price (half of any rise since he was bought, from his
 transfers), and Activity lists each member's transfers over the last three
 gameweeks, one row per manager per gameweek.
-Players → Planner (`/planner`, where a competition offers it; FPL first) schedules the to-do's
+Players → Planner (`/planner`, where a competition offers it: FPL, and the NBA's and NFL's weekly adds,
+each week valued by its best lineup with every add held: games' worth, projected points) schedules the to-do's
 transfers (up to 12, each by what the best eleven gains each gameweek) and the chips over the 4
 gameweeks: a beam search (40 plans kept, the 8 best moves tried a gameweek, at most 3 moves and one
 hit a gameweek) that rolls a free transfer where two later beat one now, against making them all now.

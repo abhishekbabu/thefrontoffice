@@ -4,6 +4,7 @@ Mostly the context it builds, which is where league rules (add budget, IL
 slots, matchup context) actually get encoded.
 """
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -62,10 +63,12 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Timeframe,
     YahooLeague,
     YahooLine,
+    YahooPlayer,
     YahooTeam,
     YahooTransaction,
 )
 from thefrontoffice.application.forecasting import ForecastEngine
+from thefrontoffice.application.planning import plan_moves
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.domain.errors import (
     InvalidRequestError,
@@ -86,7 +89,7 @@ from thefrontoffice.domain.models import (
     TradeProposal,
     WeekAhead,
 )
-from thefrontoffice.domain.ports import ForecastProvider, OutlookProvider, WireProvider
+from thefrontoffice.domain.ports import ForecastProvider, MovePlanProvider, OutlookProvider, WireProvider
 
 
 def _scout(yahoo: FakeYahoo, ai: FakeAI | None = None, nba: FakeNBA | None = None) -> ScoutEngine:
@@ -2307,6 +2310,90 @@ def test_a_wire_that_will_not_load_leaves_the_weeks_ahead_without_a_stream() -> 
     assert (week.points, week.fix) == (6, "")
 
 
+# ── the weeks ahead, planned ────────────────────────────────────────────
+
+PLANNED_DAYS = {**AHEAD_DAYS, "NYK": [10, 12]}
+"""Week 6 again, Streamer's club now playing the 10th, Spare's lone night alone, and the 12th, which nobody's has."""
+
+
+def _planned(
+    untouchable: FakeUntouchable | None = None,
+    league: YahooLeague | None = None,
+    slots: dict[str, int] | None = None,
+    hurt: Sequence[YahooPlayer] = (),
+) -> YahooNBAProvider:
+    """One lineup slot, as the weeks ahead read it: Starter's four nights, Benched's 8th, Spare's 8th and 10th."""
+    yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE, *hurt], available=[STREAMER], weights=WEIGHTS)
+    yahoo.slots = slots or {}
+    side = MatchupSide(team_key="t.1", name="My Team", points="", stats={})
+    yahoo.season_weeks = {6: Pairing(start=date(2026, 12, 7), end=date(2026, 12, 13), mine=side, opponent=side)}
+    slate = [
+        ScheduledGame(week=0, date=f"2026-12-{day:02d}", home=club, away="ZZZ")
+        for club, days in PLANNED_DAYS.items()
+        for day in days
+    ]
+    return nba_provider(
+        yahoo,
+        nba=FakeNBA(stats=WEEK_FORM, games=WEEK_GAMES, slate=slate),
+        league=league or replace(POINTS_LEAGUE, end_week=20),
+        untouchable=untouchable,
+    )
+
+
+def test_basketball_plans_its_weekly_adds_over_the_outlooks_weeks_in_what_the_games_started_are_worth() -> None:
+    provider = _planned()
+    assert isinstance(provider, MovePlanProvider)
+
+    inputs = provider.plan_inputs("466.l.1")
+
+    [week] = inputs.periods
+    assert (week.period, week.label) == (6, "Week 6")
+    # One slot a night: Starter's four at 42, Benched's 8th at 36, Spare's 10th at 20.
+    assert week.base == 4 * 42 + 36 + 20
+    [move] = inputs.candidates
+    assert (move.add_id, move.drop_id) == ("streamer", "spare")
+    assert move.gains == [24 - 20 + 24]  # the 10th started by a better player, and the 12th nobody had
+    assert (inputs.allowance.kind, inputs.allowance.amount, inputs.allowance.hit) == ("adds", 3, 0)
+    assert (inputs.renewal.per_period, inputs.renewal.rolls) == (3, False)
+    assert "adds" in [b.kind for b in inputs.budget]
+    assert inputs.lineups is not None and inputs.boosts == [] and inputs.funds is None
+    assert inputs.unit == "pts"  # a points league counts the games started in its points
+
+
+def test_the_plan_makes_the_add_in_the_week_it_gains() -> None:
+    plan = plan_moves(_planned().plan_inputs("466.l.1"))
+
+    assert [[m.title for m in s.moves] for s in plan.best.steps] == [["Streamer for Spare"]]
+    assert plan.best.gain == 28
+    assert not plan.best.steps[0].rolled  # adds left unused are gone, never kept for later
+
+
+def test_the_leagues_slots_seat_each_night_best_first_and_a_pickup_they_cannot_seat_gains_nothing() -> None:
+    """A PF and a C slot: the 8th seats Benched and Spare both; Streamer, a forward of the wrong kind, sits."""
+    inputs = _planned(slots={"PF": 1, "C": 1, "BN": 2}).plan_inputs("466.l.1")
+
+    assert inputs.periods[0].base == 4 * 42 + 36 + 2 * 20
+    assert inputs.candidates == []
+
+
+def test_a_player_in_an_injured_slot_starts_no_night_planned() -> None:
+    hurt = make_player("Hurt", "SF", "NYK", key="hurt", selected_position="IL")
+
+    assert _planned(hurt=[hurt]).plan_inputs("466.l.1").periods[0].base == 4 * 42 + 36 + 20
+
+
+def test_an_untouchable_is_never_the_add_planned_to_make_way() -> None:
+    assert _planned(FakeUntouchable("spare")).plan_inputs("466.l.1").candidates == []
+
+
+def test_no_weeks_are_planned_between_seasons() -> None:
+    between = replace(POINTS_LEAGUE, current_week=None, end_week=20)
+
+    inputs = _planned(league=between).plan_inputs("466.l.1")
+
+    assert (inputs.periods, inputs.candidates, inputs.allowance.amount) == ([], [], 3)
+
+
 # ── the wire, judged ────────────────────────────────────────────────────
 
 ROOKIE = make_player("Rookie", "PG", "BOS", key="rookie")
@@ -3097,3 +3184,10 @@ def test_a_category_leagues_projection_error_is_read_in_category_value_not_point
     assert [g.scored > g.projected for g in games] == [True, False]
     assert games[0].scored - games[0].projected == pytest.approx(games[1].projected - games[1].scored)
     assert games[0].projected != 25.0
+
+
+def test_a_category_league_plans_in_its_categories_value_not_points() -> None:
+    inputs = _planned(league=replace(yahoo_league(), end_week=20)).plan_inputs("466.l.1")
+
+    assert inputs.periods
+    assert inputs.unit == "value"
