@@ -22,7 +22,7 @@ from thefrontoffice.adapters.outbound.platforms.ardia.errors import ArdiaUnavail
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
 from thefrontoffice.adapters.outbound.platforms.yahoo.budget import Budget, BudgetedContext
 from thefrontoffice.adapters.outbound.platforms.yahoo.capture import YahooCapture
-from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooClient
+from thefrontoffice.adapters.outbound.platforms.yahoo.client import Parsed, YahooClient
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import (
     YahooSessionExpiredError,
     YahooUnavailableError,
@@ -62,7 +62,7 @@ def test_a_league_read_is_fetched_from_the_frontend_host_at_its_path_with_the_co
     frontend = FakeFrontend(answers={"/teams": TEAMS})
     reader, _, _ = _reader(tmp_path, frontend)
 
-    teams = YahooClient(LEAGUE, responses=reader).teams()
+    teams = YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert [team.team_key for team in teams] == ["t1", "t2"]
     [(url, headers, redirects)] = frontend.requests
@@ -77,7 +77,7 @@ def test_a_read_naming_its_own_subject_is_fetched_without_a_league(tmp_path: Pat
     frontend = FakeFrontend(answers={"/roster": "<fantasy_content><team><roster/></team></fantasy_content>"})
     reader, _, _ = _reader(tmp_path, frontend)
 
-    YahooClient(LEAGUE, responses=reader).roster("466.l.1.t.2")
+    YahooClient(LEAGUE, parsed=Parsed(), responses=reader).roster("466.l.1.t.2")
 
     assert frontend.urls == [f"{paths.FRONTEND}team/466.l.1.t.2/roster"]
 
@@ -89,7 +89,7 @@ def test_a_fetched_response_is_kept_under_the_key_a_browser_capture_would_keep_i
     """Same path, same key: switching between session and browser reads what the other kept."""
     frontend = FakeFrontend(answers={"/teams": TEAMS})
     reader, _, cache = _reader(tmp_path, frontend)
-    YahooClient(LEAGUE, responses=reader).teams()
+    YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     capture = YahooCapture(cache, games=(), active=True)
 
@@ -101,7 +101,7 @@ def test_a_fetched_response_says_when_it_was_kept(tmp_path: Path) -> None:
     before = datetime.now(UTC)
 
     assert reader.stored_at(paths.teams(KEY)) is None
-    YahooClient(LEAGUE, responses=reader).teams()
+    YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     kept = reader.stored_at(paths.teams(KEY))
     assert kept is not None and kept >= before
@@ -121,7 +121,7 @@ def test_a_season_reads_each_weeks_scoreboard_through_the_session(tmp_path: Path
     frontend = FakeFrontend(answers={f"scoreboard;week={week}": scoreboard_xml() for week in (1, 2, 3)})
     reader, _, _ = _reader(tmp_path, frontend)
 
-    season = YahooClient(LEAGUE, responses=reader).season("t1", [1, 2, 3])
+    season = YahooClient(LEAGUE, parsed=Parsed(), responses=reader).season("t1", [1, 2, 3])
 
     assert sorted(season) == [1, 2, 3]
     assert len(frontend.requests) == 3
@@ -131,7 +131,7 @@ def test_a_refreshed_league_is_asked_for_again_and_another_league_is_not(tmp_pat
     frontend = FakeFrontend(answers={"/teams": TEAMS})
     reader, _, cache = _reader(tmp_path, frontend)
     cache.set(paths.teams("466.l.9").path, TEAMS)
-    client = YahooClient(LEAGUE, responses=reader)
+    client = YahooClient(LEAGUE, parsed=Parsed(), responses=reader)
     client.teams()
 
     assert client.forget() == 1
@@ -147,7 +147,7 @@ def test_yahoos_999_is_retried_and_then_read_as_yahoo_asking_for_fewer_requests(
     reader, _, _ = _reader(tmp_path, frontend)
 
     with pytest.raises(YahooUnavailableError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
     assert len(frontend.requests) == NO_WAIT.attempts
 
 
@@ -191,7 +191,7 @@ def test_a_refused_cookie_is_a_session_expired_error_and_not_retried(tmp_path: P
     reader, _, _ = _reader(tmp_path, frontend)
 
     with pytest.raises(YahooSessionExpiredError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert len(frontend.requests) == 1, "a refusal is not worth a retry"
 
@@ -199,7 +199,7 @@ def test_a_refused_cookie_is_a_session_expired_error_and_not_retried(tmp_path: P
 def test_a_refusal_is_remembered_for_that_cookie_and_not_for_a_fresh_one(tmp_path: Path) -> None:
     reader, state, cache = _reader(tmp_path, FakeFrontend(statuses={"/teams": 401}))
     with pytest.raises(YahooSessionExpiredError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert state.status().expired
     with pytest.raises(YahooSessionExpiredError):
@@ -223,7 +223,7 @@ def test_an_accepted_cookie_records_when_it_last_fetched(tmp_path: Path) -> None
     reader, state, _ = _reader(tmp_path, FakeFrontend(answers={"/teams": TEAMS}))
     assert state.status().fetched_at is None
 
-    YahooClient(LEAGUE, responses=reader).teams()
+    YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     status = state.status()
     assert status.fetched_at is not None
@@ -235,7 +235,7 @@ def test_an_outage_is_retried_then_reported_as_yahoo_being_down(tmp_path: Path) 
     reader, state, _ = _reader(tmp_path, frontend)
 
     with pytest.raises(YahooUnavailableError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert len(frontend.requests) == NO_WAIT.attempts
     assert not state.status().expired
@@ -252,7 +252,7 @@ def test_the_cookie_appears_in_no_log_line_or_error(tmp_path: Path, status: int)
         capture_logs(platforms.__name__, logging.DEBUG) as logs,
         pytest.raises(Exception) as raised,
     ):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     for secret in ("secret-session-value", "tokenvalue"):
         assert secret not in logs.text
@@ -299,7 +299,7 @@ def test_a_refused_cookie_renewed_to_a_different_one_is_asked_again_exactly_once
     frontend, renewal = ByCookie(accepted=FRESH), FakeRenewal(current=COOKIE, fresh=FRESH)
     reader, state = _renewing(tmp_path, frontend, _renewals(renewal), {})
 
-    teams = YahooClient(LEAGUE, responses=reader).teams()
+    teams = YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert [team.team_key for team in teams] == ["t1", "t2"]
     assert frontend.cookies == [COOKIE, FRESH]
@@ -315,7 +315,7 @@ def test_the_browser_holding_the_refused_cookie_is_not_asked_again(tmp_path: Pat
     reader, state = _renewing(tmp_path, frontend, _renewals(renewal), {})
 
     with pytest.raises(YahooSessionExpiredError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert frontend.cookies == [COOKIE]
     assert renewal.calls == 1
@@ -328,7 +328,7 @@ def test_a_browser_that_cannot_be_read_fails_as_a_refusal_always_did(tmp_path: P
     reader, state = _renewing(tmp_path, frontend, _renewals(renewal), {})
 
     with pytest.raises(YahooSessionExpiredError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert frontend.cookies == [COOKIE]
     assert state.status().expired
@@ -339,7 +339,7 @@ def test_a_renewed_cookie_refused_too_is_not_renewed_again(tmp_path: Path) -> No
     reader, _ = _renewing(tmp_path, frontend, _renewals(renewal), {})
 
     with pytest.raises(YahooSessionExpiredError):
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert frontend.cookies == [COOKIE, FRESH]
     assert renewal.calls == 1
@@ -354,7 +354,7 @@ def test_each_refused_cookie_reaches_the_browser_once_across_the_process(tmp_pat
         reader, _ = _renewing(tmp_path, frontend, renewals, budgets)
         reader.forget(lambda _: True)
         with pytest.raises(YahooSessionExpiredError):
-            YahooClient(LEAGUE, responses=reader).teams()
+            YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert renewal.calls == 1
     assert frontend.cookies == [COOKIE], "the refused cookie's pause holds"
@@ -372,7 +372,7 @@ def test_renewing_logs_no_cookie(tmp_path: Path) -> None:
     reader, _ = _renewing(tmp_path, frontend, _renewals(renewal), {})
 
     with capture_logs(platforms.__name__, logging.DEBUG) as logs:
-        YahooClient(LEAGUE, responses=reader).teams()
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
 
     assert logs.text
     for secret in ("secret-session-value", "tokenvalue", "fresh-session-value", "freshtoken"):

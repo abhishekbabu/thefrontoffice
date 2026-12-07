@@ -330,10 +330,14 @@ class YahooSource(Protocol):
 class YahooClient:
     """Reads one Yahoo league, from whichever `YahooResponses` it is handed."""
 
-    def __init__(self, league: YahooLeague, *, responses: YahooResponses, pace: ScoreboardPace | None = None) -> None:
-        """`pace` says when the week being played can be moving; without one it is always read as moving."""
+    def __init__(
+        self, league: YahooLeague, *, responses: YahooResponses, parsed: Parsed, pace: ScoreboardPace | None = None
+    ) -> None:
+        """`parsed` keeps the responses already read, shared by every client the process builds (`bootstrap`);
+        `pace` says when the week being played can be moving; without one it is always read as moving."""
         self.league = league
         self._responses = responses
+        self._parsed = parsed
         self._pace = pace
 
     def forget(self) -> int:
@@ -353,7 +357,7 @@ class YahooClient:
         return readable("player list", lambda: player_list(parse(raw)["fantasy_content"]["league"]))[:count]
 
     def _read[T](self, read: YahooRead, raw: str, what: str, build: Callable[[Any], T], given: str = "") -> T:
-        """`build` over `read`'s response, as `what` (`readable`), once per copy stored (`PARSED`): a page asks
+        """`build` over `read`'s response, as `what` (`readable`), once per copy stored (`Parsed`): a page asks
         for the same wire, rosters and scoreboard many times over, and parsing the XML is most of what each read
         costs. `given` names anything else `build` turns on — the team a scoreboard is read for — so two readings
         of one copy are kept apart. A copy kept nowhere is read every time."""
@@ -364,7 +368,7 @@ class YahooClient:
         stored = self._responses.stored_at(read)
         if stored is None:
             return run()
-        return PARSED.get((what, given, read.path, stored, hash(raw)), run)
+        return self._parsed.get((what, given, read.path, stored, hash(raw)), run)
 
     def _listed(self, read: YahooRead, raw: str, count: int | None = None) -> list[YahooPlayer]:
         """`read`'s players response, read once per copy stored (`_read`)."""
@@ -683,10 +687,6 @@ class Parsed:
 def _own[T](found: T) -> T:
     """`found` as a caller may keep: a list copied, so no caller's changes reach another's."""
     return cast("T", list(found)) if isinstance(found, list) else found
-
-
-PARSED = Parsed()
-"""The process's Yahoo responses, read once per copy stored."""
 
 
 def once(players: Iterable[YahooPlayer]) -> list[YahooPlayer]:
