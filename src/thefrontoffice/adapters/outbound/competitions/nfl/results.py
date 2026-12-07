@@ -54,6 +54,7 @@ def season_results(client: NFLSource, state: Week) -> SeasonResults:
         weeks=tuple(PlayedWeek(week=week, scores=_scores(entries)) for week, entries in played.items() if entries),
         lineups=lineups,
         unit="pts",
+        median=league.median_game,
     )
 
 
@@ -68,8 +69,13 @@ def _scores(entries: Sequence[Matchup]) -> tuple[TeamScore, ...]:
 
 
 def _lineup(state: Week, week: int, entry: Matchup) -> LineupPeriod:
-    """The lineup you set in `week` against the best one from the players you held, by what each scored."""
+    """The lineup you set in `week` against the best one from the players you held, by what each scored.
+
+    Nobody in a reserve or taxi slot could have started: Sleeper keeps no week's
+    slots, so those are the roster's today, less anyone you did start that week.
+    """
     started = set(entry.starters) - {""}
+    reserved = set(state.roster.reserve_ids) - started
     players = [
         _Scored(
             player_id=pid,
@@ -78,6 +84,7 @@ def _lineup(state: Week, week: int, entry: Matchup) -> LineupPeriod:
             points=points,
         )
         for pid, points in entry.players_points.items()
+        if pid not in reserved
     ]
     best = optimal_lineup(state.league.starting_slots, players, rank=lambda p: p.points)
     chosen = {slot.player.player_id for slot in best if slot.player is not None}

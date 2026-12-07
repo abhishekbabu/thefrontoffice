@@ -480,7 +480,7 @@ def test_a_day_counts_the_starts_a_benched_player_who_played_would_have_added() 
         make_player("Hurt", position="C", selected_position="IL", stats=line(30)),
     ]
 
-    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("PG", "C"), by_points=False, minutes={})
+    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("PG", "C"), by_points=False, minutes={}).period
 
     assert (period.week, period.scored, period.best) == (5, 1, 2)
     assert [(b.player, b.lost, b.day) for b in period.benched] == [("Benched", 1, WEDNESDAY)]
@@ -492,7 +492,7 @@ def test_a_benched_player_who_sat_out_cost_nothing() -> None:
         make_player("Rested", position="C", selected_position="BN", stats=SAT_OUT),
     ]
 
-    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("PG", "C"), by_points=False, minutes={"rested": 0.0})
+    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("PG", "C"), by_points=False, minutes={"rested": 0.0}).period
 
     assert (period.scored, period.best, period.benched) == (1, 1, ())
 
@@ -500,7 +500,7 @@ def test_a_benched_player_who_sat_out_cost_nothing() -> None:
 def test_a_benched_player_with_minutes_and_no_figure_counted_as_a_start() -> None:
     mine = [make_player("Cameo", position="C", selected_position="BN", stats=SAT_OUT)]
 
-    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("C",), by_points=False, minutes={"cameo": 4.0})
+    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("C",), by_points=False, minutes={"cameo": 4.0}).period
 
     assert period.best == 1 and period.scored == 0
 
@@ -511,7 +511,37 @@ def test_a_points_day_counts_the_points_the_bench_held_over_the_starter_it_would
         make_player("Benched", position="C", selected_position="BN", stats=line(30), points="40"),
     ]
 
-    period = nba_day.lineup_period(2, WEDNESDAY, mine, ("C",), by_points=True, minutes={})
+    period = nba_day.lineup_period(2, WEDNESDAY, mine, ("C",), by_points=True, minutes={}).period
 
     assert (period.scored, period.best) == (12.5, 40)
     assert [(b.player, b.lost) for b in period.benched] == [("Benched", 27.5)]
+
+
+def test_a_week_is_rescored_with_the_lines_the_best_lineups_add_and_drop() -> None:
+    benched = make_player(
+        "Benched", position="C", selected_position="BN", stats={"12": "20", "9004003": "10/10", "19": "3"}
+    )
+    idle = make_player("Idle", position="C", selected_position="C", stats={"12": "2", "9004003": "0/0"})
+    day = nba_day.lineup_period(5, WEDNESDAY, [idle, benched], ("C",), by_points=False, minutes={"idle": 0.0})
+    swapped = nba_day.AgainstBest(period=day.period, added=(benched,), dropped=(idle,))
+    week = {"12": "400", "15": "200", "5": ".500", "9004003": "100/200", "19": "50"}
+
+    found = nba_day.rescored(week, [swapped], SCORED)
+
+    assert (found["PTS"], found["REB"], found["TO"]) == (418, 200, 53)
+    assert found["FG%"] == pytest.approx(110 / 210)
+
+
+def test_a_percentage_the_scoreboard_prints_no_shots_for_keeps_its_figure() -> None:
+    assert nba_day.rescored({"5": ".480"}, [], SCORED)["FG%"] == pytest.approx(0.48)
+
+
+def test_the_best_lineup_names_who_it_would_have_swapped() -> None:
+    mine = [
+        make_player("Idle", position="C", selected_position="C", stats=TO_COME),
+        make_player("Benched", position="C", selected_position="BN", stats=line(15)),
+    ]
+
+    found = nba_day.lineup_period(5, WEDNESDAY, mine, ("C",), by_points=False, minutes={})
+
+    assert ([p.name for p in found.added], [p.name for p in found.dropped]) == (["Benched"], ["Idle"])

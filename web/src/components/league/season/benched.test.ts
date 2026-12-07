@@ -10,5 +10,7 @@ describe("the bench", () => {
     expect(when(bench(5, "A", 2, 2))).toBe("Wk 5 · 2 nights");
     expect(when(bench(5, "A", 1))).toBe("Wk 5");
     expect(when(bench(3, "A", 1, 1, "2026-11-03"))).toMatch(/^Wk 3 · \S+$/);
+
+    expect(when(bench(12, "A", 7, 1, null, true))).toBe("Wk 12 · captain");
   });
 });

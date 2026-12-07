@@ -235,3 +235,79 @@ def test_the_engine_reads_the_provider_for_the_league_asked() -> None:
 
     assert provider.asked == ["L1"]
     assert luck.weeks == 1
+
+
+# ── the median game ────────────────────────────────────────────────────
+
+
+def test_a_league_playing_its_median_counts_a_second_result_each_week() -> None:
+    # Alpha loses to the best team but scores in the top half: 1-1 rather than 0-1.
+    weeks = (points_week(1, a=110, b=120, c=90, d=80),)
+
+    luck = season_luck(SeasonResults(mine="a", names=NAMES, weeks=weeks, median=True))
+    alpha = next(t for t in luck.teams if t.mine)
+
+    assert alpha.record == WinLoss(wins=1, losses=1)
+    assert alpha.expected_wins == pytest.approx(4 / 3, abs=0.01)
+    assert alpha.luck == pytest.approx(1 - 4 / 3, abs=0.01)
+
+
+def test_without_the_median_a_week_is_one_result() -> None:
+    weeks = (points_week(1, a=110, b=120, c=90, d=80),)
+
+    alpha = next(t for t in season_luck(SeasonResults(mine="a", names=NAMES, weeks=weeks)).teams if t.mine)
+
+    assert alpha.record == WinLoss(losses=1)
+
+
+# ── what the lineups cost ──────────────────────────────────────────────
+
+
+def test_a_points_week_the_best_lineups_would_have_won_is_a_cost() -> None:
+    weeks = (points_week(1, a=95, b=100, c=1, d=2), points_week(2, a=120, b=100, c=1, d=2))
+    lineups = (LineupPeriod(week=1, scored=95, best=110), LineupPeriod(week=2, scored=120, best=121))
+
+    luck = season_luck(SeasonResults(mine="a", names=NAMES, weeks=weeks, lineups=lineups))
+
+    assert [(c.week, c.was, c.could, c.categories) for c in luck.costs] == [(1, "loss", "win", [])]
+    assert luck.lineup is not None and luck.lineup.categories is None
+
+
+def test_a_category_week_counts_the_categories_the_best_lineups_would_have_won() -> None:
+    mine = TeamScore("a", "b", categories=cats(400, 200, 50))
+    theirs = TeamScore("b", "a", categories=cats(450, 210, 60))
+    # The best lineups add points and rebounds, and turnovers with them.
+    best = TeamScore("a", "b", categories=cats(460, 220, 65))
+    week = PlayedWeek(week=4, scores=(mine, theirs), best=best)
+    lineups = (LineupPeriod(week=4, scored=30, best=33),)
+
+    luck = season_luck(
+        SeasonResults(mine="a", names=NAMES, weeks=(week,), categories=CATEGORIES, lineups=lineups, unit="starts")
+    )
+
+    (cost,) = luck.costs
+    assert (cost.was, cost.could, sorted(cost.categories)) == ("loss", "win", ["PTS", "REB"])
+    assert luck.lineup is not None and luck.lineup.categories == 1  # won 2 of 3, not 1: one turnover lost
+
+
+def test_a_category_week_never_rescored_has_no_category_count() -> None:
+    week = PlayedWeek(
+        week=4, scores=(TeamScore("a", "b", categories=cats(1, 1, 1)), TeamScore("b", "a", categories=cats(2, 2, 2)))
+    )
+
+    luck = season_luck(
+        SeasonResults(mine="a", names=NAMES, weeks=(week,), categories=CATEGORIES, lineups=(), unit="starts")
+    )
+
+    assert luck.costs == [] and luck.lineup is not None and luck.lineup.categories is None
+
+
+def test_an_armband_row_is_kept_apart_from_the_same_players_bench_row() -> None:
+    rows = (
+        BenchedStart(week=2, player_id="x", player="X", lost=4),
+        BenchedStart(week=2, player_id="x", player="X", lost=6, armband=True),
+    )
+
+    found = benched([LineupPeriod(week=2, scored=1, best=11, benched=rows)])
+
+    assert [(r.armband, r.lost) for r in found] == [(True, 6), (False, 4)]

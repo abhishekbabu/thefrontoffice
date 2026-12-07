@@ -15,7 +15,7 @@ describe("the strip", () => {
   });
 
   it("never rounds a lineup short of the best up to all of it", () => {
-    const lineup = { unit: "starts" as const, scored: 231, best: 232, share: 0.9957 };
+    const lineup = { unit: "starts" as const, scored: 231, best: 232, share: 0.9957, categories: null };
 
     expect(strip(luck({ lineup }), team()).find((s) => s.label === "Lineup")?.value).toBe("99%");
   });

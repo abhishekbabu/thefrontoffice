@@ -877,3 +877,25 @@ def test_read_with_the_session_no_sync_is_ever_due_of_the_person(tmp_path: Path)
     capture = YahooCapture(DiskCache(tmp_path / "cache"), games=(GAME,), active=False, sync_every=timedelta(1))
 
     assert capture.freshness(KEY).sync_due is False
+
+
+THIRD_WEEK = {
+    **WEEKS_BY_DAY,
+    LIST: leagues_xml(league_xml(KEY, "Hoops", current=3, start=1, end=3)),
+    paths.scoreboard(KEY, 3).path: scoreboard_xml(start="2026-01-19", end="2026-01-25"),
+}
+"""The league in its third week: week 1 is before the two the matchup is read a day at a time over."""
+
+
+def test_every_day_of_an_earlier_week_is_planned_as_your_own_roster_alone(tmp_path: Path) -> None:
+    capture = YahooCapture(
+        DiskCache(tmp_path / "cache"), games=(replace(GAME, clock=lambda: NOON + timedelta(days=7)),), active=True
+    )
+    _hand_over(capture, _answer(LIST, THIRD_WEEK))
+    _hand_over(capture, *(_answer(step.path, THIRD_WEEK) for step in capture.plan([KEY]).steps))
+
+    steps = {step.path for step in capture.plan([KEY]).steps if ";date=" in step.path}
+
+    first = {paths.day_roster("t1", date(2026, 1, 5) + timedelta(days=n)).path for n in range(7)}
+    assert first <= steps
+    assert not {paths.day_roster("t2", date(2026, 1, 5) + timedelta(days=n)).path for n in range(7)} & steps

@@ -20,6 +20,7 @@ import { SortState } from "@/components/ui/data-table";
 import { Label, Meta } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CardNote, QueryState } from "@/components/ui/state";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { ApiError } from "@/lib/api";
@@ -205,6 +206,9 @@ export const RostersPanel = Html.component({
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-5").children(
+        // The picker's room held while the teams load: your roster arrives first,
+        // and the picker landing above it would push the whole table down.
+        AsyncResult.isInitial(h.queries.teams) && Skeleton(h, "h-9 w-64 max-md:h-11 max-md:w-full"),
         teams.length > 1 &&
           Select(h, {
             label: "Team",
