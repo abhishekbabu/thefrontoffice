@@ -197,6 +197,10 @@ export const RostersPanel = Html.component({
 
     const planned = AsyncResult.isSuccess(h.queries.plans) ? h.queries.plans.value.moves.length : 0;
 
+    const folded = AsyncResult.isSuccess(roster) ? folds(roster.value) : {};
+
+    const over = Object.values(folded).find(Boolean) ?? "";
+
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-5").children(
@@ -243,12 +247,15 @@ export const RostersPanel = Html.component({
               ),
               h.span.class("flex items-center gap-2").children(
                 h.span(`${roster.value.length} players`),
-                folds(roster.value) &&
+                // Shown, the figures say their window: it is not the drawer's season line.
+                model.stats && over && Meta(h).children(over),
+                Object.keys(folded).length > 0 &&
                   ToggleChip(h, { pressed: model.stats, onClick: RostersPanelMessage.ClickedStats(), class: "h-7" }).children("Stats"),
               ),
             ),
             RosterTable(h, {
               players: shownColumns(roster.value, model.stats),
+              hints: folded,
               empty: { title: "No players" },
               onOpen: open,
               sort: mine ? model.sorts.mine : model.sorts.theirs,

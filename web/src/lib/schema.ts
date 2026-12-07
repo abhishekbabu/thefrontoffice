@@ -2906,6 +2906,12 @@ export interface components {
              * @description Columns a compact table may tuck behind a toggle: the per-stat figures a headline column already weighs, such as a category league's nine categories beside its Value. Empty where every column leads.
              */
             folded: string[];
+            /**
+             * Folded Over
+             * @description What the `folded` figures cover, as a heading says it: 'Last 30 days, a game'. Their window differs from the drawer's season line, so a table says which it shows. Empty where nothing is folded.
+             * @default
+             */
+            folded_over: string;
             /** @description When he is due back, as the injury source estimates it; null for a player it does not list as hurt. */
             expected_return: components["schemas"]["ExpectedReturn"] | null;
             /** @description Whether his price is one to sell high, hold or buy low, and the figures it rests on; null where too few games are read. */

@@ -678,6 +678,7 @@ def test_a_category_roster_row_counts_his_games_left_and_folds_its_categories() 
     assert (row.columns[GAMES_LEFT], row.values[GAMES_LEFT]) == ("3", 3.0)
     assert held["out"].columns[GAMES_LEFT] == "—" and GAMES_LEFT not in held["out"].values
     assert row.folded == ["PTS", "REB"] and GAMES_LEFT not in wire.columns
+    assert "30 days" in row.folded_over
 
 
 def test_a_shooting_collapse_is_its_own_form_row_and_row_note() -> None:

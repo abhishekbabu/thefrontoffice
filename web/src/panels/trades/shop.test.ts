@@ -47,6 +47,7 @@ const card = (id: string, name: string, read: PlayerCard["market"] = null): Play
   market: read,
   lineup: null,
   folded: [],
+  folded_over: "",
   as_of: null,
   notes: {},
   tones: {},

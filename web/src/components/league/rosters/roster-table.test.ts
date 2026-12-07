@@ -16,6 +16,7 @@ const card = (id: string, without: string, notes: Record<string, string> = {}): 
   ruled_out: false,
   lineup: null,
   folded: [],
+  folded_over: "",
   expected_return: null,
   dependence: null,
   dependences: [],
