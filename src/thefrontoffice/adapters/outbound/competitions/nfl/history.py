@@ -7,7 +7,7 @@ mistake it was.
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
 from thefrontoffice.adapters.outbound.competitions.nfl.league import activity_rows
@@ -42,6 +42,15 @@ def _holder(state: Week, player_id: str) -> Team | None:
     return next((team for team in state.rosters if player_id in team.player_ids), None)
 
 
+def _season_moves(client: NFLSource, state: Week, leaving: str) -> Mapping[int, Sequence[LeagueMove]]:
+    """Every completed move in the league this season, by week; a week that would not load is logged as left out
+    of `leaving` and skipped, so what the rest say is still read."""
+    batch = client.get_transactions_bulk(state.league.league_id, list(range(1, state.week + 1)))
+    for week, error in batch.failures.items():
+        logger.warning(f"Leaving week {week} out of {leaving}: {error}")
+    return batch.values
+
+
 def moves(client: NFLSource, state: Week, player_id: str) -> list[ActivityRow]:
     """Each move this season he was part of, oldest first, as the league's activity shows it.
 
@@ -50,10 +59,8 @@ def moves(client: NFLSource, state: Week, player_id: str) -> list[ActivityRow]:
     failing the drawer: the rest of the record is still true.
     """
     by_roster = {team.roster_id: team for team in state.rosters}
-    batch = client.get_transactions_bulk(state.league.league_id, list(range(1, state.week + 1)))
-    for week, error in batch.failures.items():
-        logger.warning(f"Leaving week {week} out of a player's history: {error}")
-    involved = [t for ts in batch.values.values() for t in ts if _involves(t, player_id)]
+    found = _season_moves(client, state, "a player's history")
+    involved = [t for ts in found.values() for t in ts if _involves(t, player_id)]
     return [row for _, row in sorted(activity_rows(involved, state, by_roster), key=lambda pair: pair[0])]
 
 
@@ -65,10 +72,8 @@ def season(client: NFLSource, state: Week) -> MoveLog:
     out too: it is the league's office acting, not the manager whose roster it moved.
     """
     by_roster = {team.roster_id: team for team in state.rosters}
-    batch = client.get_transactions_bulk(state.league.league_id, list(range(1, state.week + 1)))
-    for week, error in batch.failures.items():
-        logger.warning(f"Leaving week {week} out of the league's move log: {error}")
-    moved = [t for ts in batch.values.values() for t in ts if t.kind != COMMISSIONER]
+    found = _season_moves(client, state, "the league's move log")
+    moved = [t for ts in found.values() for t in ts if t.kind != COMMISSIONER]
     return MoveLog(
         moves=[row for _, row in sorted(activity_rows(moved, state, by_roster), key=lambda pair: pair[0])],
         weeks=max(1, state.week),
@@ -119,11 +124,8 @@ def trades(client: NFLSource, state: Week) -> TradeLog:
     not load is left out, as `moves` leaves one out.
     """
     league_id, mine = state.league.league_id, state.roster.roster_id
-    batch = client.get_transactions_bulk(league_id, list(range(1, state.week + 1)))
-    for week, error in batch.failures.items():
-        logger.warning(f"Leaving week {week} out of the trade log: {error}")
     weeks: dict[Made, int] = {}
-    for week, moved in batch.values.items():
+    for week, moved in _season_moves(client, state, "the trade log").items():
         for t in moved:
             partner = next((rid for rid in t.roster_ids if rid != mine), None)
             if t.kind != "trade" or mine not in t.roster_ids or partner is None:

@@ -126,3 +126,7 @@ def test_a_rank_read_as_of_another_period_says_so_after_its_detail() -> None:
     strength = schedule_grid.matchup_strengths(allowed, {"ATL": Defense("ATL", 5, 32)}, ["RB"], "rank as of W14")
 
     assert all(s.detail.endswith("· rank as of W14") for s in strength("ATL"))
+
+
+def test_a_clubs_players_are_counted_for_each_side_whatever_the_platforms_casing() -> None:
+    assert schedule_grid.held(["LAL", "lal", "BOS"], ["Bos"]) == {"LAL": (2, 0), "BOS": (1, 1)}

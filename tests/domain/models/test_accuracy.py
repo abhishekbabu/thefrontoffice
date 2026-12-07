@@ -25,6 +25,7 @@ from thefrontoffice.domain.models import (
     grade_streamers,
     grade_trades,
     grades,
+    miss_and_lean,
     projection_errors,
 )
 
@@ -255,3 +256,14 @@ def test_replayed_weeks_are_calibrated_as_one_run_of_matchups() -> None:
 
     assert found.matchups == 3
     assert [(b.low, b.matchups) for b in found.buckets] == [(0.2, 2), (0.7, 1)]
+
+
+def test_a_source_reading_low_misses_by_the_average_gap_and_leans_by_the_total() -> None:
+    """Off by 2 and 6 is a miss of 4; 28 scored on 20 projected is a lean of +40%."""
+    miss, lean = miss_and_lean([(12.0, 10.0), (16.0, 10.0)])
+    assert miss == pytest.approx(4.0)
+    assert lean == pytest.approx(0.4)
+
+
+def test_a_source_that_projected_nothing_has_no_lean() -> None:
+    assert miss_and_lean([(3.0, 0.0)]) == (3.0, 0.0)

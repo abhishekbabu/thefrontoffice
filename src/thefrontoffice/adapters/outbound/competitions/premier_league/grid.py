@@ -6,7 +6,6 @@ easiest, 5 the hardest), which is what the game's own ticker shows, and a row
 sums it over the gameweeks shown, with its blanks and doubles beside.
 """
 
-from collections import Counter
 from collections.abc import Iterable, Sequence
 
 from thefrontoffice.adapters.outbound.competitions import schedule_grid
@@ -43,12 +42,11 @@ def ticker(
     periods = [GridPeriod(key=str(g.id), label=f"GW{g.id}", title=g.name) for g in gameweeks]
     at = {g.id: i for i, g in enumerate(gameweeks)}
     found = [(at[f.event], f) for f in fixtures if f.event is not None and f.event in at]
-    mine, theirs = Counter(p.team for p in squads[0]), Counter(p.team for p in squads[1])
     rows = schedule_grid.rows(
         periods,
         [(i, f.home, f.away) for i, f in found],
         lambda club: [],
-        {club: (mine[club], theirs[club]) for club in {*mine, *theirs}},
+        schedule_grid.held((p.team for p in squads[0]), (p.team for p in squads[1])),
         clubs,
     )
     rows = [_rated(row, found) for row in rows]
