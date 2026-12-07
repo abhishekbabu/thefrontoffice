@@ -164,6 +164,7 @@ class BuildChange(BaseModel):
         ),
     )
     team: str = Field(default="", description="For a buy, the team he would come from; empty otherwise.")
+    team_id: str = Field(default="", description="That team's id, whose roster a kept buy is checked against.")
     gives: str = Field(default="", description="For a buy, who of yours the trade gives: the player to sell.")
 
 

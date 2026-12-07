@@ -156,8 +156,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   your roster fits best — up to 2 punted, each one you take under half the weeks — by the share of kept categories you
   take a week (NBA: the regular weeks left as the week simulation plays them, past the trade deadline too; else the
   season so far), with the free agents a build lifts and the players whose value rests on what it punts (FG% and FT% by
-  impact; never an untouchable). `GET /build/buy` shops the first of those under the build for the first target the
-  other side takes, kept for the day. The needs ranking, Value (wire and rosters), sell-high / buy-low calls, trades,
+  impact; never an untouchable). `GET /build/buy` shops up to 3 of those in order under the build until one has a
+  target the other side takes, kept until the day, the build, your roster or the partner's changes. The needs ranking, Value (wire and rosters), sell-high / buy-low calls, trades,
   offers, counters and Shop all drop the punted categories. `GET /season/profile`: each settled week by category.
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of and your build keeps (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;

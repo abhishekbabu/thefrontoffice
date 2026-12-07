@@ -100,8 +100,8 @@ it.layer(page(), { buildPerTest: true })("the build card", (it) => {
         plan({
           build: { punted: ["AST"] },
           changes: [
-            { kind: "add", player_id: "1", name: "Sam Merrill", places: 18, categories: ["3PTM"], team: "", gives: "" },
-            { kind: "sell", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"], team: "", gives: "" },
+            { kind: "add", player_id: "1", name: "Sam Merrill", places: 18, categories: ["3PTM"], team: "", team_id: "", gives: "" },
+            { kind: "sell", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"], team: "", team_id: "", gives: "" },
           ],
         }),
       );
@@ -124,7 +124,7 @@ it.layer(page(), { buildPerTest: true })("the build card", (it) => {
         plan({
           build: { punted: ["AST"] },
           changes: [
-            { kind: "drop", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"], team: "", gives: "" },
+            { kind: "drop", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"], team: "", team_id: "", gives: "" },
           ],
         }),
       );
@@ -146,6 +146,7 @@ it.layer(page(), { buildPerTest: true })("the build card", (it) => {
         places: 0,
         categories: ["REB"],
         team: "Lizzo",
+        team_id: "t.2",
         gives: "Cam Spencer",
       };
 

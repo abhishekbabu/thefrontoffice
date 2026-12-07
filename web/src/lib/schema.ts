@@ -1606,6 +1606,12 @@ export interface components {
              */
             team: string;
             /**
+             * Team Id
+             * @description That team's id, whose roster a kept buy is checked against.
+             * @default
+             */
+            team_id: string;
+            /**
              * Gives
              * @description For a buy, who of yours the trade gives: the player to sell.
              * @default
