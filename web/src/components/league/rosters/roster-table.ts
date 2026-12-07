@@ -11,6 +11,7 @@ import { Hint } from "@/components/ui/overlays/hint";
 import { Empty } from "@/components/ui/state";
 import { dayMonth } from "@/lib/days";
 import { toneText } from "@/lib/tone";
+import { cn } from "@/lib/utils";
 import type { PlayerCard } from "@/lib/types";
 
 /** The order the server is asked for: a column and its direction, or nothing for the competition's own. */
@@ -90,6 +91,8 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
     onSelect: onOpen && ((row: PlayerCard) => onOpen(row.player_id)),
     detail,
     hints,
+    // A roster sits beside the rail on a laptop: its padding is a table's narrow one.
+    dense: roster ? true : undefined,
     render: (column, value, row) => {
       const role = row.roles[column];
       // A cell that abbreviates something says it in full on hover and focus.
@@ -109,7 +112,7 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
         const back = value && row.expected_return?.day ? `~${dayMonth(row.expected_return.day)}` : "";
 
         return h.span
-          .class("inline-flex items-center gap-1.5")
+          .class("inline-flex items-center gap-1")
           .children(status, back && Meta(h).children(back), row.dependence && RoleChip(h, { id: row.player_id, role: row.dependence, short: true }));
       }
 
@@ -138,13 +141,15 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
 
         const beside = inline?.(row);
 
-        if (!lock && !chip && !row.as_of && !beside?.length) return h.span.class("font-medium").children(value);
+        const name = h.span.class("font-medium").children(value);
+
+        if (!lock && !chip && !row.as_of && !beside?.length) return name;
 
         // A row read from a copy older than it stays fresh says the day its figures were printed.
         return h.span
           .class("inline-flex items-center gap-1.5")
           .children(
-            h.span.class("font-medium").children(value),
+            name,
             lock,
             chip && RoleChip(h, { id: row.player_id, role: chip }),
             row.as_of && AsOf(h, row.as_of),
@@ -157,6 +162,14 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
       // A toned cell, an Opponent against a soft defense, says so in its text too.
       const tone = row.tones[column];
       const shown = tone ? h.span.class(toneText(tone)).children(value) : value;
+
+      // On a roster a long cell with a fuller reading truncates: the reading is its hint.
+      if (note && roster)
+        return Hint(h, {
+          key,
+          props: { label: note, name: `${value}: ${note}`, dotted: true },
+          slots: { content: h.span.class(cn("inline-block max-w-[5rem] truncate align-bottom", tone && toneText(tone))).children(value) },
+        });
 
       if (note) return Hint(h, { key, props: { label: note, name: `${value}: ${note}`, dotted: true }, slots: { content: shown } });
 

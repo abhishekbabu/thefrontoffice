@@ -200,7 +200,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   link to it, and it can be carried over to this page. A measure over each
   player's latest games shares one row whatever his window ("82% (last 3)"
   beside "46% (last 2)").
-- **Roster**: any team's squad, yours by default (a team picker), the table first: status carries the return day
+- **Roster**: any team's squad, yours by default (a team picker), the table first, in lineup order (starters by the league's own slot order, then bench, then IL/IR), fitting 1280px beside the rail: status carries the return day
   and role, a chip only for a strong call or a drop the to-do list makes, per-stat columns behind Stats, and the lock
   toggled on your own rows; on a phone, Act on then Starting / Bench / Out. Plans, Returns and the weeks ahead
   follow, Plans and Returns folded to a line. Each player with his Playoffs run as on the wire

@@ -298,6 +298,22 @@ def status_note(player: Player, back: date | None) -> str:
     return "; ".join(part for part in (f"back {approximately(back)}" if back else "", clears(player)) if part)
 
 
+LINEUP_GROUPS: dict[Lineup | None, int] = {"starter": 0, "bench": 1, "reserve": 2, None: 3}
+"""Where each part of a lineup reads in a roster: starters, then the bench, then the injured slots."""
+
+
+def in_lineup(rows: Sequence[PlayerCard], slots: Sequence[str]) -> list[PlayerCard]:
+    """A roster as Yahoo lists it: starters by their slot in the league's own order (`slots`, as its settings list
+    the roster positions: 'PG', 'SG', 'G', … 'Util'), then the bench, then the injured slots; the order `rows` came
+    in breaks every tie, and a slot the settings do not list follows those they do."""
+    order = {slot: i for i, slot in enumerate(slots)}
+
+    def key(row: PlayerCard) -> tuple[int, int]:
+        return LINEUP_GROUPS[row.lineup], order.get(row.columns.get(SLOT_COLUMN, ""), len(order))
+
+    return sorted(rows, key=key)
+
+
 def ranked(rows: list[PlayerCard], by_points: bool) -> list[PlayerCard]:
     """Best a game first: by fantasy points in a points league, by `VALUE` in a category one; blanks last."""
     return PlayerOrder(sort=FANTASY_POINTS if by_points else VALUE).ordered(rows)
