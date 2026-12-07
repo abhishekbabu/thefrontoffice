@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
     actions,
     drawer,
     forecast,
+    grid,
     league,
     outlook,
     pregame,
@@ -72,6 +73,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     RosterMove,
+    ScheduleGrid,
     Slate,
     Stat,
     Summary,
@@ -378,6 +380,20 @@ class FPLProvider:
         mine, theirs = self._match_rosters(league_id, week)
         games = league.matches(self.client, week, mine=mine, theirs=theirs)
         return Slate(games=games, byes=league.blanks(self.client, games), lineup=league.lineup(self.client, week, mine))
+
+    def schedule_grid(self, league_id: str, week: int | None = None) -> ScheduleGrid:
+        """The fixture ticker: every club's next gameweeks from `week` (the one in focus without one), each match at
+        FPL's difficulty for the side playing it, with blanks, doubles, the difficulty summed, and your squad's clubs.
+
+        Raises:
+            NotFoundError: the season has no such gameweek.
+            FPLAPIError: the fixtures would not load.
+        """
+        first = fpl_week.numbered(self.client, week).id if week is not None else fpl_week.focus(self.client).id
+        gameweeks = [g for g in self.client.get_gameweeks() if g.id >= first][: grid.AHEAD]
+        mine, theirs = self._match_rosters(league_id, first)
+        squads = (mine.players if mine else [], theirs.players if theirs else [])
+        return grid.ticker(gameweeks, self.client.get_season_fixtures(), self.client.get_clubs(), squads)
 
     def _match_rosters(self, league_id: str, week: int) -> tuple[Roster | None, Roster | None]:
         """Your squad and your opponent's for a gameweek's matches; None for either that will not load.

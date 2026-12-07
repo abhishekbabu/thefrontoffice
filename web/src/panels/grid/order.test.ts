@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { gridOf } from "@/panels/grid/counts";
 import { playingOn, sorted, takeaway } from "@/panels/grid/order";
-import { WEEK, WEEKS } from "@/test/slates";
+import { period, ranked, rowsOf, WEEK, WEEKS } from "@/test/slates";
 
 const { days, rows } = gridOf(WEEK, []);
 
@@ -52,5 +52,26 @@ describe("takeaway", () => {
     assert.match(said, /W16–W17: DET\b/);
 
     assert.notInclude(said, "DEN");
+  });
+
+  it("names the easiest run over every gameweek shown where none is marked, by FPL's own difficulty", () => {
+    const ticker = {
+      ...WEEKS,
+      period: "gameweek",
+      periods: [period("16", "GW16"), period("17", "GW17")],
+      rows: rowsOf(
+        2,
+        [
+          [0, "LIV", "ARS"],
+          [1, "MCI", "BOU"],
+        ],
+        { ARS: [ranked(4, 5)], LIV: [ranked(2, 5)], BOU: [ranked(1, 5)], MCI: [ranked(5, 5)] },
+      ),
+      positions: [],
+      idle: "blank",
+    };
+
+    // MCI faces BOU (1), LIV faces ARS (4), ARS faces LIV (2), BOU faces MCI (5).
+    assert.strictEqual(takeaway(ticker, gridOf(ticker, []).rows, []), "Easiest run GW16–GW17: MCI, ARS");
   });
 });
