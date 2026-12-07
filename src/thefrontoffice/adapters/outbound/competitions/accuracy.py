@@ -11,7 +11,7 @@ the last few into the record his drawer lists (`records`).
 from collections.abc import Sequence
 from typing import Protocol
 
-from thefrontoffice.domain.models import ProjectionRecord
+from thefrontoffice.domain.models import ProjectionRecord, miss_and_lean
 
 
 class ProjectionLog(Protocol):
@@ -38,13 +38,8 @@ def track_record(source: str, games: Sequence[tuple[float, float]]) -> Projectio
     recent = [(scored, projected) for scored, projected in games if projected > 0][-RECENT_GAMES:]
     if not recent:
         return None
-    projected = sum(p for _, p in recent)
-    return ProjectionRecord(
-        source=source,
-        games=len(recent),
-        miss=sum(abs(scored - p) for scored, p in recent) / len(recent),
-        lean=sum(scored for scored, _ in recent) / projected - 1,
-    )
+    miss, lean = miss_and_lean(recent)
+    return ProjectionRecord(source=source, games=len(recent), miss=miss, lean=lean)
 
 
 def records(source: str, games: Sequence[tuple[float, float]]) -> list[ProjectionRecord]:
