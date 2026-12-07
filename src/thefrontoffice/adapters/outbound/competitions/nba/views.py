@@ -191,6 +191,7 @@ def cards(
                 as_of=line.as_of,
                 lineup=lineup(player.slot) if slotted else None,
                 folded=[c.label for c in CARD_CATEGORIES] if by_points else [c.name for c in scored],
+                folded_over=f"{LAST_MONTH}, a game",
                 values={label: value for label, figure in shown.items() if (value := number(figure)) is not None},
                 columns={
                     PLAYER_COLUMN: player.name,

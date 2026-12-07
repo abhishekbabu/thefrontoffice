@@ -11,6 +11,7 @@ const card = (id: string, more: Partial<PlayerCard> = {}): PlayerCard => ({
   ruled_out: false,
   lineup: null,
   folded: [],
+  folded_over: "",
   expected_return: null,
   dependence: null,
   dependences: [],
@@ -37,12 +38,12 @@ const market = (call: "sell_high" | "hold" | "buy_low", strong: boolean) => ({
 
 describe("a compact roster", () => {
   it("tucks away folded columns until asked, and offers the toggle only where a row folds any", () => {
-    const rows = [card("a", { folded: ["PTS"] })];
+    const rows = [card("a", { folded: ["PTS"], folded_over: "Last 30 days, a game" })];
 
     expect(Object.keys(shownColumns(rows, false)[0]!.columns)).toEqual(["Player", "Value"]);
     expect(Object.keys(shownColumns(rows, true)[0]!.columns)).toContain("PTS");
-    expect(folds(rows)).toBe(true);
-    expect(folds([card("b")])).toBe(false);
+    expect(folds(rows)).toEqual({ PTS: "Last 30 days, a game" });
+    expect(folds([card("b")])).toEqual({});
   });
 
   it("puts the ruled out and the reserve slots out, the bench on the bench, and the rest starting", () => {

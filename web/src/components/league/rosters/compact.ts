@@ -22,9 +22,14 @@ export function shownColumns(players: readonly PlayerCard[], stats: boolean): Pl
   });
 }
 
-/** Whether any row has columns a compact table tucks away: what offers the toggle. */
-export function folds(players: readonly PlayerCard[]): boolean {
-  return players.some((row) => row.folded.length > 0);
+/**
+ * The columns a compact table tucks away, each with what its figures cover
+ * ("Last 30 days, a game") as its heading's hint — a window that differs from
+ * the drawer's season line, so the two never read as a contradiction. Empty
+ * where no row folds any: no toggle is offered.
+ */
+export function folds(players: readonly PlayerCard[]): Record<string, string> {
+  return Object.fromEntries(players.flatMap((row) => row.folded.map((column) => [column, row.folded_over])));
 }
 
 /** A roster parted as a manager reads it: who starts, who sits, who is out. */

@@ -195,6 +195,11 @@ class PlayerCard(BaseModel):
             "weighs, such as a category league's nine categories beside its Value. Empty where every column leads."
         ),
     )
+    folded_over: str = Field(
+        default="",
+        description="What the `folded` figures cover, as a heading says it: 'Last 30 days, a game'. Their window "
+        "differs from the drawer's season line, so a table says which it shows. Empty where nothing is folded.",
+    )
     expected_return: ExpectedReturn | None = Field(
         default=None,
         description="When he is due back, as the injury source estimates it; null for a player it does not list as hurt.",

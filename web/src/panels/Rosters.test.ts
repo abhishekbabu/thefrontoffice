@@ -31,6 +31,7 @@ const card = (id: string, name: string): PlayerCard => ({
   ruled_out: false,
   lineup: null,
   folded: [],
+  folded_over: "",
   expected_return: null,
   dependence: null,
   dependences: [],
@@ -500,9 +501,11 @@ describe("Rosters", () => {
       }),
     );
 
-    it.effect("folds the per-stat columns behind a toggle", () =>
+    it.effect("folds the per-stat columns behind a toggle, and says their window once shown", () =>
       Effect.gen(function* () {
-        rosters({ ...card("a", "Lamb"), columns: { Player: "Lamb", Value: "9.1", PTS: "20.1" }, folded: ["PTS"] });
+        const over = "Last 30 days, a game";
+
+        rosters({ ...card("a", "Lamb"), columns: { Player: "Lamb", Value: "9.1", PTS: "20.1" }, folded: ["PTS"], folded_over: over });
 
         const play = yield* opened(competition);
 
@@ -510,9 +513,13 @@ describe("Rosters", () => {
 
         yield* play.expect(Locator.text("PTS")).toBeAbsent();
 
+        assert.notInclude(play.root.text(), over);
+
         yield* play.click(HtmlLocator.role("button", { name: "Stats" }));
 
         yield* play.expect(Locator.text("PTS")).toExist();
+
+        assert.include(play.root.text(), over);
       }),
     );
 

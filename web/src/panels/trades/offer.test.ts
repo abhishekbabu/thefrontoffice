@@ -29,6 +29,7 @@ const card = (id: string, name: string): PlayerCard => ({
   ruled_out: false,
   lineup: null,
   folded: [],
+  folded_over: "",
   expected_return: null,
   dependence: null,
   dependences: [],
