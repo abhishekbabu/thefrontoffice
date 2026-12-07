@@ -14,7 +14,14 @@ from support.nba import FakeSleeperNBA, make_player
 
 from thefrontoffice.adapters.outbound.competitions.matchups import Defense
 from thefrontoffice.adapters.outbound.competitions.nba import lineup, week
-from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, FIELD_GOALS, PACIFIC, POINTS, TURNOVERS
+from thefrontoffice.adapters.outbound.competitions.nba.rules import (
+    BLOCKS,
+    FIELD_GOALS,
+    PACIFIC,
+    POINTS,
+    POSITIONS,
+    TURNOVERS,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
@@ -453,7 +460,11 @@ def test_a_days_open_slots_are_those_your_lineup_leaves_empty_and_none_once_it_h
     mine = [make_player("A", "SF", "LAL", key="A", selected_position="SF")]
     played = lineup.Week(games, ("SF", "Util"), date(2026, 11, 24), date(2026, 11, 29))
 
-    assert [d.open for d in week.lineup_days(played, mine, [], {})] == [0, 1, 2]
+    days = week.lineup_days(played, mine, [], {})
+
+    assert [d.open for d in days] == [0, 1, 2]
+    # A Util slot open takes any position; a day played takes none.
+    assert [d.fits for d in days] == [[], list(POSITIONS), list(POSITIONS)]
 
 
 def test_each_club_in_the_weeks_games_carries_each_sides_players_on_it_and_its_defense() -> None:

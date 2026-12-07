@@ -45,6 +45,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.model import Player, Prin
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
     POINTS,
+    POSITIONS,
     playable_from,
     position_filters,
 )
@@ -432,6 +433,7 @@ class YahooNBAProvider:
             games=[nba_week.match(game, roster, theirs) for game in games],
             note=nba_week.not_final(self.games.unscheduled(found.start, found.end)),
             days=days,
+            positions=list(POSITIONS) if days else [],
             clubs=nba_week.club_weeks(games, roster, theirs, self._defenses(league, yahoo)) if days else [],
         )
 

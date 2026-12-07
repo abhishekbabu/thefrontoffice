@@ -128,7 +128,8 @@ const GRID: Slate = {
   byes: [],
   note: "",
   lineup: [],
-  days: FORTNIGHT.map(({ label, day }, i) => ({ label, day, yours: 8, theirs: 7, open: i % 2 })),
+  positions: ["PG", "SG", "SF", "PF", "C"],
+  days: FORTNIGHT.map(({ label, day }, i) => ({ label, day, yours: 8, theirs: 7, open: i % 2, fits: i % 2 ? ["C"] : [] })),
   clubs: CLUBS.map((club, i) => ({ club, yours: i % 4 === 0 ? 1 : 0, theirs: 0, defense: "", tone: "neutral" as const })),
 };
 

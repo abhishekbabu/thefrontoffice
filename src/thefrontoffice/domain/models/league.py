@@ -132,6 +132,13 @@ class LineupDay(BaseModel):
             "already played."
         ),
     )
+    fits: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The positions a pickup could start at that day: each whose player your lineup would seat one more "
+            "with, by the league's slots. None on a day already played."
+        ),
+    )
 
 
 class ClubWeek(BaseModel):
@@ -175,6 +182,10 @@ class Slate(BaseModel):
             "Each day of the week with games, in order, and the games each side's lineup can start on it, where "
             "lineups are set a day at a time; empty elsewhere."
         ),
+    )
+    positions: list[str] = Field(
+        default_factory=list,
+        description="The positions a day's `fits` is read for, in the order a filter offers them; empty with no days.",
     )
     clubs: list[ClubWeek] = Field(
         default_factory=list,

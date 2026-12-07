@@ -26,7 +26,13 @@ from thefrontoffice.adapters.outbound.competitions.nba import lineup, views
 from thefrontoffice.adapters.outbound.competitions.nba.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nba.league import ended
 from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, Player, WeekSide
-from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, PACIFIC, ruled_out, stranded
+from thefrontoffice.adapters.outbound.competitions.nba.rules import (
+    INJURED_SLOTS,
+    PACIFIC,
+    POSITIONS,
+    ruled_out,
+    stranded,
+)
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperNBASource
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
@@ -370,6 +376,7 @@ def lineup_days(
     the same count as the games left the header races (`Side.starts_left`), so nobody in an injured slot or ruled
     out that day, and no more than the slots seat."""
     mine, others = lineup.nightly(roster, week, backs), lineup.nightly(theirs, week, backs)
+    fitting = lineup.open_positions(roster, week, backs, POSITIONS)
     played = sorted({day for g in week.games if (day := parse_day(g.date)) is not None})
     return [
         LineupDay(
@@ -378,6 +385,7 @@ def lineup_days(
             yours=mine.get(day, 0),
             theirs=others.get(day, 0),
             open=max(0, len(week.slots) - mine.get(day, 0)) if day >= week.today else 0,
+            fits=fitting.get(day, []),
         )
         for day in played
     ]

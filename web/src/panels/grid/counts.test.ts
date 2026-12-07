@@ -54,6 +54,19 @@ describe("gridOf", () => {
     assert.deepInclude(row("DEN"), { games: 3, fits: 2, offNights: 2, backToBacks: 1 });
   });
 
+  it("counts a position's fits only on days a slot it can fill is open, any position's as before", () => {
+    const centre = gridOf(WEEK, "C").rows;
+
+    // Tuesday's open slots take guards only, Friday's a centre: LAL plays only Tuesday of the two, DEN both.
+    assert.deepInclude(centre.find((r) => r.club === "LAL"), { fits: 0 });
+
+    assert.deepInclude(centre.find((r) => r.club === "DEN"), { fits: 1 });
+
+    assert.deepInclude(gridOf(WEEK, "PG").rows.find((r) => r.club === "LAL"), { fits: 1 });
+
+    assert.deepInclude(gridOf(WEEK, "").rows.find((r) => r.club === "DEN"), { fits: 2 });
+  });
+
   it("carries the rostered players each side has on a club", () => {
     assert.deepInclude(row("LAL"), { yours: 2, theirs: 1 });
 
