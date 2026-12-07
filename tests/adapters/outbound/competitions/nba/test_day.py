@@ -467,3 +467,51 @@ def test_a_missed_night_is_rest_only_by_what_was_kept_of_it() -> None:
     assert not rest(WED, True)  # well by Yahoo, but a report covers the day
     assert not nba_day.rest_of([], {TUE: "O"})(TUE, True)
     assert not nba_day.rest_of([], {})(TUE, True)  # the schedule alone says nothing
+
+
+# ── a day played against the best lineup ────────────────────────────────
+
+
+def test_a_day_counts_the_starts_a_benched_player_who_played_would_have_added() -> None:
+    mine = [
+        make_player("Starter", position="PG", selected_position="PG", stats=line(20)),
+        make_player("Idle", position="C", selected_position="C", stats=TO_COME),
+        make_player("Benched", position="C", selected_position="BN", stats=line(15)),
+        make_player("Hurt", position="C", selected_position="IL", stats=line(30)),
+    ]
+
+    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("PG", "C"), by_points=False, minutes={})
+
+    assert (period.week, period.scored, period.best) == (5, 1, 2)
+    assert [(b.player, b.lost, b.day) for b in period.benched] == [("Benched", 1, WEDNESDAY)]
+
+
+def test_a_benched_player_who_sat_out_cost_nothing() -> None:
+    mine = [
+        make_player("Starter", position="PG", selected_position="PG", stats=line(20)),
+        make_player("Rested", position="C", selected_position="BN", stats=SAT_OUT),
+    ]
+
+    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("PG", "C"), by_points=False, minutes={"rested": 0.0})
+
+    assert (period.scored, period.best, period.benched) == (1, 1, ())
+
+
+def test_a_benched_player_with_minutes_and_no_figure_counted_as_a_start() -> None:
+    mine = [make_player("Cameo", position="C", selected_position="BN", stats=SAT_OUT)]
+
+    period = nba_day.lineup_period(5, WEDNESDAY, mine, ("C",), by_points=False, minutes={"cameo": 4.0})
+
+    assert period.best == 1 and period.scored == 0
+
+
+def test_a_points_day_counts_the_points_the_bench_held_over_the_starter_it_would_have_replaced() -> None:
+    mine = [
+        make_player("Starter", position="C", selected_position="C", stats=line(10), points="12.5"),
+        make_player("Benched", position="C", selected_position="BN", stats=line(30), points="40"),
+    ]
+
+    period = nba_day.lineup_period(2, WEDNESDAY, mine, ("C",), by_points=True, minutes={})
+
+    assert (period.scored, period.best) == (12.5, 40)
+    assert [(b.player, b.lost) for b in period.benched] == [("Benched", 27.5)]

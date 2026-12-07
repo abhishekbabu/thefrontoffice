@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 
 from support.espn import FakeESPN
-from support.stores import FakeDayLog, FakeGameProjectionLog, FakeUntouchable
+from support.stores import FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex
 from thefrontoffice.adapters.outbound.competitions.nba.form import BoxScores, FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATEGORIES, TURNOVERS
@@ -611,6 +611,7 @@ def nba_provider(
     espn: FakeESPN | None = None,
     forecast: FakeForecast | None = None,
     untouchable: FakeUntouchable | None = None,
+    builds: FakeBuilds | None = None,
     days: FakeDayLog | None = None,
     projected: FakeGameProjectionLog | None = None,
     freshness: Callable[[str], Freshness] | None = None,
@@ -630,6 +631,7 @@ def nba_provider(
         fallback_weekly_adds=3,
         forecast=forecast or FakeForecast(),
         untouchable=untouchable or FakeUntouchable(),
+        builds=builds or FakeBuilds(),
         days=days if days is not None else FakeDayLog(),
         projected=projected if projected is not None else FakeGameProjectionLog(),
         freshness=freshness or (lambda key: Freshness(session="capture")),

@@ -55,6 +55,7 @@ from thefrontoffice.domain.models import (
     RosterMove,
     ScheduleGrid,
     SeasonInput,
+    SeasonResults,
     Slate,
     Stat,
     Summary,
@@ -215,6 +216,14 @@ class RosterPlanStore(Protocol):
         ...
 
     def save(self, scope: str, moves: list[PlannedMove]) -> None: ...
+
+
+class BuildSource(Protocol):
+    """The build each league's manager chose, which a provider weighs a category league's values under."""
+
+    def of(self, league_id: str) -> Build:
+        """The league's build; none punted where none was chosen."""
+        ...
 
 
 class UntouchableSource(Protocol):
@@ -744,6 +753,24 @@ class SeasonProvider(Protocol):
 
     def season_input(self, league_id: str) -> SeasonInput | None:
         """The rest of the regular season; None where it is over or has no playoffs to reach."""
+        ...
+
+
+@runtime_checkable
+class SeasonResultsProvider(Protocol):
+    """A competition whose weeks already played can be read for every team's score, and yours for its lineups.
+
+    What luck and lineup efficiency are computed from (`application/luck.py`): the
+    all-play record needs every team's week, not only yours.
+    """
+
+    def season_results(self, league_id: str) -> SeasonResults:
+        """Every regular-season week settled so far, each team's score in it, and your lineups where they can be
+        read against the best each could have been.
+
+        Raises:
+            PlatformError: the weeks would not load.
+        """
         ...
 
 

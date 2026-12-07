@@ -17,6 +17,7 @@ from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
+from thefrontoffice.application.luck import LuckEngine
 from thefrontoffice.application.market_calls import MarketLog
 from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.pins import LeaguePins
@@ -55,6 +56,7 @@ from thefrontoffice.domain.ports import (
     ReplayStore,
     RosterPlanStore,
     SeasonProvider,
+    SeasonResultsProvider,
     SessionRenewal,
     ShopProvider,
     SubjectProvider,
@@ -403,6 +405,8 @@ class Wiring:
             marks=self.untouchable(entry),
             odds=provider if isinstance(provider, CategoryOddsProvider) else None,
             needs=provider if isinstance(provider, TeamNeedsProvider) else None,
+            shop=self.shop(entry, provider).shop if isinstance(provider, ShopProvider) else None,
+            answers=self.answers,
         )
 
     def market(self, entry: CompetitionEntry, provider: TradeMarketProvider) -> MarketEngine:
@@ -435,6 +439,10 @@ class Wiring:
     def trade_log(self, entry: CompetitionEntry, provider: TradeLogProvider) -> ReviewTradesEngine:
         """The trades you made, each beside the call on it as an offer."""
         return ReviewTradesEngine(provider, verdicts=self.kept_verdicts(entry))
+
+    def luck(self, provider: SeasonResultsProvider) -> LuckEngine:
+        """Luck and lineup efficiency over the season played. Needs no model."""
+        return LuckEngine(provider)
 
     def week(self, entry: CompetitionEntry, provider: CompetitionProvider) -> WeekEngine:
         """A competition's week, season and wire, with whichever generic engines it can feed."""

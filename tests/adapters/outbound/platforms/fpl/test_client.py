@@ -98,6 +98,7 @@ PICKS = {
         {"element": 11, "position": 12, "multiplier": 0, "is_vice_captain": True},
     ],
     "entry_history": {"bank": 25, "value": 1004, "event_transfers": 1, "event_transfers_cost": 0, "points_on_bench": 7},
+    "automatic_subs": [{"element_in": 11, "element_out": 10, "event": 2}],
 }
 
 HISTORY = {
@@ -274,6 +275,7 @@ def test_a_squad_reads_its_picks_and_its_money(client: FPLClient) -> None:
     assert squad.points_on_bench == 7
     starting = [p for p in squad.picks if p.is_starting]
     assert [p.element for p in starting] == [10]
+    assert squad.automatic_subs == ((11, 10),)
 
 
 def test_a_missing_squad_raises(tmp_path: Path) -> None:
@@ -633,6 +635,7 @@ LIVE_GW1 = {
                 "bonus": 1,
                 "influence": "40.2",
                 "expected_goal_involvements": "0.62",
+                "starts": 1,
             },
             "explain": [
                 {
@@ -656,12 +659,14 @@ def _live_client(tmp_path: Path) -> tuple[FPLClient, FakeSession]:
     return FPLClient(cache=DiskCache(tmp_path / "cache"), retry=NO_WAIT, session=session), session
 
 
-def test_results_read_each_players_points_minutes_matches_xgi_and_defensive_contributions(tmp_path: Path) -> None:
+def test_results_read_each_players_points_minutes_matches_xgi_starts_and_defensive_contributions(
+    tmp_path: Path,
+) -> None:
     client, _ = _live_client(tmp_path)
 
     week = client.get_results([1])[1]
 
-    assert week[10] == LiveStat(points=8, minutes=90, matches=2, bonus=1, involvements=0.62, defending=2)
+    assert week[10] == LiveStat(points=8, minutes=90, matches=2, bonus=1, involvements=0.62, starts=1, defending=2)
     assert week[11] == LiveStat(points=0, minutes=0, matches=0)
     assert len(week) == 2  # a row without an id is nobody
 

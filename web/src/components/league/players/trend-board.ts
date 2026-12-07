@@ -6,6 +6,8 @@ import type { components } from "@/lib/schema";
 
 type UsageTrend = components["schemas"]["UsageTrend"];
 
+type UsageTrends = components["schemas"]["UsageTrends"];
+
 /** Which of the board's rows are shown: the wire's, your own, or the whole league's. */
 export type TrendFilter = "wire" | "mine" | "league";
 
@@ -27,11 +29,12 @@ export function risingFree(trends: readonly UsageTrend[]): UsageTrend[] {
   return trends.filter((t) => t.held === "free" && t.rising);
 }
 
-/** The answer the page opens on: how many rising roles are on the wire, and how many are breaking out. */
-export function answer(trends: readonly UsageTrend[]): string {
-  const rising = risingFree(trends);
-  const breaking = rising.filter((t) => t.breakout).length;
-  const roles = `${rising.length || "No"} rising role${rising.length === 1 ? "" : "s"} on your wire`;
+/**
+ * The answer the page opens on: how many rising roles are on the wire, and how many are breaking out — every one
+ * the server counted, past the rows it lists.
+ */
+export function answer({ wire_rising: rising, wire_breakouts: breaking }: Pick<UsageTrends, "wire_rising" | "wire_breakouts">): string {
+  const roles = `${rising || "No"} rising role${rising === 1 ? "" : "s"} on your wire`;
 
   return breaking > 0 ? `${roles}, ${breaking} breaking out` : roles;
 }

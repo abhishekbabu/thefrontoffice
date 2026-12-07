@@ -50,6 +50,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     playoff_stash,
     pregame,
     prompt,
+    results,
     stash,
     trends,
     tuning,
@@ -131,6 +132,7 @@ from thefrontoffice.domain.models import (
     RosterMove,
     ScheduleGrid,
     SeasonInput,
+    SeasonResults,
     Side,
     Slate,
     Stat,
@@ -839,6 +841,15 @@ class SleeperNFLProvider:
         return league.season_input(
             self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard
         )
+
+    def season_results(self, league_id: str) -> SeasonResults:
+        """Every regular-season week finished, each team's points in it, and your lineup against the best one
+        (`results.season_results`).
+
+        Raises:
+            PlatformError: a week's matchups would not load.
+        """
+        return results.season_results(self.client, self._week(league_id))
 
     def weeks_ahead(self, league_id: str, team_id: str = "") -> Outlook:
         """The next few weeks as a roster stands, yours by default, with a pickup for any that byes and injuries leave short."""

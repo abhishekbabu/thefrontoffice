@@ -28,7 +28,7 @@ from support.nba import (
 )
 from support.nba import yahoo_team as _yahoo_team
 from support.reports import MOCK_NBA_REPORT
-from support.stores import FakeAnswers, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
+from support.stores import FakeAnswers, FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
@@ -278,6 +278,7 @@ def _two_league_provider(auth: FakeYahooAuth | None = None) -> YahooNBAProvider:
         fallback_weekly_adds=3,
         forecast=FakeForecast(),
         untouchable=FakeUntouchable(),
+        builds=FakeBuilds(),
         days=FakeDayLog(),
         projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
@@ -330,6 +331,7 @@ def test_a_refresh_drops_the_league_it_names_and_no_other() -> None:
         forecast=FakeForecast(),
         fallback_weekly_adds=3,
         untouchable=FakeUntouchable(),
+        builds=FakeBuilds(),
         days=FakeDayLog(),
         projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
@@ -698,6 +700,43 @@ def test_a_category_drawer_reads_his_value_across_his_owners_roster() -> None:
 
     assert detail.market is not None and detail.market.measure == "value"
     assert detail.market == row.market
+
+
+def test_a_build_punting_the_category_his_run_is_in_takes_the_call_off_it() -> None:
+    """His hot run is all points: punting PTS, his last five are worth what his season is, so no price to sell."""
+    held = replace(make_player("Mine One", key="m1"), owner="My Team")
+    yahoo = FakeYahoo(roster=[held, make_player("Mine Two", key="m2")])
+    nba = _hot("Mine One")
+    for season, games in (("2026", 20), ("2025", 70)):
+        nba.seasons[("Mine Two", season)] = NBASeason(
+            player_id="q", season=season, games=games, minutes=0.0, totals={"pts": 10.0 * games}
+        )
+
+    def call(builds: FakeBuilds) -> str | None:
+        [row] = [r for r in nba_provider(yahoo, nba=nba, builds=builds).roster("") if r.player_id == "m1"]
+        return row.market.call if row.market else None
+
+    assert call(FakeBuilds()) == "sell_high"
+    assert call(FakeBuilds("PTS")) != "sell_high"
+
+
+def test_a_build_reweighs_the_wires_value_without_the_punted_categories() -> None:
+    """A scorer and a rebounder: punting PTS takes the scorer's value with it, and the rebounder leads the wire."""
+    scorer, rebounder = make_player("Scorer", key="s1"), make_player("Rebounder", key="r1")
+    nba = FakeNBA(
+        stats={
+            "Scorer": _form(pts=30.0, reb=2.0),
+            "Rebounder": _form(pts=6.0, reb=12.0),
+        }
+    )
+
+    def order(builds: FakeBuilds) -> list[str]:
+        yahoo = FakeYahoo(available=[scorer, rebounder])
+        page = nba_provider(yahoo, nba=nba, builds=builds).free_agents("", PlayerQuery())
+        return [card.player_id for card in page.players]
+
+    assert order(FakeBuilds("PTS"))[0] == "r1"
+    assert order(FakeBuilds("REB"))[0] == "s1"
 
 
 def test_a_player_nobody_holds_has_no_call_in_his_drawer() -> None:

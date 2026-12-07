@@ -342,6 +342,8 @@ describe("the wire's rising role", () => {
     recent: "last 5 games",
     season: "season",
     watchable: true,
+    wire_rising: 2,
+    wire_breakouts: 1,
     trends: [trendOf("ware", { name: "Kel'el Ware" }), trendOf("jovic", { name: "Nikola Jovic", breakout: false })],
   };
 

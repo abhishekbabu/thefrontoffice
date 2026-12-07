@@ -1,4 +1,5 @@
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
@@ -24,12 +25,15 @@ const plan = (over: Partial<Plan> = {}): Plan => ({
   ...over,
 });
 
-/** The card with `shown` on the server, and each build the card chose since. */
-function carded(shown: Plan) {
+type Buys = Answer<LeagueApi["buildBuy"]>;
+
+/** The card with `shown` on the server, and each build the card chose since; `buys` the trade it points to. */
+function carded(shown: Plan, buys: Buys = { buys: [] }) {
   const chosen: unknown[] = [];
 
   server.use(
     http.get("*/build", () => HttpResponse.json(shown)),
+    http.get("*/build/buy", () => HttpResponse.json(buys)),
     http.put("*/build", async ({ request }) => {
       // SAFETY: the card sends a Build, whose one field is `punted`.
       const body = (await request.json()) as { punted: string[] };
@@ -96,8 +100,8 @@ it.layer(page(), { buildPerTest: true })("the build card", (it) => {
         plan({
           build: { punted: ["AST"] },
           changes: [
-            { kind: "add", player_id: "1", name: "Sam Merrill", places: 18, categories: ["3PTM"] },
-            { kind: "sell", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"] },
+            { kind: "add", player_id: "1", name: "Sam Merrill", places: 18, categories: ["3PTM"], team: "", gives: "" },
+            { kind: "sell", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"], team: "", gives: "" },
           ],
         }),
       );
@@ -111,6 +115,26 @@ it.layer(page(), { buildPerTest: true })("the build card", (it) => {
       assert.include(text, "↑ 18 · 3PTM");
 
       assert.include(text, "AST lost");
+    }),
+  );
+
+  it.effect("names the trade the build points to once it is found: who, from whom, for whom", () =>
+    Effect.gen(function* () {
+      const buy = {
+        kind: "buy" as const,
+        player_id: "9",
+        name: "Ziaire Williams",
+        places: 0,
+        categories: ["REB"],
+        team: "Lizzo",
+        gives: "Cam Spencer",
+      };
+
+      const { play } = yield* carded(plan({ build: { punted: ["AST"] } }), { buys: [buy] });
+
+      yield* play.expect(Locator.text("Ziaire Williams")).toExist();
+
+      assert.include(play.root.text(), "from Lizzo for Cam Spencer");
     }),
   );
 
