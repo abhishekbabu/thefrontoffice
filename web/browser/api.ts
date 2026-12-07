@@ -84,10 +84,39 @@ const WEEK: Summary = {
   budget: [],
 };
 
+/** A competition setting its lineups day by day, stepped by week and by day, dated by its reads. */
+export const DAILY = competitionOf({
+  key: "nba-yahoo",
+  name: "NBA",
+  label: "NBA",
+  sport: "basketball",
+  browses_weeks: true,
+  browses_days: true,
+  dates_reads: true,
+});
+
+const DAILY_LEAGUE = { ...leagueOf("D1"), name: "GM 3" };
+
+/** A day of week 7 that is not today: both steppers show, each with its way back. */
+const DAY: Summary = {
+  ...WEEK,
+  window: "Week 7 · Nov 30-Dec 13",
+  weeks: { week: 7, current: 7, first: 1, last: 20 },
+  days: { day: "2026-12-05", first: "2026-11-30", last: "2026-12-13", today: "2026-12-06" },
+};
+
+const DAILY_AT = "/api/competitions/nba-yahoo/leagues/D1";
+
 /** Every answer, by the API path it answers. */
 const ANSWERS = new Map(
   Object.entries({
-  "/api/competitions": [COMPETITION],
+  "/api/competitions": [COMPETITION, DAILY],
+  "/api/competitions/nba-yahoo/leagues": [DAILY_LEAGUE],
+  [`${DAILY_AT}/week`]: DAY,
+  [`${DAILY_AT}/weeks/7/day`]: DAY,
+  [`${DAILY_AT}/moves`]: [],
+  [`${DAILY_AT}/untouchables`]: { player_ids: [] },
+  [`${DAILY_AT}/freshness`]: { session: "live", as_of: null, synced_at: null, stale: 0, stale_reads: [], renews: false, sync_due: false, syncs: false },
   "/api/capabilities": { ai: false, limits: { judged: 10 } },
   "/api/competitions/nfl-sleeper/leagues": [LEAGUE],
   "/api/competitions/nfl-sleeper/leagues/L1/season": SEASON,

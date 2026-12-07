@@ -346,12 +346,14 @@ class YahooNBAProvider:
         swung = self.forecast(replace(matchup, categories=replace(categories, moves=(*undone, *made)))).swung
         starts = {m.key for m in undone}
 
-        def swings(item: Action) -> list[str]:
-            if item.key in starts:
-                return pushed(swung[item.key], forecast.categories)
-            return pushed(forecast.categories, swung[item.key])
+        def priced(item: Action) -> Action:
+            # A start is priced by taking it back, so what it pushes your way is what undoing it would lose.
+            made, unmade = (
+                (forecast.categories, swung[item.key]) if item.key in starts else (swung[item.key], forecast.categories)
+            )
+            return item.model_copy(update={"swings": pushed(unmade, made), "costs": pushed(made, unmade)})
 
-        return [a.model_copy(update={"swings": swings(a)}) if a.key in swung else a for a in items]
+        return [priced(a) if a.key in swung else a for a in items]
 
     def _checked(self, yahoo: YahooSource, league: YahooLeague, items: list[Action]) -> list[Action]:
         """Each keeper the week weighed on value, turned streamer where his role is an injured starter's who is due

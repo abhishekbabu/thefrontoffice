@@ -4,6 +4,7 @@ import { Schema, Stream } from "effect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/controls/button";
 import { IconButton } from "@/components/ui/controls/icon-button";
+import { PhoneLabel, shortWord } from "@/components/league/stepper-label";
 import { Icon } from "@/components/ui/icon";
 import type { AppRoute } from "@/lib/route";
 import type { WeekRange } from "@/lib/types";
@@ -70,15 +71,21 @@ export const WeekStepper = Html.component({
     const Word = capitalized(word);
     const { week, current, first, last } = h.props.range;
 
-    return h.div.attrs({ class: "flex items-center gap-1", role: "group", "aria-label": Word }).children(
+    return h.div.attrs({ class: "flex items-center gap-1 max-md:gap-0", role: "group", "aria-label": Word }).children(
       IconButton(h, {
         key: "earlier",
         props: { label: `${Word} ${week - 1}`, icon: "chevron-left", disabled: week <= first },
         onEmit: { Clicked: () => WeekStepperMessage.ClickedWeek({ week: week - 1 }) },
       }),
+      // On a phone, one short line beside the league's name: the week, which
+      // is the way back to this week once it is another.
+      PhoneLabel(h, {
+        text: `${shortWord(word)} ${week}`,
+        back: week === current ? null : { label: `Back to this ${word} (${word} ${current})`, to: WeekStepperMessage.ClickedWeek({ week: current }) },
+      }),
       // The week and where it stands, stacked in a column of fixed width, so
       // the arrows stay put whichever week is shown and whatever is said under it.
-      h.div.class("flex w-28 flex-col items-center gap-0.5").children(
+      h.div.class("flex w-28 flex-col items-center gap-0.5 max-md:hidden").children(
         h.span.attrs({ class: "font-mono text-[12px] tabular-nums", "aria-live": "polite" }).children(`${Word} ${week}`),
         // Said, not only implied by the controls: which week this is relative to now.
         week === current

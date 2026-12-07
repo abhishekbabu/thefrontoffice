@@ -6,6 +6,7 @@ import { Label, Meta } from "@/components/ui/label";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { percent, percentPoints, signed } from "@/lib/format";
 import type { CategoryLine, Summary } from "@/lib/types";
+import { pressableRow } from "@/lib/motion/press";
 import { cn } from "@/lib/utils";
 
 /** The week as margins, as the week's summary carries it. */
@@ -46,7 +47,18 @@ const ORDER: readonly Standing[] = ["close", "safe", "lost"];
  */
 export function Scoreboard<M>(
   h: Html.H<M>,
-  { contest, day, table = [] }: { contest: Contest; day?: ScoreDay | undefined; table?: readonly CategoryLine[] | undefined },
+  {
+    contest,
+    day,
+    table = [],
+    onMove,
+  }: {
+    contest: Contest;
+    day?: ScoreDay | undefined;
+    table?: readonly CategoryLine[] | undefined;
+    /** The caller's message for opening a move's comparison, by its to-do key; nothing where it opens none. */
+    onMove?: ((key: string) => M | undefined) | undefined;
+  },
 ) {
   const read = day?.contest ?? contest;
   const moves = day ? contest.moves.filter((move) => move.day === day.day) : contest.moves;
@@ -57,7 +69,7 @@ export function Scoreboard<M>(
       h.span(categories ? "Categories" : "Score"),
       h.span(categories ? counts(read.lines) : `${percent(read.win)} to win`),
     ),
-    categories ? Lines(h, { lines: read.lines, moves, day }) : Points(h, { contest: read, moves }),
+    categories ? Lines(h, { lines: read.lines, moves, day, onMove }) : Points(h, { contest: read, moves }),
     contest.games_mine != null &&
       contest.games_theirs != null &&
       !day &&
@@ -96,7 +108,17 @@ function figures(line: ContestLine, day: ScoreDay | undefined): string {
 
 function Lines<M>(
   h: Html.H<M>,
-  { lines, moves, day }: { lines: readonly ContestLine[]; moves: Contest["moves"]; day: ScoreDay | undefined },
+  {
+    lines,
+    moves,
+    day,
+    onMove,
+  }: {
+    lines: readonly ContestLine[];
+    moves: Contest["moves"];
+    day: ScoreDay | undefined;
+    onMove: ((key: string) => M | undefined) | undefined;
+  },
 ) {
   const shown = ORDER.flatMap((standing) => lines.filter((line) => line.standing === standing && standing !== "lost"));
   const lost = lines.filter((line) => line.standing === "lost");
@@ -107,12 +129,7 @@ function Lines<M>(
 
       return h.div.key(line.name).children(
         Line(h, { line, day }),
-        flipping.map((move) =>
-          h.div
-            .key(move.key)
-            .class("pl-[4.5rem] pr-4 pb-1 text-[12px] text-muted-foreground")
-            .children(`↳ ${move.title}`, move.flips.length > 1 && ` · flips ${move.flips.join(", ")}`),
-        ),
+        flipping.map((move) => Flip(h, { move, open: onMove?.(move.key) }).key(`${line.name}-${move.key}`)),
       );
     }),
     // Gone whatever is done: one line, opened to see each.
@@ -123,6 +140,26 @@ function Lines<M>(
         children: [h.div.class("pb-1").children(lost.map((line) => Line(h, { line, day }).key(line.name)))],
       }),
   );
+}
+
+/** "Oubre for Gobert flips ST · costs BLK": a move and the margins it turns either way. */
+export function flipText(move: Contest["moves"][number]): string {
+  return [`${move.title} flips ${move.flips.join(", ")}`, move.costs.length > 0 && `costs ${move.costs.join(", ")}`]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** A move under the close category it flips, one line, opening its comparison where the caller can. */
+function Flip<M>(h: Html.H<M>, { move, open }: { move: Contest["moves"][number]; open: M | undefined }) {
+  const text = `↳ ${flipText(move)}`;
+  const line = "block w-full truncate pl-[4.5rem] pr-4 text-left text-[12px] text-muted-foreground";
+
+  return open === undefined
+    ? h.div.attr("class", cn(line, "pb-1")).children(text)
+    : h.button
+        .attrs({ type: "button", class: cn(line, "py-1 hover:text-foreground max-md:min-h-11", pressableRow) })
+        .on("click", open)
+        .children(text);
 }
 
 /** One category: its name, a bar of its chance, the figures, and its standing in a word and a shape. */

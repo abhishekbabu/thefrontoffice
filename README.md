@@ -78,7 +78,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   undoing it would cost. Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". Under the header a Categories (or Score) card reads the week as margins: each category
-  close, safe or lost, in a word and a mark, with the moves that flip it under it and the lost ones on one line (in NBA, priced in the week's simulation:
+  close, safe or lost, in a word and a mark, with the moves that flip it under it (and the categories each costs; a tap opens its comparison) and the lost ones on one line (in NBA, priced in the week's simulation:
   a start by what taking it back costs each category, a stream by what making it adds),
   or a points margin and win chance,
   and each side's games left (in NBA, the starts its slots can seat each day).
@@ -144,7 +144,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=` and `ids=` filter to streamers, keepers or named players. The page (Players, with Compare as its
-  second mode) opens on the top 3–5 of that ranking, each with its drop, over tabs Fits needs, Value, Streamers,
+  second mode) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double and xP), over tabs Fits needs, Value, Streamers,
   Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.
   By Value, best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
