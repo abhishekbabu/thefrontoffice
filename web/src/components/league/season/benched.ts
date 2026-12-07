@@ -22,9 +22,14 @@ export function amount(lost: number, unit: Unit): string {
   return `${lost.toFixed(1)} pts`;
 }
 
-/** "Wk 5 · Tue", "Wk 5 · 2 nights", "Wk 5", "Wk 5 · captain": when, as short as it can be said, and what. */
+/** " · est." where who could start that week was inferred rather than read; empty where it was read. */
+export function estimated(row: { inferred: boolean }): string {
+  return row.inferred ? " · est." : "";
+}
+
+/** "Wk 5 · Tue", "Wk 5 · 2 nights", "Wk 5", "Wk 5 · captain", "Wk 5 · est.": when, as short as it can be said. */
 export function when(row: BenchedStart): string {
-  const week = `Wk ${row.week}`;
+  const week = `Wk ${row.week}${estimated(row)}`;
 
   if (row.armband) return `${week} · captain`;
 

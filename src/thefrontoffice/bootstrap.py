@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
     from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog, DiskProjectionLog
+    from thefrontoffice.adapters.outbound.storage.reserves import DiskReserveLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
     from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
 
@@ -370,6 +371,13 @@ def _projection_log(settings: AppSettings) -> DiskProjectionLog:
     return DiskProjectionLog(_disk_cache(settings.item_state_dir))
 
 
+def _reserve_log(settings: AppSettings) -> DiskReserveLog:
+    # The app's own record of each week's reserve slots, beside the projections kept before each game.
+    from thefrontoffice.adapters.outbound.storage.reserves import DiskReserveLog
+
+    return DiskReserveLog(_disk_cache(settings.item_state_dir))
+
+
 def _xp_log(settings: AppSettings) -> DiskProjectionLog:
     # The app's own record of each gameweek's xP as it stood at the deadline, beside NFL's projections.
     from thefrontoffice.adapters.outbound.storage.projections import FPL_PREFIX, DiskProjectionLog
@@ -431,6 +439,7 @@ def _build_nfl(entry: CompetitionEntry) -> SleeperNFLProvider:
         untouchable=_untouchable(entry),
         starters=_starter_log(settings),
         pregame=_projection_log(settings),
+        reserves=_reserve_log(settings),
     )
 
 

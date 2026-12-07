@@ -168,6 +168,20 @@ class FakeProjectionLog:
         self.weeks[(season, week)] = dict(projections)
 
 
+class FakeReserveLog:
+    """Stands in for each week's reserve slots (`nfl/reserves.ReserveLog`): by league and week, in memory."""
+
+    def __init__(self, weeks: dict[tuple[str, int], dict[str, bool]] | None = None) -> None:
+        self.weeks: dict[tuple[str, int], dict[str, bool]] = dict(weeks or {})
+
+    def week(self, league_id: str, week: int) -> dict[str, bool] | None:
+        found = self.weeks.get((league_id, week))
+        return dict(found) if found is not None else None
+
+    def keep(self, league_id: str, week: int, reserved: dict[str, bool]) -> None:
+        self.weeks[(league_id, week)] = dict(reserved)
+
+
 class FakeGameProjectionLog:
     """Stands in for each game's pre-game projected line (`nba/pregame.GameProjectionLog`): by day, in memory."""
 

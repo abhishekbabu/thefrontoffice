@@ -18,7 +18,7 @@ from support.nfl import (
     nfl_provider,
     proj,
 )
-from support.stores import FakeProjectionLog, FakeStarterLog, FakeUntouchable
+from support.stores import FakeProjectionLog, FakeReserveLog, FakeStarterLog, FakeUntouchable
 from support.summary import mine
 
 from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import SleeperNFLProvider
@@ -335,6 +335,7 @@ def _underway(**espn: Any) -> SleeperNFLProvider:
         untouchable=FakeUntouchable(),
         starters=FakeStarterLog(),
         pregame=FakeProjectionLog(),
+        reserves=FakeReserveLog(),
     )
 
 
@@ -397,6 +398,7 @@ def test_the_forecast_leaves_as_much_of_a_game_as_its_clock_does() -> None:
         untouchable=FakeUntouchable(),
         starters=FakeStarterLog(),
         pregame=FakeProjectionLog(),
+        reserves=FakeReserveLog(),
     ).matchup_input("L1")
 
     assert matchup is not None
