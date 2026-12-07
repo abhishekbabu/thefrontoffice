@@ -293,30 +293,6 @@ def nights(player: Player, games: Iterable[ScheduledGame], back: date | None) ->
     return [day for day in days if back is not None and day >= back]
 
 
-def started(
-    order: Sequence[str], days: Mapping[str, frozenset[date]], slots: int, *, weekly: bool = False
-) -> dict[str, int]:
-    """How many games each player starts in a week, by key: each night, the first `slots` of `order` who play.
-
-    `order` is the roster best first; `days` the nights each can play. Where
-    lineups are set for the week, the first `slots` who play at all that week
-    play every game they have. No slots at all starts everybody who plays.
-    """
-    if weekly:
-        ranked = sorted(order, key=lambda key: (len(days.get(key, ())) == 0, order.index(key)))
-        chosen = ranked[:slots] if slots else ranked
-        return {key: n for key in chosen if (n := len(days.get(key, ())))}
-    filled: dict[date, int] = {}
-    counts: dict[str, int] = {}
-    for key in order:
-        for night in days.get(key, ()):
-            if slots and filled.get(night, 0) >= slots:
-                continue
-            filled[night] = filled.get(night, 0) + 1
-            counts[key] = counts.get(key, 0) + 1
-    return counts
-
-
 def week_totals(
     counts: Mapping[str, int], profiles: Mapping[str, Profile], uncertainty: Uncertainty = FITTED
 ) -> Totals:

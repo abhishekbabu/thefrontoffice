@@ -37,6 +37,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.form import (
     RecentForm,
     nine_cat,
 )
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import started
 from thefrontoffice.adapters.outbound.competitions.nba.projections import aggregate
 from thefrontoffice.adapters.outbound.competitions.nba.rules import CATEGORIES, TURNOVERS, Line, fantasy_points
 from thefrontoffice.adapters.outbound.competitions.nba.strength import (
@@ -51,7 +52,6 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import (
     line_profile,
     loadings,
     points_profile,
-    started,
     week_chances,
     week_totals,
 )

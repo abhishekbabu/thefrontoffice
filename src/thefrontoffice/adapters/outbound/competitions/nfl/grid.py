@@ -107,7 +107,6 @@ def _facing(state: Week, opponent: Team | None) -> tuple[str, dict[str, int]]:
 
 def _held(state: Week) -> dict[str, tuple[int, int]]:
     """Each club's players on your roster, by the catalog's club; an opponent's are marked week by week instead."""
-    mine = Counter(
-        meta.team.upper() for pid in state.roster.player_ids if (meta := state.players.get(pid)) and meta.team
+    return schedule_grid.held(
+        meta.team for pid in state.roster.player_ids if (meta := state.players.get(pid)) and meta.team
     )
-    return {club: (count, 0) for club, count in mine.items()}
