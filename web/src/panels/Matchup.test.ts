@@ -32,7 +32,18 @@ describe("judging again on arrival", () => {
   const competition = competitionOf({ key: "nfl" });
 
   /** A model configured, a week with a to-do list, and a kept judgment the server says is due; counts the judgments asked for. */
-  function answering({ due, judged = "answers" }: { due: boolean; judged?: "answers" | "hangs" }) {
+  function answering({
+    due,
+    judged = "answers",
+    stale = false,
+    moves = [],
+  }: {
+    due: boolean;
+    judged?: "answers" | "hangs";
+    /** Whether the kept judgment is of another version of the list. */
+    stale?: boolean;
+    moves?: readonly object[];
+  }) {
     const judgments: string[] = [];
 
     server.use(
@@ -41,7 +52,7 @@ describe("judging again on arrival", () => {
       http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
       // Still due after a judgment too: the page must not ask again in a loop.
       http.get("*/judgment", () =>
-        HttpResponse.json({ due, answered_at: new Date().toISOString(), answer: { moves: [] } }),
+        HttpResponse.json({ due, stale, answered_at: new Date().toISOString(), answer: { moves } }),
       ),
       http.post("*/judgment", ({ request }) => {
         judgments.push(new URL(request.url).pathname);
@@ -98,6 +109,35 @@ describe("judging again on arrival", () => {
       }),
     );
 
+    it.effect("asks again for a judgment of an older list, saying so and showing none of its suggestions meanwhile", () =>
+      Effect.gen(function* () {
+        const suggested = {
+          action: "ADD",
+          player: "Old Suggestion",
+          position: "TE",
+          team: "NYG",
+          metric: "",
+          rationale: "",
+          replaces: "",
+          title: "Pick up Old Suggestion",
+        };
+
+        const judgments = answering({ due: true, stale: true, judged: "hangs", moves: [suggested] });
+
+        const play = yield* HtmlPlay.make(MatchupPanel, props("L1"));
+
+        yield* TestHost.settle;
+
+        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/leagues/L1/judgment"]);
+
+        assert.notInclude(play.root.text(), "Old Suggestion");
+
+        assert.include(play.root.text(), "re-judging");
+
+        assert.notInclude(play.root.text(), "judged ");
+      }),
+    );
+
     it.effect("never asks while one is already running", () =>
       Effect.gen(function* () {
         const judgments = answering({ due: true, judged: "hangs" });
@@ -134,6 +174,27 @@ describe("JudgedAt", () => {
         const fresh = yield* HtmlPlay.make(showing((h) => JudgedAt(h, { at, stale: false })), {});
 
         assert.notInclude(fresh.root.text(), "stale");
+      }),
+    );
+
+    it.effect("names a judgment of another list by that list's day, never as this one's", () =>
+      Effect.gen(function* () {
+        const at = "2026-12-01T18:29:00Z";
+
+        const day = new Date(at).toLocaleDateString(undefined, { weekday: "short" });
+
+        const kept = yield* HtmlPlay.make(showing((h) => JudgedAt(h, { at, stale: false, superseded: true })), {});
+
+        assert.include(kept.root.text(), day);
+
+        assert.notInclude(kept.root.text(), "judged");
+
+        const asking = yield* HtmlPlay.make(
+          showing((h) => JudgedAt(h, { at, stale: false, superseded: true, judging: true })),
+          {},
+        );
+
+        assert.include(asking.root.text(), "re-judging");
       }),
     );
   });
