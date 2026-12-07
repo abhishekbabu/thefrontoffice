@@ -28,6 +28,8 @@ const market = (call: "sell_high" | "hold" | "buy_low", recent: number, season: 
   prior: null,
   inflated: false,
   measure: "value",
+  trend: "flat" as const,
+  strong: false,
   label: call === "sell_high" ? "Sell high" : "Hold",
   reasons: `${recent} value lately · ${season} season`,
 });
@@ -43,6 +45,8 @@ const card = (id: string, name: string, read: PlayerCard["market"] = null): Play
   dependence: null,
   dependences: [],
   market: read,
+  lineup: null,
+  folded: [],
   as_of: null,
   notes: {},
   tones: {},
