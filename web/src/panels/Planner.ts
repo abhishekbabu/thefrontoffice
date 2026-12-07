@@ -6,7 +6,6 @@ import { PlayersModes } from "@/components/league/players/modes";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Meta } from "@/components/ui/label";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
-import { Hint } from "@/components/ui/overlays/hint";
 import { Empty, QueryState } from "@/components/ui/state";
 import { Table, Td, Th } from "@/components/ui/table";
 import { GetPlanner, type MovePlan } from "@/lib/queries/planner";
@@ -84,11 +83,8 @@ function Plan<M>(h: Html.H<M>, plan: MovePlan) {
                 .class("flex items-baseline gap-3 px-4 py-1.5 text-[12.5px]")
                 .children(
                   Meta(h, { class: "w-24 shrink-0" }).children(label),
-                  h.span
-                    .class("min-w-0 flex-1 truncate text-muted-foreground")
-                    .children(
-                      Hint(h, { key: `hint-${label}`, props: { label: optionLine(option), class: "max-w-full truncate" }, slots: { content: optionLine(option) } }),
-                    ),
+                  // Cut short, it says itself whole on hover, focus or a tap (`ClipTips`).
+                  h.span.class("min-w-0 flex-1 truncate text-muted-foreground").children(optionLine(option)),
                   h.span.class("shrink-0 font-mono tabular-nums").children(signed(option.gain)),
                 ),
             ),
@@ -127,13 +123,7 @@ function Steps<M>(h: Html.H<M>, plan: MovePlan) {
           .children(
             Td(h, cn("whitespace-nowrap font-mono text-[12px]", cell)).children(step.label),
             Td(h, cn("max-w-0", cell)).children(
-              step.moves.length
-                ? Hint(h, {
-                    key: `move-${step.period}`,
-                    props: { label: moveText(step), class: "block max-w-full truncate" },
-                    slots: { content: moveText(step) },
-                  })
-                : h.span.class("text-muted-foreground").children(moveText(step)),
+              h.span.class(cn("block max-w-full truncate", !step.moves.length && "text-muted-foreground")).children(moveText(step)),
             ),
             Td(h, cn("whitespace-nowrap font-mono text-[12px]", cell)).children(allowanceText(step)),
             boosts && Td(h, cn("whitespace-nowrap", cell)).children(step.boost || "—"),
