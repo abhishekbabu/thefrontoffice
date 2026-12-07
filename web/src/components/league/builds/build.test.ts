@@ -118,6 +118,25 @@ it.layer(page(), { buildPerTest: true })("the build card", (it) => {
     }),
   );
 
+  it.effect("names one of yours to drop as a candidate, not a sell, while trades are closed", () =>
+    Effect.gen(function* () {
+      const { play } = yield* carded(
+        plan({
+          build: { punted: ["AST"] },
+          changes: [
+            { kind: "drop", player_id: "2", name: "Cam Spencer", places: 0, categories: ["AST"], team: "", gives: "" },
+          ],
+        }),
+      );
+
+      const text = play.root.text().toLowerCase();
+
+      assert.include(text, "drop candidate");
+
+      assert.notInclude(text, "sell");
+    }),
+  );
+
   it.effect("names the trade the build points to once it is found: who, from whom, for whom", () =>
     Effect.gen(function* () {
       const buy = {

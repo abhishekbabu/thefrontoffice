@@ -142,9 +142,10 @@ def category_profile(season: Sequence[ScheduleRow]) -> CategoryProfile:
 ChancesFrom = Literal["forecast", "season"]
 """What a build's fit is read from: the regular-season weeks left, as their lineups project, or the season so far."""
 
-BuildChangeKind = Literal["add", "sell", "buy"]
+BuildChangeKind = Literal["add", "sell", "drop", "buy"]
 """What a build changes for a player: a free agent to add, who ranks higher under it; one of yours to sell, whose
-value rests on what it gives up; one of theirs to buy for him, in a trade priced under it."""
+value rests on what it gives up — or, while the league takes no trades, to drop, where the best free agent under it
+ranks above him; one of theirs to buy for him, in a trade priced under it."""
 
 
 class BuildChange(BaseModel):
@@ -158,8 +159,8 @@ class BuildChange(BaseModel):
     categories: list[str] = Field(
         default_factory=list,
         description=(
-            "For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on; to "
-            "buy, the kept categories the trade lifts most."
+            "For an add, the kept needs he helps, most first; to sell or drop, the punted categories his value rests "
+            "on; to buy, the kept categories the trade lifts most."
         ),
     )
     team: str = Field(default="", description="For a buy, the team he would come from; empty otherwise.")

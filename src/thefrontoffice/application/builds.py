@@ -227,7 +227,10 @@ class BuildEngine:
         except FrontOfficeError as e:
             logger.warning(f"Showing the build without what it changes: {e}")
             return []
-        return [*_adds(pool, mine, build), *self._sells(league_id, roster, pool, mine, build, categories)]
+        sells = self._sells(league_id, roster, pool, mine, build, categories)
+        if sells and self.window is not None and not self.window(league_id).open:
+            sells = _droppable(sells, roster, pool, build.needs(mine))
+        return [*_adds(pool, mine, build), *sells]
 
     def _sells(
         self,
@@ -253,6 +256,23 @@ class BuildEngine:
         except FrontOfficeError as e:
             logger.warning(f"Showing the build without what it changes: {e}")
             return None
+
+
+def _droppable(
+    sells: Sequence[BuildChange], roster: Sequence[PlayerCard], pool: Sequence[PlayerCard], needs: TeamNeeds
+) -> list[BuildChange]:
+    """The sells as drops, while no trade can be made: only those the best free agent on the wire ranked by `needs`
+    stands above — the rest are worth more kept than replaced."""
+    cards = {card.player_id: card for card in roster}
+    found = []
+    for sell in sells:
+        card = cards.get(sell.player_id)
+        if card is None or not pool:
+            continue
+        order = [c.player_id for c in ranked([*pool, card], needs, [])]
+        if order.index(card.player_id) > 0:
+            found.append(sell.model_copy(update={"kind": "drop"}))
+    return found
 
 
 def _adds(pool: Sequence[PlayerCard], mine: TeamNeeds, build: Build) -> list[BuildChange]:

@@ -94,6 +94,7 @@ const rostered = (player_id: string, name: string, more: Partial<PlayerCard> = {
     measure: "value",
     trend: "up",
     strong: true,
+    trading: true,
     label: "Sell high",
     reasons: "16.5 value lately · 11.2 season",
   },

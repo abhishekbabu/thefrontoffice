@@ -789,7 +789,8 @@ export interface paths {
         };
         /**
          * Team Roster
-         * @description Somebody else's squad, in the same columns as your own, ordered as yours is.
+         * @description Somebody else's squad, in the same columns as your own, ordered as yours is; calls said as form while the
+         *     league takes no trades.
          */
         get: operations["team_roster"];
         put?: never;
@@ -1582,7 +1583,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "add" | "sell" | "buy";
+            kind: "add" | "sell" | "drop" | "buy";
             /** Player Id */
             player_id: string;
             /** Name */
@@ -1595,7 +1596,7 @@ export interface components {
             places: number;
             /**
              * Categories
-             * @description For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on; to buy, the kept categories the trade lifts most.
+             * @description For an add, the kept needs he helps, most first; to sell or drop, the punted categories his value rests on; to buy, the kept categories the trade lifts most.
              */
             categories: string[];
             /**
@@ -3333,8 +3334,14 @@ export interface components {
              */
             strong: boolean;
             /**
+             * Trading
+             * @description Whether the league takes trades now; while it does not, the call is said as form (`FORM_WORDS`).
+             * @default true
+             */
+            trading: boolean;
+            /**
              * Label
-             * @description The call in words: 'Sell high'.
+             * @description The call in words: 'Sell high', or while trades are closed his form: 'Peaking'.
              */
             readonly label: string;
             /**

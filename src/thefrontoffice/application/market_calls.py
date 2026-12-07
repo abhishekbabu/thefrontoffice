@@ -13,7 +13,16 @@ from datetime import UTC, datetime
 
 from thefrontoffice.application.answers import scope
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import MARKET_WAIT, PLAYER_COLUMN, KeptMarketCall, MarketRead, PlayerCard
+from thefrontoffice.domain.models import (
+    FORM_COLUMN,
+    MARKET_COLUMN,
+    MARKET_WAIT,
+    PLAYER_COLUMN,
+    KeptMarketCall,
+    MarketRead,
+    PlayerCard,
+    PlayerDetail,
+)
 from thefrontoffice.domain.ports import MarketCallStore
 
 logger = logging.getLogger(__name__)
@@ -25,6 +34,32 @@ KEPT = 200
 def market_scope(key: str, league_id: str) -> str:
     """Where one league's calls are kept, under the competition's registry key."""
     return scope("market", key, league_id)
+
+
+def as_form(cards: Iterable[PlayerCard]) -> list[PlayerCard]:
+    """Each card's call said as his form, while the league takes no trades: 'Peaking', not 'Sell high' — its
+    market column headed `FORM_COLUMN`, and the call in it said the same way."""
+    out = []
+    for card in cards:
+        market = card.market.model_copy(update={"trading": False}) if card.market is not None else None
+        called = market.label if market is not None else ""
+        columns = {
+            _renamed(name): (called if name == MARKET_COLUMN and text else text) for name, text in card.columns.items()
+        }
+        notes = {_renamed(name): note for name, note in card.notes.items()}
+        out.append(card.model_copy(update={"market": market, "columns": columns, "notes": notes}))
+    return out
+
+
+def _renamed(column: str) -> str:
+    return FORM_COLUMN if column == MARKET_COLUMN else column
+
+
+def detail_as_form(detail: PlayerDetail) -> PlayerDetail:
+    """His drawer's call said as his form, while the league takes no trades."""
+    if detail.market is None:
+        return detail
+    return detail.model_copy(update={"market": detail.market.model_copy(update={"trading": False})})
 
 
 def card_reads(cards: Iterable[PlayerCard]) -> list[tuple[str, str, MarketRead | None]]:

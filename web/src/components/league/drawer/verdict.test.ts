@@ -14,6 +14,7 @@ const MARKET: Market = {
   measure: "value",
   trend: "down",
   strong: true,
+  trading: true,
   label: "Sell high",
   reasons: "",
 };

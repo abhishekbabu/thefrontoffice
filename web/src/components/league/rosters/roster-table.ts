@@ -1,7 +1,7 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { RoleChip } from "@/components/league/roles/role-chip";
-import { ACT_VARIANTS, ACT_WORDS, type Act } from "@/components/league/rosters/acts";
+import { ACT_VARIANTS, actWords, type Act } from "@/components/league/rosters/acts";
 import { UntouchableLock, UntouchableToggle } from "@/components/league/untouchables/lock";
 import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
@@ -123,11 +123,13 @@ export function RosterTable<M, D extends View.Children<M> = [], I extends View.C
 
         if (act === null) return "";
 
-        const chip = Badge(h, { variant: ACT_VARIANTS[act], appearance: "pill" }).children(ACT_WORDS[act]);
+        const words = actWords(act, row.market);
+
+        const chip = Badge(h, { variant: ACT_VARIANTS[act], appearance: "pill" }).children(words);
 
         const said = act === "drop" ? "The week's to-do list drops him" : note;
 
-        return said ? Hint(h, { key, props: { label: said, name: `${ACT_WORDS[act]}: ${said}` }, slots: { content: chip } }) : chip;
+        return said ? Hint(h, { key, props: { label: said, name: `${words}: ${said}` }, slots: { content: chip } }) : chip;
       }
 
       // His name, a lock where he is untouchable, whose absence his role hangs on, and the day a stale line was printed.

@@ -1352,6 +1352,28 @@ def test_a_player_is_shopped_with_each_target_called_as_an_offer() -> None:
     assert provider.shopped == ("a", "2")
 
 
+class _CalledRoster(_SeasonProvider):
+    """A roster with a strong sell-high call on it, under a window open or closed."""
+
+    def roster(self, league_id: str) -> list[PlayerCard]:
+        from thefrontoffice.domain.models import MARKET_COLUMN, MarketRead
+
+        hot = MarketRead(call="sell_high", recent=24.1, season=18.0, measure="pts", strong=True)
+        return [PlayerCard(player_id="a", columns={"Player": "A", MARKET_COLUMN: hot.label}, market=hot)]
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_a_roster_says_its_calls_as_form_only_while_the_league_takes_no_trades(closed: bool) -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_CalledRoster(Summary(), closed=closed))
+
+    [card] = client.get("/api/competitions/nfl-sleeper/leagues/L1/roster").json()
+
+    assert card["market"]["trading"] is not closed
+    assert card["columns"]["Form" if closed else "Trade"] == card["market"]["label"]
+
+
 def test_the_trade_window_comes_back_as_the_provider_reads_it() -> None:
     from thefrontoffice.domain.models import Summary
 
