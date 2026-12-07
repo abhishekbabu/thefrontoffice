@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from thefrontoffice.adapters.outbound.cache import DiskCache
-from thefrontoffice.adapters.outbound.storage.forecasts import DiskForecastStore
-from thefrontoffice.domain.models import KeptForecast
+from thefrontoffice.adapters.outbound.storage.forecasts import DiskForecastStore, DiskReplayStore
+from thefrontoffice.domain.models import KeptForecast, ReplayedWeek
 
 SCOPE = "forecasts:nba-yahoo:L1"
 
@@ -34,3 +34,21 @@ def test_what_no_longer_reads_as_forecasts_is_none(tmp_path: Path) -> None:
     cache.set(SCOPE, [{"week": 7}])
 
     assert DiskForecastStore(cache).forecasts(SCOPE) == []
+
+
+def test_replayed_weeks_survive_the_round_trip_and_a_league_with_none_has_none(tmp_path: Path) -> None:
+    weeks = [ReplayedWeek(week=2, calls=[(0.6, 1.0), (0.4, 0.5)])]
+    DiskReplayStore(DiskCache(tmp_path)).save("replays:nfl-sleeper:L1", weeks)
+
+    assert DiskReplayStore(DiskCache(tmp_path)).weeks("replays:nfl-sleeper:L1") == weeks
+    assert DiskReplayStore(DiskCache(tmp_path)).weeks("replays:nfl-sleeper:L2") == []
+
+
+def test_every_scope_anything_was_saved_under_is_listed_once(tmp_path: Path) -> None:
+    store = DiskForecastStore(DiskCache(tmp_path))
+
+    store.save("forecasts:nba-yahoo:L1", [WEEK])
+    store.save("forecasts:nba-yahoo:L1", [WEEK])
+    store.save("forecasts:nfl-sleeper:L2", [WEEK])
+
+    assert DiskForecastStore(DiskCache(tmp_path)).scopes() == ["forecasts:nba-yahoo:L1", "forecasts:nfl-sleeper:L2"]

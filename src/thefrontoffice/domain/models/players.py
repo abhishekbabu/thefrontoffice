@@ -464,6 +464,11 @@ class PlayerDetail(BaseModel):
             "the league has no such thing, as in FPL, where any number of managers can hold one player."
         ),
     )
+    owner_id: str = Field(
+        default="",
+        description="The team holding him by the platform's identifier, as a table row carries it; empty for nobody's "
+        "or where unknown.",
+    )
     playoff_run: PlayoffRun | None = Field(
         default=None,
         description="His club's schedule over the league's playoff periods left; None where none is left or read.",

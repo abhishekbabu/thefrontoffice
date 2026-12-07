@@ -17,9 +17,11 @@ from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
+from thefrontoffice.application.market_calls import MarketLog
 from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.application.plans import RosterPlans
+from thefrontoffice.application.replays import Replays
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
 from thefrontoffice.application.shopping import ShopEngine
@@ -50,6 +52,7 @@ from thefrontoffice.domain.ports import (
     PlatformSync,
     PlayerListStore,
     ProjectionHistoryProvider,
+    ReplayStore,
     RosterPlanStore,
     SeasonProvider,
     SessionRenewal,
@@ -336,6 +339,12 @@ class Wiring:
     forecasts: ForecastLog | None = None
     """Each league's chance of each week as first forecast, with its result; None keeps none."""
 
+    replays: ReplayStore | None = None
+    """Each league's finished weeks replayed after the fact; None replays none."""
+
+    markets: MarketLog | None = None
+    """Each league's calls on players' prices, as first made; None keeps none."""
+
     def ai_available(self) -> bool:
         """Whether any model can be called at all.
 
@@ -457,6 +466,12 @@ class Wiring:
             log=self.log,
             trades=self.trade_log(entry, provider) if isinstance(provider, TradeLogProvider) else None,
             projections=provider if isinstance(provider, ProjectionHistoryProvider) else None,
+            matchups=provider.matchup_input if isinstance(provider, ForecastProvider) else None,
+            replays=Replays(self.replays, provider, entry.key)
+            if self.replays is not None and isinstance(provider, ForecastProvider)
+            else None,
+            markets=self.markets,
+            players=provider.player,
         )
 
     def inbox(self) -> InboxEngine:

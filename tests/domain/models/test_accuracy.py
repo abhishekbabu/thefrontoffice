@@ -7,16 +7,21 @@ import pytest
 from thefrontoffice.domain.models import (
     CategoryLine,
     KeptForecast,
+    KeptMarketCall,
     LoggedMove,
     LoggedTrade,
+    MarketCall,
     MovedPlayer,
     Pickup,
     ProjectedGame,
+    ReplayedWeek,
     TradedSide,
     TradeLog,
     WeekResult,
     calibrate_categories,
+    calibrate_replay,
     calibrate_weeks,
+    grade_market,
     grade_streamers,
     grade_trades,
     grades,
@@ -215,3 +220,38 @@ def test_no_game_projected_reads_as_no_error_at_all() -> None:
     found = projection_errors("FPL xP", [_game("x", "MID", 0.0, 2.0)])
 
     assert (found.games, found.positions, found.players) == (0, [], [])
+
+
+# ── market calls and replays ───────────────────────────────────────────
+
+
+def _priced(call: MarketCall, then: float, later: float | None, measure: str = "pts") -> KeptMarketCall:
+    return KeptMarketCall(player_id="k", player="Kyrie", call=call, then=then, measure=measure, at=AT, later=later)
+
+
+def test_a_sell_is_right_where_his_figure_fell_and_a_buy_where_it_rose() -> None:
+    found = grade_market(
+        [
+            _priced("sell_high", 30.0, 24.0),
+            _priced("sell_high", 30.0, 33.0),
+            _priced("buy_low", 12.0, 18.0, measure="value"),
+            _priced("buy_low", 12.0, None),
+            _priced("hold", 12.0, 18.0),
+        ]
+    )
+
+    assert [(c.title, c.hit, c.since, c.measure) for c in found] == [
+        ("Sell Kyrie", True, -6.0, "points"),
+        ("Sell Kyrie", False, 3.0, "points"),
+        ("Buy Kyrie", True, 6.0, "value"),
+        ("Buy Kyrie", None, None, "points"),
+    ]
+
+
+def test_replayed_weeks_are_calibrated_as_one_run_of_matchups() -> None:
+    weeks = [ReplayedWeek(week=2, calls=[(0.25, 1.0), (0.75, 1.0)]), ReplayedWeek(week=3, calls=[(0.22, 0.0)])]
+
+    found = calibrate_replay(weeks)
+
+    assert found.matchups == 3
+    assert [(b.low, b.matchups) for b in found.buckets] == [(0.2, 2), (0.7, 1)]

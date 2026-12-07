@@ -26,6 +26,9 @@ const ACCURACY: Accuracy = {
   },
   categories: null,
   projections: null,
+  replayed: null,
+  pooled: null,
+  pooled_leagues: 0,
   grades: [{ kind: "streamer", made: 12, graded: 10, hits: 7 }],
   calls: [
     {
@@ -84,6 +87,42 @@ describe("the accuracy page", () => {
         assert.include(play.root.text(), "Sleeper misses most at TE: 6.0 a game, −40%");
 
         yield* play.expect(Locator.text("Projection error")).toExist();
+      }),
+    );
+
+    it.effect("puts the replay below the live verdict, labelled as replayed after the fact", () =>
+      Effect.gen(function* () {
+        const replayed = { matchups: 72, brier: 0.2, drift: "high" as const, buckets: [] };
+        const play = yield* opened({ ...ACCURACY, replayed });
+
+        const text = play.root.text();
+
+        assert.include(text, "Replayed after the fact: 72 matchups, chances too high");
+
+        assert.isBelow(text.indexOf("Win chances are well calibrated"), text.indexOf("Replayed after the fact"));
+      }),
+    );
+
+    it.effect("shows every league pooled, labelled as pooled, where this one is too thin", () =>
+      Effect.gen(function* () {
+        const pooled = { matchups: 41, brier: 0.2, drift: "right" as const, buckets: [] };
+        const play = yield* opened({ ...ACCURACY, pooled, pooled_leagues: 3 });
+
+        assert.include(play.root.text(), "Pooled across 3 leagues: 41 weeks, well calibrated");
+      }),
+    );
+
+    it.effect("leads a league whose weeks are not forecast with where its projections miss, said once", () =>
+      Effect.gen(function* () {
+        const miss = { label: "MID", player_id: "", games: 12, miss: 2.5, lean: 0.1 };
+        const projections = { source: "FPL xP", games: 12, positions: [miss], players: [] };
+        const play = yield* opened({ ...ACCURACY, since: null, weeks: null, grades: [], calls: [], projections });
+
+        const text = play.root.text();
+
+        assert.include(text, "FPL xP misses most at MID: 2.5 a game, +10%");
+
+        assert.strictEqual(text.split("misses most").length, 2);
       }),
     );
 

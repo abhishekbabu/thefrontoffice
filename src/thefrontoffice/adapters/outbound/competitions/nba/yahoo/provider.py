@@ -48,6 +48,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     PACIFIC,
     POINTS,
     POSITIONS,
+    line,
     playable_from,
     position_filters,
 )
@@ -100,6 +101,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     PlayerRef,
     PlayoffRun,
+    ProjectedGame,
     RosterMove,
     ScheduleGrid,
     Slate,
@@ -353,15 +355,26 @@ class YahooNBAProvider:
         made = nba_forecast.moved(streamed, self.feeds.recent, categories.stats)
         if not undone and not made:
             return items
-        swung = self.forecast(replace(matchup, categories=replace(categories, moves=(*undone, *made)))).swung
+        moved = self.forecast(replace(matchup, categories=replace(categories, moves=(*undone, *made))))
+        swung = moved.swung
         starts = {m.key for m in undone}
+        names = {p.player_key: p.name for p in roster}
 
         def priced(item: Action) -> Action:
             # A start is priced by taking it back, so what it pushes your way is what undoing it would lose.
             made, unmade = (
                 (forecast.categories, swung[item.key]) if item.key in starts else (swung[item.key], forecast.categories)
             )
-            return item.model_copy(update={"swings": pushed(unmade, made), "costs": pushed(made, unmade)})
+            update: dict[str, object] = {"swings": pushed(unmade, made), "costs": pushed(made, unmade)}
+            chase = (
+                nba_forecast.chase(item, forecast.categories, swung[item.key], moved.stat_ranges.get(item.key, {}))
+                if item.key in starts
+                else None
+            )
+            if chase is not None:
+                who, what = names.get(item.player_id, "him"), chase.category
+                update |= {"ranges": chase, "reason": f"Behind in {what}: start {who}, higher ceiling in {what}"}
+            return item.model_copy(update=update)
 
         return [priced(a) if a.key in swung else a for a in items]
 
@@ -802,9 +815,9 @@ class YahooNBAProvider:
     def matchup_input(self, league_id: str, candidates: Sequence[str] = ()) -> MatchupInput | None:
         """This week's matchup, ready to simulate (`forecast`): what each side has, and every game still to come.
 
-        None between seasons and in a week without an opponent — and for
-        `candidates`, since the wire is not priced in basketball: a pickup's
-        worth here turns on the add budget as much as on this week.
+        None between seasons and in a week without an opponent. The wire is not priced in basketball — a pickup's
+        worth here turns on the add budget as much as on this week — so `candidates` are only ranged: in a category
+        league, each as a change of his games left in (`forecast.wire`); a points league's are None.
 
         Raises:
             UnsupportedError: the league scores something a box score here cannot build.
@@ -812,7 +825,7 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         week = league.current_week
-        if candidates or not week:
+        if not week or (candidates and league.by_points):
             return None
         yahoo = self._yahoo_for(league)
         team = yahoo.get_user_team()
@@ -820,7 +833,9 @@ class YahooNBAProvider:
         if found is None:
             return None
         mine, theirs = yahoo.roster(team.team_key), yahoo.roster(found.opponent.team_key)
-        return self._matchup(league, yahoo, week, found, (mine, theirs))
+        wanted = set(candidates)
+        wire = [p for p in reads.wire(yahoo) if p.player_key in wanted] if wanted else []
+        return self._matchup(league, yahoo, week, found, (mine, theirs), candidates=wire)
 
     def day_matchup(self, league_id: str, day: date) -> MatchupInput | None:
         """The week being played as it stood entering `day`: each side's totals through the day before, and every
@@ -863,9 +878,11 @@ class YahooNBAProvider:
         found: Pairing,
         sides: tuple[Sequence[Player], Sequence[Player]],
         since: date | None = None,
+        candidates: Sequence[Player] = (),
     ) -> MatchupInput:
         """Week `week`, which `found` pairs, ready to simulate: what each side has, and every game still to come —
-        or, `since` a day already begun, every game from that day on, played or not.
+        or, `since` a day already begun, every game from that day on, played or not. A category week's games are
+        valued on the Value column's scale (`weighing.week_valuer`), and `candidates` ranged as changes of their own.
 
         Raises:
             UnsupportedError: the league scores something a box score here cannot build.
@@ -885,11 +902,15 @@ class YahooNBAProvider:
         )
         if league.by_points and not rules.weights:
             raise UnsupportedError(league.name, "a forecast without the points its settings would sum")
-        matchup = (
-            nba_forecast.points(found, mine, theirs, week_left, rules.weights)
-            if league.by_points
-            else nba_forecast.categories(found, mine, theirs, week_left, rules.categories)
-        )
+        if league.by_points:
+            matchup = nba_forecast.points(found, mine, theirs, week_left, rules.weights)
+        else:
+            scaled = weighing.week_valuer(self.feeds, yahoo, None, found)
+            valued = scaled[0] if scaled else None
+            matchup = nba_forecast.categories(found, mine, theirs, week_left, rules.categories, valued)
+            if candidates and valued and matchup.categories is not None:
+                moves = nba_forecast.wire(candidates, week_left, matchup.categories.stats, valued)
+                matchup = replace(matchup, categories=replace(matchup.categories, moves=moves))
         # Games the NBA has yet to schedule are games nobody is drawn for: the chance is read off a short week.
         return replace(matchup, provisional=bool(self.games.unscheduled(found.start, found.end)))
 
@@ -1035,8 +1056,7 @@ class YahooNBAProvider:
         return MoveLog(
             moves=history.season(yahoo.transactions(), mine),
             weeks=max(1, current - league.first_week + 1),
-            teams=[team.name for team in yahoo.teams()],
-            mine=mine,
+            teams=[TeamRef(team_id=team.team_key, name=team.name, is_mine=team.is_mine) for team in yahoo.teams()],
         )
 
     def trades_made(self, league_id: str) -> TradeLog:
@@ -1054,6 +1074,25 @@ class YahooNBAProvider:
         players = yahoo.roster(team)
         self._seen(players)
         return self._cards(yahoo, league, players, reads.roster_averages(yahoo, team))
+
+    def projected_games(self, league_id: str) -> tuple[str, list[ProjectedGame]]:
+        """Your players' games in the form window beside the line kept for each before tip-off: a points league's
+        valued in its fantasy points, a category league's in category value scaled across those same games
+        (`worth.category_value`). The game logs are the window's one shared read, not one a player."""
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        players = yahoo.roster(yahoo.get_user_team().team_key)
+        games = {p.player_key: self.form.games(p.name) for p in players}
+        weights = reads.weights(league, yahoo)
+        value = (
+            nba_worth.points_value(weights)
+            if weights
+            else nba_worth.category_value(
+                yahoo.settings().categories, [line(g.stats) for logs in games.values() for g in logs]
+            )
+        )
+        roster = [(p.player_key, p.name, p.position, games[p.player_key]) for p in players]
+        return pregame.SOURCE, pregame.projected_games(self.feeds.projected, roster, value)
 
     def teams(self, league_id: str) -> list[TeamRef]:
         """Everyone in the league, yours first."""

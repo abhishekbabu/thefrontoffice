@@ -67,7 +67,7 @@ export function NeedsMap<M>(
         ),
         h.tbody.children(
           rows.map(({ team, gives, takes, fit }) => {
-            const profile = profileOf(profiles, team.team);
+            const profile = profileOf(profiles, { id: team.team_id, name: team.team });
 
             return Clickable(h, "tr", onTeam(team.team_id))
               .key(team.team_id)
