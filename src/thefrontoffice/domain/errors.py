@@ -29,6 +29,7 @@ ErrorCode = Literal[
     "invalid_request",
     "unknown_setting",
     "settings_unwritable",
+    "trading_closed",
 ]
 """Every condition an inbound adapter can tell apart, and so offer a remedy for.
 
@@ -330,6 +331,8 @@ class CacheUnwritableError(FrontOfficeError):
 
 class TradingClosedError(FrontOfficeError):
     """A trade asked of a league that takes none now: past its deadline, or with no season left to play."""
+
+    code = "trading_closed"
 
     def __init__(self) -> None:
         super().__init__("This league takes no trades now: its deadline has passed, or its regular season is over.")

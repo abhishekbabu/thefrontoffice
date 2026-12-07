@@ -17,6 +17,19 @@ export class GetTrades extends Query.Service<GetTrades>()("api/Trades", {
   );
 }
 
+/** Whether the league takes trades now, and why not: read without pricing anything, so it gates what prices. */
+export class GetTradeWindow extends Query.Service<GetTradeWindow>()("api/TradeWindow", {
+  args: fields.league,
+  success: wire<Answer<LeagueApi["tradeWindow"]>>(),
+  error: ApiError,
+  staleTime: FRESH,
+  tags: [tags.api, tags.league],
+}) {
+  static readonly layer = this.toLayer(({ competition, league: id }) =>
+    fetching(() => api.league(competition, id).tradeWindow()),
+  );
+}
+
 /** The trades you made, each beside its call as an offer, with both sides' scoring since. */
 export class GetTradeLog extends Query.Service<GetTradeLog>()("api/TradeLog", {
   args: fields.league,

@@ -42,7 +42,7 @@ it.layer(page(), { buildPerTest: true })("the best trade under the deadline item
         ideas: [idea, { ...idea, team: "Other" }],
         ranked_by: "total",
         measure: "points",
-        deadline: null,
+        window: { open: true, closed_because: null, deadline: null },
         pickup: "",
       });
 
@@ -68,7 +68,7 @@ it.layer(page(), { buildPerTest: true })("the best trade under the deadline item
 
   it.effect("opens the trade's two sides side by side", () =>
     Effect.gen(function* () {
-      const play = yield* shown({ punted: [], ideas: [idea], ranked_by: "total", measure: "points", deadline: null, pickup: "" });
+      const play = yield* shown({ punted: [], ideas: [idea], ranked_by: "total", measure: "points", window: { open: true, closed_because: null, deadline: null }, pickup: "" });
 
       yield* play.click(HtmlLocator.role("button", { name: /Best: give Puka Nacua/ }));
 
@@ -82,7 +82,7 @@ it.layer(page(), { buildPerTest: true })("the best trade under the deadline item
 
   it.effect("says so when there is none to offer", () =>
     Effect.gen(function* () {
-      const play = yield* shown({ punted: [], ideas: [], ranked_by: "playoffs_change", measure: "points", deadline: null, pickup: "" });
+      const play = yield* shown({ punted: [], ideas: [], ranked_by: "playoffs_change", measure: "points", window: { open: true, closed_because: null, deadline: null }, pickup: "" });
 
       assert.include(play.root.text(), "No trades");
     }),

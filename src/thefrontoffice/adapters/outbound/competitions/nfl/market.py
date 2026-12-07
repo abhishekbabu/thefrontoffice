@@ -32,16 +32,17 @@ difference.
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nfl import form
 from thefrontoffice.adapters.outbound.competitions.nfl.league import SeasonModel, last_week, season_model
-from thefrontoffice.adapters.outbound.competitions.nfl.model import NFLSource, Projection, Team, active
+from thefrontoffice.adapters.outbound.competitions.nfl.model import Game, NFLSource, Projection, Team, active
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, STREAMED
 from thefrontoffice.adapters.outbound.competitions.nfl.slump import slump
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Scoreboard, Week, lineup_for
 from thefrontoffice.adapters.outbound.competitions.trades import FAIR_SHARE, counters, offers
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
-from thefrontoffice.domain.models import Offer, TeamWeek, TradeMarket, TradeOption
+from thefrontoffice.domain.models import Offer, TeamWeek, TradeMarket, TradeOption, TradeWindow
 
 logger = logging.getLogger(__name__)
 
@@ -226,10 +227,22 @@ def _positions(market: _Market, state: Week, theirs: Team, option: TradeOption) 
     return tuple(sorted(moved.items()))
 
 
+def window(state: Week, schedule: Mapping[int, Sequence[Game]]) -> TradeWindow:
+    """Whether the league takes trades this week: none once the week its settings name as the deadline is played,
+    or the regular season is. The deadline's day is the last game of that week, where the schedule has it."""
+    last = state.league.trade_deadline
+    days = [game.date for game in schedule.get(last, [])] if last else []
+    return TradeWindow.reading(
+        deadline=date.fromisoformat(max(days)) if days else None,
+        deadline_passed=bool(last) and state.week > last,
+        season_under_way=state.week > 0,
+        regular_season_over=state.week >= state.league.playoff_week_start,
+    )
+
+
 def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None) -> _Market | None:
     """The season a trade made now is priced against; None past the deadline or with no regular week left."""
-    deadline = state.league.trade_deadline
-    if deadline and state.week > deadline:
+    if not window(state, {}).open:
         return None
     model = season_model(client, state, seed, scoreboard)
     if model is None:

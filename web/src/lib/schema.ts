@@ -1042,6 +1042,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/trades/window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trade Window
+         * @description Whether the league takes trades now, and why not: read without pricing anything, so a page asks it before it
+         *     offers to shop a player or weigh an offer.
+         */
+        get: operations["trade_window"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/trades/offer": {
         parameters: {
             query?: never;
@@ -2252,7 +2273,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "error" | "platform_unavailable" | "capture_required" | "session_expired" | "unknown_competition" | "not_configured" | "unsupported" | "subject_gone" | "item_decision" | "ai_unavailable" | "ai_key_invalid" | "ai_quota" | "ai_failed" | "login_required" | "access_not_approved" | "chat_expired" | "not_found" | "invalid_request" | "unknown_setting" | "settings_unwritable";
+            code: "error" | "platform_unavailable" | "capture_required" | "session_expired" | "unknown_competition" | "not_configured" | "unsupported" | "subject_gone" | "item_decision" | "ai_unavailable" | "ai_key_invalid" | "ai_quota" | "ai_failed" | "login_required" | "access_not_approved" | "chat_expired" | "not_found" | "invalid_request" | "unknown_setting" | "settings_unwritable" | "trading_closed";
             remedy: components["schemas"]["Remedy"] | null;
         };
         /**
@@ -5826,6 +5847,24 @@ export interface components {
             trades: number;
         };
         /**
+         * TradeWindow
+         * @description Whether a league takes trades now, why not where it does not, and its deadline where the league names one.
+         */
+        TradeWindow: {
+            /** Open */
+            open: boolean;
+            /**
+             * Closed Because
+             * @description Why it is closed; null while it is open.
+             */
+            closed_because: ("deadline_passed" | "season_over" | "no_season") | null;
+            /**
+             * Deadline
+             * @description The last day the league takes a trade, where its settings name one and it is known.
+             */
+            deadline: string | null;
+        };
+        /**
          * TradedSide
          * @description One side of a trade made, and what its players have scored since it went through.
          */
@@ -5859,11 +5898,8 @@ export interface components {
              * @enum {string}
              */
             measure: "points" | "categories";
-            /**
-             * Deadline
-             * @description The last day the league takes a trade, where known.
-             */
-            deadline: string | null;
+            /** @description Whether the league takes trades now, and its deadline: none are listed while it is closed. */
+            window: components["schemas"]["TradeWindow"];
             /**
              * Ranked By
              * @description The figure on each idea the list is ordered by: your playoff chance, or once that is safe, your starters' expected points over the rest of the season.
@@ -10497,6 +10533,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Trades"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    trade_window: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeWindow"];
                 };
             };
             /** @description Bad Request */

@@ -124,7 +124,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   taking more than half, with the categories moving together through one fitted swing
   (a week a roster plays more lifts points, boards, threes and turnovers at once),
   so the season simulates on those chances. The
-  trade deadline is read from the league's settings and shown; none past it. A
+  trade window (`/trades/window`: open, or closed and why, with the deadline from the league's settings; NFL dates
+  Sleeper's deadline week by its last game) gates the page: closed, it opens on one line and offers no shop or
+  offer, the drawer no "Shop him", the to-do list no trade item; the needs map and Trades made stay. A
   player on an IL slot neither moves nor is moved for; a full roster taking two
   for one drops its least valuable player. Leagues counting every category in the
   table, or a best game only, are not searched. About 2s for the page on a cached

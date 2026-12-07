@@ -25,6 +25,7 @@ import type { Variant } from "@/lib/tone";
 import type { Competition, League, PlayerCard } from "@/lib/types";
 import { wire } from "@/lib/wire";
 import { named } from "@/panels/trades/deal";
+import { CLOSED, TradesClosed, closedIn } from "@/panels/trades/window";
 
 type Shopping = Answer<LeagueApi["shop"]>;
 
@@ -154,7 +155,10 @@ export const ShopCard = Html.component({
               }),
             ),
         ),
-        AsyncResult.isFailure(result) && CardNote(h).class("text-warn").children(String(Cause.squash(result.cause))),
+        // A page left open past the deadline says so as the page would, not as a failure.
+        closedIn(result)
+          ? h.div.class("px-3 py-3").children(TradesClosed(h, CLOSED))
+          : AsyncResult.isFailure(result) && CardNote(h).class("text-warn").children(String(Cause.squash(result.cause))),
         shop?.untouchable && CardNote(h).children("🔒 Untouchable: not shopped."),
         shop !== undefined &&
           !shop.untouchable &&

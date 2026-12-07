@@ -165,6 +165,27 @@ describe("Shop a player", () => {
       }),
     );
 
+    it.effect("says trades are closed in a line, not an error, when a stale page asks past the deadline", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
+          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("c", "Coward")])),
+          http.get("*/trades/shop", () =>
+            HttpResponse.json(
+              { detail: "This league takes no trades now.", code: "trading_closed", remedy: null },
+              { status: 400 },
+            ),
+          ),
+        );
+
+        const play = yield* HtmlPlay.make(ShopCard, { competition, league, route: route({ shop: "c" }) });
+
+        yield* play.expect(Locator.text("Trades closed")).toExist();
+
+        assert.notInclude(play.root.text(), "takes no trades now");
+      }),
+    );
+
     it.effect("says an untouchable is not shopped", () =>
       Effect.gen(function* () {
         server.use(

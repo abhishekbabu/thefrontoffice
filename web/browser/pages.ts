@@ -164,7 +164,7 @@ const TRADES: Answer<`${typeof AT}/trades`> = {
     },
   ],
   measure: "points",
-  deadline: null,
+  window: { open: true, closed_because: null, deadline: null },
   ranked_by: "playoffs_change",
   pickup: "",
 };
@@ -262,6 +262,7 @@ export const PAGE_ANSWERS = {
   "/api/competitions/nfl-sleeper/leagues/L1/watchlist": { player_ids: [] },
   "/api/competitions/nfl-sleeper/leagues/L1/players/wr9": FREE_AGENT,
   "/api/competitions/nfl-sleeper/leagues/L1/trades": TRADES,
+  "/api/competitions/nfl-sleeper/leagues/L1/trades/window": TRADES.window,
   "/api/competitions/nfl-sleeper/leagues/L1/weeks/13/games": { games: [match("Sun", "BUF", "MIA")], byes: ["KC"], note: "" },
   "/api/competitions/nfl-sleeper/leagues/L1/compare": REED_WHITE,
 };

@@ -68,6 +68,7 @@ function answering(detail: PlayerDetail, tabs: Record<string, PlayerDetail> = {}
     http.get("*/competitions", () => HttpResponse.json([{ ...NFL, finds_trades: true, shops_players: true }])),
     http.get("*/week", () => HttpResponse.json({ actions: [] })),
     http.get("*/free-agents", () => HttpResponse.json({ players: [], picks: [] })),
+    http.get("*/trades/window", () => HttpResponse.json({ open: true, closed_because: null, deadline: null })),
   );
 }
 
@@ -459,6 +460,24 @@ describe("the player drawer", () => {
         yield* play
           .expect(HtmlLocator.role("link", { name: "Shop him" }))
           .toHaveAttribute("href", shopping(NFL.key, LEAGUE.league_id, ALLEN.player_id));
+      }),
+    );
+
+    it.effect("shops no one once the league takes no trades", () =>
+      Effect.gen(function* () {
+        answering(ALLEN, {}, [ALLEN_CARD]);
+
+        server.use(
+          http.get("*/trades/window", () =>
+            HttpResponse.json({ open: false, closed_because: "deadline_passed", deadline: "2026-11-22" }),
+          ),
+        );
+
+        const play = yield* opened();
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Plan a move/ })).toExist();
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Shop him" })).toBeAbsent();
       }),
     );
 

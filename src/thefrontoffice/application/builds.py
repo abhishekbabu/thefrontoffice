@@ -30,6 +30,7 @@ from thefrontoffice.domain.models import (
     PlayerQuery,
     Shopping,
     TeamNeeds,
+    TradeWindow,
     category_profile,
     fits,
 )
@@ -99,6 +100,7 @@ class BuildEngine:
         odds: CategoryOddsProvider | None = None,
         needs: TeamNeedsProvider | None = None,
         shop: Callable[[str, str], Shopping] | None = None,
+        window: Callable[[str], TradeWindow] | None = None,
         answers: AnswerStore | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -108,6 +110,7 @@ class BuildEngine:
             odds: your chance of each category in the weeks left; None reads the fit off the season so far.
             needs: your team's needs, which the wire is ranked by; None names no adds or sells.
             shop: one of your players shopped under the league's build (`ShopEngine.shop`); None names no buy.
+            window: whether the league takes trades now; while it does not, no buy is searched for or named.
             answers: where a buy is kept for the day, a trade search being seconds; None searches every time.
         """
         self.provider = provider
@@ -116,6 +119,7 @@ class BuildEngine:
         self.odds = odds
         self.needs = needs
         self.shop = shop
+        self.window = window
         self.answers = Answers(answers) if answers is not None else None
         self.clock = clock
 
@@ -163,6 +167,8 @@ class BuildEngine:
         nobody to sell, a competition that cannot shop, or no trade worth offering."""
         build = self.builds.of(league_id)
         if self.shop is None or not build.punted:
+            return BuildBuys()
+        if self.window is not None and not self.window(league_id).open:
             return BuildBuys()
         if self.answers is None:
             return self._buys(league_id)
