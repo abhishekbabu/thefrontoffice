@@ -21,6 +21,7 @@ import { Loading } from "@/components/ui/state";
 import { GetCapabilities, ListCompetitions, ListLeagues } from "@/lib/queries/app";
 import { AppRoute, href, pageOf } from "@/lib/route";
 import { Mode, PaintMode, systemMode } from "@/lib/theme";
+import { chosenMode } from "@/themes/mode";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DEFAULT_VIEW, type View, offers } from "@/lib/views";
@@ -33,6 +34,8 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedScrim: {},
   ClickedMode: {},
   ChangedSystemMode: { mode: Mode },
+  /** A mode chosen by another control: the league switcher's. */
+  ChoseModeElsewhere: { mode: Mode },
   ChangedCompetitions: {},
   ChangedLeagues: {},
   PickedLeague: { competition: Schema.String, league: Schema.String },
@@ -176,6 +179,8 @@ const AppNoDeps = AppDef.make({
     },
     ChangedSystemMode: ($, { mode }) =>
       $.evolve({ mode }).run(PaintMode.make({ mode, chosen: false }).pipe(Command.asNoop)),
+    // Already painted and kept by whoever chose it; the rail's toggle only follows.
+    ChoseModeElsewhere: ($, { mode }) => $.evolve({ mode, followsSystem: false }),
     PickedLeague: ($, { competition, league }) =>
       Option.match(AppRoute.parse(href(competition, league)), {
         onNone: () => $.model,
@@ -187,6 +192,7 @@ const AppNoDeps = AppDef.make({
     Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
     // Follow the OS only while the user has expressed no preference of their own.
     model.followsSystem && systemMode((mode) => AppMessage.ChangedSystemMode({ mode })),
+    chosenMode((mode) => AppMessage.ChoseModeElsewhere({ mode })),
   ],
   view: (h, model) => {
     const { route } = model;

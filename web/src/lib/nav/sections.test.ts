@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEAGUE_TABS, SECTION, SECTION_OF, SECTIONS } from "./sections";
+import { carried, LEAGUE_TABS, SECTION, SECTION_OF, SECTIONS } from "./sections";
 import { VIEWS } from "@/lib/views";
 
 describe("the sections", () => {
@@ -12,6 +12,13 @@ describe("the sections", () => {
   it("put every League tab under League, the table first", () => {
     expect(LEAGUE_TABS.map((tab) => SECTION_OF[tab])).toEqual(LEAGUE_TABS.map(() => "league"));
     expect(SECTION.league.opens).toBe(LEAGUE_TABS[0]);
+  });
+
+  it("carry a page to another league, Compare as Players, and fall back to Today where it is not offered", () => {
+    expect(carried("schedule", { finds_trades: false })).toBe("schedule");
+    expect(carried("compare", { finds_trades: false })).toBe("players");
+    expect(carried("trades", { finds_trades: true })).toBe("trades");
+    expect(carried("trades", { finds_trades: false })).toBe("today");
   });
 
   it("list Compare under Players, rather than a section of its own", () => {

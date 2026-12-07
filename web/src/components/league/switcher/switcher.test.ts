@@ -10,7 +10,7 @@ import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
 
-const NBA = competitionOf({ key: "nba-yahoo", label: "NBA (Yahoo)" });
+const NBA = competitionOf({ key: "nba-yahoo", label: "NBA (Yahoo)", finds_trades: true });
 const FPL = competitionOf({ key: "premier-league-fpl", label: "FPL" });
 const BLOCKED = competitionOf({ key: "nfl-sleeper", label: "NFL", blocked: { detail: "Down.", code: "platform_unavailable", remedy: null } });
 
@@ -103,6 +103,39 @@ describe("the league switcher", () => {
         yield* play.expect(link(/All leagues/)).toHaveAttribute("href", "/");
 
         yield* play.expect(link(/Settings/)).toHaveAttribute("href", "/settings");
+      }),
+    );
+
+    it.effect("offers the mode away from the one painted, there being no rail on a phone's league page", () =>
+      Effect.gen(function* () {
+        const play = yield* opened;
+        const light = !document.documentElement.classList.contains("dark");
+
+        yield* play.expect(HtmlLocator.role("button", { name: light ? "Dark" : "Light" })).toExist();
+      }),
+    );
+  });
+
+  it.layer(page("/nba-yahoo/1/roster"), { buildPerTest: true })("open on a page other than Today", (it) => {
+    it.effect("keeps the page in each league it links to", () =>
+      Effect.gen(function* () {
+        const play = yield* opened;
+
+        yield* play.expect(link(/High Score/)).toHaveAttribute("href", "/nba-yahoo/2/roster");
+
+        yield* play.expect(link(/Hood h2h/)).toHaveAttribute("href", "/premier-league-fpl/9/roster");
+      }),
+    );
+  });
+
+  it.layer(page("/nba-yahoo/1/trades"), { buildPerTest: true })("open on a page another league lacks", (it) => {
+    it.effect("opens Today in a league that does not offer it", () =>
+      Effect.gen(function* () {
+        const play = yield* opened;
+
+        yield* play.expect(link(/High Score/)).toHaveAttribute("href", "/nba-yahoo/2/trades");
+
+        yield* play.expect(link(/Hood h2h/)).toHaveAttribute("href", "/premier-league-fpl/9");
       }),
     );
   });

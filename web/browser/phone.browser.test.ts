@@ -133,6 +133,9 @@ test("a league's page opens on one compact header: the switcher, the dot, the pa
 
   await expect(leagues.getByRole("link", { name: /Settings/ })).toBeVisible();
 
+  // Light and dark, which the league pages on a phone have no rail for.
+  await expect(leagues.getByRole("button", { name: /^(Dark|Light)$/ })).toBeVisible();
+
   expect(await smallTargets(page, "[role=dialog]")).toEqual([]);
 });
 

@@ -2,7 +2,7 @@
  * The navigation: five sections, in the rail and the phone's bottom bar, each
  * one page or, for League, a page per tab.
  */
-import type { View } from "@/lib/views";
+import { DEFAULT_VIEW, offers, type View } from "@/lib/views";
 
 /**
  * The five places the navigation offers, in its order: this week's decisions,
@@ -25,6 +25,17 @@ export const SECTION: Record<Section, { label: string; opens: View }> = {
 
 /** The League page's tabs, in their order: the table, then the season, the moves made, the real games. */
 export const LEAGUE_TABS = ["standings", "schedule", "activity", "fixtures"] as const satisfies readonly View[];
+
+/**
+ * The page to open in another league, from `view` in this one: the same page
+ * (Compare is Players, its comparison being this league's), or Today where
+ * that league does not offer it — Trades, where nothing finds trades.
+ */
+export function carried(view: View, competition: { finds_trades: boolean }): View {
+  const page = view === "compare" ? SECTION.players.opens : view;
+
+  return offers(competition, page) ? page : DEFAULT_VIEW;
+}
 
 /** The section a page is under, which the navigation marks while the page is on screen. */
 export const SECTION_OF: Record<View, Section> = {

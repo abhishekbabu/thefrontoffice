@@ -11,6 +11,7 @@ import { Command } from "@effect/ui";
 import { HtmlSubscription } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { DEFAULT_PALETTE, MODE_STORAGE_KEY, PALETTE_STORAGE_KEY, isPaletteId, type PaletteId } from "@/themes/registry";
+import { MODE_EVENT } from "@/themes/mode";
 import { applyPalette, paintThemeColor, repaint } from "@/themes/paint";
 
 export const Mode = Schema.Literals(["light", "dark"]);
@@ -68,6 +69,9 @@ export const PaintMode = Command.make("PaintMode", { args: { mode: Mode, chosen:
     repaint(apply);
 
     safeWrite(MODE_STORAGE_KEY, mode);
+
+    // Told to every control that shows the mode, wherever this one was chosen.
+    document.dispatchEvent(new CustomEvent(MODE_EVENT, { detail: mode }));
   }),
 );
 
