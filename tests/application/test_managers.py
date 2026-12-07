@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from thefrontoffice.application import managers
-from thefrontoffice.domain.models import ActivityMove, ActivityRow, MoveLog
+from thefrontoffice.domain.models import ActivityMove, ActivityRow, MoveLog, TeamRef
 
 START = datetime(2026, 9, 8, tzinfo=UTC)
 
@@ -21,6 +21,11 @@ def add(team: str, player: str, position: str, *, day: int = 0, bid: int | None 
     )
 
 
+def teams(*names: str) -> list[TeamRef]:
+    """Teams by name, each its id the name lowercased."""
+    return [TeamRef(team_id=f"t.{name.lower()}", name=name) for name in names]
+
+
 def trade(*sides: tuple[str, str], day: int = 0) -> ActivityRow:
     """A trade: each `(team, player)` the player that team got."""
     return ActivityRow(
@@ -33,8 +38,7 @@ def trade(*sides: tuple[str, str], day: int = 0) -> ActivityRow:
 
 POINTS_LEAGUE = MoveLog(
     weeks=10,
-    teams=["Giddey", "Flaggots", "Lizzo", "Quiet"],
-    mine="Lizzo",
+    teams=[*teams("Giddey", "Flaggots"), TeamRef(team_id="t.lizzo", name="Lizzo", is_mine=True), *teams("Quiet")],
     moves=[
         trade(("Giddey", "a"), ("Flaggots", "b")),
         trade(("Giddey", "c"), ("Lizzo", "d"), day=14),
@@ -62,7 +66,7 @@ def test_a_trades_players_are_not_adds() -> None:
 
 
 def test_a_team_with_no_moves_still_has_a_profile_and_holds() -> None:
-    log = POINTS_LEAGUE.model_copy(update={"teams": [*POINTS_LEAGUE.teams, "Absent"]})
+    log = POINTS_LEAGUE.model_copy(update={"teams": [*POINTS_LEAGUE.teams, *teams("Absent")]})
 
     absent = next(p for p in managers.profile(log).profiles if p.team == "Absent")
 
@@ -79,7 +83,7 @@ def test_styles_are_read_against_the_leagues_own_spread() -> None:
 
 
 def test_nobody_deals_on_a_single_trade() -> None:
-    log = MoveLog(weeks=4, teams=["A", "B", "C"], moves=[trade(("A", "x"), ("B", "y"))])
+    log = MoveLog(weeks=4, teams=teams("A", "B", "C"), moves=[trade(("A", "x"), ("B", "y"))])
 
     result = managers.profile(log)
 
@@ -90,7 +94,7 @@ def test_nobody_deals_on_a_single_trade() -> None:
 def test_the_time_between_adds_is_the_mean_gap_one_move_adding_several_counting_once() -> None:
     row = add("A", "p1", "C", day=0)
     double = row.model_copy(update={"moves": [*row.moves, row.moves[0].model_copy(update={"player_id": "p2"})]})
-    log = MoveLog(weeks=3, teams=["A"], moves=[double, add("A", "p3", "C", day=6), add("A", "p4", "C", day=10)])
+    log = MoveLog(weeks=3, teams=teams("A"), moves=[double, add("A", "p3", "C", day=6), add("A", "p4", "C", day=10)])
 
     (profile,) = managers.profile(log).profiles
 
@@ -120,7 +124,7 @@ def test_a_position_with_few_bids_borrows_every_positions_for_its_suggestion() -
 
 
 def test_a_claim_won_for_nothing_is_a_winning_bid_too() -> None:
-    log = MoveLog(weeks=1, teams=["A"], moves=[add("A", "p", "TE", bid=0), add("A", "q", "TE", bid=4)])
+    log = MoveLog(weeks=1, teams=teams("A"), moves=[add("A", "p", "TE", bid=0), add("A", "q", "TE", bid=4)])
 
     [te] = managers.profile(log).bids
 
@@ -128,7 +132,7 @@ def test_a_claim_won_for_nothing_is_a_winning_bid_too() -> None:
 
 
 def test_a_league_without_blind_bids_has_no_guide() -> None:
-    log = MoveLog(weeks=2, teams=["A"], moves=[add("A", "p", "PG")])
+    log = MoveLog(weeks=2, teams=teams("A"), moves=[add("A", "p", "PG")])
 
     assert managers.profile(log).bids == []
 
@@ -136,7 +140,7 @@ def test_a_league_without_blind_bids_has_no_guide() -> None:
 def test_a_categories_leagues_players_group_under_their_first_listed_position() -> None:
     log = MoveLog(
         weeks=5,
-        teams=["A", "B"],
+        teams=teams("A", "B"),
         moves=[add("A", f"p{i}", "PG,SG", day=i, bid=b) for i, b in enumerate([2, 4, 6, 8, 10])]
         + [add("B", "c", "C", bid=20), trade(("A", "x"), ("B", "y"))],
     )
@@ -158,3 +162,13 @@ def test_a_suggestion_is_the_least_whole_bid_above_its_share(bids: list[int], ex
 @pytest.mark.parametrize(("position", "primary"), [("WR", "WR"), ("PG,SG", "PG"), ("SF/PF", "SF"), ("", "")])
 def test_a_players_primary_position_is_the_first_he_lists(position: str, primary: str) -> None:
     assert managers.primary(position) == primary
+
+
+def test_each_profile_carries_its_teams_id_from_the_table_or_else_from_its_moves() -> None:
+    row = add("Unlisted", "p", "C")
+    keyed = row.model_copy(update={"moves": [m.model_copy(update={"team_id": "t.9"}) for m in row.moves]})
+    log = MoveLog(weeks=1, teams=teams("A"), moves=[keyed])
+
+    ids = {p.team: p.team_id for p in managers.profile(log).profiles}
+
+    assert ids == {"A": "t.a", "Unlisted": "t.9"}

@@ -65,6 +65,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooTeam,
     YahooTransaction,
 )
+from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.domain.errors import (
     InvalidRequestError,
@@ -508,18 +509,34 @@ def test_the_schedule_carries_the_leagues_moves_lately_yours_marked() -> None:
 
 def test_the_move_log_is_every_move_this_season_oldest_first_with_every_team() -> None:
     yahoo = FakeYahoo()
-    added = MovedPlayer("478.p.1", "Jaxson Hayes", "C", "UTA", kind="add", source="waivers", destination="Their Team")
+    added = MovedPlayer(
+        "478.p.1",
+        "Jaxson Hayes",
+        "C",
+        "UTA",
+        kind="add",
+        source="waivers",
+        destination="Their Team",
+        destination_key="t.2",
+    )
     dropped = MovedPlayer("478.p.2", "Brook Lopez", "C", "LAC", kind="drop", source="My Team", destination="waivers")
+    forced = MovedPlayer("478.p.3", "Kris Dunn", "PG", "LAC", kind="add", source="freeagents", destination="Their Team")
     yahoo.moves = [
         YahooTransaction(kind="add", timestamp=1_795_000_000, players=(added,), bid="7"),
         YahooTransaction(kind="drop", timestamp=1_700_000_000, players=(dropped,)),
+        YahooTransaction(kind="commish", timestamp=1_795_000_001, players=(forced,)),
     ]
 
     log = nba_provider(yahoo).move_log("")
 
     assert [row.what for row in log.moves] == ["Drop", "Waiver"]
     assert (log.moves[1].bid_value, log.moves[1].at) == (7, datetime.fromtimestamp(1_795_000_000, UTC))
-    assert (log.weeks, log.mine, set(log.teams)) == (5, "My Team", {"My Team", "Their Team"})
+    assert [m.team_id for m in log.moves[1].moves] == ["t.2"]
+    assert log.weeks == 5
+    assert {(t.team_id, t.name, t.is_mine) for t in log.teams} == {
+        ("t.1", "My Team", True),
+        ("t.2", "Their Team", False),
+    }
 
 
 def test_the_schedule_marks_the_moves_of_the_team_you_play_this_week() -> None:
@@ -2056,8 +2073,39 @@ def test_a_points_week_is_simulated_in_fantasy_points_on_top_of_yahoos_live_tota
     assert matchup.theirs[0].floor == 575.8
 
 
-def test_the_wire_and_a_week_without_an_opponent_are_not_simulated() -> None:
-    assert _simulated(FakeYahoo()).matchup_input("466.l.1", candidates=["x"]) is None
+def _valued(league: Any = None) -> YahooNBAProvider:
+    """`_simulated`, with every player's form read, so the Value column has a scale, and Waiver One on the wire."""
+    slate = [
+        ScheduledGame(week=1, date=day, home="LAL", away="DEN", status="pre_game")
+        for day in ("2026-02-12", "2026-02-14")
+    ]
+    played = [
+        NBAGameLog(player_id="p", date="2026-02-01", opponent="BOS", stats={"pts": 20.0, "reb": 5.0}),
+        NBAGameLog(player_id="p", date="2026-01-30", opponent="NYK", stats={"pts": 10.0, "reb": 10.0}),
+    ]
+    names = ("Roster One", "Their Team One", "Waiver One")
+    form = {"Roster One": _line(24), "Their Team One": _line(12, reb=9), "Waiver One": _line(8, reb=2)}
+    nba = FakeNBA(slate=slate, logs=dict.fromkeys(names, played), stats=form)
+    return nba_provider(FakeYahoo(), nba=nba, league=league)
+
+
+def test_a_category_weeks_games_are_valued_on_the_value_columns_scale_and_the_wire_ranged() -> None:
+    provider = _valued()
+
+    week = provider.matchup_input("466.l.1")
+    wired = provider.matchup_input("466.l.1", candidates=["waiver-one"])
+
+    assert week is not None and week.categories is not None
+    assert all(len(line.values) == 2 for line in (*week.categories.mine, *week.categories.theirs))
+    assert wired is not None and wired.categories is not None
+    [move] = wired.categories.moves
+    assert (move.key, move.lines[0].games, len(move.lines[0].values)) == ("wire:waiver-one", 2, 2)
+    ranges = ForecastEngine(provider).wire("466.l.1", ["waiver-one"])[1]
+    assert (ranges["waiver-one"].unit, ranges["waiver-one"].games) == ("value", 2)
+
+
+def test_a_points_leagues_wire_and_a_week_without_an_opponent_are_not_simulated() -> None:
+    assert _simulated(FakeYahoo(), POINTS_LEAGUE).matchup_input("466.l.1", candidates=["x"]) is None
     assert _simulated(FakeYahoo(matchup_dates=None)).matchup_input("466.l.1") is None
     between = replace(yahoo_league(), current_week=None)
     assert _simulated(FakeYahoo(), between).matchup_input("466.l.1") is None

@@ -105,7 +105,7 @@ function Standings<M>(
       ),
       h.tbody.children(
         rows.map((row) => {
-          const profile = profileOf(profiles, row.name);
+          const profile = profileOf(profiles, { id: row.team_id, name: row.name });
 
           return Clickable(h, "tr", row.team_id ? onOpen(row.team_id) : undefined)
             .key(`${row.rank}-${row.name}`)

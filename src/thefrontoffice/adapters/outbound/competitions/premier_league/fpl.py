@@ -67,6 +67,7 @@ from thefrontoffice.domain.models import (
     LeagueSchedule,
     MatchupInput,
     MoveBudget,
+    MoveLog,
     Outlook,
     PlanInputs,
     PlayedMatchup,
@@ -471,6 +472,14 @@ class FPLProvider:
         # The season's figures head the league view, which is the question they answer.
         headline = prompt.season_headline(self.client.get_entry(entry_id), league_id)
         return schedule.model_copy(update={"headline": headline})
+
+    def move_log(self, league_id: str) -> MoveLog:
+        """Every member's transfers this season, Wildcards and Free Hits left out; none in a league with no table."""
+        found = self._find_league(league_id, self.entry_id)
+        playing = fpl_week.focus(self.client).id
+        if found is None:
+            return MoveLog(weeks=max(1, playing))
+        return league.season_moves(self.client, found, self.entry_id, playing)
 
     def weeks_ahead(self, league_id: str, team_id: str = "") -> Outlook:
         """A squad's next gameweeks as fixtures (`outlook`), yours where `team_id` is empty.

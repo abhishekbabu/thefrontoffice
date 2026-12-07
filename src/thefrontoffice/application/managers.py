@@ -65,7 +65,10 @@ def profile(log: MoveLog) -> ManagerProfiles:
                 row for move in row.moves if move.change == "added" and move.player_id and move.manager == team
             )
 
-    teams = list(dict.fromkeys([*log.teams, *trades, *adds]))
+    ids = {m.manager: m.team_id for row in log.moves for m in row.moves if m.manager and m.team_id}
+    ids |= {team.name: team.team_id for team in log.teams if team.team_id}
+    mine = {team.name for team in log.teams if team.is_mine}
+    teams = list(dict.fromkeys([*(team.name for team in log.teams), *trades, *adds]))
     rates = {team: len(adds[team]) / log.weeks for team in teams}
     dealer = max(MIN_DEALER_TRADES, math.ceil(_quantile([trades[t] for t in teams], DEALER_QUANTILE)))
     streamer = _quantile(list(rates.values()), 0.5)
@@ -78,7 +81,8 @@ def profile(log: MoveLog) -> ManagerProfiles:
     profiles = [
         ManagerProfile(
             team=team,
-            is_mine=bool(log.mine) and team == log.mine,
+            team_id=ids.get(team, ""),
+            is_mine=team in mine,
             trades=trades[team],
             adds=len(adds[team]),
             adds_per_week=round(rates[team], 2),

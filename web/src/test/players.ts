@@ -49,6 +49,7 @@ export function playerDetail(extra: Partial<PlayerDetail> = {}): PlayerDetail {
     rank: "",
     available: false,
     owner: "",
+    owner_id: "",
     tabs: [],
     groups: [],
     tables: [],

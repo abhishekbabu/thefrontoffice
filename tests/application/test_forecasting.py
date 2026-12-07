@@ -30,7 +30,9 @@ from thefrontoffice.domain.models import (
     MatchupInput,
     Outcomes,
     PlayedMatchup,
+    RangeCall,
     ScoredCategory,
+    ScoreRange,
     StatLines,
 )
 
@@ -668,3 +670,58 @@ def test_a_pickup_carries_his_range_at_his_best_start() -> None:
     [chance] = pickup_chances(simulate(matchup, FEW), matchup)
 
     assert chance.range is not None and (chance.range.floor, chance.range.ceiling) == (20.0, 30.0)
+
+
+def test_a_range_says_how_many_games_it_sums_and_a_category_weeks_its_unit() -> None:
+    points = simulate(_match([Outcomes("a", "A", 30.0, (10.0,), games=3)], [outcome("b", 5)]), FEW)
+    valued = StatLines("c", ((5.0, 10.0, 12.0, 2.0),), games=2, values=(1.5,))
+    cats = categories(_week((0, 0, 0, 0), (0, 0, 0, 0), lines_mine=(valued,)), simulations=FEW)
+
+    assert (points.ranges["a"].games, points.ranges["a"].unit, points.ranges["b"].games) == (3, "", 1)
+    assert (cats.ranges["c"].games, cats.ranges["c"].unit, cats.ranges["c"].median) == (2, "value", 3.0)
+
+
+def test_a_category_change_ranges_each_player_it_moves_in_each_counting_category() -> None:
+    """A start taken back (his game off) and the bench player's on: each ranged over the one game, turnovers turned
+    so fewest is highest, and no percentage."""
+    started = StatLines("a", ((4.0, 8.0, 20.0, 1.0), (6.0, 9.0, 30.0, 3.0)), games=-1)
+    benched = StatLines("b", ((2.0, 4.0, 8.0, 0.0),), games=1)
+    move = CategoryMove("start:a", (started, benched))
+    week = replace(_week((0, 0, 100, 0), (0, 0, 100, 0)), moves=(move,))
+
+    found = categories(week, simulations=FEW).stat_ranges["start:a"]
+
+    assert set(found) == {"a", "b"} and set(found["a"]) == {"PTS", "TO"}
+    assert (found["a"]["PTS"].floor, found["a"]["PTS"].ceiling, found["a"]["PTS"].unit) == (20.0, 30.0, "PTS")
+    assert (found["a"]["TO"].floor, found["a"]["TO"].ceiling) == (-3.0, -1.0)
+    assert found["b"]["PTS"].median == 8.0
+
+
+class _CategoryWire(FakeForecast):
+    """A category week whose free agents are ranged as changes of their own: X valued, Y not."""
+
+    def matchup(self, candidates: Sequence[str]) -> MatchupInput | None:
+        lines = {"x": StatLines("x", ((1.0, 2.0, 10.0, 1.0),), 3, values=(2.0,)), "y": StatLines("y", ((1.0,) * 4,), 2)}
+        moves = tuple(CategoryMove(f"wire:{pid}", (lines[pid],)) for pid in candidates)
+        return MatchupInput(mine=(), theirs=(), categories=replace(_week((0,) * 4, (0,) * 4), moves=moves))
+
+
+def test_a_category_weeks_free_agents_are_ranged_and_not_priced() -> None:
+    chances, ranges = ForecastEngine(_CategoryWire()).wire("L1", ["x", "y"])
+
+    assert chances == [] and set(ranges) == {"x"}
+    assert (ranges["x"].median, ranges["x"].games, ranges["x"].unit) == (6.0, 3, "value")
+
+
+def test_nothing_asked_and_no_matchup_range_nobody() -> None:
+    assert ForecastEngine(_CategoryWire()).wire("L1", []) == ([], {})
+    assert ForecastEngine(FakeForecast()).wire("L1", ["x"]) == ([], {})
+
+
+def test_a_call_the_competition_made_already_stands() -> None:
+    made = RangeCall(start=ScoreRange(floor=1, median=2, ceiling=6), sit=ScoreRange(floor=0, median=3, ceiling=4))
+    swap = SWAP.model_copy(update={"player_id": "x", "ranges": made.model_copy(update={"category": "3PTM"})})
+
+    [row] = _behind(swap, into=outcome("x", 30))
+
+    assert row.ranges is not None and row.ranges.category == "3PTM"

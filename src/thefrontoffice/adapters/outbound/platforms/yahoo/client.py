@@ -659,6 +659,7 @@ def _player(data: Any) -> YahooPlayer:
         coverage=_text(data, "player_stats", "coverage_type"),
         image_url=full_size(_text(data, "image_url")),
         owner=_owner(_node(data, "ownership")),
+        owner_key=_owner_key(_node(data, "ownership")),
         waiver_date=_waiver_date(_node(data, "ownership")),
         rostered=_share(data, "value"),
         rostered_change=_share(data, "delta"),
@@ -698,6 +699,11 @@ def _owner(ownership: Any) -> str:
         return ""
     held = _text(ownership, "owner_team_name")
     return held or OWNERSHIP.get(_text(ownership, "ownership_type"), "")
+
+
+def _owner_key(ownership: Any) -> str:
+    """The team holding him, by key, from his `ownership`; empty for nobody's or without it."""
+    return _text(ownership, "owner_team_key") if isinstance(ownership, dict) else ""
 
 
 def _waiver_date(ownership: Any) -> date | None:
@@ -745,6 +751,8 @@ def _moved(data: Any) -> MovedPlayer:
         kind=_text(moved, "type"),
         source=_text(moved, "source_team_name") or _text(moved, "source_type"),
         destination=_text(moved, "destination_team_name") or _text(moved, "destination_type"),
+        source_key=_text(moved, "source_team_key"),
+        destination_key=_text(moved, "destination_team_key"),
     )
 
 
