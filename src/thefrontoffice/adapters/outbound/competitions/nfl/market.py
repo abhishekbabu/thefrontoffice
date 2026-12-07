@@ -300,6 +300,16 @@ def _formed(model: SeasonModel, state: Week, found: Mapping[str, form.Form]) -> 
     return replace(model, season=replace(model.season, scoring=scoring))
 
 
+def _per_week(mean: Callable[[frozenset[str], int], float]) -> Callable[[Iterable[str], Sequence[int]], float]:
+    """A lineup's average week over some weeks, from `mean` (a lineup's worth in one week): nought over none."""
+
+    def per_week(ids: Iterable[str], over: Sequence[int]) -> float:
+        held = frozenset(ids)
+        return sum(mean(held, week) for week in over) / len(over) if over else 0.0
+
+    return per_week
+
+
 def _with(
     market: _Market, state: Week, worth: Callable[[str], float], theirs: Team, shopping: str | None = None
 ) -> list[TradeOption]:
@@ -307,10 +317,7 @@ def _with(
     `shopping`, only those giving that player of yours."""
     model, weeks, mine = market.model, market.weeks, market.mine
     mean = _cached(model, state)
-
-    def per_week(ids: Iterable[str], over: Sequence[int]) -> float:
-        held = frozenset(ids)
-        return sum(mean(held, week) for week in over) / len(over) if over else 0.0
+    per_week = _per_week(mean)
 
     my_ids = [pid for pid in _tradeable(mine, state) if pid not in state.untouchable]
     their_ids = _tradeable(theirs, state)
@@ -351,11 +358,7 @@ def _priced(
 ) -> TradeOption:
     """One trade as it stands, whatever it does to either side: what each lineup gains, and the season's rows."""
     weeks, mine = market.weeks, market.mine
-
-    def per_week(ids: Iterable[str], over: Sequence[int]) -> float:
-        held = frozenset(ids)
-        return sum(mean(held, week) for week in over) / len(over) if over else 0.0
-
+    per_week = _per_week(mean)
     my_held, their_held = active(mine), active(theirs)
     mine_after = [pid for pid in my_held if pid not in give] + list(get)
     theirs_after = [pid for pid in their_held if pid not in get] + list(give)
