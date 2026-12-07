@@ -39,7 +39,7 @@ test("an entering page ends its animation fully shown", async ({ page }) => {
 
   await page.goto("/nfl-sleeper/L1/activity");
 
-  const entering = page.locator(".animate-rise").first();
+  const entering = page.locator("main .animate-fade").first();
 
   await expect(entering).toBeVisible();
 
