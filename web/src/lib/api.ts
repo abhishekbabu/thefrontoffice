@@ -269,6 +269,8 @@ export const api = {
   competitions: () => settle(client.GET("/api/competitions")),
   capabilities: () => settle(client.GET("/api/capabilities")),
   inbox: () => settle(client.GET("/api/inbox")),
+  /** Pin a league to head the landing page, or take its pin off; answered with every league pinned. */
+  pin: (pin: components["schemas"]["LeaguePin"]) => settle(client.POST("/api/pins", { body: pin })),
   leagues: (key: string) => settle(client.GET("/api/competitions/{key}/leagues", { params: { path: { key } } })),
   league: leagueApi,
   /** What has been said in a conversation: the server keeps it, so a reopened chat shows it. */
