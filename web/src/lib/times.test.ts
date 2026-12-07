@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { ago, moment, startsAt } from "@/lib/times";
+import { ago, clock, kickoff, moment, shortDate, startsAt } from "@/lib/times";
+
+describe("the day an instant falls on", () => {
+  const at = new Date(2026, 11, 14, 15, 0).toISOString();
+
+  it("writes it day first, as the server writes a day, whatever the browser's locale orders", () => {
+    expect(shortDate(at)).toBe("14 Dec");
+    expect(shortDate(at, "weekday")).toBe("Mon");
+    expect(kickoff(at)).toMatch(/^Mon 14 Dec, /);
+    expect(startsAt(at, new Date(2026, 11, 1, 12, 0))).toMatch(/^Mon 14 Dec /);
+  });
+
+  it("says a moment's time the way a start time says it", () => {
+    expect(moment(at, new Date(2026, 11, 14, 18, 0))).toBe(clock(at));
+  });
+});
 
 describe("how long ago", () => {
   const now = new Date(2026, 11, 4, 12, 0);
