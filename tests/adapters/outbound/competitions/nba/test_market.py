@@ -485,3 +485,26 @@ def test_shopping_a_player_on_an_injured_slot_is_refused() -> None:
 
 def test_once_the_regular_season_is_over_no_player_is_shopped() -> None:
     assert shop(_league(current=8), "m3") is None
+
+
+def test_a_third_centre_is_priced_as_the_bench_he_sits_on_not_a_start() -> None:
+    """Three centres where the lineup takes one C and one SF: the third never starts, so trading him for an SF
+    who plays the same nights gains every one of them — a gain counting slots alone cannot see."""
+
+    def player(key: str, position: str) -> YahooPlayer:
+        return make_player(key.upper(), position=position, team=CLUBS[key], key=key, selected_position="BN")
+
+    rosters = {
+        "a": [player("m1", "C"), player("m2", "C"), player("m3", "C")],
+        "b": [player("b1", "SF"), player("b2", "SF"), player("b3", "SF")],
+        "c": [player("c1", "SF")],
+    }
+
+    def trade(lineup: tuple[str, ...]) -> TradeOption | None:
+        market = _market(replace(_league(rosters), lineup=lineup))
+        return next((o for o in market.options if o.giving == ("M3 (C)",) and o.receiving == ("C1 (SF)",)), None)
+
+    by_count, seated = trade(()), trade(("C", "SF"))
+
+    assert by_count is None
+    assert seated is not None and seated.points == pytest.approx(3 * 10.0)

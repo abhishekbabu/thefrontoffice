@@ -31,6 +31,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 
+from thefrontoffice.adapters.outbound.competitions.nba.lineup import started
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
 from thefrontoffice.adapters.outbound.competitions.nba.news import TRADE_TALK
 from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, ruled_out
@@ -44,7 +45,6 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import (
     category_chances,
     loadings,
     points_spread,
-    started,
     week_chances,
     week_totals,
 )
@@ -110,6 +110,9 @@ class League:
     spots: int
     slots: int
     """Lineup slots that score each night."""
+    lineup: tuple[str, ...] = ()
+    """Those slots, one per place, as the settings name them (`lineup.slots`): a night seats only who they take.
+    None where the settings list none, and the first `slots` who play start."""
     roster_size: int = 0
     """Players a team may hold outside its injured slots; nought for no limit known."""
     categories: Sequence[Scored] = ()
@@ -307,6 +310,7 @@ class _Model:
         self.value = {key: found.value for key, found in league.profiles.items()}
         self.players = {p.player_key: p for players in [*league.rosters.values(), league.wire] for p in players}
         self.injured = {p.player_key for players in league.rosters.values() for p in players if p.slot in INJURED_SLOTS}
+        self.positions = {key: player.position for key, player in self.players.items()}
         self.base = {team: self.lineup(p.player_key for p in players) for team, players in league.rosters.items()}
         self.opponents = {
             w.week: {team: other for home, away in w.pairs for team, other in ((home, away), (away, home))}
@@ -326,7 +330,14 @@ class _Model:
 
     def totals(self, lineup: Lineup, week: Week) -> Totals:
         if (lineup, week.week) not in self._totals:
-            counts = started(lineup, week.days, self.league.slots, weekly=self.league.weekly)
+            counts = started(
+                lineup,
+                week.days,
+                self.league.slots,
+                weekly=self.league.weekly,
+                lineup=self.league.lineup,
+                positions=self.positions,
+            )
             self._totals[lineup, week.week] = week_totals(counts, self.league.profiles, self.league.uncertainty)
         return self._totals[lineup, week.week]
 

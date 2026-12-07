@@ -15,6 +15,7 @@ from thefrontoffice.adapters.outbound.competitions import untouchables
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
 from thefrontoffice.adapters.outbound.competitions.nba import league as nba_league
+from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
 from thefrontoffice.adapters.outbound.competitions.nba import market as nba_market
 from thefrontoffice.adapters.outbound.competitions.nba import news as nba_news
 from thefrontoffice.adapters.outbound.competitions.nba import prompt, views
@@ -278,6 +279,7 @@ def _league(
         playoff_start=rules.playoff_start_week,
         spots=rules.playoff_teams,
         slots=rules.starting or nba_forecast.active_slots(*rosters.values()),
+        lineup=nba_lineup.slots(rules.slots),
         roster_size=rules.roster_size,
         categories=categories,
         banked=this_week,

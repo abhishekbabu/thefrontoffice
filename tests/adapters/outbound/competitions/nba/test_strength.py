@@ -30,7 +30,6 @@ from thefrontoffice.adapters.outbound.competitions.nba.strength import (
     points_spread,
     profile,
     scored,
-    started,
     week_chances,
     week_totals,
 )
@@ -141,25 +140,6 @@ def test_a_player_on_waivers_and_ruled_out_plays_from_whichever_comes_later() ->
 
     assert nights(both, _games(1, 2, 3, 5), DAY[2]) == [DAY[2], DAY[4]]
     assert nights(both, _games(1, 2, 3, 5), None) == []
-
-
-def test_each_night_starts_the_best_who_play_up_to_the_slots() -> None:
-    days = {"best": frozenset(DAY[:2]), "next": frozenset(DAY[:2]), "third": frozenset(DAY[:3])}
-
-    assert started(["best", "next", "third"], days, slots=2) == {"best": 2, "next": 2, "third": 1}
-
-
-def test_without_slots_everybody_who_plays_starts() -> None:
-    days = {"a": frozenset(DAY[:2]), "b": frozenset(DAY[:2])}
-
-    assert started(["a", "b"], days, slots=0) == {"a": 2, "b": 2}
-
-
-def test_a_lineup_set_for_the_week_plays_its_starters_every_game_and_nobody_else() -> None:
-    """The best who play that week are set, a player with no games passed over for one who has them."""
-    days = {"idle": frozenset(), "a": frozenset(DAY[:3]), "b": frozenset(DAY[:4])}
-
-    assert started(["idle", "a", "b"], days, slots=1, weekly=True) == {"a": 3}
 
 
 # ── what a week adds up to ──────────────────────────────────────────────
