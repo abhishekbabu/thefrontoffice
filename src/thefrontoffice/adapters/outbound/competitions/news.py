@@ -27,7 +27,7 @@ from thefrontoffice.adapters.outbound.competitions.dates import weekday_day_mont
 from thefrontoffice.adapters.outbound.competitions.injuries import Clubs
 from thefrontoffice.adapters.outbound.competitions.names import normalize_name
 from thefrontoffice.adapters.outbound.platforms.espn.types import NewsArticle
-from thefrontoffice.domain.models import Stat
+from thefrontoffice.domain.models import Headline, Stat
 
 NEWS_WINDOW = timedelta(days=10)
 """Long enough to span a bye week, short enough that it is still this role."""
@@ -58,6 +58,11 @@ class PlayerNews:
 
     def latest(self, player_id: str, limit: int = 1) -> list[NewsArticle]:
         return self.by_player.get(player_id, [])[:limit]
+
+    def headline(self, player_id: str) -> Headline | None:
+        """His newest article, as the drawer leads with it; None where there is none."""
+        newest = self.latest(player_id)
+        return Headline(text=newest[0].headline, url=newest[0].url, published=newest[0].published) if newest else None
 
     def stats(self, player_id: str, limit: int = 3) -> list[Stat]:
         """The newest few, each labelled with the day it was published and linked to the article."""

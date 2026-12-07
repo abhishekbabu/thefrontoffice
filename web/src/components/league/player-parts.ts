@@ -47,12 +47,13 @@ function recordFact(record: PlayerDetail["track_record"][number]): Stat {
  * His key facts under his name, as the matchup page sets its own: each its
  * label over its value. The figure he is judged on leads, each projection
  * source's record on him beside it, then his playoff run, his rank at his
- * position, the call on his price, then whose roster he is on — whichever he has.
+ * position, the call on his price (left out with `call` false, where a verdict
+ * says it in a sentence), then whose roster he is on — whichever he has.
  *
  * The figure is never tinted by his status: the status badge above says that
  * in words, and a gold number read as a different number.
  */
-export function facts(detail: PlayerDetail): Stat[] {
+export function facts(detail: PlayerDetail, { call = true }: { call?: boolean } = {}): Stat[] {
   const fact = (label: string, value: string): Stat => ({
     label,
     value,
@@ -67,7 +68,7 @@ export function facts(detail: PlayerDetail): Stat[] {
     ...detail.track_record.map(recordFact),
     ...(detail.playoff_run ? [fact(PLAYOFFS, detail.playoff_run.summary)] : []),
     ...(detail.rank ? [fact(RANK, detail.rank)] : []),
-    ...(detail.market ? [fact(TRADE, detail.market.label)] : []),
+    ...(detail.market && call ? [fact(TRADE, detail.market.label)] : []),
     ...(detail.owner ? [fact(OWNER, detail.owner)] : []),
   ];
 }

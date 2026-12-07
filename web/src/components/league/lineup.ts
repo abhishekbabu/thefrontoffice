@@ -1,6 +1,6 @@
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
-import { UntouchableLock } from "@/components/league/untouchable";
+import { UntouchableLock } from "@/components/league/untouchables/lock";
 import { AsOf } from "@/components/ui/as-of";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";

@@ -4,9 +4,9 @@
  * the week's to-do list on its day and refuses a drop of an untouchable; so the
  * week is read again once one is made, changed or forgotten.
  */
-import { Command, Component, UiSchema } from "@effect/ui";
+import { Command, Component, Subscription, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { PlanDraft } from "@/components/league/roles/plan-form";
 import { IconButton } from "@/components/ui/controls/icon-button";
@@ -153,6 +153,8 @@ const PlannedMovesNoDeps = Html.component({
     league: Schema.String,
     /** The drawer's player: a plan starts by dropping him where he is yours, else by bringing him in where `open`. */
     player: Schema.optional(Schema.Struct({ id: Schema.String, name: Schema.String, open: Schema.Boolean })),
+    /** How many times a new plan was asked for from outside (a drawer's Plan move): each new count opens the form. */
+    asked: Schema.optional(Schema.Number),
   }),
   model: Schema.Struct({ failed: Schema.Boolean, editing: Schema.NullOr(Schema.String) }),
   message: PlannedMovesMessage,
@@ -167,6 +169,10 @@ const PlannedMovesNoDeps = Html.component({
   restore: false,
 }).make({
   init: () => ({ failed: false, editing: null }),
+  subscriptions: ({ props }) => [
+    (props.asked ?? 0) > 0 &&
+      Subscription.make("asked", props.asked ?? 0, () => Stream.make(PlannedMovesMessage.ClickedPlan())),
+  ],
   update: {
     ClickedPlan: ($) => $.evolve({ editing: "" }),
     ClickedEdit: ($, { move }) => $.evolve({ editing: move }),

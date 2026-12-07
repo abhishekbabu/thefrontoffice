@@ -1166,7 +1166,9 @@ class YahooNBAProvider:
         found = nba_news.attach(feeds, [player], self.feeds.regulars(), datetime.now(UTC))
         team = [story.stat() for story in found.team(player_id, limit=drawer.NEWS_IN_DRAWER)]
         return drawer.deferred_tab(
-            player, groups=drawer.news(found.stats(player_id, limit=drawer.NEWS_IN_DRAWER), team)
+            player,
+            groups=drawer.news(found.stats(player_id, limit=drawer.NEWS_IN_DRAWER), team),
+            latest=found.headline(player_id),
         )
 
 

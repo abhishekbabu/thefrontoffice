@@ -432,6 +432,13 @@ def test_the_drawer_shows_the_latest_news_about_the_player() -> None:
 
     [group] = [g for g in detail.groups if g.tab == "News"]
     assert [s.value for s in group.stats] == [article.headline]
+    assert detail.latest is not None
+    assert (detail.latest.text, detail.latest.published, detail.news_tab) == (
+        article.headline,
+        article.published,
+        "News",
+    )
+    assert detail.tabs[:2] == ["This week", "News"]
 
 
 def test_every_club_is_asked_for_by_espns_abbreviation() -> None:
@@ -568,6 +575,7 @@ def test_the_drawer_shows_his_clubs_stories_with_his_week_apart_from_his_own_new
     assert group.tab == ""
     assert [(s.value, s.url) for s in group.stats] == [(story.headline, story.url)]
     assert not [g for g in detail.groups if g.tab == "News"]
+    assert detail.latest is None
 
 
 def test_a_slumping_starters_week_says_so_beside_his_role() -> None:

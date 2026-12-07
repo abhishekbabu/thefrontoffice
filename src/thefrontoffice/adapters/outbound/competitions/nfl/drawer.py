@@ -301,7 +301,10 @@ def detail(client: NFLSource, state: Week, player_id: str, schedule: Mapping[int
         available=owner == history.FREE_AGENT,
         moves=history.moves(client, state, player_id),
         moves_tab=HISTORY_TAB,
-        tabs=[WEEK_TAB, SCHEDULE_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB, NEWS_TAB],
+        # His news second: advice never rests on the projection alone.
+        tabs=[WEEK_TAB, NEWS_TAB, SCHEDULE_TAB, GAME_LOG_TAB, SEASONS_TAB, HISTORY_TAB],
+        news_tab=NEWS_TAB,
+        latest=state.news.headline(player_id),
         position=meta.position,
         team=(team := meta.team),
         team_name=team_name(team, state.players),

@@ -3,6 +3,8 @@ import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
+import { shopping } from "@/components/league/drawer/actions";
+import { verdictReason } from "@/components/league/drawer/verdict";
 import { Drawers, playerDrawer, type DrawerState } from "@/components/league/drawers";
 import type { PlayerCard, PlayerDetail } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
@@ -55,6 +57,7 @@ function answering(detail: PlayerDetail, tabs: Record<string, PlayerDetail> = {}
     http.get("*/roster", () => HttpResponse.json(roster)),
     http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
     http.get("*/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+    http.get("*/competitions", () => HttpResponse.json([{ ...NFL, finds_trades: true, shops_players: true }])),
   );
 }
 
@@ -148,7 +151,7 @@ describe("the player drawer", () => {
       }),
     );
 
-    it.effect("calls his price in the header, with the figures behind the call under it", () =>
+    it.effect("leads with the call on his price as a verdict, rather than as one more fact", () =>
       Effect.gen(function* () {
         const market = {
           call: "sell_high",
@@ -167,9 +170,38 @@ describe("the player drawer", () => {
 
         const play = yield* opened();
 
-        assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1", Trade: "Sell high" });
+        assert.deepStrictEqual(facts(play.root), { "proj pts": "24.1" });
 
-        yield* play.expect(Locator.inside(drawer, Locator.text("Sell high: 24.1 pts lately · 18.0 season · 17.2 last season"))).toExist();
+        yield* play.expect(Locator.inside(drawer, Locator.text("Sell high"))).toExist();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text(verdictReason({ market, dependences: [] })))).toExist();
+      }),
+    );
+
+    it.effect("puts his newest headline and its age under the verdict", () =>
+      Effect.gen(function* () {
+        const published = new Date(Date.now() - 2 * 3_600_000).toISOString();
+
+        answering({ ...ALLEN, latest: { text: "Allen limited in practice", url: "https://espn/1", published } });
+
+        const play = yield* opened();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("Latest · 2h ago"))).toExist();
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Allen limited in practice" })).toHaveAttribute("href", "https://espn/1");
+      }),
+    );
+
+    it.effect("reads his headline from his news tab where that tab is read on its own", () =>
+      Effect.gen(function* () {
+        const published = new Date().toISOString();
+        const news = { ...ALLEN, latest: { text: "Allen returns", url: "", published } };
+
+        answering({ ...ALLEN, tabs: ["This week", "News"], deferred: ["News"], news_tab: "News" }, { News: news });
+
+        const play = yield* opened();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("Allen returns"))).toExist();
       }),
     );
 
@@ -334,6 +366,57 @@ describe("the player drawer", () => {
         assert.deepStrictEqual(sent, [{ player_id: ALLEN.player_id, untouchable: true }]);
 
         yield* play.expect(HtmlLocator.role("button", { name: "Untouchable: clear" })).toHaveAttribute("aria-pressed", "true");
+
+        // An untouchable is never shopped.
+        yield* play.expect(HtmlLocator.role("link", { name: "Shop him" })).toBeAbsent();
+      }),
+    );
+  });
+
+  it.layer(page(), { buildPerTest: true })("acting on him", (it) => {
+    it.effect("shops one of yours on the Trades page", () =>
+      Effect.gen(function* () {
+        answering(ALLEN, {}, [ALLEN_CARD]);
+
+        const play = yield* opened();
+
+        yield* play
+          .expect(HtmlLocator.role("link", { name: "Shop him" }))
+          .toHaveAttribute("href", shopping(NFL.key, LEAGUE.league_id, ALLEN.player_id));
+      }),
+    );
+
+    it.effect("shops no one who is not yours", () =>
+      Effect.gen(function* () {
+        answering(ALLEN);
+
+        const play = yield* opened();
+
+        yield* play.expect(drawer).toExist();
+
+        yield* play.expect(HtmlLocator.role("link", { name: "Shop him" })).toBeAbsent();
+      }),
+    );
+
+    it.effect("offers to compare anyone, saying whether he is in the comparison", () =>
+      Effect.gen(function* () {
+        answering(ALLEN);
+
+        const play = yield* opened();
+
+        yield* play.expect(HtmlLocator.role("button", { name: "Compare" })).toHaveAttribute("aria-pressed", "false");
+      }),
+    );
+
+    it.effect("opens a plan with him from the actions", () =>
+      Effect.gen(function* () {
+        answering({ ...ALLEN, owner: "Me" }, {}, [ALLEN_CARD]);
+
+        const play = yield* opened();
+
+        yield* play.click(HtmlLocator.role("button", { name: "Plan a move" }));
+
+        yield* play.expect(HtmlLocator.label("Day to make the move")).toExist();
       }),
     );
   });

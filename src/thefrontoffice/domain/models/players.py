@@ -328,6 +328,14 @@ class ProjectionRecord(BaseModel):
     )
 
 
+class Headline(BaseModel):
+    """The newest story about a player: what it says, where to read it, and when, so its age reads."""
+
+    text: str
+    url: str = ""
+    published: datetime = Field(description="When it was published, aware UTC.")
+
+
 class PlayerDetail(BaseModel):
     """Everything worth knowing about one player, on demand.
 
@@ -445,6 +453,17 @@ class PlayerDetail(BaseModel):
         description="Each league move he was part of, oldest first, as the league's activity shows it.",
     )
     moves_tab: str = Field(default="", description="Which tab his moves sit in, by name; empty for the first.")
+    latest: Headline | None = Field(
+        default=None,
+        description=(
+            "His newest headline, shown under the verdict; null where none was read here. Where his news is a "
+            "deferred tab, that tab's answer carries it."
+        ),
+    )
+    news_tab: str = Field(
+        default="",
+        description="Which tab his news sits in, by name; empty where he has no news tab.",
+    )
     deferred: list[str] = Field(
         default_factory=list,
         description=(

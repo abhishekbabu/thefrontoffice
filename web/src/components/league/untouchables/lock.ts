@@ -11,6 +11,7 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Button } from "@/components/ui/controls/button";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { Icon } from "@/components/ui/icon";
 import { Hint } from "@/components/ui/overlays/hint";
@@ -60,7 +61,8 @@ class MarkUntouchable extends Command.Service<MarkUntouchable>()("league/MarkUnt
 /**
  * Mark one of your players untouchable, or clear the mark. Offered for your
  * own players only — a mark on anyone else's would honour nothing. The lock's
- * shape and the label carry the state.
+ * shape and the label carry the state: `labeled` spells it beside the lock (a
+ * drawer's actions), otherwise the lock alone, its label its tooltip (a row).
  *
  * Your own roster is read as the roster page first reads it, in the
  * competition's own order (no sort), so a drawer opened from there asks
@@ -68,7 +70,12 @@ class MarkUntouchable extends Command.Service<MarkUntouchable>()("league/MarkUnt
  */
 const UntouchableToggleNoDeps = Html.component({
   name: "UntouchableToggle",
-  props: Schema.Struct({ competition: Schema.String, league: Schema.String, player: Schema.String }),
+  props: Schema.Struct({
+    competition: Schema.String,
+    league: Schema.String,
+    player: Schema.String,
+    labeled: Schema.optional(Schema.Boolean),
+  }),
   model: Schema.Struct({ failed: Schema.Boolean }),
   message: UntouchableToggleMessage,
   queries: {
@@ -103,15 +110,19 @@ const UntouchableToggleNoDeps = Html.component({
     if (!mine(h.queries.roster, h.props.player)) return h.span.class("contents");
 
     const on = marked(h.queries.marked, h.props.player);
+    const busy = h.isRunning(MarkUntouchable);
+    const label = model.failed ? "Not saved: try again" : on ? "Untouchable: clear" : "Mark untouchable";
+
+    if (h.props.labeled)
+      return Button(h, { variant: on ? "secondary" : "outline", size: "sm" })
+        .attrs({ "aria-pressed": on ? "true" : "false", "aria-label": label })
+        .disabled(busy)
+        .on("click", UntouchableToggleMessage.ClickedToggle())
+        .children(Icon(h, on ? "lock" : "lock-open"), model.failed ? "Not saved: retry" : on ? "Untouchable" : "Make untouchable");
 
     return IconButton(h, {
       key: "untouchable",
-      props: {
-        label: model.failed ? "Not saved: try again" : on ? "Untouchable: clear" : "Mark untouchable",
-        icon: on ? "lock" : "lock-open",
-        pressed: on,
-        disabled: h.isRunning(MarkUntouchable),
-      },
+      props: { label, icon: on ? "lock" : "lock-open", pressed: on, disabled: busy },
       onEmit: { Clicked: () => UntouchableToggleMessage.ClickedToggle() },
     });
   },
@@ -120,12 +131,12 @@ const UntouchableToggleNoDeps = Html.component({
 export const UntouchableToggle = UntouchableToggleNoDeps.pipe(Component.provide(MarkUntouchable.layer));
 
 /** Whether `player` is on the roster `roster` holds, once it has loaded. */
-function mine(roster: AsyncResult.AsyncResult<Answer<LeagueApi["roster"]>, ApiError>, player: string): boolean {
+export function mine(roster: AsyncResult.AsyncResult<Answer<LeagueApi["roster"]>, ApiError>, player: string): boolean {
   return AsyncResult.isSuccess(roster) && roster.value.some((card) => card.player_id === player);
 }
 
 /** Whether `player` is marked in the list `untouchables` holds, once it has loaded. */
-function marked(untouchables: AsyncResult.AsyncResult<Answer<LeagueApi["untouchables"]>, ApiError>, player: string): boolean {
+export function marked(untouchables: AsyncResult.AsyncResult<Answer<LeagueApi["untouchables"]>, ApiError>, player: string): boolean {
   return AsyncResult.isSuccess(untouchables) && untouchables.value.player_ids.includes(player);
 }
 

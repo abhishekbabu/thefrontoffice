@@ -9,7 +9,7 @@
 import { Html } from "@effect/ui/html";
 import { Cause, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UntouchableToggle } from "@/components/league/untouchable";
+import { UntouchableToggle } from "@/components/league/untouchables/lock";
 import { ListCard, ListRow } from "@/components/ui/list";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { CardNote } from "@/components/ui/state";

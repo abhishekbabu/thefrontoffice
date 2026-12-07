@@ -13,11 +13,11 @@ import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
+import { PlayerActions } from "@/components/league/drawer/actions";
+import { LatestHeadline, PlayerVerdict } from "@/components/league/drawer/verdict";
 import { MoveRow } from "@/components/league/move";
-import { WatchToggle } from "@/components/league/moves/watch";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
 import { RoleChip } from "@/components/league/roles/role-chip";
-import { UntouchableToggle } from "@/components/league/untouchable";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "@/components/ui/controls/external-link";
 import { IconButton } from "@/components/ui/controls/icon-button";
@@ -32,7 +32,6 @@ import { MAX_COMPARED, scopeOf } from "@/lib/compare";
 import { GetPlayer, GetPlayerTab } from "@/lib/queries/players";
 import { Shown } from "@/lib/screen";
 import type { ActivityRow, PlayerDetail } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
 
 /** His planned moves, read only once his drawer is open: they stay out of the first paint. */
@@ -98,8 +97,12 @@ const PlayerDrawerMessage = UiSchema.TaggedEnum({
   RequestedCloseDrawer: {},
   ClickedBack: {},
   ClickedCompare: {},
+  ClickedPlan: {},
   ClickedMove: { move: wire<ActivityRow>() },
 });
+
+/** Whose drawer asked for a new plan, and how many times: his planned moves open the form on each new count. */
+const Asked = Schema.Struct({ player: Schema.String, count: Schema.Number });
 
 /**
  * His drawer. `player` is who it shows — the caller keeps him while the
@@ -117,7 +120,7 @@ export const PlayerDrawer = Html.component({
     back: Schema.NullOr(Schema.String),
     swap: Swap,
   }),
-  model: Schema.Struct({ tab: Schema.String }),
+  model: Schema.Struct({ tab: Schema.String, asked: Asked }),
   message: PlayerDrawerMessage,
   events: PlayerDrawerEvents,
   reads: { compare: { owner: CompareProvider, optional: true } },
@@ -140,12 +143,31 @@ export const PlayerDrawer = Html.component({
           : { competition: props.competition, league: props.league, player: props.player, tab: opened };
       },
     },
+    // His news tab, read alongside the first where it is deferred, for the headline the drawer leads with:
+    // the same request the tab makes when opened, so opening it asks nothing again.
+    news: {
+      query: GetPlayerTab,
+      dropPrevious: true,
+      args: ({ props, queries }) => {
+        const detail = answered(queries.player);
+
+        return props.player === "" || !detail || detail.latest || !detail.deferred.includes(detail.news_tab)
+          ? undefined
+          : { competition: props.competition, league: props.league, player: props.player, tab: detail.news_tab };
+      },
+    },
   },
   restore: false,
 }).make({
-  init: () => ({ tab: "" }),
+  init: () => ({ tab: "", asked: { player: "", count: 0 } }),
   update: {
     PickedTab: ($, { tab }) => $.evolve({ tab }).viewTransition([MARKER]),
+    // His plans sit in the first tab: back to it, and the form opens there.
+    ClickedPlan: ($) =>
+      $.evolve({
+        tab: "",
+        asked: ({ player, count }) => ({ player: $.props.player, count: player === $.props.player ? count + 1 : 1 }),
+      }),
     RequestedCloseDrawer: ($) => $.emit(PlayerDrawerEvents.RequestedClose()),
     ClickedBack: ($) => $.emit(PlayerDrawerEvents.RequestedBack()),
     ClickedCompare: ($) => {
@@ -168,7 +190,8 @@ export const PlayerDrawer = Html.component({
     const groups = (source?.groups ?? []).filter((group) => group.stats.length > 0).filter(shownHere);
     const moves = source && shownHere({ tab: movesTab }) ? source.moves : [];
     const nothing = Boolean(opened && source && !tables.length && !groups.length && !moves.length);
-    const shownFacts = detail ? facts(detail) : [];
+    const shownFacts = detail ? facts(detail, { call: false }) : [];
+    const latest = detail?.latest ?? answered(h.queries.news)?.latest ?? null;
     const compared = h.reads.compare?.[scopeOf(competition, league)] ?? [];
     const has = compared.includes(id);
     const full = compared.length >= MAX_COMPARED;
@@ -184,10 +207,8 @@ export const PlayerDrawer = Html.component({
       // floor. Still capped, and still full width on a narrow screen.
       class: "max-w-2xl border-l border-border",
       children: [
-        // Everything that says who this is, pinned. On a long stat table
-        // the name and the one figure they are judged on are exactly what
-        // you stop being able to see, and they are what every row below is
-        // about.
+        // Who this is, pinned: on a long stat table his name is exactly what
+        // you stop being able to see, and what every row below is about.
         h.div.class("sticky top-0 z-10 border-b border-border bg-popover").children(
           back !== null &&
             h.div.class("px-5 pt-3").children(BackLink(h, { label: back, onBack: PlayerDrawerMessage.ClickedBack() })),
@@ -222,19 +243,6 @@ export const PlayerDrawer = Html.component({
                 : h.div.class("flex flex-col gap-2 pt-0.5").children(Skeleton(h, "h-5 w-44"), Skeleton(h, "h-3 w-24")),
             ),
             h.div.class("flex shrink-0 items-center").children(
-              detail &&
-                IconButton(h, {
-                  key: "compare",
-                  props: {
-                    label: has ? "Remove from compare" : full ? `Compare holds ${MAX_COMPARED}` : "Add to compare",
-                    icon: "git-compare-arrows",
-                    pressed: has,
-                    disabled: !has && full,
-                  },
-                  onEmit: { Clicked: () => PlayerDrawerMessage.ClickedCompare() },
-                }),
-              detail && UntouchableToggle(h, { key: "untouchable", props: { competition, league, player: id } }),
-              detail?.available && WatchToggle(h, { key: "watch", props: { competition, league, player: id } }),
               detail?.url &&
                 ExternalLink(h, { key: "platform", props: { href: detail.url, label: `Open ${detail.name} on the platform` } }),
               IconButton(h, {
@@ -244,26 +252,36 @@ export const PlayerDrawer = Html.component({
               }),
             ),
           ),
-          shownFacts.length > 0 && StatCells(h, { stats: shownFacts, class: "border-t border-border" }),
-          // The figures behind the Trade fact: his run against his season and the last, and whether a return ends his role.
-          detail?.market &&
-            Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(
-              `${detail.market.label}: ${detail.market.reasons}`,
-            ),
-          // The run's periods, each its games and whom against: what the Playoffs fact sums.
-          detail?.playoff_run &&
-            Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(
-              detail.playoff_run.periods.map((p) => [p.label, p.detail].filter(Boolean).join(" ")).join(" · "),
-            ),
-          present.length > 1 &&
-            Tabs(h, {
-              group: "player",
-              tabs: present.map((t) => ({ id: t, label: t })),
-              current,
-              onPick: (tab) => PlayerDrawerMessage.PickedTab({ tab }),
-              class: cn("px-5 pb-2", shownFacts.length > 0 && "border-t border-border pt-2"),
-            }),
         ),
+        // In the order a decision is made: the call and why, the latest word
+        // on him, what to do about it, and only then the figures and tabs.
+        detail &&
+          h.div.class("flex flex-col border-b border-border pt-3").children(
+            PlayerVerdict(h, detail),
+            latest && LatestHeadline(h, latest),
+            PlayerActions(h, {
+              key: `actions-${detail.player_id}`,
+              props: { competition, league, player: id, available: detail.available, compared: has, full },
+              onEmit: {
+                RequestedPlan: () => PlayerDrawerMessage.ClickedPlan(),
+                RequestedCompare: () => PlayerDrawerMessage.ClickedCompare(),
+              },
+            }),
+            shownFacts.length > 0 && StatCells(h, { stats: shownFacts, class: "border-t border-border" }),
+            // The run's periods, each its games and whom against: what the Playoffs fact sums.
+            detail.playoff_run &&
+              Meta(h, { as: "p", class: "border-t border-border px-5 py-2" }).children(
+                detail.playoff_run.periods.map((p) => [p.label, p.detail].filter(Boolean).join(" ")).join(" · "),
+              ),
+            present.length > 1 &&
+              Tabs(h, {
+                group: "player",
+                tabs: present.map((t) => ({ id: t, label: t })),
+                current,
+                onPick: (tab) => PlayerDrawerMessage.PickedTab({ tab }),
+                class: "border-t border-border px-5 py-2",
+              }),
+          ),
 
         QueryState(h, h.queries.player, { lines: 4 }),
         opened && QueryState(h, h.queries.part, { lines: 4, class: "mx-5 mt-4" }),
@@ -286,7 +304,11 @@ export const PlayerDrawer = Html.component({
                   .key(`group-${group.title}`)
                   .class("animate-list-item")
                   .children(
-                    Label(h, { as: "h3", class: "mb-1.5 block" }).children(group.title),
+                    // Its note beside it, so "Projected a game" says over how many games.
+                    Label(h, { as: "h3", class: "mb-1.5 block" }).children(
+                      group.title,
+                      group.note && h.span.class("font-normal normal-case tracking-normal").children(` · ${group.note}`),
+                    ),
                     group.stats.every((stat) => stat.url)
                       ? Headlines(h, group.stats)
                       : StatList(h, { stats: group.stats }),
@@ -306,6 +328,7 @@ export const PlayerDrawer = Html.component({
                     competition,
                     league,
                     player: { id: detail.player_id, name: detail.name, open: detail.available || detail.owner === "" },
+                    asked: model.asked.player === detail.player_id ? model.asked.count : 0,
                   },
                   fallback: () => h.div.class("contents"),
                 }),
