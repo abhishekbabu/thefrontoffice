@@ -1,6 +1,6 @@
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Budget } from "@/components/league/moves/budget";
 import { Drawers, DrawerState, playerDrawer } from "@/components/league/drawers";
@@ -10,6 +10,7 @@ import { PlayersModes } from "@/components/league/players/modes";
 import { BuildApplied } from "@/components/league/builds/applied";
 import { NeedsPicks, picksOf } from "@/components/league/players/picks";
 import { asked, clubOf, NEEDS, type Short, tabsOf } from "@/components/league/players/wire-query";
+import { bidFor, POSITION } from "@/components/league/managers/bids";
 import { wireRow } from "@/components/league/players/wire-rows";
 import { RosterTable } from "@/components/league/rosters/roster-table";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -26,6 +27,7 @@ import { ApiError, api } from "@/lib/api";
 import { GetCapabilities } from "@/lib/queries/app";
 import { fetching } from "@/lib/queries/cache";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
+import { GetManagers } from "@/lib/queries/managers";
 import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetWatchlist } from "@/lib/queries/watch";
 import { AppRoute, href } from "@/lib/route";
@@ -143,6 +145,14 @@ const FreeAgentsPanelNoDeps = Html.component({
   }),
   message: FreeAgentsPanelMessage,
   queries: {
+    // Where waivers take blind bids, what has won them, for each row's bid.
+    managers: {
+      query: GetManagers,
+      args: ({ props }) =>
+        props.competition.profiles_managers
+          ? { competition: props.competition.key, league: props.league.league_id }
+          : undefined,
+    },
     needs: {
       query: GetTeamNeeds,
       args: ({ props }) =>
@@ -300,7 +310,12 @@ const FreeAgentsPanelNoDeps = Html.component({
     const foldable = new Set(data.players.flatMap((p) => p.folded));
     const folded = model.stats ? new Set<string>() : foldable;
     const marked = data.players.some((p) => p.pickup !== null);
-    const rows = data.players.map((card) => wireRow(card, { folded, marked }));
+
+    const profiles = Option.getOrUndefined(AsyncResult.value(h.queries.managers));
+
+    const rows = data.players.map((card) =>
+      wireRow(card, { folded, marked, bids: (c) => bidFor(profiles, c.columns[POSITION]) }),
+    );
 
     return h.div.class("contents").children(
       ...header,

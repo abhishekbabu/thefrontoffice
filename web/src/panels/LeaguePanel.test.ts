@@ -8,6 +8,7 @@ import { AppRoute } from "@/lib/route";
 import type { LeagueSchedule } from "@/lib/types";
 import { LeaguePanel } from "@/panels/LeaguePanel";
 import { competitionOf, leagueOf } from "@/test/leagues";
+import { profileOf, profilesOf } from "@/test/managers";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
 
@@ -108,6 +109,22 @@ describe("the league table", () => {
         const heads = play.root.all(HtmlLocator.role("columnheader")).map(Locator.textOf);
 
         assert.notInclude(heads, "Needs");
+      }),
+    );
+
+    it.effect("tags each team with how its manager plays, where the league's moves are profiled", () =>
+      Effect.gen(function* () {
+        answering([standing(1, "Rival", "4"), standing(2, "Mine", "5", { is_mine: true })]);
+
+        const profiles = profilesOf([profileOf("Rival", { style: "dealer", trades: 4 }), profileOf("Mine", { is_mine: true })]);
+
+        server.use(http.get("*/teams/managers", () => HttpResponse.json(profiles)));
+
+        const play = yield* opened({ ...NFL, profiles_managers: true });
+
+        assert.lengthOf(play.root.all(HtmlLocator.role("button", { name: /^dealer\./ })), 1);
+
+        assert.include(play.root.text(), "holder");
       }),
     );
 

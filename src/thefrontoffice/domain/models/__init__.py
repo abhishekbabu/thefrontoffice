@@ -117,6 +117,14 @@ from thefrontoffice.domain.models.league import (
     outcome,
     record,
 )
+from thefrontoffice.domain.models.managers import (
+    ManagerProfile,
+    ManagerProfiles,
+    ManagerStyle,
+    MoveLog,
+    PositionBids,
+    TradePartner,
+)
 from thefrontoffice.domain.models.matchup import (
     CategoryMatchup,
     CategoryMove,
@@ -442,6 +450,12 @@ __all__ = [
     "TradedSide",
     "TradeIdea",
     "TradeLog",
+    "ManagerProfile",
+    "ManagerProfiles",
+    "ManagerStyle",
+    "MoveLog",
+    "PositionBids",
+    "TradePartner",
     "TradeMarket",
     "TradeMeasure",
     "TradeOption",

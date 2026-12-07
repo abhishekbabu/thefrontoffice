@@ -30,6 +30,8 @@ const schedule: LeagueSchedule = {
       is_mine: false,
       is_opponent: false,
       bid: "",
+      bid_value: null,
+      at: null,
       moves: [
         { player_id: "qb1", player: "Star QB", position: "QB", team: "BUF", change: "added", manager: "Rival" },
         { player_id: "", player: "$5 FAAB", position: "", team: "", change: "added", manager: "Rival" },
@@ -100,6 +102,8 @@ const drop = (who: string, player: string, flags: { is_mine?: boolean; is_oppone
   is_mine: flags.is_mine ?? false,
   is_opponent: flags.is_opponent ?? false,
   bid: "",
+  bid_value: null,
+  at: null,
   moves: [{ player_id: player, player, position: "WR", team: "KC", change: "dropped" as const, manager: who }],
 });
 

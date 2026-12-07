@@ -140,7 +140,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   untouchable is never shopped. The Trades page opens on it, shopping your sell-high whose last games run
   furthest over his season (`?shop=<id>` names another, `?team=<id>` one team). Under it the **Needs map**
   ranks every team by how its Spare meets your Short and its Short your Spare (up to 3); a row shops with
-  that team. No trade worth offering is one line, not a card. **Trades made** lists your
+  that team, and (NBA, NFL) each manager's style and trades this season: dealer (top quarter by trades, 2+),
+  streamer (adds a week above the league's median) or holder. No trade worth offering is one line, not a card. **Trades made** lists your
   trades this season, newest first: each side's scoring since (NFL: fantasy points
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was
@@ -154,7 +155,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   far above it each is in the categories you're short of and your build keeps (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
   `pickup=`, `ids=` and `club=` filter to streamers, keepers, named players or one club's. The page (Players, with Compare,
   for daily lineups the Schedule grid, and where offered the Planner as its other modes) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double, xP and worth), over tabs Fits needs, Value, Streamers,
-  Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.
+  Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle. Where
+  waivers take blind bids, a Bid column suggests the least bid above 70% of the league's past winning bids at his
+  position (every position's where it has under 5), which his drawer's verdict repeats.
   By Value, best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
   lineup he could replace, who on hover, both valued as the to-do list values a
@@ -262,7 +265,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket.
-- **Standings and Activity**: the table with PF, PA, FAAB left and waiver order,
+- **Standings and Activity**: the table with PF, PA, FAAB left, waiver order and each manager's style,
   and every recent move, one line each, filtered to yours, this week's opponent's or the trades. Activity also lists the to-do moves you made (a
   later read shows the player in and the other out), with the reason given then
   and each player's games since in the league's scoring (an NBA category league's in value a game).

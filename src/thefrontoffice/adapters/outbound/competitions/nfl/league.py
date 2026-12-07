@@ -334,6 +334,9 @@ def activity_rows(
                     is_opponent=facing is not None and any(team.roster_id == facing.roster_id for team in teams),
                     moves=moves,
                     bid=f"${t.bid}" if t.bid else "",
+                    # Every claim in a league with a waiver budget is a blind bid, $0 ones too.
+                    bid_value=t.bid if t.kind == "waiver" and state.league.waiver_budget else None,
+                    at=datetime.fromtimestamp(t.when / 1000, UTC) if t.when else None,
                 ),
             )
         )

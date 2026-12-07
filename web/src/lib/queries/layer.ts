@@ -15,6 +15,7 @@ import { GetAccuracy, GetMoves } from "@/lib/queries/moves";
 import { GetFreeAgentCalls, GetFreeAgents } from "@/lib/queries/free-agents";
 import { GetComparison, GetPlayer, GetPlayerTab, SearchPlayers } from "@/lib/queries/players";
 import { EvaluateOffer, GetCounters, GetShop, GetTradeLog, GetTrades } from "@/lib/queries/trades";
+import { GetManagers } from "@/lib/queries/managers";
 import { GetTeamNeeds } from "@/lib/queries/needs";
 import { GetPlanner } from "@/lib/queries/planner";
 import { GetPlans } from "@/lib/queries/plans";
@@ -52,6 +53,7 @@ export const QueriesLayer = Layer.mergeAll(
   GetAccuracy.layer,
   ListTeams.layer,
   GetTeamNeeds.layer,
+  GetManagers.layer,
   GetTeamRoster.layer,
   GetOutlook.layer,
   GetTrades.layer,

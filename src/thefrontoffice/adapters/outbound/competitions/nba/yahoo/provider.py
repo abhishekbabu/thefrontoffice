@@ -90,6 +90,7 @@ from thefrontoffice.domain.models import (
     LeagueSchedule,
     MatchupInput,
     MoveBudget,
+    MoveLog,
     Offer,
     Outlook,
     PlayedMatchup,
@@ -1014,6 +1015,19 @@ class YahooNBAProvider:
             for p in yahoo.players(list(player_ids))
         }
         return scored.since(played, week, "game", measure="pts" if by_points else "value")
+
+    def move_log(self, league_id: str) -> MoveLog:
+        """Every completed move in the league this season, from the one response Yahoo carries them all in."""
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        mine = yahoo.get_user_team().name
+        current = league.current_week or league.first_week
+        return MoveLog(
+            moves=history.season(yahoo.transactions(), mine),
+            weeks=max(1, current - league.first_week + 1),
+            teams=[team.name for team in yahoo.teams()],
+            mine=mine,
+        )
 
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your team made this season, each side's games since in the league's scoring (`trading.log`)."""

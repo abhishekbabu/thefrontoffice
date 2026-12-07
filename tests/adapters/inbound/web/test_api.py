@@ -37,6 +37,8 @@ from thefrontoffice.config.settings import AppSettings, env_var
 from thefrontoffice.domain.errors import PlatformError, PlatformUnavailableError, PortInUseError
 from thefrontoffice.domain.models import (
     Action,
+    ActivityMove,
+    ActivityRow,
     Build,
     CandidateMove,
     CompetitionContext,
@@ -48,6 +50,7 @@ from thefrontoffice.domain.models import (
     MatchupInput,
     MoveBudget,
     MovedPlayer,
+    MoveLog,
     MoveRenewal,
     Offer,
     Outlook,
@@ -1370,6 +1373,29 @@ def test_a_competition_that_reads_no_needs_refuses_them() -> None:
     from thefrontoffice.domain.models import Summary
 
     response = _client(_SummaryProvider(Summary())).get("/api/competitions/nba-yahoo/leagues/L1/teams/needs")
+
+    assert response.json()["code"] == "unsupported"
+
+
+class _MoveLogProvider(_SummaryProvider):
+    def move_log(self, league_id: str) -> MoveLog:
+        claim = ActivityMove(player_id="p", player="P", position="WR", change="added", manager="Them")
+        return MoveLog(moves=[ActivityRow(what="Waiver", moves=[claim], bid_value=8)], weeks=2, teams=["Me", "Them"])
+
+
+def test_each_managers_profile_and_the_leagues_bids_come_from_its_move_log() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    body = _client(_MoveLogProvider(Summary())).get("/api/competitions/nfl-sleeper/leagues/L1/teams/managers").json()
+
+    assert {p["team"]: p["adds"] for p in body["profiles"]} == {"Me": 0, "Them": 1}
+    assert [(b["position"], b["top"]) for b in body["bids"]] == [("WR", 8)]
+
+
+def test_a_competition_without_a_move_log_refuses_profiles() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    response = _client(_SummaryProvider(Summary())).get("/api/competitions/nfl-sleeper/leagues/L1/teams/managers")
 
     assert response.json()["code"] == "unsupported"
 
