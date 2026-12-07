@@ -211,7 +211,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   last year (within 10%) buys; a category league reads its value a game by a one-category margin; also in his drawer.
   The column shows only strong calls: twice the margin (40%+, or two categories), or a dated role with a hot run.
   Lately is his last few games a game beside the headline figure, ↑/↓ where they run a margin off his season.
-  NBA category rosters add G left (games left this week) and fold the categories behind a toggle —
+  NBA category rosters, and every NBA wire, add G left (games left this week); category rosters fold the categories behind a toggle —
   and the weeks ahead where
   somebody is out on a bye or hurt (one line when nobody is). Over it, the team's needs (NBA, NFL):
   up to 3 margins it sits 0.5+ of the league's spread under (Short) or over (Spare) — NBA categories
