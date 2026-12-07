@@ -7,8 +7,9 @@ from fastapi import APIRouter
 from thefrontoffice.adapters.inbound import presenting
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.application.decisions import with_outcomes
-from thefrontoffice.domain.models import LeagueSchedule, LoggedMove, Outlook
-from thefrontoffice.domain.ports import OutcomeProvider, OutlookProvider
+from thefrontoffice.application.planning import plan_moves
+from thefrontoffice.domain.models import LeagueSchedule, LoggedMove, MovePlan, Outlook
+from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -32,6 +33,12 @@ def outlook(key: str, league_id: str, provider: Annotated[OutlookProvider, Capab
     one that cannot refuses rather than answering with no weeks.
     """
     return provider.weeks_ahead(league_id)
+
+
+@router.get("/planner", response_model=MovePlan)
+def planner(key: str, league_id: str, provider: Annotated[MovePlanProvider, Capability(MovePlanProvider)]) -> MovePlan:
+    """The moves worth making over the periods ahead, when to make each, and when to keep a free one for later."""
+    return plan_moves(provider.plan_inputs(league_id))
 
 
 @router.get("/moves", response_model=list[LoggedMove])

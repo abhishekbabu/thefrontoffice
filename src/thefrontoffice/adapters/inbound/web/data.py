@@ -40,6 +40,9 @@ class Competition(BaseModel):
     plans_weeks: bool
     """Whether its coming weeks can be projected."""
 
+    plans_moves: bool
+    """Whether its moves can be planned over several periods at once (`/planner`)."""
+
     browses_weeks: bool
     """Whether weeks other than the one being played can be opened."""
 

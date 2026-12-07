@@ -248,7 +248,7 @@ const FreeAgentsPanelNoDeps = Html.component({
       h.div
         .class("flex flex-wrap items-center justify-between gap-2 px-5 pt-4")
         .children(
-          PlayersModes(h, { competition: competition.key, league: league.league_id, current: "players", grid: competition.draws_grid, position: model.position }),
+          PlayersModes(h, { competition: competition.key, league: league.league_id, current: "players", grid: competition.draws_grid, planner: competition.plans_moves, position: model.position }),
           offered && Budget(h, { budget: offered.budget }),
         ),
     ];

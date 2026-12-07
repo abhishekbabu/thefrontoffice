@@ -16,7 +16,7 @@ How a gameweek is gathered lives in `week.py`, how a player reads in
 `views.py`, what he is worth in `worth.py`, what to do about it in
 `actions.py`, the season and the table in `league.py`, the model's text in
 `prompt.py` and the rules of the game in `rules.py`; the gameweeks ahead in
-`outlook.py`, a head-to-head tie as the simulation reads it in `forecast.py`,
+`outlook.py`, the moves planned over them in `planner.py`, a head-to-head tie as the simulation reads it in `forecast.py`,
 and a player's news in `news.py`. This is the port.
 """
 
@@ -34,6 +34,7 @@ from thefrontoffice.adapters.outbound.competitions.premier_league import (
     grid,
     league,
     outlook,
+    planner,
     pregame,
     prompt,
     teammates,
@@ -66,6 +67,7 @@ from thefrontoffice.domain.models import (
     MatchupInput,
     MoveBudget,
     Outlook,
+    PlanInputs,
     PlayedMatchup,
     PlayerCard,
     PlayerDetail,
@@ -327,6 +329,13 @@ class FPLProvider:
             budget.transfers(free, TRANSFER_HIT, chip=active.label if active else None),
             *budget.chips([chip.label for chip in chips_left(issued, played, week)]),
         ]
+
+    def plan_inputs(self, league_id: str) -> PlanInputs:
+        """The gameweeks of the horizon, the to-do list's transfers with what each adds in every one of them, the free
+        transfers and the chips left, for the planner (`planner.py`); no gameweeks once the season is over."""
+        plan, _ = self._plan(league_id)
+        over = all(g.finished for g in self.client.get_gameweeks())
+        return planner.inputs(plan, self.move_budget(league_id), over=over)
 
     def _plan(self, league_id: str) -> tuple[Plan, Lineup]:
         """What the gameweek still open is decided on, and the best eleven for it, never selling an untouchable.

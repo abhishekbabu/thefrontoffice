@@ -6,7 +6,7 @@ describe("offers", () => {
     expect(offers({ finds_trades: false, draws_grid: true }, "trades")).toBe(false);
     expect(offers({ finds_trades: true, draws_grid: true }, "trades")).toBe(true);
 
-    for (const view of VIEWS.filter((v) => v !== "trades")) {
+    for (const view of VIEWS.filter((v) => v !== "trades" && v !== "planner")) {
       expect(offers({ finds_trades: false, draws_grid: true }, view)).toBe(true);
     }
   });
@@ -14,5 +14,10 @@ describe("offers", () => {
   it("offers the schedule grid only where the competition draws one", () => {
     expect(offers({ finds_trades: true, draws_grid: false }, "grid")).toBe(false);
     expect(offers({ finds_trades: true, draws_grid: true }, "grid")).toBe(true);
+  });
+
+  it("offers the planner only where moves are planned over periods", () => {
+    expect(offers({ finds_trades: false, draws_grid: false }, "planner")).toBe(false);
+    expect(offers({ finds_trades: false, draws_grid: false, plans_moves: true }, "planner")).toBe(true);
   });
 });

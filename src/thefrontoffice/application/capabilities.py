@@ -15,6 +15,7 @@ from thefrontoffice.domain.ports import (
     ForecastProvider,
     FreshnessProvider,
     LeagueRefreshProvider,
+    MovePlanProvider,
     OfferProvider,
     OutlookProvider,
     PlayerSearchProvider,
@@ -45,6 +46,7 @@ class Capability:
 CAPABILITIES: Mapping[type[object], Capability] = {
     WireProvider: Capability("judging free agents", flag="judges_wire"),
     OutlookProvider: Capability("planning the weeks ahead", flag="plans_weeks"),
+    MovePlanProvider: Capability("planning moves over several periods", flag="plans_moves"),
     WeekBrowsingProvider: Capability("browsing other weeks", flag="browses_weeks"),
     DayBrowsingProvider: Capability("browsing a week day by day", flag="browses_days"),
     ScheduleGridProvider: Capability("drawing a schedule grid", flag="draws_grid"),

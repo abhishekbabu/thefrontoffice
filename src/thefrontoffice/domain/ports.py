@@ -34,6 +34,7 @@ from thefrontoffice.domain.models import (
     Outcomes,
     Outlook,
     PinnedLeague,
+    PlanInputs,
     PlannedMove,
     PlayedMatchup,
     PlayerCard,
@@ -580,6 +581,23 @@ class ClaimWindowProvider(Protocol):
 
         Raises:
             FrontOfficeError: the league is missing.
+        """
+        ...
+
+
+@runtime_checkable
+class MovePlanProvider(Protocol):
+    """A competition whose moves can be planned over several periods at once: transfers over gameweeks, adds over weeks.
+
+    It hands over the moves worth considering with what each adds per period, the free moves and how they
+    come back, and its boosts; the generic search (`application/planning.py`) schedules them.
+    """
+
+    def plan_inputs(self, league_id: str) -> PlanInputs:
+        """The periods ahead, the moves on offer and the allowance; no periods once the season has none left.
+
+        Raises:
+            FrontOfficeError: the league or the user's team within it is missing.
         """
         ...
 
