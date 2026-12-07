@@ -83,6 +83,7 @@ def read(state: Week, player_id: str, games: Sequence[Appearance], held: Holder)
         games=len(recent),
         measures=measures(games, meta.position),
         starts=[g.snap_share is not None and g.snap_share >= REGULAR for g in games],
+        start_source="inferred",
     )
 
 

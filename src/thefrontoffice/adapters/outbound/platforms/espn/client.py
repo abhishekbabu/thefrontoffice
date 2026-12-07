@@ -27,6 +27,9 @@ plan names, never a whole league.
 The scoreboard is read for the one thing the fantasy platforms leave out: how
 far through a game is. Sleeper says a game is under way, and nothing about
 whether that is the first minute or the last.
+
+A finished game's box score is read for the other: who started it. Sleeper's
+box score has every player's minutes and no starting five.
 """
 
 import html
@@ -34,12 +37,18 @@ import logging
 import re
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 from thefrontoffice.adapters.outbound.cache import DiskCache
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError, ESPNUnavailableError
-from thefrontoffice.adapters.outbound.platforms.espn.types import Athlete, InjuryReport, NewsArticle, ScoreboardGame
+from thefrontoffice.adapters.outbound.platforms.espn.types import (
+    Athlete,
+    InjuryReport,
+    Lineup,
+    NewsArticle,
+    ScoreboardGame,
+)
 from thefrontoffice.adapters.outbound.platforms.http import JsonApiClient
 from thefrontoffice.adapters.outbound.platforms.retry import RetryPolicy
 from thefrontoffice.adapters.outbound.platforms.timestamps import parse_utc
@@ -66,6 +75,12 @@ SCOREBOARD_TTL = timedelta(minutes=1)
 """A clock that is a minute stale is a minute of a sixty-minute game."""
 NEWS_LIMIT = 50
 """ESPN's own ceiling for one feed; asking for more returns the same fifty."""
+BOX_SCORE_TTL = timedelta(days=60)
+"""A finished game's box score, and a settled day's games: who started a game never changes once it is played."""
+SETTLED = timedelta(days=2)
+"""How far behind UTC's today a US day's games have all finished, so its list of them is kept as long as a box score."""
+FINAL = "post"
+"""ESPN's state for a game that is over."""
 HISTORY_LIMIT = 5
 """A player's injury entries this season, of which the newest is read. ESPN keeps one per player
 and updates it in place, so five is room to spare rather than a page of history."""
@@ -104,6 +119,11 @@ class ESPNSource(Protocol):
 
     def get_stories(self, articles: Sequence[NewsArticle]) -> list[NewsArticle]:
         """`articles` with each one's text read, where ESPN serves it; the rest as they were."""
+        ...
+
+    def get_lineups(self, league: str, days: Sequence[date]) -> list[Lineup]:
+        """Who played each finished game on `days` for each club, and who started it; a game that will not load is
+        left out."""
         ...
 
 
@@ -241,6 +261,33 @@ class ESPNClient:
         stamp = day.strftime("%Y%m%d")
         return self._scoreboard(f"{league}_{stamp}", league, f"dates={stamp}")
 
+    def get_lineups(self, league: str, days: Sequence[date]) -> list[Lineup]:
+        """Who played each finished game on `days` for each club, and whether he started it, off ESPN's box scores.
+
+        Two batches: each day's games (`dates=`), then each finished one's box score (`summary?event=`). Both are
+        trimmed before they are stored, a box score being half a megabyte of which each player's name and starting
+        flag are read, and kept for `BOX_SCORE_TTL` once settled. A day or game that will not load is left out and logged:
+        a start is enrichment, and the caller says what stands in for a game it has no lineup for.
+        """
+        today = datetime.now(UTC).date()
+        stamps = {f"games_{league.replace('/', '_')}_{d:%Y%m%d}": d for d in set(days)}
+        boards = self._api.cached_many(
+            {key: f"{BASE_URL}/{league}/scoreboard?dates={d:%Y%m%d}" for key, d in stamps.items()},
+            {key: BOX_SCORE_TTL if d <= today - SETTLED else SCOREBOARD_TTL for key, d in stamps.items()},
+            keep=_finished,
+        )
+        played = {event: stamps[key] for key, events in boards.values.items() for event in events}
+        scores = self._api.cached_many(
+            {f"lineups_{event}": f"{BASE_URL}/{league}/summary?event={event}" for event in played},
+            BOX_SCORE_TTL,
+            keep=_lineups,
+        )
+        return [
+            Lineup(day=played[key.removeprefix("lineups_")], club=club, started=dict(players))
+            for key, clubs in scores.values.items()
+            for club, players in clubs
+        ]
+
     def _scoreboard(self, key: str, league: str, query: str) -> list[ScoreboardGame]:
         data = self._api.cached(
             f"scoreboard_{key.replace('/', '_')}", f"{BASE_URL}/{league}/scoreboard?{query}", SCOREBOARD_TTL
@@ -272,6 +319,44 @@ def _game(event: Any) -> ScoreboardGame | None:
     except KeyError, IndexError, TypeError, ValueError:
         logger.debug(f"Skipping an unreadable ESPN scoreboard event: {str(event)[:200]}")
         return None
+
+
+def _finished(payload: Any) -> list[str]:
+    """The ids of a day's games that are over, which are the ones with a box score worth keeping."""
+    events = payload.get("events") if isinstance(payload, dict) else None
+    return [
+        str(e["id"])
+        for e in events or []
+        if isinstance(e, dict) and e.get("id") and ((e.get("status") or {}).get("type") or {}).get("state") == FINAL
+    ]
+
+
+def _lineups(payload: Any) -> list[tuple[str, list[tuple[str, bool]]]]:
+    """Each club's players who got on the floor in one box score, by ESPN's abbreviation, each with whether he
+    started; a club or player missing what is read is left out."""
+    found = []
+    teams = ((payload.get("boxscore") if isinstance(payload, dict) else None) or {}).get("players") or []
+    for team in teams:
+        try:
+            club = str(team["team"]["abbreviation"])
+            athletes = team["statistics"][0]["athletes"]
+        except KeyError, IndexError, TypeError:
+            logger.debug(f"Skipping an unreadable ESPN box score side: {str(team)[:200]}")
+            continue
+        found.append(
+            (
+                club,
+                [
+                    (str(a["athlete"]["displayName"]), bool(a.get("starter")))
+                    for a in athletes
+                    if isinstance(a, dict)
+                    and not a.get("didNotPlay")
+                    and isinstance(a.get("athlete"), dict)
+                    and a["athlete"].get("displayName")
+                ],
+            )
+        )
+    return found
 
 
 ATHLETE_ID = re.compile(r"/id/(\d+)")

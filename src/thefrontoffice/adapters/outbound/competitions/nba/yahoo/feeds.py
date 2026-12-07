@@ -3,7 +3,7 @@ seasons and box scores, and ESPN's injury report and scoreboard.
 """
 
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
@@ -39,7 +39,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import Valuer
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
-from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport, NewsArticle
+from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport, Lineup, NewsArticle
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperProjectionSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     GameProjection,
@@ -178,6 +178,17 @@ class Feeds:
             if game.state == "pre" and game.kickoff is not None
             for club in (game.home, game.away)
         }
+
+    def lineups(self, days: Collection[date]) -> list[Lineup]:
+        """Who started each finished game on `days`, off ESPN's box scores; none where its schedule would not load,
+        since a start is enrichment and each one missing is inferred from playing time instead."""
+        if not days:
+            return []
+        try:
+            return self.espn.get_lineups(NBA, sorted(days))
+        except ESPNAPIError as e:
+            logger.warning(f"Inferring every start from playing time, ESPN's box scores would not load: {e}")
+            return []
 
     def scores(self) -> BoxScores:
         """Every game in the form window, by player; none where they would not load: who has missed games in a row

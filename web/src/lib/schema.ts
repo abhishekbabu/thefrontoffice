@@ -6109,6 +6109,11 @@ export interface components {
              * @default false
              */
             new_starter: boolean;
+            /**
+             * Start Source
+             * @description Where his starts were read from (`new_starter`): reported by a box score or the game, or inferred from his playing time where none named its starters; null where no starts were read.
+             */
+            start_source: ("reported" | "inferred") | null;
         };
         /**
          * UsageTrends
