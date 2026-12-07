@@ -81,7 +81,7 @@ export const LeagueSwitcher = Html.component({
                   class: cn(
                     "relative -mx-1 flex min-w-0 items-center gap-1 rounded-md px-1 text-left hover:bg-muted",
                     // A finger's height on a phone, from a line of type.
-                    "max-md:after:absolute max-md:after:-inset-y-2.5 max-md:after:inset-x-0",
+                    "max-md:after:absolute max-md:after:-inset-y-3 max-md:after:inset-x-0",
                     pressable,
                   ),
                 }),
@@ -96,7 +96,7 @@ export const LeagueSwitcher = Html.component({
               popover
                 .popup(
                   h.div.class(
-                    "flex max-h-[min(32rem,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-1rem))] origin-(--transform-origin) flex-col overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg transition-[opacity,scale] duration-150 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0 motion-reduce:transition-none",
+                    "flex max-h-[min(32rem,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-1rem))] origin-(--transform-origin) flex-col overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg transition-opacity duration-150 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
                   ),
                 )
                 .children(
