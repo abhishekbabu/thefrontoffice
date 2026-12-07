@@ -127,7 +127,9 @@ export const Assistant = Html.component({
     const asked: Asked | null = handed && { message: handed.message, about: handed.about.map((s) => s.subject) };
 
     return h.div.class("contents").children(
+      // Not offered before any league has been open: it would only say to open one.
       !open &&
+        target !== null &&
         IconButton(h, {
           key: "open",
           props: {

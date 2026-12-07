@@ -132,7 +132,8 @@ export function Connections<M>(
           // The word carries the state; the tone only finds it.
           Badge(h, { variant: line.variant, appearance: "status", class: "w-11 justify-center" }).children(line.status),
           h.span
-            .class("min-w-0 flex-1 text-[13px]")
+            // Grows from a floor, so on a phone a remedy button wraps under it rather than squeezing it to a column.
+            .class("min-w-0 flex-[1_1_14rem] text-[13px]")
             .children(line.text, ...line.counted.map((competition) => LeagueCount(h, { key: `leagues-${competition}`, props: { competition } }))),
           line.renew &&
             RemedyAction(h, {
