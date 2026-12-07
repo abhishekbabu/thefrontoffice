@@ -78,6 +78,14 @@ def test_a_move_turns_only_the_close_categories_it_swings_most_turning_first() -
     assert [(m.key, m.flips) for m in found.moves] == [("two", ["PTS", "FG%"]), ("one", ["PTS"])]
 
 
+def test_a_move_carries_what_it_costs_beside_what_it_flips() -> None:
+    costly = _stream("one", "PTS").model_copy(update={"costs": ["BLK"]})
+
+    found = contest(Summary(actions=[costly]), _forecast({"PTS": 0.5, "BLK": 0.5}), CATEGORIES)
+
+    assert [(m.flips, m.costs) for m in found.moves] == [(["PTS"], ["BLK"])]
+
+
 def test_a_move_carries_the_day_it_is_made_for() -> None:
     dated = _stream("dated", "PTS").model_copy(update={"day": date(2026, 2, 12)})
 

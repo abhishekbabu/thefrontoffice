@@ -1,7 +1,8 @@
-import { HtmlPlay } from "@effect/ui/html/testing";
+import { Html } from "@effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { Scoreboard, type Contest, type ContestLine, type ScoreDay } from "@/components/league/matchup/scoreboard";
 import type { CategoryLine } from "@/lib/types";
 import { page, showing } from "@/test/play";
@@ -17,7 +18,7 @@ const CATEGORIES: Contest = {
   win: 0.12,
   margin,
   lines: [line("BLK", 0.73, "close"), line("PTS", 0.99, "safe", true), line("FG%", 0.0, "lost"), line("REB", 0.12, "lost")],
-  moves: [{ key: "a", title: "Shead for Gobert", flips: ["BLK"], win_change: null, day: null }],
+  moves: [{ key: "a", title: "Shead for Gobert", flips: ["BLK"], costs: ["AST"], win_change: null, day: null }],
   games_mine: 35,
   games_theirs: 33,
 };
@@ -35,11 +36,36 @@ it.layer(page(), { buildPerTest: true })("Scoreboard", (it) => {
 
       assert.include(text, "chase 1 · safe 1 · lost 2");
 
-      assert.match(text, /BLK43–39◐ close 73%↳ Shead for Gobert/);
+      assert.match(text, /BLK43–39◐ close 73%↳ Shead for Gobert flips BLK · costs AST/);
 
       assert.include(text, "● locked 99%");
 
       assert.include(text, "Games left 35–33");
+    }),
+  );
+
+  it.effect("opens a flipping move from its line, and adds nothing under a close category no move flips", () =>
+    Effect.gen(function* () {
+      const opening = Html.component({ name: "Opening", model: Schema.Array(Schema.String), message: Schema.String }).make({
+        init: () => [],
+        update: ($, key) => [...$.model, key],
+        view: (h, opened) =>
+          h.div(
+            Scoreboard(h, {
+              contest: { ...CATEGORIES, lines: [...CATEGORIES.lines, line("AST", 0.4, "close")] },
+              onMove: (key) => key,
+            }),
+            h.output(opened.join(",")),
+          ),
+      });
+
+      const play = yield* HtmlPlay.make(opening, {});
+
+      assert.notMatch(play.root.text(), /AST.*↳/);
+
+      yield* play.click(HtmlLocator.role("button", { name: /Shead for Gobert flips BLK/ }));
+
+      assert.deepStrictEqual(play.root.all(Locator.tag("output")).map((node) => Locator.textOf(node)), ["a"]);
     }),
   );
 
@@ -78,7 +104,7 @@ it.layer(page(), { buildPerTest: true })("Scoreboard", (it) => {
         win: 0.55,
         margin,
         lines: [],
-        moves: [{ key: "s", title: "Start X over Y", flips: [], win_change: 0.028, day: null }],
+        moves: [{ key: "s", title: "Start X over Y", flips: [], costs: [], win_change: 0.028, day: null }],
         games_mine: null,
         games_theirs: null,
       });

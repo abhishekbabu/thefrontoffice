@@ -1636,6 +1636,17 @@ def test_a_category_leagues_start_lists_the_close_categories_taking_it_back_woul
     ]
 
 
+def test_a_category_leagues_start_lists_the_close_categories_it_gives_up() -> None:
+    """Undone, Benched's game is off the week: points falls to 40%, and rebounds rise to 60%, which the start
+    therefore costs."""
+    chances = dict.fromkeys((c.label for c in CATEGORIES), 0.5)
+    forecast = FakeForecast(chances, moved=chances | {"PTS": 0.4, "REB": 0.6})
+
+    [start] = [a for a in _categories(forecast).summary("").actions or [] if a.kind == "lineup"]
+
+    assert (start.swings, start.costs) == (["PTS"], ["REB"])
+
+
 def test_a_points_leagues_start_is_not_priced_category_by_category() -> None:
     forecast = FakeForecast(win=0.5)
     yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[STREAMER], weights=WEIGHTS)

@@ -1121,6 +1121,11 @@ export interface components {
              */
             swings: string[];
             /**
+             * Costs
+             * @description The categories this week's contest is won on that the move pushes the other way, as `swings` names them: what it gives up for them. Empty in a points week, and where it was not priced.
+             */
+            costs: string[];
+            /**
              * Day
              * @description The day the move is made for, where a lineup is set day by day: a start's, an add's. None for one that holds whatever the day, and where lineups are set by the week.
              */
@@ -1632,6 +1637,11 @@ export interface components {
              * @description The close categories it pushes your way, by the league's name; empty in a points week, where the one margin it moves is `win_change`.
              */
             flips: string[];
+            /**
+             * Costs
+             * @description The categories it pushes the other way (`Action.costs`), by the league's name.
+             */
+            costs: string[];
             /**
              * Win Change
              * @description What it does to the chance of winning the week.

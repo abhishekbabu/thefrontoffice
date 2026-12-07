@@ -81,7 +81,7 @@ def figure(value: float, places: int | None) -> str:
 def _category_moves(actions: list[Action], turnable: set[str]) -> list[ContestMove]:
     """Each move that pushes a close, unsettled category your way, the one turning most first."""
     moves = [
-        ContestMove(key=a.key or a.title, title=a.title, flips=flips, win_change=a.win_change, day=a.day)
+        ContestMove(key=a.key or a.title, title=a.title, flips=flips, costs=a.costs, win_change=a.win_change, day=a.day)
         for a in actions
         if (flips := [name for name in a.swings if name in turnable])
     ]
