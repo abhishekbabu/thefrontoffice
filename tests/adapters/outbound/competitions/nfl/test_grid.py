@@ -105,3 +105,46 @@ def test_the_positions_read_are_the_lineups_own_less_flex_kickers_and_defenses()
         "WR",
         "TE",
     ]
+
+
+def test_each_week_reads_its_defenses_as_they_stood_entering_it_and_a_later_week_as_of_the_latest_played() -> None:
+    """Week 1: Miami gives backs 20, Kansas City 10. Week 2: Kansas City gives 50. So entering week 2 Miami is the
+    softer, entering week 3 Kansas City; week 4 is after the next to be played and reads week 2's ranks, saying so."""
+    lines = [
+        game_line("m1", 1, position="RB", team="NE", opponent="MIA", pts_ppr=20.0),
+        game_line("k1", 1, position="RB", team="LV", opponent="KC", pts_ppr=10.0),
+        game_line("k2", 2, position="RB", team="LV", opponent="KC", pts_ppr=50.0),
+    ]
+    schedule = [sched(w, f"2026-09-{10 + w:02d}", "KC", "BUF") for w in (2, 3, 4)]
+    roster = SleeperRoster(roster_id=1, owner_id=SLEEPER_USER_ID, player_ids=[], starter_ids=[])
+    state = week_of(LEAGUE, roster, [], {}, week=2, lines=lines)
+
+    found = grid.grid(state, _schedule(schedule), 2)
+    buf = next(r for r in found.rows if r.club == "BUF")
+    ranks = [[(s.rank, s.detail) for s in week[0].strength if s.position == "RB"] for week in buf.games[:3]]
+
+    assert [r[0][0] for r in ranks] == [2, 1, 1]
+    assert ranks[2][0][1].endswith("rank as of W2")
+    assert not ranks[1][0][1].endswith("rank as of W2")
+    assert "as of W2" in found.note
+
+
+def test_each_week_marks_its_own_fantasy_opponent_and_the_clubs_they_hold() -> None:
+    roster = SleeperRoster(roster_id=1, owner_id=SLEEPER_USER_ID, player_ids=["b1"], starter_ids=[])
+    rival = SleeperRoster(roster_id=2, owner_id="rival", player_ids=["m1", "m2"], starter_ids=[])
+    players = {
+        "b1": PlayerMeta(player_id="b1", name="Bill", position="RB", team="BUF"),
+        "m1": PlayerMeta(player_id="m1", name="Mo", position="RB", team="MIA"),
+        "m2": PlayerMeta(player_id="m2", name="Max", position="WR", team="MIA"),
+    }
+    state = week_of(LEAGUE, roster, [], players, week=13, lines=LINES)
+
+    found = grid.grid(state, _schedule(), 13, {15: rival})
+    by_week = {p.key: p for p in found.periods}
+
+    assert by_week["15"].against == {"MIA": 2}
+    assert by_week["15"].facing
+    assert (by_week["13"].facing, by_week["13"].against) == ("", {})
+    # Your own players stay on the row; an opponent's are the week's.
+    buf = next(r for r in found.rows if r.club == "BUF")
+    assert (buf.yours, buf.theirs) == (1, 0)

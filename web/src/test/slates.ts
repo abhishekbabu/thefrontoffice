@@ -17,6 +17,8 @@ export const period = (key: string, label: string, extra: Partial<Period> = {}):
   theirs: null,
   open: null,
   fits: [],
+  facing: "",
+  against: {},
   ...extra,
 });
 
@@ -93,6 +95,7 @@ export const WEEK: ScheduleGrid = {
         ranked(1, 30, "", "good", "softest of 30"),
         ranked(1, 30, "PG", "good", "the most to PGs"),
         ranked(2, 30, "SG", "good", "2nd-most to SGs"),
+        ranked(9, 30, "SF", "neutral", "9th-most to SFs"),
         ranked(30, 30, "C", "warning", "the fewest to Cs"),
       ],
       PHX: [ranked(30, 30, "", "warning", "toughest of 30")],

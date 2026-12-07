@@ -46,15 +46,19 @@ describe("strengthOf", () => {
     assert.deepInclude(bos && strengthOf(bos, []), { tone: "good", rank: 1, detail: "softest of 30" });
   });
 
-  it("reads the positions picked: their shared tone, neutral where they differ, each said", () => {
+  it("reads one position picked by its own rank and tone", () => {
     assert.deepInclude(bos && strengthOf(bos, ["C"]), { tone: "warning", rank: 30 });
+  });
 
-    assert.deepInclude(bos && strengthOf(bos, ["PG", "SG"]), { tone: "good", detail: "the most to PGs; 2nd-most to SGs" });
+  it("reads several positions picked by their average rank on the scale, each still said", () => {
+    // PG 1 and SF 9 of 30: 5 on average, inside the softest quarter though SF alone is middling.
+    assert.deepInclude(bos && strengthOf(bos, ["PG", "SF"]), { tone: "good", rank: 5, detail: "the most to PGs; 9th-most to SFs" });
 
-    assert.deepInclude(bos && strengthOf(bos, ["PG", "C"]), { tone: "neutral" });
+    // PG 1 and C 30: 15.5 on average, the middle of the scale.
+    assert.deepInclude(bos && strengthOf(bos, ["PG", "C"]), { tone: "neutral", rank: 16 });
   });
 
   it("falls back to every position where none picked is read", () => {
-    assert.deepInclude(bos && strengthOf(bos, ["SF"]), { tone: "good", detail: "softest of 30" });
+    assert.deepInclude(bos && strengthOf(bos, ["PF"]), { tone: "good", detail: "softest of 30" });
   });
 });

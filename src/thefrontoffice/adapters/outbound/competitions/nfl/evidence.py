@@ -202,6 +202,21 @@ class Evidence:
     passers: dict[tuple[str, int], str] = field(default_factory=dict)
     """Each club's quarterback by the end of each week's game, by (club, week): who starts the next (`_passers`)."""
 
+    lines: tuple[GameLine, ...] = ()
+    """The season's played game lines it was read from: what a defense's record as of an earlier week reads."""
+
+    scoring: str = ""
+    """The scoring key those lines are counted in."""
+
+    @property
+    def latest(self) -> int:
+        """The latest week it has a line from; 0 before any."""
+        return max((line.week for line in self.lines), default=0)
+
+    def allowed_before(self, week: int) -> dict[tuple[str, str], Matchup]:
+        """Every defense's record as it stood entering `week`: ranked from the weeks before it alone."""
+        return _allowed([line for line in self.lines if line.week < week], self.scoring)
+
     def matchup(self, player: Projection) -> Matchup | None:
         return self.allowed.get((player.opponent, player.position)) if player.opponent else None
 
@@ -241,6 +256,8 @@ def gather(lines: Sequence[GameLine], scoring: str, out: Collection[str] = froze
         trends=_trends(lines, out),
         appearances=appearances,
         passers=_passers(lines),
+        lines=tuple(lines),
+        scoring=scoring,
     )
 
 

@@ -53,7 +53,8 @@ export function playingOn(rows: readonly Row[], checked: readonly string[], days
  * The grid's answer in one line: where the league counts open slots, the
  * clubs with the most games that fit your lineup; elsewhere the easiest run
  * against the positions picked through the league's marked periods (all of
- * them where none is marked). Empty where nothing ranks.
+ * them where none is marked); where nothing ranks, the clubs with the most
+ * games over those periods.
  */
 export function takeaway(grid: ScheduleGrid, rows: readonly Row[], picked: readonly string[]): string {
   if (grid.periods.some((p) => p.open !== null)) {
@@ -72,12 +73,19 @@ export function takeaway(grid: ScheduleGrid, rows: readonly Row[], picked: reado
     return ranks.length ? [{ club: r.club, mean: ranks.reduce((a, b) => a + b, 0) / ranks.length }] : [];
   });
 
-  if (!ranked.length) return "";
-
-  const easiest = ranked.sort((a, b) => a.mean - b.mean || a.club.localeCompare(b.club)).slice(0, 2).map((r) => r.club);
   const first = grid.periods[shown[0] ?? 0]?.label ?? "";
   const last = grid.periods[shown[shown.length - 1] ?? 0]?.label ?? "";
   const span = first === last ? first : `${first}–${last}`;
+
+  if (!ranked.length) {
+    const games = rows.map((r) => ({ club: r.club, n: shown.reduce((sum, i) => sum + (r.games[i]?.length ?? 0), 0) }));
+    const most = Math.max(0, ...games.map((g) => g.n));
+    const leaders = games.flatMap((g) => (g.n === most ? [g.club] : []));
+
+    return most === 0 ? "" : `Most games ${span}: ${leaders.slice(0, 3).join(", ")} (${most})`;
+  }
+
+  const easiest = ranked.sort((a, b) => a.mean - b.mean || a.club.localeCompare(b.club)).slice(0, 2).map((r) => r.club);
 
   return `Easiest ${picked.length ? `${picked.join("/")} ` : ""}run ${span}: ${easiest.join(", ")}`;
 }
