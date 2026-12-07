@@ -14,6 +14,7 @@ import { AsyncResult } from "effect/reactivity";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { CompareProvider, CompareProviderMessage } from "@/components/league/compare-provider";
 import { PlayerActions } from "@/components/league/drawer/actions";
+import { PickupVerdict } from "@/components/league/drawer/pickup";
 import { LatestHeadline, PlayerVerdict } from "@/components/league/drawer/verdict";
 import { MoveRow } from "@/components/league/move";
 import { Headlines, Portrait, TableOfStats, TeamLine, facts } from "@/components/league/player-parts";
@@ -258,6 +259,14 @@ export const PlayerDrawer = Html.component({
         detail &&
           h.div.class("flex flex-col border-b border-border pt-3").children(
             PlayerVerdict(h, detail),
+            // One to bring in — nobody holds him, or the game lets anyone hold him (FPL) — judged as the
+            // to-do list and the wire judge him. A rival's player is no add, so asks nothing.
+            !detail.market &&
+              (detail.available || detail.owner === "") &&
+              PickupVerdict(h, {
+                key: `pickup-${detail.player_id}`,
+                props: { competition, league, player: id, available: detail.available },
+              }),
             latest && LatestHeadline(h, latest),
             PlayerActions(h, {
               key: `actions-${detail.player_id}`,

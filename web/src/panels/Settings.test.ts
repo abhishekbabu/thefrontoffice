@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw";
 import type { CaptureStatus, Setting, SettingsGroup } from "@/lib/types";
 import { SettingsEvents, SettingsPanel } from "@/panels/Settings";
 import { SetBookmark } from "@/panels/settings-sync";
+import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { server } from "@/test/server";
 
@@ -376,6 +377,27 @@ describe("Saving", () => {
         yield* play.click(HtmlLocator.role("button", { name: "Back" }));
 
         assert.deepStrictEqual(play.root.emitted, [SettingsEvents.RequestedBack()]);
+      }),
+    );
+  });
+});
+
+describe("Connections", () => {
+  it.layer(page(), { buildPerTest: true })("league counts", (it) => {
+    it.effect("counts a platform's leagues from the list the league switcher reads", () =>
+      Effect.gen(function* () {
+        server.use(
+          // Read through its API, not a browser sync.
+          http.get("*/api/settings", () => HttpResponse.json([{ ...group("NFL on Sleeper", "platforms", "sleeper"), syncs: false }])),
+          http.get("*/api/competitions", () =>
+            HttpResponse.json([competitionOf({ key: "nfl-sleeper", platform: "sleeper", configured: true })]),
+          ),
+          http.get("*/api/competitions/nfl-sleeper/leagues", () => HttpResponse.json([leagueOf("1"), leagueOf("2")])),
+        );
+
+        const play = yield* HtmlPlay.make(SettingsPanel, {});
+
+        yield* play.expect(Locator.text("NFL on Sleeper · connected · 2 leagues")).toExist();
       }),
     );
   });

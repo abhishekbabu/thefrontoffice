@@ -7,13 +7,15 @@
  * status and the label of the control that renews it — so a new platform
  * needs nothing here.
  */
-import type { Html } from "@effect/ui/html";
+import { Html } from "@effect/ui/html";
+import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/controls/button";
 import { Card } from "@/components/ui/card";
 import { RemedyAction } from "@/components/ui/error-note";
 import type { ApiError } from "@/lib/api";
+import { ListLeagues } from "@/lib/queries/app";
 import type { Variant } from "@/lib/tone";
 import type { CaptureStatus, Competition, SettingsGroup } from "@/lib/types";
 import { syncState } from "@/panels/settings-sync";
@@ -29,6 +31,8 @@ export interface Connection {
   readonly platform: string;
   /** Whether it needs a key set before it reads anything. */
   readonly unset: boolean;
+  /** The competitions whose leagues it counts, by key: a platform read through its API, once it has credentials. */
+  readonly counted: readonly string[];
 }
 
 /**
@@ -59,6 +63,7 @@ export function connections(
       renew: "",
       platform: "",
       unset: models.length === 0,
+      counted: [],
     },
   ];
 }
@@ -77,10 +82,13 @@ function platformLine(group: SettingsGroup, capture: CaptureStatus | null, compe
       renew: method?.renew ?? "",
       platform: group.platform,
       unset: false,
+      // Its sync already says how many leagues it read.
+      counted: [],
     };
   }
 
-  const set = competitions.some((c) => c.platform === group.platform && c.configured);
+  const carried = competitions.filter((c) => c.platform === group.platform && c.configured);
+  const set = carried.length > 0;
 
   return {
     key: group.title,
@@ -90,6 +98,7 @@ function platformLine(group: SettingsGroup, capture: CaptureStatus | null, compe
     renew: "",
     platform: group.platform,
     unset: !set,
+    counted: carried.map((c) => c.key),
   };
 }
 
@@ -122,7 +131,9 @@ export function Connections<M>(
         .children(
           // The word carries the state; the tone only finds it.
           Badge(h, { variant: line.variant, appearance: "status", class: "w-11 justify-center" }).children(line.status),
-          h.span.class("min-w-0 flex-1 text-[13px]").children(line.text),
+          h.span
+            .class("min-w-0 flex-1 text-[13px]")
+            .children(line.text, ...line.counted.map((competition) => LeagueCount(h, { key: `leagues-${competition}`, props: { competition } }))),
           line.renew &&
             RemedyAction(h, {
               key: `renew-${line.key}`,
@@ -133,3 +144,27 @@ export function Connections<M>(
     ),
   );
 }
+
+/** "N leagues", as many as a phrase says it. */
+export function leagues(count: number): string {
+  return `${count} league${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * How many leagues one competition holds, after its line: " · 1 league". Read
+ * from the list the league switcher loads, so it costs no read of its own;
+ * nothing until it has answered, or where it cannot.
+ */
+const LeagueCount = Html.component({
+  name: "LeagueCount",
+  props: Schema.Struct({ competition: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: { leagues: { query: ListLeagues, args: ({ props }) => ({ competition: props.competition }) } },
+  restore: false,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    AsyncResult.isSuccess(h.queries.leagues) ? h.span(` · ${leagues(h.queries.leagues.value.length)}`) : h.span.class("contents"),
+});

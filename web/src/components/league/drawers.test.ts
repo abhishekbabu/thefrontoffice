@@ -24,6 +24,8 @@ function answering() {
     http.get("*/roster", () => HttpResponse.json([])),
     // His drawer reads the moves planned for him.
     http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+    // And the to-do list, for a move bringing him in.
+    http.get("*/week", () => HttpResponse.json({ actions: [] })),
   );
 }
 

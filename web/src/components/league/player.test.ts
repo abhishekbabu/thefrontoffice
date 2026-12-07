@@ -7,6 +7,7 @@ import { shopping } from "@/components/league/drawer/actions";
 import { verdictReason } from "@/components/league/drawer/verdict";
 import { Drawers, playerDrawer, type DrawerState } from "@/components/league/drawers";
 import type { PlayerCard, PlayerDetail } from "@/lib/types";
+import { actionOf } from "@/test/actions";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { playerDetail, role } from "@/test/players";
@@ -63,6 +64,8 @@ function answering(detail: PlayerDetail, tabs: Record<string, PlayerDetail> = {}
     http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
     http.get("*/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
     http.get("*/competitions", () => HttpResponse.json([{ ...NFL, finds_trades: true, shops_players: true }])),
+    http.get("*/week", () => HttpResponse.json({ actions: [] })),
+    http.get("*/free-agents", () => HttpResponse.json({ players: [], picks: [] })),
   );
 }
 
@@ -374,6 +377,37 @@ describe("the player drawer", () => {
 
         // An untouchable is never shopped.
         yield* play.expect(HtmlLocator.role("link", { name: "Shop him" })).toBeAbsent();
+      }),
+    );
+  });
+
+  it.layer(page(), { buildPerTest: true })("a player to bring in", (it) => {
+    it.effect("opens on the to-do list's verdict on adding him: what for, why, and who goes", () =>
+      Effect.gen(function* () {
+        const add = actionOf({
+          key: "add-allen",
+          pickup: "keeper",
+          reason: "Starting again; 34.1 minutes over his last 5.",
+          players: [
+            { side: "in", player_id: ALLEN.player_id, name: ALLEN.name, position: "QB", team: "BUF", held: "free agent", figures: [], as_of: null },
+            { side: "out", player_id: "9", name: "Bench Guy", position: "QB", team: "NYJ", held: "bench", figures: [], as_of: null },
+          ],
+        });
+
+        answering({ ...ALLEN, available: true });
+
+        server.use(
+          http.get("*/week", () => HttpResponse.json({ actions: [add] })),
+          // He is nobody's, so his drawer offers to watch him.
+          http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+          http.get("*/free-agents", () => HttpResponse.json({ players: [], picks: [] })),
+        );
+
+        const play = yield* opened();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text("Keeper"))).toExist();
+
+        yield* play.expect(Locator.inside(drawer, Locator.text(`${add.reason} Drop Bench Guy.`))).toExist();
       }),
     );
   });
