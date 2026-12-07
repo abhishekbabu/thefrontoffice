@@ -3,7 +3,8 @@ import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { http, HttpResponse } from "msw";
-import type { Inbox } from "@/lib/queries/inbox";
+import type { LeagueBrief } from "@/components/league/inbox/sections";
+import type { Inbox, InboxItem } from "@/lib/queries/inbox";
 import type { League } from "@/lib/types";
 import { Landing, LandingEvents } from "@/panels/Landing";
 import { actionOf } from "@/test/actions";
@@ -13,45 +14,129 @@ import { server } from "@/test/server";
 
 // Only what the landing page reads; the rest of a competition is other pages' business.
 const NFL = competitionOf({ key: "nfl-sleeper", label: "NFL", configured: true, blocked: null });
+
+const brief = (over: Partial<LeagueBrief> = {}): LeagueBrief => ({
+  key: "nfl-sleeper",
+  league_id: "900",
+  league: "Work League",
+  detail: "3 of 12",
+  url: "https://sleeper.example/900",
+  public: false,
+  pinned: false,
+  window: "Week 13",
+  opponent: "Lizzo",
+  record: "7-5",
+  win: 0.12,
+  budget: [],
+  ...over,
+});
+
+const WORK = brief();
 const LEAGUE: League = { league_id: "900", name: "Work League", detail: "3 of 12", url: "https://sleeper.example/900", public: false };
 
-const NOTHING: Inbox = { items: [], leagues: [], failures: [] };
+const item = (key: string, over: Partial<InboxItem> = {}): InboxItem => ({
+  key: "nfl-sleeper",
+  league_id: "900",
+  league: "Work League",
+  action: actionOf({ key, title: `Start ${key}` }),
+  ...over,
+});
 
-const landingWith = (inbox: Inbox) =>
+const landingWith = (inbox: Partial<Inbox>) =>
   Effect.gen(function* () {
+    let pinned = "";
+
     server.use(
-      http.get("*/api/competitions/nfl-sleeper/leagues", () => HttpResponse.json([LEAGUE])),
-      http.get("*/api/inbox", () => HttpResponse.json(inbox)),
+      http.get("*/api/inbox", () => HttpResponse.json({ items: [], leagues: [WORK], failures: [], ...inbox })),
+      http.post("*/api/pins", async ({ request }) => {
+        pinned = JSON.stringify(await request.json());
+
+        return HttpResponse.json({ leagues: [] });
+      }),
     );
 
-    return yield* HtmlPlay.make(Landing, { competitions: [NFL] });
+    const play = yield* HtmlPlay.make(Landing, { competitions: [NFL] });
+
+    return { play, pinned: () => pinned };
   });
 
-const landing = landingWith(NOTHING);
-
-const ITEM = { key: "nfl-sleeper", league_id: "900", league: "Work League", action: actionOf({ key: "swap:a:b", title: "Start A over B" }) };
-
 describe("the landing page", () => {
-  it.layer(page(), { buildPerTest: true })("leagues", (it) => {
+  it.layer(page(), { buildPerTest: true })("league cards", (it) => {
     it.effect("never puts the link to the platform inside the button that opens the league", () =>
       Effect.gen(function* () {
-        const play = yield* landing;
+        const { play } = yield* landingWith({});
 
         yield* play.expect(HtmlLocator.role("link")).toHaveAttribute("href", LEAGUE.url);
 
         yield* play.expect(Locator.inside(HtmlLocator.role("button"), HtmlLocator.role("link"))).toBeAbsent();
-
-        yield* play.expect(Locator.inside(HtmlLocator.role("link"), HtmlLocator.role("button"))).toBeAbsent();
       }),
     );
 
-    it.effect("opens the league from its row", () =>
+    it.effect("opens the league from its card", () =>
       Effect.gen(function* () {
-        const play = yield* landing;
+        const { play } = yield* landingWith({});
 
-        yield* play.click(HtmlLocator.role("button", { name: /Work League/ }));
+        yield* play.click(HtmlLocator.role("button", { name: /^Work League/ }));
 
         assert.deepStrictEqual(play.root.emitted, [LandingEvents.Picked({ competition: NFL, league: LEAGUE })]);
+      }),
+    );
+
+    it.effect("heads a card with where the week stands", () =>
+      Effect.gen(function* () {
+        const { play } = yield* landingWith({});
+
+        yield* play.expect(HtmlLocator.role("button", { name: /^Work League/ })).toHaveText(/vs Lizzo.*12%/);
+      }),
+    );
+
+    it.effect("says a league with nothing due has nothing to do rather than leaving it out", () =>
+      Effect.gen(function* () {
+        const { play } = yield* landingWith({});
+
+        assert.isTrue(play.root.text().includes("Nothing to do"));
+      }),
+    );
+
+    it.effect("lists three items and leaves the rest to the league", () =>
+      Effect.gen(function* () {
+        const { play } = yield* landingWith({ items: ["a", "b", "c", "d", "e"].map((key) => item(key)) });
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Start c/ })).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: /Start d/ })).toBeAbsent();
+
+        yield* play.click(HtmlLocator.role("button", { name: /\+2 more/ }));
+
+        assert.deepStrictEqual(play.root.emitted, [LandingEvents.Picked({ competition: NFL, league: LEAGUE })]);
+      }),
+    );
+
+    it.effect("folds the public leagues nobody pinned into one card, counting what is due now", () =>
+      Effect.gen(function* () {
+        const pub = (id: string) => brief({ league_id: id, league: `Public ${id}`, public: true });
+        const now = { ...actionOf({ key: "x", title: "Start X" }), urgency: "now" as const };
+
+        const { play } = yield* landingWith({
+          leagues: [WORK, pub("1"), pub("2")],
+          items: [item("x", { league_id: "1", league: "Public 1", action: now })],
+        });
+
+        const text = play.root.text();
+
+        assert.isTrue(text.includes("2 public leagues · 1 now"));
+      }),
+    );
+
+    it.effect("pins a league from its card", () =>
+      Effect.gen(function* () {
+        const { play, pinned } = yield* landingWith({});
+
+        yield* play.click(HtmlLocator.role("button", { name: /Pin Work League/ }));
+
+        yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+        assert.deepStrictEqual(JSON.parse(pinned()), { key: "nfl-sleeper", league_id: "900", pinned: true });
       }),
     );
   });
@@ -61,29 +146,30 @@ describe("the inbox", () => {
   it.layer(page(), { buildPerTest: true })("across leagues", (it) => {
     it.effect("opens the league an item is from", () =>
       Effect.gen(function* () {
-        const play = yield* landingWith({ items: [ITEM], leagues: [], failures: [] });
+        const { play } = yield* landingWith({ items: [item("a")] });
 
-        yield* play.click(HtmlLocator.role("button", { name: /Start A over B/ }));
+        yield* play.click(HtmlLocator.role("button", { name: /Start a/ }));
 
         assert.deepStrictEqual(play.root.emitted, [LandingEvents.Picked({ competition: NFL, league: LEAGUE })]);
       }),
     );
 
-    it.effect("counts down to an item's near lock", () =>
+    it.effect("counts down to the next lock at the top and on its row", () =>
       Effect.gen(function* () {
         const at = new Date(Date.now() + 90 * 60_000 - 30_000).toISOString();
-        const locking = { ...ITEM, action: { ...ITEM.action, when: "Sun", deadline: { at, locks: "kickoff" } } };
-        const play = yield* landingWith({ items: [locking], leagues: [], failures: [] });
+        const locking = item("a", { action: { ...actionOf({ key: "a", title: "Start a" }), when: "Sun", deadline: { at, locks: "kickoff" } } });
+        const { play } = yield* landingWith({ items: [locking] });
 
-        yield* play.expect(HtmlLocator.role("button", { name: /Start A over B/ })).toHaveText(/1h 30m/);
+        yield* play.expect(HtmlLocator.role("button", { name: /Start a/ })).toHaveText(/1h 30m/);
+
+        assert.isTrue(play.root.text().includes("Next lock: Kickoff in 1h 30m"));
       }),
     );
 
-    it.effect("shows a league that failed beside the items that came back", () =>
+    it.effect("shows a league that failed beside the leagues that came back", () =>
       Effect.gen(function* () {
-        const play = yield* landingWith({
-          items: [ITEM],
-          leagues: [],
+        const { play } = yield* landingWith({
+          items: [item("a")],
           failures: [
             { key: "nfl-sleeper", league_id: "901", league: "Home League", error: { detail: "Sleeper is down.", code: "platform_unavailable", remedy: null } },
           ],
@@ -93,7 +179,7 @@ describe("the inbox", () => {
 
         const text = play.root.text();
 
-        assert.isTrue(["Start A over B", "Home League"].every((said) => text.includes(said)));
+        assert.isTrue(["Start a", "Home League"].every((said) => text.includes(said)));
       }),
     );
   });

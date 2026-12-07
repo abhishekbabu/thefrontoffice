@@ -61,10 +61,12 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   row is one fixed height on both teams: a line a row may lack (today's game, its
   kickoff, a score, a line of category figures) keeps its room blank, and long
   text truncates, so slot N on your side sits beside slot N on theirs.
-- **Inbox**: the landing page leads with every league's to-do items due this week,
-  soonest lock first (a player's kickoff or tip-off, or the FPL gameweek deadline),
-  then by win chance gained; a lock under a day away counts down there and on
-  Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
+- **Inbox**: the landing page is one card per league: its week, opponent, record,
+  win chance and moves left, then its first 3 items due this week, soonest lock first
+  (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
+  gained. Pinned leagues come first, then private ones; public leagues fold into one
+  card. The next lock counts down at the top, and a lock under a day away counts down
+  on its row and on Matchup ("Kickoff in 2h 15m"). A league that fails shows its own error.
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
@@ -188,7 +190,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   link to it, and it can be carried over to this page. A measure over each
   player's latest games shares one row whatever his window ("82% (last 3)"
   beside "46% (last 2)").
-- **Rosters**: any team's squad, yours by default, each player with his Playoffs run as on the wire
+- **Rosters**: any team's squad, yours by default (a team picker), the table first: status carries the return day
+  and role, a chip only for a strong call or a drop the to-do list makes, per-stat columns behind Stats, and the lock
+  toggled on your own rows; on a phone, Act on then Starting / Bench / Out. Plans, Returns and the weeks ahead
+  follow, Plans and Returns folded to a line. Each player with his Playoffs run as on the wire
   (NBA: his club's games over the playoff weeks left, each weighed ±10% by the opponent's defense of his
   position, against the median club's; also in his drawer), a Trade call (Sell high, Hold, Buy low;
   NBA, NFL) — his last few games (NBA 5, NFL 3) 20%+ over his season and last season (NBA 10+ games,
