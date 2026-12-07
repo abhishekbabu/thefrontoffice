@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 const trade = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "Trade by Rival ↔ Me" });

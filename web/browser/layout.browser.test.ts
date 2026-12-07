@@ -1,4 +1,5 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, type Page } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 /**
@@ -116,9 +117,6 @@ const COUNT_SHIFTS = () => {
 const shifted = (page: Page) =>
   page.evaluate(() => new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.shifted)))));
 
-/** The pages the tour opens, by the chunk each loads from. */
-const CHUNKS = ["Rosters-", "FreeAgents-", "Compare-", "Trades-", "LeaguePanel-", "Schedule-", "Activity-", "Fixtures-"];
-
 /** Every section, then every League tab, then Players' modes, from Today. */
 const ROUTE: [string, string][] = [
   ["Sections", "Roster"],
@@ -144,10 +142,8 @@ async function tour(page: Page) {
   await expect(page.locator("main").getByText("Pick up Wide Nine").first()).toBeVisible();
 
   // Every page's code arrived, as it does in the background once a visit's first page is up.
-  await page.waitForFunction(
-    (chunks) => chunks.every((chunk) => performance.getEntriesByType("resource").some((r) => r.name.includes(`/assets/${chunk}`))),
-    CHUNKS,
-  );
+  // Ready to draw, not only fetched: a page whose code is still being read draws its placeholder for a frame.
+  await expect(page.locator("html")).toHaveAttribute("data-pages-ready", "");
 
   const baseline = await shifted(page);
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./suite";
 import { Schema } from "effect";
 import { serveApi } from "./api";
 

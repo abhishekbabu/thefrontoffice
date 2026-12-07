@@ -3,7 +3,8 @@
  * control pinned against every edge, on a desktop and (as `webkit-iphone`) a
  * phone, keeps its whole box and every line of its text inside the viewport.
  */
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { expect, test } from "./suite";
 import { serveApi } from "./api";
 
 /** What every tooltip keeps between itself and the edge of the screen. */
