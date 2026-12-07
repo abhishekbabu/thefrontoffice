@@ -550,9 +550,20 @@ def rest_of(history: Sequence[Hurt], statuses: Mapping[date, str]) -> Callable[[
     return rest
 
 
+@dataclass(frozen=True)
+class AgainstBest:
+    """Your lineup on a day played against the best one: the period, and who the best one would have swapped."""
+
+    period: LineupPeriod
+    added: tuple[Player, ...]
+    """The players the best lineup starts and yours did not, each with his line from the day."""
+    dropped: tuple[Player, ...]
+    """Your starters the best lineup leaves out."""
+
+
 def lineup_period(
     week: int, on: date, roster: Sequence[Player], slots: Sequence[str], by_points: bool, minutes: Mapping[str, float]
-) -> LineupPeriod:
+) -> AgainstBest:
     """Your lineup on a day played against the best one from the same players (`bench.period`).
 
     Counted in fantasy points where the week is won on them, else in starts: a
@@ -570,9 +581,41 @@ def lineup_period(
         return amount(player.points) if by_points else 1.0
 
     values = [value(p) for p in scoring]
-    chosen = best([p.position for p in scoring], values, slots)
+    chosen = {scoring[i].player_key for i in best([p.position for p in scoring], values, slots)}
     placed = [
         Placed(player_id=p.player_key, name=p.name, value=v, started=p.slot not in UNSTARTED_SLOTS)
         for p, v in zip(scoring, values, strict=True)
     ]
-    return period(week, placed, {scoring[i].player_key for i in chosen}, day=on)
+    started = {p.player_key for p in scoring if p.slot not in UNSTARTED_SLOTS}
+    return AgainstBest(
+        period=period(week, placed, chosen, day=on),
+        added=tuple(p for p in scoring if p.player_key in chosen - started),
+        dropped=tuple(p for p in scoring if p.player_key in started - chosen),
+    )
+
+
+def rescored(
+    totals: Mapping[str, str], swaps: Sequence[AgainstBest], scored: Sequence[LeagueCategory]
+) -> dict[str, float]:
+    """A week's totals as the scoreboard prints them, re-scored had each of `swaps`' days started its best lineup:
+    each count plus the lines it adds less those it drops, each percentage from makes and attempts the same way.
+    A percentage whose makes and attempts the scoreboard does not print keeps its own figure."""
+    shots = {c.yahoo_stat: c for c in CATEGORIES if c.is_percentage}
+    found: dict[str, float] = {}
+    for category in scored:
+        percentage = shots.get(category.stat_id)
+        if percentage is None:
+            change = sum(amount(p.stats.get(category.stat_id, "")) for d in swaps for p in d.added) - sum(
+                amount(p.stats.get(category.stat_id, "")) for d in swaps for p in d.dropped
+            )
+            found[category.name] = amount(totals.get(category.stat_id, "")) + change
+            continue
+        made, taken = printed(totals, percentage)
+        for day in swaps:
+            for sign, players in ((1, day.added), (-1, day.dropped)):
+                for player in players:
+                    m, t = printed(player.stats, percentage)
+                    made, taken = made + sign * m, taken + sign * t
+        figure = totals.get(category.stat_id, "")
+        found[category.name] = made / taken if totals.get(percentage.yahoo_shots) and taken else amount(figure)
+    return found

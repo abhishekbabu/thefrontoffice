@@ -36,6 +36,9 @@ class PlayedWeek:
 
     week: int
     scores: tuple[TeamScore, ...]
+    best: TeamScore | None = None
+    """Your week re-scored had every lineup in it been the best one, where a week is won on categories and the
+    provider can re-score it; None otherwise (on points it is read off the lineups themselves)."""
 
 
 class BenchedStart(BaseModel):
@@ -52,6 +55,9 @@ class BenchedStart(BaseModel):
     )
     day: date | None = Field(
         default=None, description="The day it happened, where the lineup is set by day and it was one day."
+    )
+    armband: bool = Field(
+        default=False, description="The captaincy, not a place in the lineup: `player` is who should have worn it."
     )
 
 
@@ -85,6 +91,8 @@ class SeasonResults:
     lineups: tuple[LineupPeriod, ...] | None = None
     """Your lineups over the weeks, where the provider can read them; None where it cannot."""
     unit: LineupUnit = "pts"
+    median: bool = False
+    """Whether each week also plays the league's median: a second result, won by scoring in the top half."""
 
 
 class WinLoss(BaseModel):
@@ -121,6 +129,22 @@ class LineupEfficiency(BaseModel):
     scored: float
     best: float
     share: float | None = Field(description="`scored` over `best`, 0 to 1; None where the best scored nothing.")
+    categories: int | None = Field(
+        default=None,
+        description="Categories the best lineups would have won over the season that yours did not, net of any they "
+        "would have lost; None where weeks are won on points or cannot be re-scored.",
+    )
+
+
+class LineupCost(BaseModel):
+    """One week your lineups changed: the categories the best ones would have won, or the result."""
+
+    week: int
+    was: Literal["win", "loss", "tie"]
+    could: Literal["win", "loss", "tie"] = Field(description="The week's result had every lineup been the best one.")
+    categories: list[str] = Field(
+        default_factory=list, description="The categories the best lineups would have won that yours did not."
+    )
 
 
 Fortune = Literal["lucky", "unlucky", "even"]
@@ -140,4 +164,7 @@ class SeasonLuck(BaseModel):
     )
     benched: list[BenchedStart] = Field(
         default_factory=list, description="What your lineups left on the bench, by week and player, the most first."
+    )
+    costs: list[LineupCost] = Field(
+        default_factory=list, description="The weeks the best lineups would have turned a category or the result."
     )

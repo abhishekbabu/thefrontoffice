@@ -7,7 +7,7 @@ yours the best one leaves out. Counted in starts, each such player is one.
 """
 
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from thefrontoffice.domain.models import BenchedStart, LineupPeriod
@@ -44,3 +44,26 @@ def period(week: int, players: Sequence[Placed], best: Collection[str], day: dat
         if (gain := p.value - (out[n] if n < len(out) else 0.0)) > 0
     )
     return LineupPeriod(week=week, scored=round(scored, 2), best=round(top, 2), benched=rows if top > scored else ())
+
+
+def armband(found: LineupPeriod, worn: Placed | None, best: Placed | None, extra: int) -> LineupPeriod:
+    """`found` with a captaincy counted: `extra` more of the wearer's score, yours against the best one's.
+
+    Where the best armband would have scored more than yours, the difference is a
+    row of its own (`BenchedStart.armband`), naming who should have worn it.
+    """
+    mine = extra * (worn.value if worn is not None else 0.0)
+    top = extra * (best.value if best is not None else 0.0)
+    scored = found.scored + mine
+    row = (
+        (
+            BenchedStart(
+                week=found.week, player_id=best.player_id, player=best.name, lost=round(top - mine, 2), armband=True
+            ),
+        )
+        if best is not None and top > mine and (worn is None or best.player_id != worn.player_id)
+        else ()
+    )
+    return replace(
+        found, scored=round(scored, 2), best=round(max(found.best + top, scored), 2), benched=found.benched + row
+    )

@@ -132,6 +132,7 @@ from thefrontoffice.domain.models.league import (
 from thefrontoffice.domain.models.luck import (
     BenchedStart,
     Fortune,
+    LineupCost,
     LineupEfficiency,
     LineupPeriod,
     LineupUnit,
@@ -332,6 +333,7 @@ __all__ = [
     "grades",
     "BenchedStart",
     "Fortune",
+    "LineupCost",
     "LineupEfficiency",
     "LineupPeriod",
     "LineupUnit",

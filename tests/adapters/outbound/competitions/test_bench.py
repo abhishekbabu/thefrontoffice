@@ -1,6 +1,6 @@
 from datetime import date
 
-from thefrontoffice.adapters.outbound.competitions.bench import Placed, period
+from thefrontoffice.adapters.outbound.competitions.bench import Placed, armband, period
 
 
 def test_each_player_the_best_lineup_starts_and_you_did_not_is_counted_over_a_starter_it_leaves_out() -> None:
@@ -41,3 +41,21 @@ def test_the_best_never_reads_below_what_you_scored() -> None:
     found = period(1, players, best={"x"})
 
     assert (found.scored, found.best, found.benched) == (10, 10, ())
+
+
+def test_an_armband_on_a_lesser_scorer_costs_the_difference_and_names_who_should_have_worn_it() -> None:
+    worn, top = Placed("c", "Captain", 2.0, started=True), Placed("s", "Star", 12.0, started=True)
+    found = period(3, [worn, top], best={"c", "s"})
+
+    counted = armband(found, worn, top, extra=2)
+
+    assert (counted.scored, counted.best) == (18, 38)
+    assert [(r.player_id, r.lost, r.armband) for r in counted.benched] == [("s", 20, True)]
+
+
+def test_the_right_armband_costs_nothing() -> None:
+    star = Placed("s", "Star", 12.0, started=True)
+
+    counted = armband(period(3, [star], best={"s"}), star, star, extra=1)
+
+    assert (counted.scored, counted.best, counted.benched) == (24, 24, ())

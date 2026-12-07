@@ -12,13 +12,21 @@ export const team = (over: Partial<TeamLuck> = {}): TeamLuck => ({
   ...over,
 });
 
-export const bench = (week: number, player: string, lost: number, times = 1, day: string | null = null) => ({
+export const bench = (
+  week: number,
+  player: string,
+  lost: number,
+  times = 1,
+  day: string | null = null,
+  armband = false,
+): SeasonLuck["benched"][number] => ({
   week,
   player_id: player.toLowerCase(),
   player,
   lost,
   times,
   day,
+  armband,
 });
 
 export const luck = (over: Partial<SeasonLuck> = {}): SeasonLuck => ({
@@ -29,12 +37,16 @@ export const luck = (over: Partial<SeasonLuck> = {}): SeasonLuck => ({
     team({ team_id: "t.2", name: "Lizzo", mine: false, record: { wins: 4, losses: 2, ties: 0 }, luck: 1.6 }),
     team(),
   ],
-  lineup: { unit: "starts", scored: 232, best: 255, share: 0.9098 },
+  lineup: { unit: "starts", scored: 232, best: 255, share: 0.9098, categories: 3 },
   benched: [
     bench(5, "Buzelis", 2, 2),
     bench(3, "Ware", 1, 1, "2026-11-03"),
     bench(2, "Sengun", 1),
     bench(1, "Kuminga", 1),
+  ],
+  costs: [
+    { week: 5, was: "loss", could: "win", categories: ["PTS", "REB"] },
+    { week: 2, was: "loss", could: "loss", categories: ["AST"] },
   ],
   ...over,
 });

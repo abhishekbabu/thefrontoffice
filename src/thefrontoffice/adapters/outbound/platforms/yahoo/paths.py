@@ -309,6 +309,13 @@ def day_roster(team_key: str, day: date, now: datetime | None = None) -> YahooRe
     return YahooRead(query, max(now - stands, SCOREBOARD_TTL), settled=True, trust=PLAYED_TRUST)
 
 
+def season_days(team_key: str, start: date, end: date, now: datetime) -> list[YahooRead]:
+    """A team's roster on every day from `start` to `end` before today on the league's clock (`day_roster`): a
+    week's lineups as they were set, day by day, which a season's lineups are judged on."""
+    days = (start + timedelta(days=n) for n in range((end - start).days + 1))
+    return [day_roster(team_key, day, now) for day in days if day < now.date()]
+
+
 def roster_averages(team_key: str, average: Average) -> YahooRead:
     """A team's roster, each player with his averages over `average`: one read for the whole roster."""
     return YahooRead(f"team/{team_key}/roster/players/stats;type={average}", AVERAGES_TTL, trust=AVERAGES_TRUST)

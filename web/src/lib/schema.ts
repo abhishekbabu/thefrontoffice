@@ -1521,6 +1521,12 @@ export interface components {
              * @description The day it happened, where the lineup is set by day and it was one day.
              */
             day: string | null;
+            /**
+             * Armband
+             * @description The captaincy, not a place in the lineup: `player` is who should have worn it.
+             * @default false
+             */
+            armband: boolean;
         };
         /**
          * Build
@@ -2960,6 +2966,30 @@ export interface components {
             judged: number;
         };
         /**
+         * LineupCost
+         * @description One week your lineups changed: the categories the best ones would have won, or the result.
+         */
+        LineupCost: {
+            /** Week */
+            week: number;
+            /**
+             * Was
+             * @enum {string}
+             */
+            was: "win" | "loss" | "tie";
+            /**
+             * Could
+             * @description The week's result had every lineup been the best one.
+             * @enum {string}
+             */
+            could: "win" | "loss" | "tie";
+            /**
+             * Categories
+             * @description The categories the best lineups would have won that yours did not.
+             */
+            categories: string[];
+        };
+        /**
          * LineupDay
          * @description One day of a week where lineups are set a day at a time: how many games each side's lineup can start on it.
          */
@@ -3011,6 +3041,11 @@ export interface components {
              * @description `scored` over `best`, 0 to 1; None where the best scored nothing.
              */
             share: number | null;
+            /**
+             * Categories
+             * @description Categories the best lineups would have won over the season that yours did not, net of any they would have lost; None where weeks are won on points or cannot be re-scored.
+             */
+            categories: number | null;
         };
         /**
          * LoggedMove
@@ -4836,6 +4871,11 @@ export interface components {
              * @description What your lineups left on the bench, by week and player, the most first.
              */
             benched: components["schemas"]["BenchedStart"][];
+            /**
+             * Costs
+             * @description The weeks the best lineups would have turned a category or the result.
+             */
+            costs: components["schemas"]["LineupCost"][];
         };
         /**
          * SessionStatus

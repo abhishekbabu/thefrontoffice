@@ -22,9 +22,11 @@ export function amount(lost: number, unit: Unit): string {
   return `${lost.toFixed(1)} pts`;
 }
 
-/** "Wk 5 · Tue", "Wk 5 · 2 nights", "Wk 5": when, as short as it can be said. */
+/** "Wk 5 · Tue", "Wk 5 · 2 nights", "Wk 5", "Wk 5 · captain": when, as short as it can be said, and what. */
 export function when(row: BenchedStart): string {
   const week = `Wk ${row.week}`;
+
+  if (row.armband) return `${week} · captain`;
 
   if (row.day) return `${week} · ${new Date(`${row.day}T12:00:00`).toLocaleDateString([], { weekday: "short" })}`;
 
@@ -33,7 +35,7 @@ export function when(row: BenchedStart): string {
 
 function Row<M>(h: Html.H<M>, row: BenchedStart, unit: Unit) {
   return ListRow(h)
-    .key(`${row.week}-${row.player_id}`)
+    .key(`${row.week}-${row.player_id}-${row.armband}`)
     .children(
       h.span.class("w-28 shrink-0 font-mono text-[12px] text-muted-foreground").children(when(row)),
       h.span.class("min-w-0 flex-1 truncate text-[13.5px]").children(row.player),
@@ -41,18 +43,22 @@ function Row<M>(h: Html.H<M>, row: BenchedStart, unit: Unit) {
     );
 }
 
-/** The starts or points left on the bench, gated on the lineups being read at all. */
+/**
+ * The starts or points left on the bench and the armbands worn by the wrong player, with the categories they
+ * cost where weeks are won on categories; gated on the lineups being read at all.
+ */
 export function BenchCard<M>(h: Html.H<M>, { luck }: { luck: SeasonLuck }) {
   const lineup = luck.lineup;
 
   if (!lineup) return null;
 
-  const lost = Math.max(0, lineup.best - lineup.scored);
+  const lost = amount(Math.max(0, lineup.best - lineup.scored), lineup.unit);
   const rows = luck.benched;
+  const cats = lineup.categories;
 
   return ListCard(h, {
-    title: "Left on the bench",
-    count: amount(lost, lineup.unit),
+    title: "Lost to lineups",
+    count: cats === null || cats === undefined ? lost : `${lost} · ${cats} cat${cats === 1 ? "" : "s"}`,
     children: [
       rows.length === 0 && CardNote(h).children("Nothing: every lineup was the best it could be."),
       ...rows.slice(0, SHOWN).map((row) => Row(h, row, lineup.unit)),
