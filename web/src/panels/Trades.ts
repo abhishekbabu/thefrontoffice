@@ -1,4 +1,4 @@
-import { BuildApplied } from "@/components/league/builds/applied";
+import { BuildApplied, changeAt } from "@/components/league/builds/applied";
 import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Option, Schema } from "effect";
@@ -121,7 +121,7 @@ export const TradesPanel = Html.component({
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league }),
       h.div.class("flex flex-col gap-4 p-5").children(
-        trades && BuildApplied(h, { punted: trades.punted, class: "px-1" }),
+        trades && BuildApplied(h, { punted: trades.punted, change: changeAt(competition, league.league_id), class: "px-1" }),
         competition.shops_players &&
           ShopCard(h, {
             props: { competition, league, route: h.props.route },

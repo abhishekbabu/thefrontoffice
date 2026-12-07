@@ -5,7 +5,15 @@
  */
 import type { Html } from "@effect/ui/html";
 import { named } from "@/components/league/builds/build";
+import { href } from "@/lib/route";
+import type { Competition } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { offers } from "@/lib/views";
+
+/** Where a build is changed: the league's Season tab, where the competition offers one; nowhere otherwise. */
+export function changeAt(competition: Competition, league: string): string | undefined {
+  return offers(competition, "season") ? href(competition.key, league, "season") : undefined;
+}
 
 export function BuildApplied<M>(
   h: Html.H<M>,
