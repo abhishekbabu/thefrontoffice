@@ -1452,3 +1452,19 @@ def test_usage_trends_read_the_weeks_game_lines_with_who_holds_each_player() -> 
 
     assert [(t.name, t.held) for t in board.trends] == [("Bad RB", "rival"), ("Good RB", "mine")]
     assert board.trends[0].breakout
+
+
+def test_the_schedule_grid_marks_each_weeks_fantasy_opponent_from_the_leagues_schedule() -> None:
+    """Week 7's matchups pair you (roster 1) with roster 2; a week that pairs you with nobody marks nobody."""
+    client = _week_five()
+    client.weekly_matchups[7] = [
+        SleeperMatchup(roster_id=1, matchup_id=3, starters=[], players=[]),
+        SleeperMatchup(roster_id=2, matchup_id=3, starters=[], players=[]),
+    ]
+    client.matchups = []
+
+    found = nfl_provider(client, FakeESPN()).schedule_grid("L1")
+    facing = {p.key: p.facing for p in found.periods}
+
+    assert facing["7"] != ""
+    assert facing["6"] == ""

@@ -82,6 +82,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.week import (
     Scoreboard,
     Week,
     counted,
+    opponent_of,
     projections_for,
     team_name,
     week_dates,
@@ -665,7 +666,24 @@ class SleeperNFLProvider:
         start = week if week is not None else state.week
         if not 1 <= start <= max(season_end(state.league), state.week):
             raise NotFoundError(f"week {start} of the {state.season} season")
-        return grid.grid(state, self.scoreboard.schedule(state.season), start)
+        last = season_end(state.league)
+        return grid.grid(
+            state, self.scoreboard.schedule(state.season), start, self._opponents(league_id, state, start, last)
+        )
+
+    def _opponents(self, league_id: str, state: Week, first: int, last: int) -> dict[int, Team]:
+        """Your fantasy opponent in each week from `first` to `last`, from the league's schedule; a week whose
+        matchups will not load, or that pairs you with nobody, has none."""
+        found = self.client.get_matchups_bulk(league_id, list(range(first, last + 1)))
+        if found.failures:
+            logger.warning(f"Marking no opponent in weeks {sorted(found.failures)}: their matchups would not load")
+        teams = {team.roster_id: team for team in state.rosters}
+        opponents: dict[int, Team] = {}
+        for week, entries in found.values.items():
+            paired = opponent_of(entries, state.roster.roster_id)
+            if paired is not None and (team := teams.get(paired[1].roster_id)) is not None:
+                opponents[week] = team
+        return opponents
 
     def _summary(self, state: Week, to_do: list[Action] | None) -> Summary:
         live = self.scoreboard.live(state)

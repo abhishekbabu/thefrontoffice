@@ -40,6 +40,17 @@ interface Laid {
   fits: boolean;
 }
 
+/** Good in the easiest quarter of `scale`, a warning in the hardest, neutral between or without a rank. */
+function quartile(rank: number | null, scale: number): Strength["tone"] {
+  const quarter = Math.floor(scale / 4);
+
+  if (rank === null || quarter === 0) return "neutral";
+
+  if (rank <= quarter) return "good";
+
+  return rank > scale - quarter ? "warning" : "neutral";
+}
+
 /** How hard one game is, against the positions picked, every one at once with none. */
 interface Strength {
   rank: number | null;
@@ -48,17 +59,18 @@ interface Strength {
 }
 
 /**
- * How hard `game` is against `picked`: each picked position's rank, the tone
- * they share or neutral where they differ, their mean rank, and each said in
- * full. With nothing picked, or no rank at any picked position, its rank
- * against every position at once.
+ * How hard `game` is against `picked`: their mean rank, toned by where it
+ * falls on the scale (the softest quarter good, the toughest a warning, as
+ * one rank is), and each position's rank said in full. One position keeps the
+ * server's own tone. With nothing picked, or no rank at any picked position,
+ * its rank against every position at once.
  */
 export function strengthOf(game: Game, picked: readonly string[]): Strength {
   const read = picked.length ? game.strength.filter((s) => picked.includes(s.position)) : [];
   const shown = read.length ? read : game.strength.filter((s) => !s.position);
-  const tones = new Set(shown.map((s) => s.tone));
-  const [tone = "neutral"] = tones.size === 1 ? tones : [];
-  const rank = shown.length ? Math.round(shown.reduce((sum, s) => sum + s.rank, 0) / shown.length) : null;
+  const mean = shown.length ? shown.reduce((sum, s) => sum + s.rank, 0) / shown.length : null;
+  const rank = mean === null ? null : Math.round(mean);
+  const tone = shown.length === 1 ? (shown[0]?.tone ?? "neutral") : quartile(mean, Math.max(0, ...shown.map((s) => s.scale)));
 
   return { rank, tone, detail: shown.map((s) => s.detail).join("; ") };
 }

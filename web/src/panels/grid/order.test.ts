@@ -74,4 +74,11 @@ describe("takeaway", () => {
     // MCI faces BOU (1), LIV faces ARS (4), ARS faces LIV (2), BOU faces MCI (5).
     assert.strictEqual(takeaway(ticker, gridOf(ticker, []).rows, []), "Easiest run GW16–GW17: MCI, ARS");
   });
+
+  it("names the clubs with the most games where nothing is ranked", () => {
+    const unranked = { ...WEEKS, rows: WEEKS.rows.map((r) => ({ ...r, games: r.games.map((week) => week.map((g) => ({ ...g, strength: [] }))) })) };
+
+    // W16-W17: DEN plays both, DET one.
+    assert.strictEqual(takeaway(unranked, gridOf(unranked, []).rows, []), "Most games W16–W17: DEN (2)");
+  });
 });

@@ -2425,6 +2425,19 @@ export interface components {
              * @description The positions a pickup could start at in it: each a slot left open can take. Empty where none.
              */
             fits: string[];
+            /**
+             * Facing
+             * @description Your fantasy opponent in it, where the league's schedule says; empty where not.
+             * @default
+             */
+            facing: string;
+            /**
+             * Against
+             * @description That opponent's rostered players on each club, by club; empty where `facing` is.
+             */
+            against: {
+                [key: string]: number;
+            };
         };
         /**
          * GridRow
