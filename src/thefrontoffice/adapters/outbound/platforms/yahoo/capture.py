@@ -210,9 +210,9 @@ class YahooCapture:
         for entry in hit.value if hit is not None and isinstance(hit.value, list) else []:
             match entry:
                 case [str(path), str(when)]:
-                    reads.append(YahooRead(path, now - datetime.fromisoformat(when)))
+                    reads.append(YahooRead(path, now - datetime.fromisoformat(when), trust=paths.ASKED_TRUST))
                 case str(path):
-                    reads.append(YahooRead(path, CAPTURE_TTL))
+                    reads.append(YahooRead(path, CAPTURE_TTL, trust=paths.ASKED_TRUST))
         return [read for read in reads if self._cache.lookup(read.path, read.ttl) is None]
 
     def _ask(self, path: str) -> None:
@@ -483,7 +483,7 @@ class YahooCapture:
         only what is kept."""
         synced = self._cache.lookup(SYNCED, timedelta.max)
         synced_at = synced.stored_at if synced is not None else None
-        stale_reads = self._stale(league_key)
+        stale_reads = self._stale(league_key, synced_at)
         stale = sum(read.count for read in stale_reads)
         if self._active:
             due = synced_at is None or (
@@ -510,19 +510,27 @@ class YahooCapture:
             stale_reads=stale_reads,
         )
 
-    def _stale(self, league_key: str) -> list[StaleRead]:
-        """Which of the league's reads are held past their TTL, by kind, the oldest first: each page showing one
-        shows what Yahoo said that long ago. One not held at all is missing, not stale."""
+    def _stale(self, league_key: str, synced_at: datetime | None) -> list[StaleRead]:
+        """Which of the league's reads are held past their trust window (`YahooRead.trust`), by kind, the oldest
+        first: old enough that what Yahoo said then could change a decision now.
+
+        Not their TTL, which is only how often a read is asked again: between browser syncs nothing is, so a TTL
+        would flag nearly everything within the hour. Nothing is stale within `sync_every` of the last sync, when
+        the next is not yet due. One not held at all is missing, not stale.
+        """
+        now = datetime.now(UTC)
         found = self._game_league(league_key)
-        if found is None:
+        if found is None or (
+            synced_at is not None and self._sync_every is not None and now - synced_at <= self._sync_every
+        ):
             return []
         reads = {read.path: read for read in self._reads(*found)}
         held: dict[str, list[datetime]] = {}
         for read in reads.values():
-            if self._cache.lookup(read.path, read.ttl) is not None:
+            if read.trust is None:
                 continue
             kept = self._cache.lookup(read.path, timedelta.max)
-            if kept is not None:
+            if kept is not None and now - kept.stored_at > read.trust:
                 held.setdefault(read.what, []).append(kept.stored_at)
         return sorted(
             (StaleRead(what=what, count=len(ats), since=min(ats)) for what, ats in held.items()),
