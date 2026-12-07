@@ -1052,14 +1052,14 @@ class YahooNBAProvider:
     ) -> list[PlayerCard]:
         """One table shape for every list of players this sport shows (`views.cards`); the wire's with teammate splits.
 
-        A category league's carry each player's value a game (`weighing.valued`), which orders them. The wire is
-        ordered by what he is worth this week instead (`views.by_worth`), in either kind of league.
+        Every list reads each player's week (`weighing.valued`): his games left, in either kind of league, and in a
+        category league his value a game. The wire is ordered by what he is worth this week (`views.by_worth`).
         """
         reports = self.feeds.reports()
         weights = reads.weights(league, yahoo)
         splits = self._splits(players, weights, reports, wire)
         scored = [] if weights else yahoo.settings().categories
-        readings = weighing.valued(self.feeds, yahoo, league, players, weights) if wire or not weights else {}
+        readings = weighing.valued(self.feeds, yahoo, league, players, weights)
         hurt = reads.injuries(players, reports)
         rows = views.cards(
             players, recent, reads.returns(players, reports), weights is not None, splits, scored, readings, wire=wire

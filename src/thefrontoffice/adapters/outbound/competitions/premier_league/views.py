@@ -61,14 +61,17 @@ def market_card(player: Player, value: Value, fixtures: Mapping[str, int] | None
         player_id=str(player.id),
         ruled_out=not plays(player),
         expected_return=expected_return(player),
-        this_week=gameweek(player, fixtures[player.team]) if fixtures is not None and player.team in fixtures else None,
+        this_week=gameweek(player, fixtures[player.team], value(player))
+        if fixtures is not None and player.team in fixtures
+        else None,
         columns=_market_columns(player, value),
         values=_market_values(player, value),
     )
 
 
-def gameweek(player: Player, matches: int) -> Stat:
-    """His gameweek as a pick reads it: 'Blank' toned warning, '1 fixture', or 'Double' toned good, and his xP."""
+def gameweek(player: Player, matches: int, worth: float) -> Stat:
+    """His gameweek as a pick reads it: 'Blank' toned warning, '1 fixture', or 'Double' toned good; then FPL's xP and
+    the app's own `worth` for the gameweek, the figure his Worth column, the eleven and every transfer read."""
     said = (
         "Blank"
         if matches == 0
@@ -79,7 +82,7 @@ def gameweek(player: Player, matches: int) -> Stat:
         else f"{matches} fixtures"
     )
     tone = "warning" if matches == 0 else "good" if matches > 1 else "neutral"
-    return Stat(label=said, value=f"{player.expected_points:.1f} xP", tone=tone)
+    return Stat(label=said, value=f"{player.expected_points:.1f} xP · {WORTH_COLUMN.lower()} {worth:.1f}", tone=tone)
 
 
 WORTH_COLUMN = "Worth"

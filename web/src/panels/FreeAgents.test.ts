@@ -79,6 +79,8 @@ function answering(pages: PlayerPage, offsets: string[] = []) {
   server.use(
     http.get("*/capabilities", () => HttpResponse.json({ ai: true, limits: { judged: 2 } })),
     http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+    // The header's league switcher lists every competition.
+    http.get("*/api/competitions", () => HttpResponse.json([])),
     http.get("*/free-agents", ({ request }) => {
       offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
 
@@ -270,6 +272,7 @@ describe("FreeAgents by need", () => {
         server.use(
           http.get("*/capabilities", () => HttpResponse.json({ ai: false, limits: { judged: 2 } })),
           http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
+          http.get("*/api/competitions", () => HttpResponse.json([])),
           http.get("*/teams/needs", () =>
             HttpResponse.json([
               { team_id: "1", team: "Me", is_mine: true, format: "categories", weak: ["AST"], spare: [], fewer_wins: [], crunch: [] },

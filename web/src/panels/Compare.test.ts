@@ -23,6 +23,9 @@ const header = (id: string, name: string, owner = ""): PlayerDetail =>
 function comparing(on: Competition, at: League, ids: string[] = []) {
   const route = Option.getOrThrow(AppRoute.parse(AT));
 
+  // The header's league switcher lists every competition.
+  server.use(http.get("*/api/competitions", () => HttpResponse.json([])));
+
   return HtmlPlay.make(
     showing((h) =>
       CompareProvider(h, {
