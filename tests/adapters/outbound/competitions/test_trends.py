@@ -35,6 +35,15 @@ def test_a_board_caps_each_others_holder_and_puts_breakouts_first() -> None:
     assert [t.name for t in shown.trends] == ["rival-breakout", "free-35.0", "free-30.0"]
 
 
+def test_the_cap_keeps_a_breakout_over_a_bigger_plain_rise() -> None:
+    rows = [_row(f"free-{m}", "free", m) for m in (35.0, 40.0)] + [_row("free-bo", "free", 25.0, usage=14.0)]
+
+    shown = board(rows, recent="r", season="s", limit=2)
+
+    assert [t.name for t in shown.trends] == ["free-bo", "free-40.0"]
+    assert shown.wire_breakouts == sum(t.breakout for t in shown.trends)
+
+
 def test_every_rising_role_on_the_wire_is_counted_past_the_cap() -> None:
     rows = [_row(f"free-{m}", "free", m) for m in (25.0, 30.0, 35.0)] + [_row("free-bo", "free", 30.0, usage=14.0)]
 
