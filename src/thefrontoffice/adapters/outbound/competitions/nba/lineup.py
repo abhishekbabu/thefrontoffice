@@ -76,9 +76,15 @@ def _playing(roster: Sequence[Player], week: Week, backs: Backs) -> dict[date, l
     return by_night
 
 
+def nightly(roster: Sequence[Player], week: Week, backs: Backs) -> dict[date, int]:
+    """The games `roster`'s lineup can start each night of `week`'s games: its players who can play that night
+    (`_playing`), as many as its slots seat (`seated`). A night none of them plays is not in it."""
+    return {night: seated(playing, week.slots) for night, playing in _playing(roster, week, backs).items()}
+
+
 def starts(roster: Sequence[Player], week: Week, backs: Backs) -> int:
     """The games `roster`'s daily lineups can start over the rest of the week."""
-    return sum(seated(playing, week.slots) for playing in _playing(roster, week, backs).values())
+    return sum(nightly(roster, week, backs).values())
 
 
 def open_nights(player: Player, roster: Sequence[Player], week: Week, backs: Backs) -> list[date]:
