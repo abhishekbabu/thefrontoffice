@@ -16,7 +16,7 @@ import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
 import { allowanceText, budgetLine, headline, moveText, optionLine, signed } from "@/panels/planner/lines";
-import { adds, nowLabel } from "@/panels/planner/words";
+import { adds, expectedHead, nowLabel } from "@/panels/planner/words";
 
 /**
  * The moves worth making over the periods ahead, Players' fourth mode where a competition plans them
@@ -124,7 +124,7 @@ function Steps<M>(h: Html.H<M>, plan: MovePlan) {
         Th(h, cn("w-full", cell)).children("Move"),
         Th(h, cell).children(allowance),
         boosts && Th(h, cell).children("Chip"),
-        Th(h, cn("text-right", cell)).children("xPts"),
+        Th(h, cn("text-right", cell)).children(expectedHead(plan)),
       ),
     ),
     h.tbody.children(

@@ -2357,6 +2357,7 @@ def test_basketball_plans_its_weekly_adds_over_the_outlooks_weeks_in_what_the_ga
     assert (inputs.renewal.per_period, inputs.renewal.rolls) == (3, False)
     assert "adds" in [b.kind for b in inputs.budget]
     assert inputs.lineups is not None and inputs.boosts == [] and inputs.funds is None
+    assert inputs.unit == "pts"  # a points league counts the games started in its points
 
 
 def test_the_plan_makes_the_add_in_the_week_it_gains() -> None:
@@ -3183,3 +3184,10 @@ def test_a_category_leagues_projection_error_is_read_in_category_value_not_point
     assert [g.scored > g.projected for g in games] == [True, False]
     assert games[0].scored - games[0].projected == pytest.approx(games[1].projected - games[1].scored)
     assert games[0].projected != 25.0
+
+
+def test_a_category_league_plans_in_its_categories_value_not_points() -> None:
+    inputs = _planned(league=replace(yahoo_league(), end_week=20)).plan_inputs("466.l.1")
+
+    assert inputs.periods
+    assert inputs.unit == "value"

@@ -82,8 +82,9 @@ def inputs(
     *,
     limit: int,
     budget: Sequence[MoveBudget],
+    unit: str = "pts",
 ) -> PlanInputs:
-    """The weeks ahead, each pickup paired with the drops he gains most over, and `limit` adds a week.
+    """The weeks ahead, each pickup paired with the drops he gains most over, and `limit` adds a week, in `unit`.
 
     Every pickup is tried over every drop; a pair is kept where it gains over the weeks at all, best first,
     `CANDIDATES` of them and `PER_DROP` letting any one player go. No weeks: nothing to plan.
@@ -128,6 +129,7 @@ def inputs(
                 for swap, gains in kept
             ],
             "lineups": rosters,
+            "unit": unit,
         }
     )
 

@@ -6,11 +6,11 @@ export function signed(gain: number): string {
   return `${gain > 0 ? "+" : gain < 0 ? "−" : ""}${Math.abs(gain).toFixed(1)}`;
 }
 
-/** "+31.6 pts over GW15–18 vs no moves", or that no move is worth making. */
+/** "+31.6 pts over GW15–18 vs no moves", in the plan's own unit, or that no move is worth making. */
 export function headline(plan: MovePlan): string {
   if (plan.best.gain <= 0) return `No move gains over ${plan.span}`;
 
-  return `${signed(plan.best.gain)} pts over ${plan.span} vs no moves`;
+  return `${signed(plan.best.gain)} ${plan.unit} over ${plan.span} vs no moves`;
 }
 
 /** What a period does: its moves, "roll" where a free one is kept, or nothing. */

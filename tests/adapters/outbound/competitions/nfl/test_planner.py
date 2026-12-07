@@ -72,7 +72,8 @@ def test_sleeper_sets_no_weekly_limit_so_the_plan_makes_a_few_adds_a_week_that_n
 
     assert (inputs.allowance.kind, inputs.allowance.amount, inputs.allowance.hit) == ("adds", WEEKLY_ADDS, 0)
     assert (inputs.renewal.per_period, inputs.renewal.rolls) == (WEEKLY_ADDS, False)
-    assert inputs.budget[0].kind == "adds"
+    assert "adds" not in [b.kind for b in inputs.budget]
+    assert plan_moves(inputs).allowance == inputs.allowance
 
 
 def test_the_plan_fills_the_bye_week_with_the_pickup_worth_most_in_it() -> None:

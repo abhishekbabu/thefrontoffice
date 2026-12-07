@@ -37,9 +37,8 @@ DROPS = 3
 def inputs(client: NFLSource, state: Week, signable: Callable[[str], bool], budget: Sequence[MoveBudget]) -> PlanInputs:
     """The outlook's weeks, the wire's best paired with the to-do's drops, and `WEEKLY_ADDS` a week."""
     weeks = weeks_ahead(state)
-    shown = [MoveBudget(kind="adds", amount=WEEKLY_ADDS, limit=WEEKLY_ADDS), *budget]
     if not weeks:
-        return adds_plan.nothing(WEEKLY_ADDS, shown)
+        return adds_plan.nothing(WEEKLY_ADDS, budget)
     projections = projected(client, state, weeks)
 
     def value(k: int, ids: Sequence[str]) -> float:
@@ -69,7 +68,7 @@ def inputs(client: NFLSource, state: Week, signable: Callable[[str], bool], budg
         [adds_plan.Person(p.player_id, p.name) for p in _drops(state)],
         value,
         limit=WEEKLY_ADDS,
-        budget=shown,
+        budget=budget,
     )
 
 

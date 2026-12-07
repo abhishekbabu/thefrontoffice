@@ -148,6 +148,8 @@ class _Ahead:
     readings: Mapping[str, Reading]
     returns: Mapping[str, date]
     lineup: tuple[str, ...]
+    points: bool = False
+    """Whether the readings are the league's points rather than its categories' value."""
 
 
 class YahooNBAProvider:
@@ -837,6 +839,7 @@ class YahooNBAProvider:
             limit=limit,
             budget=held,
             untouchable=self.untouchable.of(league.league_key),
+            points=ahead.points,
         )
 
     def _ahead(self, league: YahooLeague, yahoo: YahooSource, team_key: str) -> _Ahead | None:
@@ -877,6 +880,7 @@ class YahooNBAProvider:
             readings=readings,
             returns=reads.returns([*roster, *wire], self.feeds.reports()),
             lineup=nba_lineup.slots(yahoo.settings().slots),
+            points=weights is not None,
         )
 
     # ── the week, simulated ─────────────────────────────────────────

@@ -322,3 +322,13 @@ def test_the_threshold_is_what_the_best_of_the_weeks_left_is_expected_to_add() -
     assert threshold([3, 3.2, 9, 3.1], 20) < 9
     assert threshold([2, 2, 2, 2], 20) == 2
     assert threshold([5], 20) == math.inf
+
+
+def test_the_plan_carries_the_allowance_it_was_rationed_by_and_its_unit() -> None:
+    adds = inputs(free=2, hit=0, renewal=MoveRenewal(per_period=2, rolls=False)).model_copy(update={"unit": "value"})
+    adds = adds.model_copy(update={"allowance": adds.allowance.model_copy(update={"kind": "adds", "limit": 2})})
+
+    plan = plan_moves(adds)
+
+    assert plan.allowance is not None and plan.allowance.kind == "adds"
+    assert plan.unit == "value"

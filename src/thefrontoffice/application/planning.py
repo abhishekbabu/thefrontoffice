@@ -102,7 +102,7 @@ class _Plan:
 
 def plan_moves(inputs: PlanInputs) -> MovePlan:
     """The best schedule of moves and boosts over `inputs.periods`, making every move now, and the runners-up."""
-    plan = MovePlan(budget=inputs.budget, funds=inputs.funds_label)
+    plan = MovePlan(budget=inputs.budget, allowance=inputs.allowance, unit=inputs.unit, funds=inputs.funds_label)
     if not inputs.periods:
         return plan
     score = _scorer(inputs)

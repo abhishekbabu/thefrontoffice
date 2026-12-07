@@ -43,8 +43,10 @@ def inputs(
     limit: int,
     budget: Sequence[MoveBudget],
     untouchable: Collection[str] = (),
+    points: bool = False,
 ) -> PlanInputs:
-    """The weeks of `windows`, the wire's best paired with the to-do's drops, and `limit` adds a week."""
+    """The weeks of `windows`, the wire's best paired with the to-do's drops, and `limit` adds a week; in points where
+    the league is won on `points`, else in the categories' value."""
     owned = {p.player_key for p in roster}
     players = {p.player_key: p for p in [*wire, *roster]}
     per_game = {key: v for key, r in readings.items() if (v := game_value(r)) is not None}
@@ -78,6 +80,7 @@ def inputs(
         value,
         limit=limit,
         budget=budget,
+        unit="pts" if points else "value",
     )
 
 
