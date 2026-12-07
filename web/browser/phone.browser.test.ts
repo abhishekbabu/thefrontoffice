@@ -58,7 +58,7 @@ const PAGES = {
   "/": "Pick up Wide Nine",
   "/settings": "Settings",
   "/nfl-sleeper/L1": "Pick up Wide Nine",
-  "/nfl-sleeper/L1/schedule": "Nov 23",
+  "/nfl-sleeper/L1/schedule": "Nov 30",
   "/nfl-sleeper/L1/fixtures": "Star QB",
   "/nfl-sleeper/L1/rosters": "Wide Eight",
   "/nfl-sleeper/L1/trades": "Bad RB",

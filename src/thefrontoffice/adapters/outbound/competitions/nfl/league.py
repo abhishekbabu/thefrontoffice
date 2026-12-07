@@ -121,6 +121,7 @@ def _season_rows(client: NFLSource, state: Week, schedule: Mapping[int, Sequence
         rows.append(
             ScheduleRow(
                 label=f"Week {week}",
+                week=week,
                 date=week_dates(schedule.get(week, [])),
                 opponent=state.names.get(opponent.owner_id, "") if opponent else "",
                 detail=playoff or (opponent.record if opponent else "bye" if loaded else UNLOADED),

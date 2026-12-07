@@ -135,6 +135,7 @@ def season(
         rows.append(
             ScheduleRow(
                 label=f"Week {week}",
+                week=week,
                 date=span(found.start, found.end) if found else "",
                 opponent=found.opponent.name if found else "",
                 detail=playoff or (records.get(found.opponent.team_key, "") if found else BYE),

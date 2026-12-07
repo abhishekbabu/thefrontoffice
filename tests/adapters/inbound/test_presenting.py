@@ -17,6 +17,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayoffOdds,
+    ScheduleRow,
     StandingRow,
     Stat,
     Summary,
@@ -91,6 +92,21 @@ def test_the_seasons_header_weighs_this_week_as_the_weeks_header_does() -> None:
 
     # A one-in-a-hundred win weighs the 79% after a loss, not the season's 88%.
     assert {s.label: s.value for s in headline}["Playoffs"] == "79%"
+
+
+def test_each_week_still_to_decide_carries_your_chance_of_winning_it() -> None:
+    """The week being played reads the week's own forecast, as its header does; the weeks after, the season's."""
+    odds = PlayoffOdds(spots=1, playoffs=0.5, simulations=1, weeks={7: 0.4, 8: 0.7})
+    season = [
+        ScheduleRow(label="Week 6", week=6, result="5-4", outcome="won"),
+        ScheduleRow(label="Week 7", week=7, is_current=True),
+        ScheduleRow(label="Week 8", week=8),
+        ScheduleRow(label="Week 9", week=9, playoffs=True),
+    ]
+
+    rows = presenting.season(SeasonView(schedule=LeagueSchedule(season=season), odds=odds, win=0.12)).season
+
+    assert [row.win for row in rows] == [None, 0.12, 0.7, None]
 
 
 # ── the wire ────────────────────────────────────────────────────────────
