@@ -60,6 +60,13 @@ class Hint:
 
 
 @dataclass(frozen=True)
+class Unlocks:
+    """Names what a key turns on — a model provider, 'Gemini' — for a status line that lists what is set."""
+
+    name: str
+
+
+@dataclass(frozen=True)
 class Secret:
     """Marks a setting whose value must never leave the process — only whether it is set."""
 
@@ -128,17 +135,19 @@ class AppSettings(BaseSettings):
     # ── Gemini ──────────────────────────────────────────────────────────
     # Optional. Absent means the app simply has no analysis to offer: nothing
     # that needs a model is shown, rather than shown and then refused.
-    gemini_api_key: Annotated[str | None, AI, SECRET] = Field(default=None, validation_alias="GOOGLE_API_KEY")
+    gemini_api_key: Annotated[str | None, AI, SECRET, Unlocks("Gemini")] = Field(
+        default=None, validation_alias="GOOGLE_API_KEY"
+    )
 
     # ── Groq and OpenRouter ─────────────────────────────────────────────
     # Optional, like Gemini, and both free to start. Either key alone is
     # enough for analysis. Models are settings rather than constants because
     # a free catalog turns over within months; each pair is the strong model
     # that judges and the fast one that parses.
-    groq_api_key: Annotated[str | None, AI, SECRET] = None
+    groq_api_key: Annotated[str | None, AI, SECRET, Unlocks("Groq")] = None
     groq_analysis_model: Annotated[str, AI] = "openai/gpt-oss-120b"
     groq_parsing_model: Annotated[str, AI] = "openai/gpt-oss-20b"
-    openrouter_api_key: Annotated[str | None, AI, SECRET] = None
+    openrouter_api_key: Annotated[str | None, AI, SECRET, Unlocks("OpenRouter")] = None
     openrouter_analysis_model: Annotated[str, AI] = "nvidia/nemotron-3.5-super-vl:free"
     openrouter_parsing_model: Annotated[str, AI] = "nvidia/nemotron-3.5-super-vl:free"
     answer_cache_dir: Annotated[str, ADVANCED, LOCAL] = ".answer_cache"
@@ -282,6 +291,11 @@ def mode(field: str) -> str:
 def hint(field: str) -> str:
     """What a setting does, where it says so, or empty."""
     return next((mark.text for mark in AppSettings.model_fields[field].metadata if isinstance(mark, Hint)), "")
+
+
+def unlocks(field: str) -> str:
+    """What a key turns on, by name, where it names one, or empty."""
+    return next((mark.name for mark in AppSettings.model_fields[field].metadata if isinstance(mark, Unlocks)), "")
 
 
 def group(field: str) -> Group:

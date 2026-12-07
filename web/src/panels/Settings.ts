@@ -16,12 +16,12 @@ import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { Label, META } from "@/components/ui/label";
 import { QueryState } from "@/components/ui/state";
 import { ApiError, api } from "@/lib/api";
-import { GetCaptureStatus, GetSettings } from "@/lib/queries/app";
+import { GetCaptureStatus, GetSettings, ListCompetitions } from "@/lib/queries/app";
 import { fetching, tags } from "@/lib/queries/cache";
 import { PaintPalette, currentTheme } from "@/lib/theme";
 import type { CaptureStatus, Setting, SettingsGroup } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Untouchables } from "@/panels/settings-untouchables";
+import { Connections } from "@/panels/settings-connections";
 import { SyncHowTo, SyncState } from "@/panels/settings-sync";
 import { PALETTES } from "@/themes/registry";
 
@@ -54,6 +54,7 @@ const SettingsMessage = UiSchema.TaggedEnum({
   SucceededSaveSettings: {},
   FailedSaveSettings: { error: ApiError },
   ClickedPalette: { palette: Schema.String },
+  ClickedSetUp: {},
 });
 
 /** `RequestedBack`: the way out of Settings was pressed. The shell goes back to where it was. */
@@ -104,6 +105,8 @@ const SettingsPanelNoDeps = Html.component({
     saved: Schema.Boolean,
     failed: Schema.NullOr(ApiError),
     palette: Schema.String,
+    /** Whether a connection's Set up opened the keys under Advanced. */
+    advanced: Schema.Boolean,
   }),
   message: SettingsMessage,
   events: SettingsEvents,
@@ -112,6 +115,8 @@ const SettingsPanelNoDeps = Html.component({
     // nothing, and "this is the one that turns on football" is what a person is
     // actually looking for.
     settings: { query: GetSettings, args: () => ({}) },
+    // Whether each platform's competitions have their credentials: a platform's connected line.
+    competitions: { query: ListCompetitions, args: () => ({}) },
     capture: {
       query: GetCaptureStatus,
       args: ({ queries }) => {
@@ -124,9 +129,10 @@ const SettingsPanelNoDeps = Html.component({
     },
   },
 }).make({
-  init: () => ({ drafts: {}, saved: false, failed: null, palette: currentTheme().palette }),
+  init: () => ({ drafts: {}, saved: false, failed: null, palette: currentTheme().palette, advanced: false }),
   update: {
     ClickedBack: ($) => $.emit(SettingsEvents.RequestedBack()),
+    ClickedSetUp: ($) => $.evolve({ advanced: true }),
     UpdatedField: ($, edit) => $.evolve({ drafts: (drafts) => edited(drafts, edit) }),
     // A choice's fill slides from the chip it left to the one pressed.
     ClickedChoice: ($, edit) => $.evolve({ drafts: (drafts) => edited(drafts, edit) }).viewTransition([MARKER]),
@@ -192,11 +198,30 @@ const SettingsPanelNoDeps = Html.component({
       model.failed !== null && ErrorNote(h, { error: model.failed, key: "save" }),
       groups !== null &&
         h.div.class("flex flex-col gap-8 p-5").children(
-          Section(h, SECTIONS.platforms, section("platforms")),
-          Section(h, SECTIONS.ai, section("ai")),
-          Section(h, "Untouchables", [Untouchables(h, { key: "untouchables", props: {} })]),
+          // Whether everything is healthy first, then how it looks; the raw
+          // keys are for setting up and debugging, so they wait one click away.
+          Section(h, "Connections", [
+            Connections(h, {
+              groups,
+              capture,
+              competitions: h.queries.competitions,
+              onSetUp: SettingsMessage.ClickedSetUp(),
+            }),
+          ]),
           Section(h, "Appearance", [Appearance(h, model.palette)]),
-          Section(h, SECTIONS.advanced, section("advanced")),
+          Disclosure(h, {
+            summary: ["Advanced · keys, models, sync"],
+            // Open while anything typed is unsaved, so a draft is never folded out of sight.
+            open: model.advanced || pending > 0,
+            class: "rounded-lg border border-border",
+            children: [
+              h.div.class("flex flex-col gap-8 p-4").children(
+                Section(h, SECTIONS.platforms, section("platforms")),
+                Section(h, SECTIONS.ai, section("ai")),
+                Section(h, SECTIONS.advanced, section("advanced")),
+              ),
+            ],
+          }).key(model.advanced ? "advanced-open" : "advanced"),
         ),
     );
   },

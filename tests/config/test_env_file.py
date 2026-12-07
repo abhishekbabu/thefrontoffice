@@ -299,6 +299,14 @@ def test_the_weekly_add_limit_says_it_is_only_a_fallback(env: EnvFile) -> None:
     assert env.describe("yahoo_max_weekly_adds").hint
 
 
+def test_each_model_providers_key_names_the_provider_it_turns_on(env: EnvFile) -> None:
+    """Settings lists the providers set on one line, by name, rather than by key."""
+    [ai] = [g for g in env.groups() if g.section == "ai"]
+    named = {s.key: s.unlocks for s in ai.settings if s.unlocks}
+
+    assert named == {"GOOGLE_API_KEY": "Gemini", "GROQ_API_KEY": "Groq", "OPENROUTER_API_KEY": "OpenRouter"}
+
+
 def test_a_key_in_the_file_nothing_reads_is_unknown(env: EnvFile) -> None:
     env.path.write_text("GOOGLE_APIKEY=abc\nSLEEPER_USERNAME=someone\n", encoding="utf-8")
 

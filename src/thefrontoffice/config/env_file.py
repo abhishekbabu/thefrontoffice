@@ -29,6 +29,7 @@ from thefrontoffice.config.settings import (
     hint,
     is_secret,
     mode,
+    unlocks,
     value_type,
 )
 from thefrontoffice.domain.errors import SettingsUnwritableError, UnknownSettingError
@@ -114,6 +115,9 @@ class Setting(BaseModel):
 
     hint: str = ""
     """What it does, where its name alone would mislead."""
+
+    unlocks: str = ""
+    """What it turns on, by name — a model provider, 'Gemini' — where it names one; empty otherwise."""
 
 
 class SettingsGroup(BaseModel):
@@ -271,6 +275,7 @@ class EnvFile:
             shadowed=is_shadowed(key),
             mode=mode(field),
             hint=hint(field),
+            unlocks=unlocks(field),
         )
 
     def groups(self) -> list[SettingsGroup]:
