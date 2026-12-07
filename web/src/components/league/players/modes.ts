@@ -1,6 +1,6 @@
 /**
  * The Players page's modes: the wire, players side by side, and — where the
- * competition draws one — the schedule grid.
+ * competition draws one — the schedule grid, and — where moves can be planned over periods — the Planner.
  *
  * Compare is a mode of Players rather than a page of its own: you bring it
  * players from the wire, a drawer or the to-do list. Each mode keeps its own
@@ -11,16 +11,18 @@ import { pressable } from "@/lib/motion/press";
 import { AppRoute, href } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
-export type PlayersMode = "players" | "compare" | "grid";
+export type PlayersMode = "players" | "compare" | "grid" | "planner";
 
 const MODES: { id: PlayersMode; label: string }[] = [
   { id: "players", label: "Free agents" },
   { id: "compare", label: "Compare" },
   { id: "grid", label: "Schedule grid" },
+  { id: "planner", label: "Planner" },
 ];
 
 /**
- * A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`,
+ * A link to each mode, the current one marked by its ground and by `aria-current`; the grid only where `grid`, the
+ * Planner only where `planner`,
  * counting Fits for `position` where one is filtered to (`?position=`).
  */
 export function PlayersModes<M>(
@@ -30,16 +32,18 @@ export function PlayersModes<M>(
     league,
     current,
     grid = false,
+    planner = false,
     position = "",
   }: {
     competition: string;
     league: string;
     current: PlayersMode;
     grid?: boolean | undefined;
+    planner?: boolean | undefined;
     position?: string | undefined;
   },
 ) {
-  const offered = MODES.filter((mode) => grid || mode.id !== "grid");
+  const offered = MODES.filter((mode) => (mode.id === "grid" ? grid : mode.id === "planner" ? planner : true));
 
   const link = (mode: PlayersMode) =>
     mode === "grid" && position

@@ -22,6 +22,7 @@ import { GetInbox } from "@/lib/queries/inbox";
 import { GetWeek } from "@/lib/queries/week";
 import { SNOOZES } from "@/lib/snooze";
 import { everyMinute, lockLabel } from "@/lib/locks";
+import { href } from "@/lib/route";
 import { moment } from "@/lib/times";
 import type { Action, Competition, Move, Summary } from "@/lib/types";
 import { offers } from "@/lib/views";
@@ -207,6 +208,10 @@ const ActionListNoDeps = Html.component({
     const trades = offers(competition, "trades");
     const total = h.props.sums ? summed(shown.map((action) => action.gain)) : null;
 
+    // An item spending a rationed move opens the plan over the periods ahead, where the league makes one.
+    const plan = (action: Action) =>
+      SPENDS.has(action.kind) && offers(competition, "planner") && PlanLink(h, href(competition.key, h.props.league, "planner"));
+
     return h.div.class("contents").children(
       model.failed !== null && ErrorNote(h, { error: model.failed, class: "m-0" }),
       Card(h).children(
@@ -260,7 +265,7 @@ const ActionListNoDeps = Html.component({
                   action.mark.resurfaced && Label(h, { as: "div" }).children("back: changed since dismissed"),
                   h.span
                     .class("flex flex-wrap items-center gap-2")
-                    .children(agreed && Agreed(h, { stale: action.stale }), OpenPlayers(h, action), below),
+                    .children(agreed && Agreed(h, { stale: action.stale }), OpenPlayers(h, action), plan(action), below),
                 ],
               });
             }
@@ -295,9 +300,9 @@ const ActionListNoDeps = Html.component({
               children: [
                 action.mark.resurfaced && Label(h, { as: "div", class: "mb-1.5" }).children("back: changed since dismissed"),
                 action.verdict && !agreed && VerdictLine(h, { verdict: action.verdict, stale: action.stale }),
-                agreed
-                  ? h.span.class("flex flex-wrap items-center gap-2").children(Agreed(h, { stale: action.stale }), below)
-                  : below,
+                h.span
+                  .class("flex flex-wrap items-center gap-2")
+                  .children(agreed && Agreed(h, { stale: action.stale }), plan(action), below),
               ],
             });
           }),
@@ -373,6 +378,16 @@ function OpenPlayers(h: Html.H<Message>, action: Action) {
       onEmit: { Clicked: () => open },
     })
   );
+}
+
+/** "plan ›": the Planner, from an item whose move it schedules. */
+function PlanLink(h: Html.H<Message>, to: string) {
+  return h.a
+    .attrs({
+      href: to,
+      class: "flex items-center font-mono text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline max-md:min-h-11",
+    })
+    .children("plan ›");
 }
 
 /**

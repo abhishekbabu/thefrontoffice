@@ -91,6 +91,7 @@ def test_each_flag_says_whether_the_competition_implements_the_port_behind_it() 
     assert flags == {
         "judges_wire": True,
         "plans_weeks": False,
+        "plans_moves": False,
         "browses_weeks": False,
         "browses_days": False,
         "draws_grid": False,

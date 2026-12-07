@@ -21,15 +21,19 @@ describe("the sections", () => {
     expect(carried("trades", { finds_trades: false, draws_grid: false })).toBe("today");
     expect(carried("grid", { finds_trades: false, draws_grid: true })).toBe("grid");
     expect(carried("grid", { finds_trades: false, draws_grid: false })).toBe("players");
+    expect(carried("planner", { finds_trades: false, draws_grid: false, plans_moves: true })).toBe("planner");
+    expect(carried("planner", { finds_trades: false, draws_grid: false })).toBe("players");
   });
 
-  it("list Compare and the schedule grid under Players, rather than sections of their own", () => {
+  it("list Compare, the schedule grid and the planner under Players, rather than sections of their own", () => {
     expect(SECTION_OF.compare).toBe("players");
     expect(SECTION_OF.grid).toBe("players");
+    expect(SECTION_OF.planner).toBe("players");
 
     expect(VIEWS.filter((view) => !Object.values(SECTION).some((s) => s.opens === view) && !LEAGUE_TABS.some((t) => t === view))).toEqual([
       "compare",
       "grid",
+      "planner",
     ]);
   });
 });

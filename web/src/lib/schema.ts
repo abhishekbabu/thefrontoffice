@@ -826,6 +826,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/planner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Planner
+         * @description The moves worth making over the periods ahead, when to make each, and when to keep a free one for later.
+         */
+        get: operations["planner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/moves": {
         parameters: {
             query?: never;
@@ -1522,6 +1542,8 @@ export interface components {
             judges_wire: boolean;
             /** Plans Weeks */
             plans_weeks: boolean;
+            /** Plans Moves */
+            plans_moves: boolean;
             /** Browses Weeks */
             browses_weeks: boolean;
             /** Browses Days */
@@ -2784,6 +2806,34 @@ export interface components {
             readonly tone: "neutral" | "good" | "warning";
         };
         /**
+         * MovePlan
+         * @description The moves worth making over the periods ahead: the best schedule, making them all now, and the runners-up.
+         */
+        MovePlan: {
+            /**
+             * Span
+             * @description The periods covered: 'GW15–18'. Empty once none are left.
+             * @default
+             */
+            span: string;
+            best: components["schemas"]["PlanOption"];
+            /** @description Every move made in the first period and no boost: what 'transfer now' gains. */
+            now: components["schemas"]["PlanOption"] | null;
+            /**
+             * Alternatives
+             * @description The next best schedules, best first.
+             */
+            alternatives: components["schemas"]["PlanOption"][];
+            /** Budget */
+            budget: components["schemas"]["MoveBudget"][];
+            /**
+             * Funds
+             * @description Money in the bank, as the league says it; empty where moves cost none.
+             * @default
+             */
+            funds: string;
+        };
+        /**
          * MovePlayer
          * @description One player a to-do item moves, with the figures it is weighed on.
          *
@@ -2958,6 +3008,80 @@ export interface components {
         PinnedLeagues: {
             /** Leagues */
             leagues: components["schemas"]["PinnedLeague"][];
+        };
+        /**
+         * PlanMove
+         * @description One move: who comes in and who goes.
+         */
+        PlanMove: {
+            /** Move Id */
+            move_id: string;
+            /**
+             * Title
+             * @description 'Wirtz for Cherki': who comes in, for whom.
+             */
+            title: string;
+            /** Add Id */
+            add_id: string;
+            /** Add Name */
+            add_name: string;
+            /** Drop Id */
+            drop_id: string;
+            /** Drop Name */
+            drop_name: string;
+        };
+        /**
+         * PlanOption
+         * @description One schedule of moves over the periods, and what it gains over making none.
+         */
+        PlanOption: {
+            /** Steps */
+            steps: components["schemas"]["PlanStep"][];
+            /**
+             * Gain
+             * @description Points over the periods beyond the roster as it stands, hits off.
+             * @default 0
+             */
+            gain: number;
+        };
+        /**
+         * PlanStep
+         * @description One period of a plan: the moves made in it, the allowance spent, the boost played, and what it expects.
+         */
+        PlanStep: {
+            /** Period */
+            period: number;
+            /** Label */
+            label: string;
+            /** Moves */
+            moves: components["schemas"]["PlanMove"][];
+            /**
+             * Free
+             * @description Free moves going into it.
+             */
+            free: number;
+            /**
+             * Hits
+             * @description What the moves past the free ones cost, in points.
+             * @default 0
+             */
+            hits: number;
+            /**
+             * Boost
+             * @description The boost played on it: 'Bench Boost'; empty for none.
+             * @default
+             */
+            boost: string;
+            /**
+             * Expected
+             * @description What the period expects with the plan as made so far, hits taken off.
+             */
+            expected: number;
+            /**
+             * Rolled
+             * @description Whether a free move was kept for later: none made, one there to make, no boost freeing them.
+             */
+            readonly rolled: boolean;
         };
         /**
          * PlannedMove
@@ -8429,6 +8553,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Outlook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    planner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovePlan"];
                 };
             };
             /** @description Bad Request */

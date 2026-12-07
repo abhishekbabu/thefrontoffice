@@ -106,6 +106,17 @@ from thefrontoffice.domain.models.matchup import (
 from thefrontoffice.domain.models.moves import BudgetKind, MoveBudget
 from thefrontoffice.domain.models.needs import TeamNeeds
 from thefrontoffice.domain.models.pages import PlayerPage
+from thefrontoffice.domain.models.planner import (
+    Boost,
+    CandidateMove,
+    MovePlan,
+    MoveRenewal,
+    PlanInputs,
+    PlanMove,
+    PlanOption,
+    PlanPeriod,
+    PlanStep,
+)
 from thefrontoffice.domain.models.plans import PlannedMove, PlannedMoveDraft, RosterPlan
 from thefrontoffice.domain.models.players import (
     CLUB_COLUMN,
@@ -399,4 +410,13 @@ __all__ = [
     "standing",
     "task_id",
     "urgency_rank",
+    "Boost",
+    "CandidateMove",
+    "MovePlan",
+    "MoveRenewal",
+    "PlanInputs",
+    "PlanMove",
+    "PlanOption",
+    "PlanPeriod",
+    "PlanStep",
 ]

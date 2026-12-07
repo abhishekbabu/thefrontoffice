@@ -21,6 +21,7 @@ export const PANELS = {
   fixtures: Component.lazy("FixturesPanel", () => import("@/panels/Fixtures").then((m) => m.FixturesPanel)),
   compare: Component.lazy("ComparePanel", () => import("@/panels/Compare").then((m) => m.ComparePanel)),
   grid: Component.lazy("GridPanel", () => import("@/panels/Grid").then((m) => m.GridPanel)),
+  planner: Component.lazy("PlannerPanel", () => import("@/panels/Planner").then((m) => m.PlannerPanel)),
 };
 
 /** Only where a model is configured, and then after the page it docks beside. */
@@ -48,6 +49,7 @@ export const WIDTH: Record<View, "reading" | "full" | "wide"> = {
   fixtures: "reading",
   compare: "reading",
   grid: "full",
+  planner: "reading",
 };
 
 /** Nothing is configured — say what to set rather than showing an empty shell. */

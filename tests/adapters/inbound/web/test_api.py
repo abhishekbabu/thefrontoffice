@@ -37,6 +37,7 @@ from thefrontoffice.config.settings import AppSettings, env_var
 from thefrontoffice.domain.errors import PlatformError, PlatformUnavailableError, PortInUseError
 from thefrontoffice.domain.models import (
     Action,
+    CandidateMove,
     CompetitionContext,
     Freshness,
     GridPeriod,
@@ -44,9 +45,13 @@ from thefrontoffice.domain.models import (
     LoggedMove,
     Match,
     MatchupInput,
+    MoveBudget,
     MovedPlayer,
+    MoveRenewal,
     Offer,
     Outlook,
+    PlanInputs,
+    PlanPeriod,
     PlayerCall,
     PlayerCard,
     PlayerDetail,
@@ -1381,6 +1386,33 @@ def test_the_weeks_ahead_come_back_with_their_fixes() -> None:
     assert (week["week"], week["short"], week["short_by"], week["gain"]) == (8, True, 23.0, 12.0)
 
 
+class _Planned(_SummaryProvider):
+    """A competition whose moves are planned over periods: one move worth two a period for three periods."""
+
+    def plan_inputs(self, league_id: str) -> PlanInputs:
+        allowance = MoveBudget(kind="adds", amount=1, limit=1)
+        return PlanInputs(
+            periods=[PlanPeriod(period=w, label=f"Week {w}", base=100.0) for w in (8, 9, 10)],
+            candidates=[
+                CandidateMove(
+                    move_id="m", title="A for B", add_id="a", add_name="A", drop_id="b", drop_name="B", gains=[2, 2, 2]
+                )
+            ],
+            allowance=allowance,
+            renewal=MoveRenewal(per_period=1, rolls=False),
+            budget=[allowance],
+        )
+
+
+def test_the_planner_answers_with_the_best_schedule_over_the_periods() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    body = _client(_Planned(Summary())).get("/api/competitions/nfl-sleeper/leagues/L1/planner").json()
+
+    assert (body["span"], body["best"]["gain"]) == ("Week 8–10", 6.0)
+    assert [len(step["moves"]) for step in body["best"]["steps"]] == [1, 0, 0]
+
+
 class _BrowsingProvider(_SummaryProvider):
     def week_of(self, league_id: str, week: int) -> Summary:
         from thefrontoffice.domain.models import WeekRange
@@ -1582,6 +1614,7 @@ def test_a_deferred_tab_is_its_own_read_where_the_competition_defers_any() -> No
         "trades",
         "players?search=lamb",
         "players/7/tabs/Seasons",
+        "planner",
     ],
 )
 def test_a_read_the_competition_cannot_serve_is_refused_rather_than_answered_empty(

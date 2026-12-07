@@ -143,8 +143,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   evaluated as an offer first (calls kept a year, 40 a league).
 - **Players** (free agents): by your needs (`sort=needs`), the to-do list's adds lead, then the wire's top 100 by how
   far above it each is in the categories you're short of (FG% and FT% by impact, rate gap times attempts; a points league: the positions), then the rest;
-  `pickup=`, `ids=` and `club=` filter to streamers, keepers, named players or one club's. The page (Players, with Compare and,
-  for daily lineups, the Schedule grid as its other modes) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double, xP and worth), over tabs Fits needs, Value, Streamers,
+  `pickup=`, `ids=` and `club=` filter to streamers, keepers, named players or one club's. The page (Players, with Compare,
+  for daily lineups the Schedule grid, and where offered the Planner as its other modes) opens on the top 3–5 of that ranking, each with its drop and week (games left; NFL: opponent or bye and projection; FPL: blank or double, xP and worth), over tabs Fits needs, Value, Streamers,
   Keepers and Watchlist, a chip per need to rank by it alone, and category columns behind a toggle.
   By Value, best fit first, so a 1QB league's list does not open on
   quarterbacks. Fits is his value less that of the weakest starter in your best
@@ -427,6 +427,12 @@ named while a first-half chip is unplayed. The scout prices a transfer at the
 outgoing player's selling price (half of any rise since he was bought, from his
 transfers), and Activity lists each member's transfers over the last three
 gameweeks, one row per manager per gameweek.
+Players → Planner (`/planner`, where a competition offers it; FPL first) schedules the to-do's
+transfers (up to 12, each by what the best eleven gains each gameweek) and the chips over the 4
+gameweeks: a beam search (40 plans kept, the 8 best moves tried a gameweek, at most 3 moves and one
+hit a gameweek) that rolls a free transfer where two later beat one now, against making them all now.
+A chip with weeks left past the 4 plays only where it adds 1.5× its usual gameweek (Bench Boost,
+Triple Captain), or 20 points (Wildcard) or 15 (Free Hit); moves are weighed one at a time.
 
 An FPL player's drawer has four tabs: the week (fixture, xPts, form, his
 position's underlying numbers, set pieces, and the market), his game log from
