@@ -462,8 +462,7 @@ def grid(
     players are on, the days fewer clubs play (off-nights) and each club's back-to-backs."""
     at = {d.day: i for i, d in enumerate(days)}
     fixtures = [(at[day], g.home, g.away) for g in week.games if (day := parse_day(g.date)) is not None and day in at]
-    mine, others = Counter(p.team.upper() for p in sides[0]), Counter(p.team.upper() for p in sides[1])
-    held = {club: (mine[club], others[club]) for club in {*mine, *others}}
+    held = schedule_grid.held((p.team for p in sides[0]), (p.team for p in sides[1]))
     found = schedule_grid.rows(periods, fixtures, strength, held)
     marked = schedule_grid.off(periods, found)
     dated = [d.day for d in days]
