@@ -27,6 +27,7 @@ import { NeedsMap } from "@/panels/trades/needs-map";
 import { OfferCard } from "@/panels/trades/offer";
 import { ShopCard } from "@/panels/trades/shop";
 import { TradesClosed } from "@/panels/trades/window";
+import { dayMonth } from "@/lib/days";
 
 /**
  * Half a point — of playoff chance, or of starters' points a week — below
@@ -326,8 +327,7 @@ function tint(change: number, noticeable = NOTICEABLE): string {
 
 /** "25 Feb": a date the server sends as ISO, read as the calendar day it names rather than a UTC midnight. */
 export function day(iso: string): string {
-  // A date and a time without a zone is local time; a bare date would be UTC, a day early west of it.
-  return new Date(`${iso}T00:00`).toLocaleDateString([], { day: "numeric", month: "short" });
+  return dayMonth(iso);
 }
 
 /**

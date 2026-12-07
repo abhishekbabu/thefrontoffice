@@ -7,6 +7,7 @@ import { ListCard, ListRow } from "@/components/ui/list";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
 import { CardNote } from "@/components/ui/state";
 import type { SeasonLuck } from "@/components/league/season/figures";
+import { dayLabel } from "@/lib/days";
 
 type BenchedStart = SeasonLuck["benched"][number];
 
@@ -33,7 +34,7 @@ export function when(row: BenchedStart): string {
 
   if (row.armband) return `${week} · captain`;
 
-  if (row.day) return `${week} · ${new Date(`${row.day}T12:00:00`).toLocaleDateString([], { weekday: "short" })}`;
+  if (row.day) return `${week} · ${dayLabel(row.day).slice(0, 3)}`;
 
   return row.times > 1 ? `${week} · ${row.times} nights` : week;
 }

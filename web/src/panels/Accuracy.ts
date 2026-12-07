@@ -17,6 +17,7 @@ import { Projections, projectionLine } from "@/panels/accuracy/projections";
 import { pooledLine, replayLine } from "@/panels/accuracy/replay";
 import { DRIFT, gradeLine, range, verdict, type Call, type Calibration } from "@/panels/accuracy/read";
 import { settledLine, Weeks } from "@/panels/accuracy/weeks";
+import { shortDate } from "@/lib/times";
 
 /** How one call went: right, wrong, or not settled yet, each with its tone. */
 const OUTCOME = {
@@ -52,7 +53,7 @@ export const AccuracyPanel = Html.component({
   view: (h) => {
     const { competition, league } = h.props;
     const found = Option.getOrUndefined(AsyncResult.value(h.queries.accuracy));
-    const since = found?.since ? new Date(found.since).toLocaleDateString([], { day: "numeric", month: "short" }) : "";
+    const since = found?.since ? shortDate(found.since) : "";
     // A league whose weeks are not forecast leads on what it does have: the projections' miss, else a call grade.
     const unforecast = found !== undefined && found.weeks === null;
     const projected = unforecast && found.projections ? projectionLine(found.projections) : null;
@@ -157,9 +158,7 @@ function Calls<M>(h: Html.H<M>, calls: readonly Call[]) {
               : call.categories.join(", ");
 
           return h.tr.key(`${call.at}-${i}`).children(
-            Td(h, "whitespace-nowrap").children(
-              new Date(call.at).toLocaleDateString([], { day: "numeric", month: "short" }),
-            ),
+            Td(h, "whitespace-nowrap").children(shortDate(call.at)),
             Td(h, "w-full").children(call.title),
             Td(h, "whitespace-nowrap text-right").children(
               detail && Meta(h, { class: "mr-2" }).children(detail),

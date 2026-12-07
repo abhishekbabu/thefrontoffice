@@ -16,6 +16,7 @@ import { GetTradeLog } from "@/lib/queries/trades";
 import type { Variant } from "@/lib/tone";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
+import { shortDate } from "@/lib/times";
 
 type TradeLog = Answer<LeagueApi["tradeLog"]>;
 
@@ -89,7 +90,7 @@ export const TradeLogCard = Html.component({
 
 /** "20 Nov": the day it went through, in the viewer's own zone. */
 function day(iso: string): string {
-  return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
+  return shortDate(iso);
 }
 
 const NO_GAMES = "no games yet";

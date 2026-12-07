@@ -4,10 +4,11 @@
  */
 import type { Html } from "@effect/ui/html";
 import { Badge } from "@/components/ui/badge";
+import { shortDate } from "@/lib/times";
 
 /** "22 Nov", in the viewer's own zone. */
 export function printedOn(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return shortDate(iso);
 }
 
 export function AsOf<M>(h: Html.H<M>, iso: string) {
