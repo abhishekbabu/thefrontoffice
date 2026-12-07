@@ -217,6 +217,14 @@ class RosterPlanStore(Protocol):
     def save(self, scope: str, moves: list[PlannedMove]) -> None: ...
 
 
+class BuildSource(Protocol):
+    """The build each league's manager chose, which a provider weighs a category league's values under."""
+
+    def of(self, league_id: str) -> Build:
+        """The league's build; none punted where none was chosen."""
+        ...
+
+
 class UntouchableSource(Protocol):
     """The players one competition's manager marked untouchable, by league: what every drop, trade and
     transfer chooser leaves alone, and what the model is told not to suggest letting go."""

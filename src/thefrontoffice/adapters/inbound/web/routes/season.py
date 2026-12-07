@@ -11,6 +11,7 @@ from thefrontoffice.application.planning import plan_moves
 from thefrontoffice.domain.models import (
     Accuracy,
     Build,
+    BuildBuys,
     BuildPlan,
     CategoryProfile,
     LeagueSchedule,
@@ -84,6 +85,13 @@ def choose_build(key: str, league_id: str, chosen: Build, wiring: CurrentWiring)
     # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
     entry = wiring.registry.by_key(key)
     return wiring.build(entry, entry.open()).choose(league_id, chosen)
+
+
+@router.get("/build/buy", response_model=BuildBuys)
+def build_buy(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> BuildBuys:
+    """The trade the chosen build points to: the player it would sell, shopped under it. Its own request, a trade
+    search being seconds; kept for the day."""
+    return wiring.build(entry, provider).buys(league_id)
 
 
 @router.get("/accuracy", response_model=Accuracy)

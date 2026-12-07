@@ -142,13 +142,14 @@ def category_profile(season: Sequence[ScheduleRow]) -> CategoryProfile:
 ChancesFrom = Literal["forecast", "season"]
 """What a build's fit is read from: the regular-season weeks left, as their lineups project, or the season so far."""
 
-BuildChangeKind = Literal["add", "sell"]
+BuildChangeKind = Literal["add", "sell", "buy"]
 """What a build changes for a player: a free agent to add, who ranks higher under it; one of yours to sell, whose
-value rests on what it gives up."""
+value rests on what it gives up; one of theirs to buy for him, in a trade priced under it."""
 
 
 class BuildChange(BaseModel):
-    """One player a build moves: a free agent who climbs the wire under it, or one of yours whose value it drops."""
+    """One player a build moves: a free agent who climbs the wire under it, one of yours whose value it drops, or
+    one of theirs a trade of him brings in."""
 
     kind: BuildChangeKind
     player_id: str
@@ -156,8 +157,13 @@ class BuildChange(BaseModel):
     places: int = Field(default=0, description="For an add, the places he climbs on the wire ranked by your needs.")
     categories: list[str] = Field(
         default_factory=list,
-        description="For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on.",
+        description=(
+            "For an add, the kept needs he helps, most first; to sell, the punted categories his value rests on; to "
+            "buy, the kept categories the trade lifts most."
+        ),
     )
+    team: str = Field(default="", description="For a buy, the team he would come from; empty otherwise.")
+    gives: str = Field(default="", description="For a buy, who of yours the trade gives: the player to sell.")
 
 
 class BuildPlan(BaseModel):
@@ -174,4 +180,13 @@ class BuildPlan(BaseModel):
     source: ChancesFrom = Field(default="forecast", description="What the fits are read from.")
     changes: list[BuildChange] = Field(
         default_factory=list, description="What the chosen build moves: adds first, then sells; none for no punt."
+    )
+
+
+class BuildBuys(BaseModel):
+    """The trade a build points to: one of yours to sell for one of theirs, priced under it. Its own read, a trade
+    search being seconds where the plan is not."""
+
+    buys: list[BuildChange] = Field(
+        default_factory=list, description="At most one; none for no punt, nobody to sell, or no trade worth offering."
     )
