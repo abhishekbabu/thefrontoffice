@@ -12,6 +12,7 @@ from thefrontoffice.domain.models.contest import Contest
 from thefrontoffice.domain.models.league import Outcome
 from thefrontoffice.domain.models.moves import MoveBudget
 from thefrontoffice.domain.models.players import Pickup, StatGroup
+from thefrontoffice.domain.models.ranges import RangeCall, ScoreRange
 from thefrontoffice.domain.models.values import Stat, Tone
 
 MoveAction = Literal[
@@ -152,6 +153,10 @@ class Spot(BaseModel):
             "When the platform printed his figures on this row, aware UTC, where a stored copy older than it stays "
             "fresh is all there is: the page dates them. Null for a row read fresh."
         ),
+    )
+    range: ScoreRange | None = Field(
+        default=None,
+        description="His week's floor, median and ceiling, as the week's simulation played it; None where unranged.",
     )
 
 
@@ -436,6 +441,13 @@ class Action(BaseModel):
     gain: Gain | None = Field(
         default=None,
         description="What the move adds, in the league's own measure, where it is counted. None where it is not.",
+    )
+    ranges: RangeCall | None = Field(
+        default=None,
+        description=(
+            "For a start/sit, both players' weeks as the simulation played them, and whether the week's odds turned "
+            "the start (`RangeCall.stance`). None where either is unranged, and for any other move."
+        ),
     )
     chance: Stat | None = Field(
         default=None,

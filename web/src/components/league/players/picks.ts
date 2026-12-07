@@ -13,6 +13,7 @@ import { playerName } from "@/components/league/rosters/roster-table";
 import { Badge } from "@/components/ui/badge";
 import { Meta } from "@/components/ui/label";
 import { ListCard, ListRow } from "@/components/ui/list";
+import { RangeMark } from "@/components/ui/range-mark";
 import { toneText } from "@/lib/tone";
 import type { Action, PlayerCard, Stat } from "@/lib/types";
 
@@ -91,6 +92,7 @@ function PickRow<M>(h: Html.H<M>, pick: Pick, onOpen: (id: string) => M) {
       helps.length > 0 && Meta(h).children(helps.join(" · ")),
       h.span.class("ml-auto flex items-center gap-3 font-mono text-[12px] tabular-nums").children(
         ...weekOf(card).map(({ text, tone }) => h.span.key(text).class(toneText(tone)).children(text)),
+        card.range && RangeMark(h, { key: `range-${card.player_id}`, range: card.range }),
         move?.chance && h.span.children(move.chance.value),
         drop && Meta(h).children(`drop ${drop}`),
       ),

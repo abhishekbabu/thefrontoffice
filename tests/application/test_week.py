@@ -332,6 +332,28 @@ def test_the_wire_is_priced() -> None:
     assert priced.chances and priced.priced
 
 
+def test_a_priced_free_agent_carries_his_range_at_his_best_start() -> None:
+    [card] = _engine(_Provider()).wire("L1", PlayerQuery()).page.players
+
+    assert card.range is not None and (card.range.floor, card.range.ceiling) == (20.0, 30.0)
+
+
+def test_each_row_the_forecast_drew_carries_his_range_and_the_rest_none() -> None:
+    week = _engine(_Rostered("w")).week("L1").summary
+
+    assert week.mine is not None
+    [started], [benched] = week.mine.lineup, week.mine.bench
+    assert started.range is not None and (started.range.floor, started.range.ceiling) == (0.0, 10.0)
+    assert benched.range is not None and benched.range.median == 25.0
+    assert week.opponent is None
+
+
+def test_an_unforecast_week_has_no_ranges() -> None:
+    week = _engine(_Rostered("w"), simulated=False).week("L1").summary
+
+    assert week.mine is not None and week.mine.lineup[0].range is None
+
+
 def test_a_failed_pricing_still_leaves_the_wire_page_unpriced() -> None:
     failed = _engine(_Provider(forecast_error=FrontOfficeError("down"))).wire("L1", PlayerQuery())
     assert failed.chances == [] and not failed.priced and failed.page.players

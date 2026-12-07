@@ -28,6 +28,7 @@ const card = (id: string, name: string): PlayerCard => ({
   helps: [],
   standing: {},
   this_week: null,
+  range: null,
   columns: { Player: name, Pos: "WR" },
   values: {},
   pickup: null,

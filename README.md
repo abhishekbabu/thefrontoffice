@@ -75,7 +75,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Win chance and playoff odds**: the week is simulated 10,000 times and the
   season 5,000, each player's range centred on his projection. The week's chance
   is for the lineup the to-do list's swaps make; each of those swaps shows what
-  undoing it would cost. Every move shows what it does to both, live on Sundays. The
+  undoing it would cost. Each player it draws gets a floor–ceiling mark (10th–90th
+  percentile of his simulated weeks; a category league's in category value) on the lineup,
+  start/sit rows and the Players picks; a start the simulation gains on despite a lower median
+  says why: behind (under 45%), "start X for the higher ceiling"; ahead (over 55%), the higher floor.
+  Every move shows what it does to both, live on Sundays. The
   matchup header shows the score once a game kicks off, and playoff odds as
   "99% win / 83% loss". Under the header a Categories (or Score) card reads the week as margins: each category
   close, safe or lost, in a word and a mark, with the moves that flip it under it (and the categories each costs; a tap opens its comparison) and the lost ones on one line (in NBA, priced in the week's simulation:

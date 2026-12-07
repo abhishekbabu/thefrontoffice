@@ -250,6 +250,7 @@ const ActionListNoDeps = Html.component({
                 pickup: action.pickup,
                 gain: action.gain,
                 chance: action.chance,
+                ranges: action.ranges,
                 budget: SPENDS.has(action.kind) ? budget : [],
                 claim: action.claim,
                 evidence: action.evidence,
@@ -275,6 +276,7 @@ const ActionListNoDeps = Html.component({
               budget: SPENDS.has(action.kind) ? budget : [],
               claim: action.claim,
               chance: action.chance,
+              ranges: action.ranges,
               evidence: action.evidence,
               players: action.players,
               detail:

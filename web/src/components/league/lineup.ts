@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Label, Meta } from "@/components/ui/label";
 import { ListHeading } from "@/components/ui/list";
+import { RangeMark } from "@/components/ui/range-mark";
 import { CardNote } from "@/components/ui/state";
 import { Clickable } from "@/lib/clickable";
 import { clock, startsAt } from "@/lib/times";
@@ -184,6 +185,9 @@ function SpotList<M>(
                   !spot.today && spot.kickoff && h.span.class("shrink-0").children(`· ${startsAt(spot.kickoff)}`),
                 ),
               ),
+              // His week's floor and ceiling beside his figure, where it was simulated; a phone's row has no room.
+              spot.range &&
+                RangeMark(h, { key: `range-${spot.player_id}-${i}`, range: spot.range, class: "max-sm:hidden" }),
               // His figure beside his name: a week played has the line alone, a game today the line beside his week.
               spot.scoring
                 ? SpotScore(h, { spot, started: rows.started })

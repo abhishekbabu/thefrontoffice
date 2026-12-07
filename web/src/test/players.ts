@@ -24,6 +24,7 @@ export function cardOf(id: string, extra: Partial<PlayerCard> = {}): PlayerCard 
     dependences: [],
     market: null,
     as_of: null,
+    range: null,
     roles: { Player: "player" },
     ...extra,
   };

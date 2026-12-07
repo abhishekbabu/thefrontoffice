@@ -1,3 +1,4 @@
+import type { Html } from "@effect/ui/html";
 import { HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
@@ -67,6 +68,32 @@ it.layer(page(), { buildPerTest: true })("a to-do line", (it) => {
       assert.include(line, "compare");
 
       assert.lengthOf(play.root.all(Locator.tag("table")), 1);
+    }),
+  );
+
+  it.effect("tags a start the odds turned with the end of his range it is for, both ranges inside", () =>
+    Effect.gen(function* () {
+      const ranges = (stance: "chase" | null) => ({
+        start: { floor: 6, median: 10.9, ceiling: 19 },
+        sit: { floor: 7, median: 11.4, ceiling: 13 },
+        stance,
+      });
+
+      const line = <M>(h: Html.H<M>, key: string, stance: "chase" | null) =>
+        TodoLine(h, { key, badge: { label: "Soon", variant: "info" }, title: `Start X over Y ${key}`, reason: "", ranges: ranges(stance) });
+
+      const play = yield* HtmlPlay.make(
+        showing((h) => h.ol(line(h, "turned", "chase"), line(h, "plain", null))),
+        {},
+      );
+
+      const [turned, plain] = play.root.all(Locator.tag("summary")).map((summary) => Locator.textOf(summary));
+
+      assert.include(turned, "ceiling");
+
+      assert.notInclude(plain, "ceiling");
+
+      assert.lengthOf(play.root.all(Locator.attr("data-median", "")), 4);
     }),
   );
 

@@ -200,6 +200,30 @@ def test_each_player_brings_his_recent_box_scores_and_the_games_he_would_start()
     assert matchup.theirs == ()
 
 
+def test_each_game_carries_its_value_across_the_categories_for_his_range() -> None:
+    star = make_player("Star", team="DEN", key="s", selected_position="C")
+    rival = make_player("Rival", team="LAL", key="r", selected_position="C")
+    logs = {
+        "Star": [_game(pts=30, fgm=11, fga=20, reb=10), _game(pts=20, fgm=8, fga=18, reb=4)],
+        "Rival": [_game(pts=12, fgm=5, fga=12, reb=6)],
+    }
+
+    matchup = categories(_pairing(), [star], [rival], _week(logs), NINE).categories
+
+    assert matchup is not None
+    (mine,), (theirs,) = matchup.mine, matchup.theirs
+    assert len(mine.values) == len(mine.samples) == 2 and len(theirs.values) == 1
+    assert mine.values[0] > mine.values[1] > theirs.values[0]
+
+
+def test_games_nobody_differs_in_leave_a_player_unvalued_and_unranged() -> None:
+    star = make_player("Star", team="DEN", key="s", selected_position="C")
+
+    matchup = categories(_pairing(), [star], [], _week({"Star": [_game(pts=30)]}), NINE).categories
+
+    assert matchup is not None and matchup.mine[0].values == ()
+
+
 def test_a_league_scoring_a_category_no_box_score_here_builds_is_not_forecast() -> None:
     doubles = [*NINE, StatCategory("27", "DD")]
 
