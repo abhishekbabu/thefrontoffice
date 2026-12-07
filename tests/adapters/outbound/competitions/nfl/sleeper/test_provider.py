@@ -1407,3 +1407,18 @@ def test_a_club_whose_game_has_kicked_off_keeps_nothing_new() -> None:
 
 def test_a_player_comes_in_by_waiver_claim() -> None:
     assert nfl_provider(FakeSleeper()).roster_move() == "waiver"
+
+
+def test_the_schedule_grid_runs_from_the_week_being_played_through_the_fantasy_final() -> None:
+    """Week 5 being played; the playoffs start in week 14."""
+    found = nfl_provider(_week_five(), FakeESPN()).schedule_grid("L1")
+
+    assert found.periods[0].key == "5"
+    assert all(p.mark == "playoffs" for p in found.periods if int(p.key) >= 14)
+    assert not any(p.mark for p in found.periods if int(p.key) < 14)
+    assert {"BUF", "MIA"} <= {r.club for r in found.rows}
+
+
+def test_a_schedule_grid_from_a_week_outside_the_season_is_refused() -> None:
+    with pytest.raises(NotFoundError):
+        nfl_provider(_week_five()).schedule_grid("L1", 0)
