@@ -39,6 +39,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     Transaction,
     TrendingPlayer,
 )
+from thefrontoffice.application.forecasting import simulate
 from thefrontoffice.domain.errors import (
     InvalidRequestError,
     LeagueNotFoundError,
@@ -488,6 +489,21 @@ def test_the_matchup_to_simulate_is_the_lineup_the_app_recommends_against_theirs
     assert matchup is not None
     assert sorted(o.player_id for o in matchup.mine) == ["qb1", "rb1"]
     assert [o.player_id for o in matchup.theirs] == ["rb2"]
+
+
+def test_every_starter_is_ranged_around_his_projection_under_the_id_his_lineup_row_carries() -> None:
+    nfl = nfl_provider(_paired())
+    matchup = nfl.matchup_input("L1")
+    assert matchup is not None
+
+    ranges = simulate(matchup, 2_000).ranges
+
+    for player in (*matchup.mine, *matchup.theirs):
+        found = ranges[player.player_id]
+        assert found.floor <= player.projection <= found.ceiling and found.floor < found.ceiling
+    side = nfl.summary("L1").mine
+    assert side is not None
+    assert {spot.player_id for spot in side.lineup if spot.player_id} <= set(ranges)
 
 
 def test_a_swap_the_recommended_lineup_makes_is_priced_by_undoing_it() -> None:

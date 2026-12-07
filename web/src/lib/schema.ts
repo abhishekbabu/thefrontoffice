@@ -1172,6 +1172,8 @@ export interface components {
             mark: components["schemas"]["ItemMark"];
             /** @description What the move adds, in the league's own measure, where it is counted. None where it is not. */
             gain: components["schemas"]["Gain"] | null;
+            /** @description For a start/sit, both players' weeks as the simulation played them, and whether the week's odds turned the start (`RangeCall.stance`). None where either is unranged, and for any other move. */
+            ranges: components["schemas"]["RangeCall"] | null;
             /** @description `win_change` as it reads — '+2.8% to win', toned by its sign. Written where the week is presented, so a page and a terminal say it alike; None where unpriced. */
             chance: components["schemas"]["Stat"] | null;
             /**
@@ -3189,6 +3191,8 @@ export interface components {
              * @description When the platform printed the figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
              */
             as_of: string | null;
+            /** @description On the wire: his week's floor, median and ceiling, started at his best, as the week's simulation played it. Null where the page was not simulated, or he could not start. */
+            range: components["schemas"]["ScoreRange"] | null;
             /**
              * Roles
              * @description The columns a table renders as more than text, by what they hold — so no client matches names.
@@ -3523,6 +3527,19 @@ export interface components {
             lean: number;
         };
         /**
+         * RangeCall
+         * @description A start/sit read by both players' ranges: who starts, who sits, and whether the odds turned it.
+         */
+        RangeCall: {
+            start: components["schemas"]["ScoreRange"];
+            sit: components["schemas"]["ScoreRange"];
+            /**
+             * Stance
+             * @description Set where the start has the lower median and is still the better start for the week's odds: `chase` (behind, the higher ceiling) or `protect` (ahead, the higher floor). None otherwise.
+             */
+            stance: ("chase" | "protect") | null;
+        };
+        /**
          * Refreshed
          * @description What a refresh dropped.
          */
@@ -3809,6 +3826,24 @@ export interface components {
              * @description Your chance of winning it, for a week not yet decided in a simulated season: the week's own forecast for the week being played, the season's simulation for those after it. None otherwise.
              */
             win: number | null;
+        };
+        /**
+         * ScoreRange
+         * @description One player's week as the simulation plays it: the 10th, 50th and 90th percentile of what he scores.
+         */
+        ScoreRange: {
+            /**
+             * Floor
+             * @description Tenth percentile: nine weeks in ten he scores at least this.
+             */
+            floor: number;
+            /** Median */
+            median: number;
+            /**
+             * Ceiling
+             * @description Ninetieth percentile: one week in ten he scores more.
+             */
+            ceiling: number;
         };
         /**
          * ScoutReport
@@ -4181,6 +4216,8 @@ export interface components {
              * @description When the platform printed his figures on this row, aware UTC, where a stored copy older than it stays fresh is all there is: the page dates them. Null for a row read fresh.
              */
             as_of: string | null;
+            /** @description His week's floor, median and ceiling, as the week's simulation played it; None where unranged. */
+            range: components["schemas"]["ScoreRange"] | null;
         };
         /**
          * StaleRead

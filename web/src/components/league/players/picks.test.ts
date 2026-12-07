@@ -1,6 +1,10 @@
-import { describe, expect, it } from "@effect/vitest";
-import { dropOf, helpsOf, picksOf, weekOf } from "@/components/league/players/picks";
+import { HtmlPlay } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
+import { assert, describe, expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { NeedsPicks, dropOf, helpsOf, picksOf, weekOf } from "@/components/league/players/picks";
 import { actionOf } from "@/test/actions";
+import { page, showing } from "@/test/play";
 import { cardOf } from "@/test/players";
 
 const players = ["a", "b", "c", "d", "e", "f"].map((id) => cardOf(id));
@@ -50,4 +54,20 @@ describe("a pick's week", () => {
 
     expect(weekOf(cardOf("b"))).toEqual([]);
   });
+});
+
+it.layer(page(), { buildPerTest: true })("a pick's row", (it) => {
+  it.effect("marks the range of a pick the week was simulated for, and none for the rest", () =>
+    Effect.gen(function* () {
+      const ranged = cardOf("a", { range: { floor: 6, median: 10.9, ceiling: 19 } });
+      const picks = [{ card: ranged, move: undefined }, { card: cardOf("b"), move: undefined }];
+
+      // SAFETY: nothing here clicks a row, so the message a click would send is never made.
+      const unopened = () => undefined as never;
+
+      const play = yield* HtmlPlay.make(showing((h) => h.div(NeedsPicks(h, { picks, short: [], onOpen: unopened }))), {});
+
+      assert.lengthOf(play.root.all(Locator.attr("data-median", "")), 1);
+    }),
+  );
 });

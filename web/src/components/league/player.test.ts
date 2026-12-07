@@ -31,6 +31,7 @@ const ALLEN_CARD: PlayerCard = {
   player_id: ALLEN.player_id,
   club: "",
   helps: [],
+  range: null,
   standing: {},
   this_week: null,
   columns: { Player: ALLEN.name },

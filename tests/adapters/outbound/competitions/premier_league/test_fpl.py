@@ -38,6 +38,7 @@ from thefrontoffice.adapters.outbound.platforms.fpl.types import (
     TableRow,
     TransferMade,
 )
+from thefrontoffice.application.forecasting import simulate
 from thefrontoffice.domain.errors import InvalidRequestError, LeagueNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import PlayerQuery
 
@@ -825,6 +826,20 @@ def test_a_head_to_head_tie_is_simulated_from_both_squads() -> None:
     assert [o.player_id for o in found.mine].count("8") == 2  # the captain, twice
     assert len(found.theirs) >= 11
     assert [sorted(ids) for ids in fake.summary_requests] == [sorted(SQUAD_PLAYERS)]  # one read, everyone once
+
+
+def test_each_player_in_the_tie_is_ranged_from_his_own_matches_the_captain_once() -> None:
+    fake = FakeFPL(games={8: [game(3, 10), game(4, 2)]})
+    found = FPLProvider(
+        ENTRY_ID, client=fake, untouchable=FakeUntouchable(), pregame=FakeProjectionLog()
+    ).matchup_input(H2H_LEAGUE_ID)
+    assert found is not None
+
+    ranges = simulate(found, 2_000).ranges
+
+    assert {o.player_id for o in (*found.mine, *found.theirs) if o.samples} <= set(ranges)
+    captain = ranges["8"]
+    assert captain.floor <= captain.median <= captain.ceiling and captain.floor < captain.ceiling
 
 
 def test_the_same_tie_is_the_same_simulation_between_reloads() -> None:

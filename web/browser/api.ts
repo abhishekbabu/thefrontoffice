@@ -56,6 +56,7 @@ const spot = (slot: string, player: string) => ({
   games_left: null,
   line: [],
   as_of: null,
+  range: null,
 });
 
 const side = (name: string) => ({
