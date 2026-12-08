@@ -8,6 +8,7 @@ doubt counted from a week later (`doubted`), and each trade's players' pricing a
 
 import logging
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
@@ -29,7 +30,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import perceived as nba_perceived
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
-from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog
+from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, UNRECORDED, OfferLog, RankLog
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
@@ -106,6 +107,7 @@ def market(
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
     ranks: RankLog = FORGETFUL,
+    offers: OfferLog = UNRECORDED,
 ) -> TradeMarket | None:
     """The rest of the season, and every trade near even in worth that improves your weeks (`market.build`), yours
     counted on the categories `build` keeps.
@@ -120,7 +122,7 @@ def market(
             settings carry no weights.
         PlatformError: the schedule would not load.
     """
-    found = _league(feeds, yahoo, league, untouchable, days, build, ranks=ranks)
+    found = _league(feeds, yahoo, league, untouchable, days, build, ranks=ranks, offers=offers)
     return nba_market.build(found) if found is not None else None
 
 
@@ -150,6 +152,7 @@ def offer(
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
     ranks: RankLog = FORGETFUL,
+    offers: OfferLog = UNRECORDED,
 ) -> TradeMarket | None:
     """The rest of the season with one trade offered priced (`market.offer`); None when `market` is.
 
@@ -157,7 +160,7 @@ def offer(
         TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks)
+    found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks, offers=offers)
     return nba_market.offer(found, offered) if found is not None else None
 
 
@@ -170,6 +173,7 @@ def counter(
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
     ranks: RankLog = FORGETFUL,
+    offers: OfferLog = UNRECORDED,
 ) -> TradeMarket | None:
     """The rest of the season with the counters to one offer (`market.counter`), none giving an untouchable; None
     when `market` is.
@@ -178,7 +182,7 @@ def counter(
         TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, untouchable, days, build, ranks=ranks)
+    found = _league(feeds, yahoo, league, untouchable, days, build, ranks=ranks, offers=offers)
     return nba_market.counter(found, offered) if found is not None else None
 
 
@@ -191,6 +195,7 @@ def shop(
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
     ranks: RankLog = FORGETFUL,
+    offers: OfferLog = UNRECORDED,
 ) -> TradeMarket | None:
     """The rest of the season with the trades giving one of your players (`market.shop`); None when `market` is.
 
@@ -198,7 +203,7 @@ def shop(
         TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks)
+    found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks, offers=offers)
     return nba_market.shop(found, player_id, team_id) if found is not None else None
 
 
@@ -226,6 +231,7 @@ def _league(
     *,
     pricing: bool = True,
     ranks: RankLog = FORGETFUL,
+    offers: OfferLog = UNRECORDED,
 ) -> nba_market.League | None:
     """Everything a trade is measured against, read once, your weeks on the categories `build` keeps; None where
     the league takes no trade now. Not `pricing` a trade — reading a week's chances only — the deadline and a
@@ -304,16 +310,24 @@ def _league(
             if build is not None and category.name in build.punted
         ),
         perceived=(
-            _perceived(feeds, yahoo, league, rosters, ranks, returns=returns, weeks_left=len(dates))
+            _perceived(feeds, yahoo, league, rosters, ranks, offers, returns=returns, weeks_left=len(dates))
             if pricing
             else None
         ),
     )
 
 
-def perceived_market(feeds: Feeds, yahoo: YahooSource, league: YahooLeague, ranks: RankLog) -> PerceivedMarket | None:
+def perceived_market(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    ranks: RankLog,
+    offers: OfferLog = UNRECORDED,
+    earlier: Sequence[tuple[YahooSource, YahooLeague]] = (),
+) -> PerceivedMarket | None:
     """How the league's managers see its players today, and saw them on each completed trade's day
-    (`perceived.perceived`), today's signals kept in `ranks`; None where Yahoo's ranks would not load.
+    (`perceived.perceived`), today's signals kept in `ranks` and the offers seen waiting in `offers`; with each of the
+    league's `earlier` seasons as its managers saw it (`perceived.earlier`). None where Yahoo's ranks would not load.
 
     Raises:
         PlatformError: the league's teams or rosters would not load.
@@ -322,9 +336,24 @@ def perceived_market(feeds: Feeds, yahoo: YahooSource, league: YahooLeague, rank
     players = [p for roster in rosters.values() for p in roster]
     current = league.current_week or 0
     weeks_left = league.last_week(current) - current + 1 if current else 0
-    return _perceived(
-        feeds, yahoo, league, rosters, ranks, returns=reads.returns(players, feeds.reports()), weeks_left=weeks_left
+    found = _perceived(
+        feeds,
+        yahoo,
+        league,
+        rosters,
+        ranks,
+        offers,
+        returns=reads.returns(players, feeds.reports()),
+        weeks_left=weeks_left,
     )
+    if found is None:
+        return None
+    today = datetime.now(PACIFIC).date()
+    seasons = (
+        nba_perceived.earlier(source, past, ages=lambda name: _age(feeds, name), today=today)
+        for source, past in earlier
+    )
+    return replace(found, earlier=tuple(season for season in seasons if season is not None))
 
 
 def _perceived(
@@ -333,6 +362,7 @@ def _perceived(
     league: YahooLeague,
     rosters: Mapping[str, Sequence[YahooPlayer]],
     ranks: RankLog,
+    offers: OfferLog,
     *,
     returns: Mapping[str, date],
     weeks_left: int,
@@ -357,7 +387,16 @@ def _perceived(
         today=today,
     )
     return nba_perceived.perceived(
-        yahoo, league, rosters, yahoo.settings().roster_size, log=ranks, weights=weights, today=today, beside=beside
+        yahoo,
+        league,
+        rosters,
+        yahoo.settings().roster_size,
+        log=ranks,
+        weights=weights,
+        today=today,
+        beside=beside,
+        offers=offers,
+        ages=lambda name: _age(feeds, name),
     )
 
 

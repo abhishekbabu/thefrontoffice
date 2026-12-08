@@ -958,3 +958,41 @@ def test_every_day_of_an_earlier_week_is_planned_as_your_own_roster_alone(tmp_pa
     first = {paths.day_roster("t1", date(2026, 1, 5) + timedelta(days=n)).path for n in range(7)}
     assert first <= steps
     assert not {paths.day_roster("t2", date(2026, 1, 5) + timedelta(days=n)).path for n in range(7)} & steps
+
+
+def test_a_renewed_leagues_last_season_is_planned_a_step_at_a_time_to_what_prices_its_trades(tmp_path: Path) -> None:
+    """Last season's league list first, then that league's reads, then both trading teams' rosters before its trade;
+    a season further back only once the list naming it is held."""
+    past = "465.l.7"
+    weeks = {1: ("2025-01-01", "2025-01-07"), 2: ("2025-01-08", "2025-01-14"), 3: ("2025-01-15", "2025-01-21")}
+    yahoo = {
+        **YAHOO,
+        LIST: leagues_xml(league_xml(KEY, "Hoops", current=2, start=1, end=3, renew="465_7")),
+        paths.leagues("nba", SEASON - 1).path: leagues_xml(league_xml(past, "Hoops", current=3, start=1, end=3)),
+        paths.settings(past).path: "<fantasy_content><league><settings/></league></fantasy_content>",
+        paths.teams(past).path: teams_xml(team_xml("t1", "Mine", mine=True), team_xml("t3", "Others")),
+        paths.transactions(past).path: _traded("465.p.9", "465.p.50", datetime(2025, 1, 10, 20, tzinfo=UTC)),
+        paths.draft(past).path: "<fantasy_content><league><draft_results/></league></fantasy_content>",
+        **{paths.scoreboard(past, week).path: scoreboard_xml(start=a, end=b) for week, (a, b) in weeks.items()},
+        **{paths.roster_totals(team).path: roster_xml() for team in ("t1", "t3")},
+        **{paths.played_roster(team, 1).path: roster_xml() for team in ("t1", "t3")},
+    }
+
+    fetched = set(_sweep(_capture(tmp_path), yahoo))
+
+    assert {
+        paths.leagues("nba", SEASON - 1).path,
+        paths.settings(past).path,
+        paths.teams(past).path,
+        paths.transactions(past).path,
+        paths.draft(past).path,
+        *(paths.scoreboard(past, week).path for week in weeks),
+        paths.roster_totals("t3").path,
+        paths.played_roster("t3", 1).path,
+    } <= fetched
+    assert paths.played_roster("t3", 2).path not in fetched
+    assert paths.leagues("nba", SEASON - 2).path not in fetched  # last season renews nothing
+
+
+def test_a_league_renewing_none_plans_no_earlier_season(tmp_path: Path) -> None:
+    assert paths.leagues("nba", SEASON - 1).path not in set(_sweep(_capture(tmp_path)))

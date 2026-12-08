@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.builds import DiskBuildStore
     from thefrontoffice.adapters.outbound.storage.days import DiskDayLog
     from thefrontoffice.adapters.outbound.storage.forecasts import DiskReplayStore
+    from thefrontoffice.adapters.outbound.storage.offers import DiskOfferLog
     from thefrontoffice.adapters.outbound.storage.pins import DiskLeaguePinStore
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
@@ -423,6 +424,13 @@ def _rank_log(settings: AppSettings) -> DiskRankLog:
     return DiskRankLog(_disk_cache(settings.item_state_dir))
 
 
+def _offer_log(settings: AppSettings) -> DiskOfferLog:
+    # The trade offers seen waiting, so one turned down is known once the platform no longer lists it.
+    from thefrontoffice.adapters.outbound.storage.offers import DiskOfferLog
+
+    return DiskOfferLog(_disk_cache(settings.item_state_dir))
+
+
 def _untouchable(entry: CompetitionEntry) -> UntouchableMarks:
     """What `entry`'s provider reads before choosing any drop, trade or transfer out."""
     return UntouchableMarks(_player_lists(entry.settings), entry.key, entry.squad)
@@ -464,6 +472,7 @@ def _build_nfl(entry: CompetitionEntry) -> SleeperNFLProvider:
         starters=_starter_log(settings),
         pregame=_projection_log(settings),
         reserves=_reserve_log(settings),
+        ranks=_rank_log(settings),
     )
 
 
@@ -576,6 +585,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         builds=Builds(_build_store(settings), entry.key),
         days=_day_log(settings),
         ranks=_rank_log(settings),
+        offers=_offer_log(settings),
         projected=_game_projection_log(settings),
         freshness=lambda league_key: _yahoo_capture(settings).freshness(league_key),
     )

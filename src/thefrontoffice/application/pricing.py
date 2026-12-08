@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
+from thefrontoffice.application.weighting import fit_weights
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import DEFAULT_CURVE, PerceivedMarket, PriceCurve, TradeMarket, side_price
 from thefrontoffice.domain.ports import LeagueRef
@@ -54,9 +55,11 @@ MAX_PARALLEL_LEAGUES = 8
 def fit_curve(markets: Sequence[PerceivedMarket], *, prior: int = PRIOR_TRADES) -> PriceCurve:
     """The curve that makes the completed trades of every league in `markets` look most even, against the same sides
     crossed between trades; its spread set by any auction's prices instead. The default where they are too few;
-    `prior` is how many trades' worth of weight the hand-set curve keeps."""
-    trades = [(first, second, market.rostered) for market in markets for first, second in market.trade_ranks()]
-    leagues = sum(1 for market in markets if market.trade_ranks())
+    `prior` is how many trades' worth of weight the hand-set curve keeps. A league's earlier seasons (`earlier`) are
+    read with it."""
+    seasons = [season for market in markets for season in (market, *market.earlier)]
+    trades = [(first, second, season.rostered) for season in seasons for first, second in season.trade_ranks()]
+    leagues = sum(1 for market in markets if any(season.trade_ranks() for season in (market, *market.earlier)))
     auction = _auction_spread(markets)
     if len(trades) < MIN_TRADES and auction is None:
         return replace(DEFAULT_CURVE, trades=len(trades), leagues=leagues)
@@ -140,11 +143,14 @@ class PriceCurves:
         self._fit: tuple[datetime, PriceCurve] | None = None
 
     def curve(self) -> PriceCurve:
-        """The curve as last fit, fitting it anew where that is older than `FIT_TTL`."""
+        """The curve as last fit, with the weights beside a name fit under it (`weighting.fit_weights`), fitting both
+        anew where that is older than `FIT_TTL`."""
         with self._lock:
             now = self._clock()
             if self._fit is None or now - self._fit[0] > FIT_TTL:
-                self._fit = (now, fit_curve(self._markets()))
+                markets = self._markets()
+                curve = fit_curve(markets)
+                self._fit = (now, replace(curve, weights=fit_weights(markets, curve)))
                 logger.info(f"Price curve: {self._fit[1]}")
             return self._fit[1]
 

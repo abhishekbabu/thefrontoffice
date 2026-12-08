@@ -110,6 +110,8 @@ class SleeperLeague:
     """How many injured-reserve slots each roster has (`reserve_slots`); nought where the league has none."""
     previous_league_id: str = ""
     """Last season's league a keeper or dynasty league continues; empty for a redraft league or a first season."""
+    renews: str = ""
+    """Last season's league this one was renewed from, whatever kind of league; empty for a first season."""
     dynasty: bool = False
     """Whether every player stays on his roster season to season (Sleeper's league `type` 2)."""
 

@@ -427,13 +427,22 @@ def yahoo_league(key: str = "466.l.1", name: str = "One", scoring_type: str = "h
 class FakeYahooAuth:
     """Stands in for YahooAuth, finding the leagues it was built with."""
 
-    def __init__(self, leagues: list[YahooLeague] | None = None) -> None:
+    def __init__(
+        self,
+        leagues: list[YahooLeague] | None = None,
+        seasons: dict[int, list[YahooLeague] | Exception] | None = None,
+    ) -> None:
         self.leagues = leagues if leagues is not None else [yahoo_league()]
+        self.seasons = seasons or {}
+        """The leagues of particular seasons, or why they will not load; `leagues` for any other."""
         self.searches: list[tuple[str, int]] = []
 
     def find_leagues(self, game_code: str, season: int) -> list[YahooLeague]:
         self.searches.append((game_code, season))
-        return self.leagues
+        found = self.seasons.get(season, self.leagues)
+        if isinstance(found, Exception):
+            raise found
+        return found
 
 
 class FakeSleeperProjections:
@@ -654,6 +663,7 @@ def nba_provider(
     projected: FakeGameProjectionLog | None = None,
     freshness: Callable[[str], Freshness] | None = None,
     ranks: FakeRankLog | None = None,
+    auth: FakeYahooAuth | None = None,
 ) -> YahooNBAProvider:
     """The NBA provider over these stand-ins, as bootstrap would wire it over the real clients.
 
@@ -661,7 +671,7 @@ def nba_provider(
     """
     sleeper_nba = nba or FakeNBA()
     return YahooNBAProvider(
-        auth=FakeYahooAuth([league] if league else None),
+        auth=auth or FakeYahooAuth([league] if league else None),
         yahoo_for=lambda _: yahoo or FakeYahoo(),
         form=form or sleeper_nba,
         games=games or sleeper_nba,

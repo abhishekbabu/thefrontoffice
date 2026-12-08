@@ -664,4 +664,4 @@ def test_names_are_priced_on_the_curve_fit_across_every_league() -> None:
 
     [idea] = MarketEngine(_Market(star, perceived=names), curve=lambda: flat).trades("L1").ideas
 
-    assert idea.acceptance is not None and idea.acceptance.reasons[-1] == flat.reason
+    assert idea.acceptance is not None and idea.acceptance.reasons[-2:] == [flat.reason, flat.weights.reason]

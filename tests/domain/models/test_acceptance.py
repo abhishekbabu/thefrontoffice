@@ -11,6 +11,8 @@ import pytest
 
 from thefrontoffice.domain.models import (
     DEFAULT_CURVE,
+    DEFAULT_WEIGHTS,
+    FactorWeights,
     NameFactors,
     PerceivedMarket,
     PriceCurve,
@@ -129,7 +131,7 @@ def test_a_late_name_for_a_first_round_one_is_a_long_shot_whatever_their_weeks_g
 
     assert found.likelihood == "long_shot"
     assert found.gap is not None and found.tolerated is not None and found.gap > found.tolerated
-    assert len(found.reasons) == 4
+    assert len(found.reasons) == 5
 
 
 def test_names_a_round_apart_with_a_lineup_that_gains_are_likely() -> None:
@@ -169,8 +171,8 @@ def test_their_playoff_chance_is_said_beside_a_lineup_that_does_not_gain_and_nev
     gaining = _judged(("bane",), ("coward",), their_playoffs_change=-0.1)
     flat = _judged(("bane",), ("coward",), their_points=0.0, their_playoffs_change=-0.1)
 
-    assert gaining.likelihood == "likely" and len(gaining.reasons) == 3
-    assert flat.likelihood == "maybe" and len(flat.reasons) == 4
+    assert gaining.likelihood == "likely" and len(gaining.reasons) == 4
+    assert flat.likelihood == "maybe" and len(flat.reasons) == 5
 
 
 def test_a_sides_best_name_is_said_to_the_next_ten_up() -> None:
@@ -213,11 +215,40 @@ def test_a_steeper_curve_widens_every_gap_and_more_depth_narrows_one_for_two() -
     assert side_price([5.0, 40.0], 130, PriceCurve(depth=0.0)) == pytest.approx(market.price("star"))
 
 
-def test_the_curves_reason_comes_last_and_says_whether_it_was_fit() -> None:
-    fitted = replace(LEAGUE, curve=PriceCurve(spread=5.0, trades=12, leagues=3, fitted=True))
+def test_the_curves_reason_then_the_weights_come_last_and_say_whether_each_was_fit() -> None:
+    weights = FactorWeights(trades=14, refused=1, fitted=True, held_out=0.71, by_hand=0.64)
+    fitted = replace(LEAGUE, curve=PriceCurve(spread=5.0, trades=12, leagues=3, fitted=True, weights=weights))
 
-    assert _judged(("bane",), ("coward",), perceived=fitted).reasons[-1] == fitted.curve.reason
+    assert _judged(("bane",), ("coward",), perceived=fitted).reasons[-2:] == [fitted.curve.reason, weights.reason]
     assert fitted.curve.reason != DEFAULT_CURVE.reason != replace(DEFAULT_CURVE, trades=5).reason
+
+
+@pytest.mark.parametrize(
+    ("weights", "fitted", "scored"),
+    [
+        (FactorWeights(trades=14, fitted=True, held_out=0.71, by_hand=0.64), True, True),
+        (FactorWeights(trades=14, held_out=0.6, by_hand=0.64), False, True),
+        (FactorWeights(trades=3), False, False),
+        (DEFAULT_WEIGHTS, False, False),
+    ],
+    ids=["fit", "fit lost", "too few", "none"],
+)
+def test_the_weights_reason_says_whether_the_fit_stood_and_how_both_scored(
+    weights: FactorWeights, fitted: bool, scored: bool
+) -> None:
+    assert weights.reason.startswith("weights fit") is fitted
+    assert ("71%" in weights.reason or "60%" in weights.reason) is scored
+
+
+def test_a_weight_at_nought_moves_no_name_and_is_not_said() -> None:
+    off = FactorWeights(form_pull=0.0, age_pull=0.0, injury=0.0, need_credit=0.0)
+    factors = {"coward": NameFactors(name="Coward", out_weeks=4.0, form_rank=20.0, age=22, fills=frozenset({"BLK"}))}
+    plain = replace(LEAGUE, factors=factors, weeks_left=8, needs={"t": frozenset({"BLK"})})
+    flat = replace(plain, curve=replace(DEFAULT_CURVE, weights=off))
+
+    assert flat.price("coward") == pytest.approx(LEAGUE.price("coward")) != plain.price("coward")
+    assert flat.gap(["bane"], ["coward"], "t") == pytest.approx(LEAGUE.gap(["bane"], ["coward"], "t"))
+    assert flat.why(["bane"], ["coward"], "t") == [] != plain.why(["bane"], ["coward"], "t")
 
 
 # ── why a manager takes the smaller name ──────────────────────────────────

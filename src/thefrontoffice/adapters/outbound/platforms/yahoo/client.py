@@ -935,6 +935,8 @@ def _transaction(data: Any) -> tuple[YahooTransaction, str]:
         players=players,
         bid=_text(data, "faab_bid"),
         clears=_date_or_none(_value(data, "waiver_date")),
+        key=_text(data, "transaction_key"),
+        proposer=_text(data, "trader_team_key"),
     )
     return move, _text(data, "status")
 
@@ -1110,6 +1112,7 @@ def _league(data: Any) -> YahooLeague:
         start_week=_whole(data, "start_week"),
         end_week=_whole(data, "end_week"),
         scoring_type=_text(data, "scoring_type"),
+        renew=_text(data, "renew"),
     )
 
 

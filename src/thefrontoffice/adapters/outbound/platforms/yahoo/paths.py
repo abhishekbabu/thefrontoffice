@@ -520,6 +520,11 @@ def roster_totals(team_key: str) -> YahooRead:
     return YahooRead(f"team/{team_key}/roster/players/stats;type=season", AVERAGES_TTL, trust=AVERAGES_TRUST)
 
 
+SEASONS_BACK = 2
+"""How many seasons a renewed league is read back through for the trades its managers made: its managers, and what
+they take, change little in two years."""
+
+
 def weeks_before(day: date, weeks: Mapping[int, tuple[date, date]]) -> list[int]:
     """The weeks over before `day`: what a trade made that day had seen of the season."""
     return sorted(week for week, (_, last) in weeks.items() if last < day)

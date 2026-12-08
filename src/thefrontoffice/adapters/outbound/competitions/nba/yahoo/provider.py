@@ -70,7 +70,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.yahoo import (
 )
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
-from thefrontoffice.adapters.outbound.competitions.perceived import RankLog
+from thefrontoffice.adapters.outbound.competitions.perceived import UNRECORDED, OfferLog, RankLog
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport
@@ -78,7 +78,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperPro
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.auth import YahooLeagueSource
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource
-from thefrontoffice.adapters.outbound.platforms.yahoo.paths import DAY_STANDS, RECENT_AVERAGE
+from thefrontoffice.adapters.outbound.platforms.yahoo.paths import DAY_STANDS, RECENT_AVERAGE, SEASONS_BACK
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Average,
     Pairing,
@@ -181,6 +181,7 @@ class YahooNBAProvider:
         projected: pregame.GameProjectionLog,
         freshness: Callable[[str], Freshness],
         ranks: RankLog,
+        offers: OfferLog = UNRECORDED,
     ):
         """Every collaborator from bootstrap, which is the one place a real client is built.
 
@@ -196,7 +197,8 @@ class YahooNBAProvider:
         record of each day: statuses and minutes that neither platform keeps for long. `projected` is its record of
         each game's projected line as first read before tip-off, which Sleeper does not serve back. `freshness` says how
         current a league's reads are, by its key, from what is kept of Yahoo. `ranks` is its record of each day's
-        ranks, which a trade made that day is priced on once it is past.
+        ranks, which a trade made that day is priced on once it is past; `offers` its record of the trade offers seen
+        waiting, so one turned down is known once it is gone.
         """
         self._auth = auth
         self._yahoo_for = yahoo_for
@@ -210,6 +212,7 @@ class YahooNBAProvider:
         self.builds = builds
         self.days = days
         self.ranks = ranks
+        self.offers = offers
         self._freshness = freshness
         self.feeds = Feeds(form=form, games=games, sleeper=sleeper, espn=espn, projected=projected)
         self._found: list[YahooLeague] | None = None
@@ -1151,6 +1154,7 @@ class YahooNBAProvider:
             days=self.days,
             build=build,
             ranks=self.ranks,
+            offers=self.offers,
         )
 
     def perceived_market(self, league_id: str) -> PerceivedMarket | None:
@@ -1161,7 +1165,30 @@ class YahooNBAProvider:
             PlatformError: the league's settings or rosters would not load.
         """
         league = self._league(league_id)
-        return trading.perceived_market(self.feeds, self._yahoo_for(league), league, self.ranks)
+        earlier = [(self._yahoo_for(past), past) for past in self._earlier(league)]
+        return trading.perceived_market(self.feeds, self._yahoo_for(league), league, self.ranks, self.offers, earlier)
+
+    def _earlier(self, league: YahooLeague) -> list[YahooLeague]:
+        """The seasons the league renews, newest first, up to `SEASONS_BACK`: each found in the login's leagues of its
+        season (`YahooLeague.renew`). A season whose leagues will not load, or that does not list it, ends the chain."""
+        found: list[YahooLeague] = []
+        current, season = league, self.season_year()
+        while current.renew and len(found) < SEASONS_BACK:
+            season -= 1
+            try:
+                past = next(
+                    (lg for lg in self._auth.find_leagues(reads.YAHOO_GAME.code, season) if current.renews(lg)), None
+                )
+            except FrontOfficeError as e:
+                logger.warning(
+                    f"Fitting without {league.league_key}'s seasons from {season}, which would not load: {e}"
+                )
+                break
+            if past is None:
+                break
+            found.append(past)
+            current = past
+        return found
 
     def category_odds(self, league_id: str) -> dict[str, float]:
         """Your chance of taking each category a regular-season week left, by the league's name (`market.odds`);
@@ -1200,7 +1227,15 @@ class YahooNBAProvider:
         league = self._league(league_id)
         marked = self.untouchable.of(league.league_key)
         return trading.counter(
-            self.feeds, self._yahoo_for(league), league, offer, marked, days=self.days, build=build, ranks=self.ranks
+            self.feeds,
+            self._yahoo_for(league),
+            league,
+            offer,
+            marked,
+            days=self.days,
+            build=build,
+            ranks=self.ranks,
+            offers=self.offers,
         )
 
     def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
@@ -1212,7 +1247,14 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.offer(
-            self.feeds, self._yahoo_for(league), league, offer, days=self.days, build=build, ranks=self.ranks
+            self.feeds,
+            self._yahoo_for(league),
+            league,
+            offer,
+            days=self.days,
+            build=build,
+            ranks=self.ranks,
+            offers=self.offers,
         )
 
     def shop_market(
@@ -1234,6 +1276,7 @@ class YahooNBAProvider:
             days=self.days,
             build=build,
             ranks=self.ranks,
+            offers=self.offers,
         )
 
     def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:

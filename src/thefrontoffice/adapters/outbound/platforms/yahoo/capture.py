@@ -333,6 +333,7 @@ class YahooCapture:
             if team.is_mine:
                 reads.extend(paths.pending(key, team.team_key))
         reads.extend(self._priced(game, league))
+        reads.extend(self._earlier(game, league))
         reads.extend(read for read in self._played(league) if self._stored(read) is None)
         reads.extend(self._days(game, league))
         reads.extend(self._wanted(league))
@@ -346,18 +347,50 @@ class YahooCapture:
         rosters = [[p.player_key for p in self._roster(team.team_key)] for team in self._teams(key)]
         trades = self._trades(key)
         traded = [[*gave, *got] for ((_, gave), (_, got)), _ in trades]
-        reads = paths.signals(key, paths.signal_groups(rosters, traded))
+        return [*paths.signals(key, paths.signal_groups(rosters, traded)), *self._before_trades(game, league)]
+
+    def _before_trades(self, game: YahooGame, league: YahooLeague) -> list[YahooRead]:
+        """Both trading teams' rosters as they ended every week over before each of the league's trades held,
+        wherever the week's scoreboard is held: the season the trade was made on."""
+        last = league.current_week or league.end_week or 0
         weeks = {
             week: (found.start, found.end)
-            for week in range(league.first_week, (league.current_week or 0) + 1)
+            for week in range(league.first_week, last + 1)
             if (found := self._matchup(league, week)) is not None
         }
         zone = game.clock().tzinfo if game.clock is not None else UTC
-        for ((first, _), (second, _)), made in trades:
+        reads = []
+        for ((first, _), (second, _)), made in self._trades(league.league_key):
             day = datetime.fromtimestamp(made, zone).date()
             reads.extend(
                 paths.played_roster(team, week) for week in paths.weeks_before(day, weeks) for team in (first, second)
             )
+        return reads
+
+    def _earlier(self, game: YahooGame, league: YahooLeague) -> list[YahooRead]:
+        """The seasons the league renews (`YahooLeague.renew`), as far back as their trades are read
+        (`paths.SEASONS_BACK`): each season's league list, then, once it is held, what prices that season's trades —
+        its settings, teams, trades, draft, every week's scoreboard, each team's season totals, and both trading
+        teams' rosters before each trade. Each sync plans a step further back from what the last one carried."""
+        reads: list[YahooRead] = []
+        current, season = league, game.season()
+        for _ in range(paths.SEASONS_BACK):
+            if not current.renew:
+                break
+            season -= 1
+            listed = paths.leagues(game.code, season)
+            reads.append(listed)
+            raw = self._stored(listed)
+            past = next((found for found in leagues_in(raw) if current.renews(found)), None) if raw else None
+            if past is None:
+                break
+            key = past.league_key
+            last = past.current_week or past.end_week or 0
+            reads.extend((paths.settings(key), paths.teams(key), paths.transactions(key), paths.draft(key)))
+            reads.extend(paths.scoreboard(key, week, last) for week in range(past.first_week, last + 1))
+            reads.extend(paths.roster_totals(team.team_key) for team in self._teams(key))
+            reads.extend(self._before_trades(game, past))
+            current = past
         return reads
 
     def _roster(self, team_key: str) -> list[YahooPlayer]:

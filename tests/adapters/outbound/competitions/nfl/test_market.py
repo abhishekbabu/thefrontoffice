@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, sched, slumping
-from support.stores import FakeUntouchable
+from support.stores import FakeRankLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nfl.market import slumped
 from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
@@ -467,11 +467,13 @@ def test_the_market_carries_how_the_leagues_managers_see_its_players() -> None:
 
 def test_the_leagues_names_are_read_for_the_curves_fit_even_past_the_deadline() -> None:
     """The fit reads every league's completed trades, whether or not it still takes one."""
-    provider = nfl_provider(_priced(_client(week=12)))
+    ranks = FakeRankLog()
+    provider = nfl_provider(_priced(_client(week=12)), ranks=ranks)
     seen = provider.perceived_market("L1")
 
     assert isinstance(provider, PerceivedMarketProvider)
     assert seen is not None and seen.ranks["wr1"] < seen.ranks["qb2"]
+    assert [key for key, _ in ranks.kept] == ["adp:2026:ppr"]  # today's ADP, kept for the trades to come
 
 
 def test_a_shopped_player_is_never_pitched_for_a_name_they_would_not_give_him_for() -> None:

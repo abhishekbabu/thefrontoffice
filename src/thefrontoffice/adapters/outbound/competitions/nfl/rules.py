@@ -8,9 +8,14 @@ first user and imported from there, so a planner read its injury rules out of
 the to-do list's module.
 """
 
+from zoneinfo import ZoneInfo
+
 from thefrontoffice.adapters.outbound.competitions import brackets
 from thefrontoffice.adapters.outbound.competitions.injuries import in_words
 from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueRules, Scoring
+
+EASTERN = ZoneInfo("America/New_York")
+"""The clock the NFL's game days are dated on: a claim's day, and a trade's, beside them."""
 
 SEASON_WEEKS = 18
 """The NFL's regular season, in weeks: the furthest any fantasy season or projection runs."""

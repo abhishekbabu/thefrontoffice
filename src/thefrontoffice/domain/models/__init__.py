@@ -8,15 +8,20 @@ summarize the plan. One renderer, one chat-seeding path and one UI serve them al
 
 from thefrontoffice.domain.models.acceptance import (
     DEFAULT_CURVE,
+    DEFAULT_WEIGHTS,
     LIKELIHOODS,
     Acceptance,
+    FactorWeights,
     Likelihood,
     NameFactors,
+    PastTrade,
     PerceivedMarket,
     PriceCurve,
     blended,
     by_names,
+    combined,
     judge,
+    name_price,
     side_price,
 )
 from thefrontoffice.domain.models.accuracy import (
@@ -309,6 +314,11 @@ from thefrontoffice.domain.models.week import (
 
 __all__ = [
     "DEFAULT_CURVE",
+    "DEFAULT_WEIGHTS",
+    "FactorWeights",
+    "PastTrade",
+    "combined",
+    "name_price",
     "LIKELIHOODS",
     "Acceptance",
     "Likelihood",
