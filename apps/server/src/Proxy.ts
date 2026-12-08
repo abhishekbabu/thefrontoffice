@@ -1,15 +1,15 @@
-import { ErrorBody, Remedy } from "@fo/api"
-import { Effect } from "effect"
+import { Context, Effect, Layer } from "effect"
 import {
+  FetchHttpClient,
   HttpBody,
   HttpClient,
-  HttpClientError,
   HttpClientRequest,
   HttpMethod,
   HttpRouter,
   type HttpServerRequest,
   HttpServerResponse,
 } from "effect/http"
+import { failure } from "./Failures"
 import { Upstream } from "./Upstream"
 
 /** Headers that describe one connection, not the message, so they never cross a proxy (RFC 9110 §7.6.1). */
@@ -40,53 +40,68 @@ export const pathAndQuery = (url: string): string => {
   return `${parsed.pathname}${parsed.search}`
 }
 
-const failure = (status: number, body: ErrorBody) => HttpServerResponse.jsonUnsafe(body, { status })
-
 /**
- * The Python app did not answer at all. Its own failures are answers, and pass
- * through untouched; this is the one the client could not otherwise read.
+ * A redirect the Python app answers goes back to the browser as it was sent,
+ * rather than being followed here and served from the wrong URL. Given per
+ * request: a `RequestInit` layer would be shared with every other fetch client,
+ * since layers are memoised by identity and `FetchHttpClient.layer` is one value.
  */
-const unavailable = (error: HttpClientError.HttpClientError) =>
-  failure(
-    503,
-    new ErrorBody({
-      detail: `The Python app is not responding (${error.reason.message}). Usually clears in a few minutes.`,
-      code: "platform_unavailable",
-      remedy: new Remedy({ action: "retry", label: "Try again", url: "", platform: "", command: "" }),
-    }),
-  )
+const UNFOLLOWED: RequestInit = { redirect: "manual" }
 
 /** Forward one request to `upstream` and stream its answer back: status, headers and body as sent. */
-export const forward = (client: HttpClient.HttpClient, upstream: string) =>
-  Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-    const path = pathAndQuery(request.originalUrl)
-    if (!HttpMethod.isHttpMethod(request.method)) {
-      return failure(
-        405,
-        new ErrorBody({ detail: `Nothing answers to ${request.method} ${path}.`, code: "not_found", remedy: null }),
-      )
-    }
-    const headers = passing(request.headers, HOP_BY_HOP)
-    const body = HttpMethod.hasBody(request.method)
-      ? HttpBody.stream(request.stream, headers["content-type"])
-      : HttpBody.empty
-    const response = yield* client.execute(
-      HttpClientRequest.make(request.method)(`${upstream}${path}`, { headers, body }),
-    )
-    return HttpServerResponse.stream(response.stream, {
-      status: response.status,
-      headers: passing(response.headers, DECODED),
-    })
-  }, Effect.catchTag("HttpClientError", (error) => Effect.succeed(unavailable(error))))
+const forward = (client: HttpClient.HttpClient, upstream: string) =>
+  Effect.fnUntraced(
+    function* (request: HttpServerRequest.HttpServerRequest) {
+      const path = pathAndQuery(request.originalUrl)
+      if (!HttpMethod.isHttpMethod(request.method)) {
+        return failure({ code: "not_found", detail: `Nothing answers to ${request.method} ${path}.` }, 405)
+      }
+      const headers = passing(request.headers, HOP_BY_HOP)
+      const body = HttpMethod.hasBody(request.method)
+        ? HttpBody.stream(request.stream, headers["content-type"])
+        : HttpBody.empty
+      const response = yield* client
+        .execute(HttpClientRequest.make(request.method)(`${upstream}${path}`, { headers, body }))
+        .pipe(Effect.provideService(FetchHttpClient.RequestInit, UNFOLLOWED))
+      return HttpServerResponse.stream(response.stream, {
+        status: response.status,
+        headers: passing(response.headers, DECODED),
+      })
+    },
+    // The Python app did not answer at all. Its own failures are answers, and
+    // pass through untouched; this is the one the client could not otherwise read.
+    Effect.catchTag("HttpClientError", (error) =>
+      Effect.succeed(
+        failure({
+          code: "platform_unavailable",
+          detail: `The Python app is not responding (${error.reason.message}). Usually clears in a few minutes.`,
+        }),
+      ),
+    ),
+  )
+
+/** The Python app behind this server: whatever it has not ported, and any pair the port matrix leaves there. */
+export class Proxy extends Context.Service<
+  Proxy,
+  { readonly forward: (request: HttpServerRequest.HttpServerRequest) => Effect.Effect<HttpServerResponse.HttpServerResponse> }
+>()("@fo/server/Proxy") {
+  static readonly layer = Layer.effect(
+    Proxy,
+    Effect.gen(function* () {
+      const upstream = yield* Upstream
+      const client = yield* HttpClient.HttpClient
+      return { forward: forward(client, upstream.url) }
+    }),
+  ).pipe(Layer.provide(Upstream.layer))
+}
 
 /**
  * Every `/api/*` request no ported route answers goes to the Python app. The
- * router prefers a static path, so a route the API declares always wins.
+ * router prefers a declared path, so a route the API lists always wins.
  */
 export const ProxyLive = HttpRouter.use(
   Effect.fnUntraced(function* (router) {
-    const upstream = yield* Upstream
-    const client = yield* HttpClient.HttpClient
-    yield* router.add("*", "/api/*", forward(client, upstream.url))
+    const proxy = yield* Proxy
+    yield* router.add("*", "/api/*", proxy.forward)
   }),
 )
