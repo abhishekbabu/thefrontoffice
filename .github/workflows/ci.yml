@@ -78,7 +78,7 @@ jobs:
         with:
           node-version-file: web/.node-version
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
         # --frozen-lockfile fails if the lockfile is stale relative to
@@ -100,6 +100,48 @@ jobs:
         # inside the recipe is a no-op.
         run: uvx --from rust-just just check-web
 
+  server:
+    # The TypeScript gateway (packages/, apps/) on every OS the Python app runs
+    # on: Bun serves it, and Node runs its tests (v8 coverage needs V8).
+    name: server (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: true
+
+      - name: Lint, type check, test and coverage floor
+        run: uvx --from rust-just just check-server
+
+      - name: Boots on Bun and answers its health check
+        run: uvx --from rust-just just gateway-smoke
+
   web-browser:
     name: web (browser)
     runs-on: ubuntu-latest
@@ -116,7 +158,7 @@ jobs:
         with:
           node-version-file: web/.node-version
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -208,5 +250,5 @@ jobs:
           # to main; by the time CI runs, the commit exists and the check would
           # fail every push to main. The rest each have a job of their own —
           # the web hook runs in `web`, which is the one with pnpm on it.
-          SKIP: no-commit-to-branch,ruff,ruff-format,pyrefly,pytest,web
+          SKIP: no-commit-to-branch,ruff,ruff-format,pyrefly,pytest,web,server
         run: uv run pre-commit run --all-files --show-diff-on-failure

@@ -1,0 +1,9 @@
+{
+  // The TypeScript server's runtime-agnostic code: no Bun or DOM globals, so
+  // whatever compiles here runs on Node too. `apps/server/tsconfig.json` checks
+  // the one Bun entry point. The UI has its own, in web/.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["packages/*.test.ts", "packages/*/src", "apps/*/src", "vitest.config.ts"],
+  "exclude": ["apps/server/src/Main.ts"]
+}

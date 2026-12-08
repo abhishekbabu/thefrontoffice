@@ -72,7 +72,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git add web/package.json web/pnpm-lock.yaml
+          git add web/package.json pnpm-lock.yaml
           git commit -m "chore(web): bump the Effect UI snapshot" -m "$(head -1 "$RUNNER_TEMP/notes.md")"
           git push --force origin "$BRANCH"
           {

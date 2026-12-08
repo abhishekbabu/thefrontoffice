@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The TypeScript server (packages/, apps/): the rules ruff holds the Python
+  // app to, translated. The UI lints with web/.oxlintrc.json.
+  "plugins": ["typescript", "oxc", "vitest"],
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["web/**", "node_modules/**", "coverage/**"],
+  "rules": {
+    // T20: only an entry point writes to the console; everything else logs through Effect.
+    "no-console": "error",
+    // DTZ: time comes from `Clock`/`DateTime`, so a test can set it; dice from a seeded generator.
+    "no-restricted-globals": [
+      "error",
+      { "name": "Date", "message": "Read time from Clock or DateTime; parse a platform's timestamp in platforms/Timestamps.ts." }
+    ],
+    "no-restricted-properties": [
+      "error",
+      { "object": "Math", "property": "random", "message": "Use Effect's Random, or a seeded generator where the draw must replay." }
+    ],
+    // No `Any`, no `type: ignore`: fix the type instead.
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": ["error", { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true }]
+  },
+  "overrides": [
+    {
+      "files": ["apps/**"],
+      "rules": { "no-console": "off" }
+    },
+    {
+      // The one module that turns a platform's timestamp into an instant.
+      "files": ["packages/platforms/src/Timestamps.ts"],
+      "rules": { "no-restricted-globals": "off" }
+    }
+  ]
+}

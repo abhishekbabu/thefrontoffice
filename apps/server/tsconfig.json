@@ -1,0 +1,6 @@
+{
+  // What runs on Bun alone: the entry point and its smoke test.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["bun"] },
+  "include": ["src/Main.ts", "../../scripts/gateway_smoke.ts"]
+}

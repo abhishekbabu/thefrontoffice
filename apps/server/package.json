@@ -1,0 +1,15 @@
+{
+  "name": "@fo/server",
+  "private": true,
+  "type": "module",
+  "description": "The Bun gateway: HttpApi handlers, the proxy to Python, and Main.ts (the only Layer graph).",
+  "scripts": {
+    "start": "bun src/Main.ts"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "catalog:",
+    "@fo/api": "workspace:*",
+    "@fo/domain": "workspace:*",
+    "effect": "catalog:"
+  }
+}
