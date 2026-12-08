@@ -29,13 +29,14 @@ from thefrontoffice.application.builds import Builds
 from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.market_calls import MarketLog
+from thefrontoffice.application.pricing import PriceCurves
 from thefrontoffice.application.untouchables import UntouchableMarks
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import PROJECT_ROOT, AppSettings
 from thefrontoffice.config.settings import settings as process_settings
 from thefrontoffice.domain.errors import NotConfiguredError
 from thefrontoffice.domain.ports import OddsTuning, PlatformSync, SessionRenewal
-from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring, is_set
+from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring, is_set, priced_leagues
 
 if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.cache import DiskCache
@@ -61,6 +62,7 @@ if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.storage.plans import DiskPlanStore
     from thefrontoffice.adapters.outbound.storage.player_lists import DiskPlayerListStore
     from thefrontoffice.adapters.outbound.storage.projections import DiskGameProjectionLog, DiskProjectionLog
+    from thefrontoffice.adapters.outbound.storage.ranks import DiskRankLog
     from thefrontoffice.adapters.outbound.storage.reserves import DiskReserveLog
     from thefrontoffice.adapters.outbound.storage.starters import DiskStarterLog
     from thefrontoffice.adapters.outbound.storage.verdicts import DiskVerdictStore
@@ -414,6 +416,13 @@ def _day_log(settings: AppSettings) -> DiskDayLog:
     return DiskDayLog(_disk_cache(settings.item_state_dir))
 
 
+def _rank_log(settings: AppSettings) -> DiskRankLog:
+    # Each day's public ranks of a league's players, which a trade made that day is priced on once it is past.
+    from thefrontoffice.adapters.outbound.storage.ranks import DiskRankLog
+
+    return DiskRankLog(_disk_cache(settings.item_state_dir))
+
+
 def _untouchable(entry: CompetitionEntry) -> UntouchableMarks:
     """What `entry`'s provider reads before choosing any drop, trade or transfer out."""
     return UntouchableMarks(_player_lists(entry.settings), entry.key, entry.squad)
@@ -566,6 +575,7 @@ def _build_nba(entry: CompetitionEntry, renewals: Renewals | None = None) -> Yah
         untouchable=_untouchable(entry),
         builds=Builds(_build_store(settings), entry.key),
         days=_day_log(settings),
+        ranks=_rank_log(settings),
         projected=_game_projection_log(settings),
         freshness=lambda league_key: _yahoo_capture(settings).freshness(league_key),
     )
@@ -698,4 +708,5 @@ def wiring(
         forecasts=_forecast_log(settings),
         replays=_replay_store(settings),
         markets=_market_log(settings),
+        curves=PriceCurves(lambda: priced_leagues(competitions)),
     )

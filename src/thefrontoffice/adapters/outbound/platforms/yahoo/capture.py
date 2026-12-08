@@ -28,6 +28,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.client import (
     player_list,
     readable,
     team_list,
+    transaction_list,
 )
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooAPIError, YahooCaptureMissingError
 from thefrontoffice.adapters.outbound.platforms.yahoo.paths import YahooRead
@@ -156,6 +157,9 @@ class YahooCapture:
         if held is not None:
             return held.value
         if read.lookup:
+            # What it asks of players beyond where they stand — ranks, averages — no roster carries: the next
+            # sync fetches it, and until then a player is known by name alone.
+            self._ask(read.path)
             return self._lookup(read)
         self._ask(read.path)
         raise self._missing(read.path)
@@ -259,7 +263,9 @@ class YahooCapture:
         known: dict[str, tuple[YahooPlayer, datetime]] = {}
         for read in self._reads(game, league):
             hit = self._held(read)
-            if hit is None or not (read.query.startswith("players;") or read.query.endswith("/roster")):
+            if hit is None or not (
+                (read.query.startswith("players;") and "ownership" in read.query) or read.query.endswith("/roster")
+            ):
                 continue
             content = parse(hit.value)["fantasy_content"]
             parent = content["team"]["roster"] if "team" in content else content["league"]
@@ -307,6 +313,7 @@ class YahooCapture:
             paths.teams(key),
             paths.standings(key),
             paths.transactions(key),
+            paths.draft(key),
             *(read for sort_type, depth in game.available.items() for read in paths.available(key, depth, sort_type)),
             *paths.leaders(key, game.leaders, game.per_stat).values(),
         ]
@@ -316,13 +323,56 @@ class YahooCapture:
                 paths.scoreboard(key, week, current) for week in range(league.first_week, league.last_week(current) + 1)
             )
         for team in self._teams(key):
-            reads.extend((paths.roster(team.team_key), paths.roster_averages(team.team_key, paths.RECENT_AVERAGE)))
+            reads.extend(
+                (
+                    paths.roster(team.team_key),
+                    paths.roster_averages(team.team_key, paths.RECENT_AVERAGE),
+                    paths.roster_totals(team.team_key),
+                )
+            )
             if team.is_mine:
                 reads.extend(paths.pending(key, team.team_key))
+        reads.extend(self._priced(game, league))
         reads.extend(read for read in self._played(league) if self._stored(read) is None)
         reads.extend(self._days(game, league))
         reads.extend(self._wanted(league))
+        return list({read.path: read for read in reads}.values())
+
+    def _priced(self, game: YahooGame, league: YahooLeague) -> list[YahooRead]:
+        """What prices the league's names, from the rosters and trades held: Yahoo's standing of every rostered and
+        traded player (`paths.signals`, in the groups a page asks in), and both trading teams' rosters as they ended
+        every week over before it was made, wherever the week's scoreboard is held: the season the trade was made on."""
+        key = league.league_key
+        rosters = [[p.player_key for p in self._roster(team.team_key)] for team in self._teams(key)]
+        trades = self._trades(key)
+        traded = [[*gave, *got] for ((_, gave), (_, got)), _ in trades]
+        reads = paths.signals(key, paths.signal_groups(rosters, traded))
+        weeks = {
+            week: (found.start, found.end)
+            for week in range(league.first_week, (league.current_week or 0) + 1)
+            if (found := self._matchup(league, week)) is not None
+        }
+        zone = game.clock().tzinfo if game.clock is not None else UTC
+        for ((first, _), (second, _)), made in trades:
+            day = datetime.fromtimestamp(made, zone).date()
+            reads.extend(
+                paths.played_roster(team, week) for week in paths.weeks_before(day, weeks) for team in (first, second)
+            )
         return reads
+
+    def _roster(self, team_key: str) -> list[YahooPlayer]:
+        raw = self._stored(paths.roster(team_key))
+        return readable("roster", lambda: player_list(parse(raw)["fantasy_content"]["team"]["roster"])) if raw else []
+
+    def _trades(
+        self, league_key: str
+    ) -> list[tuple[tuple[tuple[str, tuple[str, ...]], tuple[str, tuple[str, ...]]], int]]:
+        """The league's completed trades held, each as its two sides — the team giving it, and whom — and when."""
+        raw = self._stored(paths.transactions(league_key))
+        moves = (
+            readable("transactions", lambda: transaction_list(parse(raw)["fantasy_content"]["league"])) if raw else []
+        )
+        return [(traded, move.timestamp) for move in moves if (traded := move.traded) is not None]
 
     def _wanted(self, league: YahooLeague) -> list[YahooRead]:
         """What a page asked for of this league that no sync has carried since (`_ask`): fetched by the next."""

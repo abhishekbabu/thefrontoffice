@@ -13,6 +13,7 @@ from collections.abc import Callable
 from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.counters import pitch
 from thefrontoffice.application.offers import offer_call, weakest_first
+from thefrontoffice.application.pricing import priced_with
 from thefrontoffice.application.season import (
     MIN_TOTAL_GAIN,
     SAFE,
@@ -24,7 +25,7 @@ from thefrontoffice.application.season import (
     simulate_season,
 )
 from thefrontoffice.domain.errors import TradingClosedError
-from thefrontoffice.domain.models import OfferCall, Shopping, ShopTarget, TeamNeeds, TradeIdea, TradeRank
+from thefrontoffice.domain.models import OfferCall, PriceCurve, Shopping, ShopTarget, TeamNeeds, TradeIdea, TradeRank
 from thefrontoffice.domain.ports import ShopProvider, UntouchableSource
 
 logger = logging.getLogger(__name__)
@@ -45,14 +46,17 @@ class ShopEngine:
         marks: UntouchableSource,
         needs: Callable[[str], list[TeamNeeds]],
         builds: Builds | None = None,
+        curve: Callable[[], PriceCurve] | None = None,
     ) -> None:
         """
         Args:
             marks: the manager's untouchables, which are never shopped.
             needs: every team's needs in a league, which each target is pitched on; none where none are read.
             builds: each league's build, which your weeks are measured under; None measures every category.
+            curve: how names are priced, fit across every league (`pricing.PriceCurves`); None keeps the hand-set curve.
         """
         self.builds = builds
+        self.curve = curve
         self.provider = provider
         self.marks = marks
         self.needs = needs
@@ -70,6 +74,7 @@ class ShopEngine:
         market = self.provider.shop_market(league_id, player_id, team_id, build=build)
         if market is None:
             raise TradingClosedError()
+        market = priced_with(market, self.curve() if self.curve is not None else None)
         before = simulate_season(market.season)
         safe = before.playoffs >= SAFE
         ranked_by: TradeRank = "total" if safe else "playoffs_change"

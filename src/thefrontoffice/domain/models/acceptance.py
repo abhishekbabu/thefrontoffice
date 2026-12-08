@@ -9,8 +9,10 @@ the worse of them:
 - **Names.** Each player's perceived rank (`PerceivedMarket.ranks`) becomes a
   price that falls by the same share every so many places down the pool. A side
   is its best player's price and a share of the rest's: two lesser players are
-  not a star. What they give up beyond what they get is weighed against the
-  widest gap the league's own completed trades crossed.
+  not a star. How fast a price falls and what depth adds are a `PriceCurve`,
+  fitted on the trades managers made. What they give up beyond what they get is
+  weighed against the widest gap the league's own completed trades crossed,
+  each priced on the ranks of its own day.
 - **Weeks.** A manager still chasing a playoff place weighs what his lineup
   gains over every week left, and his playoff chance; one out of it has only
   names left to weigh.
@@ -19,7 +21,7 @@ the worse of them:
 import math
 import statistics
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Literal
 
@@ -33,11 +35,12 @@ LIKELIHOODS: tuple[Likelihood, ...] = ("likely", "maybe", "long_shot")
 
 PRICE_SPREAD = 4.0
 """A name's price falls by e every quarter of the players rostered across the league: in ten teams of thirteen, the
-1st name is worth twice the 23rd and ten times the 75th — about how an auction prices a draft."""
+1st name is worth twice the 23rd and ten times the 75th — about how an auction prices a draft. The curve used where
+too few trades have been made to fit one (`PriceCurve`)."""
 
 DEPTH_SHARE = 0.5
 """What each player past a side's best adds of his own price: two quarters are not a dollar, and the side taking
-one for two frees a roster spot."""
+one for two frees a roster spot. Where too few trades have been made to fit it."""
 
 DEFAULT_GAP = 0.3
 """The widest gap in price a manager gives up where the league has no completed trade to read it from: a 25th name
@@ -61,6 +64,94 @@ Moves = tuple[tuple[str, ...], tuple[str, ...]]
 
 
 @dataclass(frozen=True)
+class PriceCurve:
+    """How a name's price falls down the pool, and what depth adds to a side: fitted on the trades managers made
+    (`application.pricing.fit_curve`), or the hand-set default where too few were made to fit it on."""
+
+    spread: float = PRICE_SPREAD
+    """How fast a price falls: by e every 1/`spread` of the players rostered."""
+
+    depth: float = DEPTH_SHARE
+    """What each player past a side's best adds of his own price."""
+
+    trades: int = 0
+    """The completed trades it was read from, across every league that prices names."""
+
+    leagues: int = 0
+    """The leagues those trades were made in."""
+
+    fitted: bool = False
+    """Whether the trades were enough to fit it; else the hand-set default stands."""
+
+    @property
+    def reason(self) -> str:
+        """Where the curve came from, for the tooltip: what it was fit on, or why it was not."""
+        if self.fitted:
+            return f"prices fit on {self.trades} trades in {self.leagues} league{'s' if self.leagues != 1 else ''}"
+        if not self.trades:
+            return "prices set by hand: no trades to fit them on"
+        return f"prices set by hand: {self.trades} trades too few to fit"
+
+
+DEFAULT_CURVE = PriceCurve()
+
+FORM_RATIO = 1.5
+"""How far his recent form must sit from his name before a manager prices the form, as a ratio of places: 40th
+lately for a 60th name, not 45th — a month that tells a different story than the draft and the platform's rank."""
+
+FORM_PULL = 0.25
+"""How far a manager moves a name toward its form once it is that far off, on a log scale of places: a quarter —
+reputation still counts, and most at the top, where a star in a cold month is still a star."""
+
+YOUNG = 23
+"""The age to and under which a riser is bought on what he is becoming."""
+
+OLD = 32
+"""The age from which a veteran is sold on what he was."""
+
+AGE_PULL = 0.15
+"""How far age moves a name: a young riser 15% of his place up the pool, an ageing veteran as far down."""
+
+LEAST_AVAILABLE = 0.25
+"""The least of his price an injured name keeps, however long he is out: he still comes back for the playoffs."""
+
+NEED_CREDIT = 0.05
+"""What a gap in names shrinks by for each of their weak margins a player they get fills, a category or a
+position: a manager pays for a fit."""
+
+MOST_NEEDS = 2
+"""The most needs credited: a player does not fill a whole roster."""
+
+
+@dataclass(frozen=True)
+class NameFactors:
+    """What a manager weighs beside a player's name — why he would take a smaller one for a bigger: the bigger out
+    hurt, past his best, or cold; the smaller young, hot, or what his roster is short of."""
+
+    name: str = ""
+    """His short name, for saying why."""
+
+    out_weeks: float = 0.0
+    """The weeks left he is expected to miss: by the return the injury report gives, or every week left where he
+    sits in an injured slot with none."""
+
+    form_rank: float | None = None
+    """Where his recent form places him in the pool, 1 the first; None without enough of it."""
+
+    age: int | None = None
+
+    fills: frozenset[str] = frozenset()
+    """The margins — categories, or positions in a points league — he gives well above the pool's average in."""
+
+
+def side_price(ranks: Sequence[float], rostered: int, curve: PriceCurve = DEFAULT_CURVE) -> float:
+    """A side's price from its players' perceived ranks: its best player's, and `curve.depth` of each other's, each
+    falling by e every `curve.spread`th of the players rostered."""
+    prices = sorted((math.exp(-curve.spread * max(r - 1.0, 0.0) / max(rostered, 1)) for r in ranks), reverse=True)
+    return prices[0] + curve.depth * sum(prices[1:]) if prices else 0.0
+
+
+@dataclass(frozen=True)
 class PerceivedMarket:
     """How a league's managers see its players: each one's perceived rank, and the trades they have accepted."""
 
@@ -75,26 +166,102 @@ class PerceivedMarket:
     completed: tuple[Moves, ...] = field(default=())
     """The league's completed trades, each side by id: what its managers have accepted."""
 
+    completed_ranks: tuple[Mapping[str, float], ...] = field(default=())
+    """Each completed trade's players' perceived ranks as of its day, in the order of `completed`: what its
+    managers saw when they took it. Empty, or missing for a trade, reads it on today's `ranks`."""
+
+    draft_prices: tuple[float, ...] = field(default=())
+    """What each player cost in the league's own draft, where an auction priced it: a price managers set
+    themselves, which the curve is fit to. Empty for a snake draft, which prices nobody."""
+
+    curve: PriceCurve = field(default=DEFAULT_CURVE)
+    """How a rank becomes a price: fitted across leagues by the application, the hand-set default until then."""
+
+    factors: Mapping[str, NameFactors] = field(default_factory=dict)
+    """What a manager weighs beside each player's name today, by id (`NameFactors`); a player missing has his name
+    alone."""
+
+    weeks_left: int = 0
+    """The weeks left to play, playoffs included: what an injury is weighed against."""
+
+    needs: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    """Each team's weakest margins, by team id: categories, or positions in a points league."""
+
     def price(self, player_id: str) -> float:
-        """What his name is worth to a manager: 1 for the first in the pool, falling by e every `PRICE_SPREAD`th
-        of the players rostered."""
-        rank = self.ranks.get(player_id, float(self.rostered))
-        return math.exp(-PRICE_SPREAD * max(rank - 1.0, 0.0) / max(self.rostered, 1))
+        """What his name is worth to a manager today: 1 for the first in the pool, falling by e every
+        `curve.spread`th of the players rostered, moved for his form and age and cut for the weeks he is out."""
+        rank, share = self._today(player_id)
+        return share * side_price([rank], self.rostered, replace(self.curve, depth=0.0))
 
     def side(self, player_ids: Sequence[str]) -> float:
-        """A side's price: its best player's, and `DEPTH_SHARE` of each other's."""
+        """A side's price: its best player's, and `curve.depth` of each other's."""
         prices = sorted((self.price(pid) for pid in player_ids), reverse=True)
-        return prices[0] + DEPTH_SHARE * sum(prices[1:]) if prices else 0.0
+        return prices[0] + self.curve.depth * sum(prices[1:]) if prices else 0.0
 
-    def gap(self, given: Sequence[str], got: Sequence[str]) -> float:
-        """What a side gives up in price beyond what it gets; below nought where it gets the bigger names."""
-        return self.side(given) - self.side(got)
+    def gap(self, given: Sequence[str], got: Sequence[str], team: str = "") -> float:
+        """What a side gives up in price beyond what they get, less a credit for each of `team`'s needs what they
+        get fills; below nought where it gets the bigger names."""
+        return self.side(given) - self.side(got) - NEED_CREDIT * len(self.filled(got, team))
+
+    def filled(self, got: Sequence[str], team: str) -> list[str]:
+        """Which of `team`'s weak margins the players it gets fill, at most `MOST_NEEDS` of them."""
+        weak = self.needs.get(team, frozenset())
+        return sorted({margin for pid in got for margin in self._factors(pid).fills if margin in weak})[:MOST_NEEDS]
+
+    def why(self, given: Sequence[str], got: Sequence[str], team: str = "") -> list[str]:
+        """What moved the price beyond names, said: '<name> out ~3 wks', '<name> top-40 lately', '<name> 22',
+        'fills their BLK, REB'. Nothing where names alone priced it."""
+        said = []
+        for pid in [*given, *got]:
+            found = self._factors(pid)
+            who = found.name or pid
+            if found.out_weeks >= 1 and self.weeks_left:
+                weeks = round(found.out_weeks)
+                said.append(f"{who} out ~{weeks} wk{'s' if weeks != 1 else ''}")
+            rank = self.ranks.get(pid)
+            if rank is not None and found.form_rank is not None and _off_form(found, rank):
+                said.append(f"{who} {_top(found.form_rank)} lately")
+            if found.age is not None and (found.age <= YOUNG or found.age >= OLD):
+                said.append(f"{who} {found.age}")
+        if filled := self.filled(got, team):
+            said.append(f"fills their {', '.join(filled)}")
+        return said
+
+    def _factors(self, player_id: str) -> NameFactors:
+        return self.factors.get(player_id, NameFactors())
+
+    def _today(self, player_id: str) -> tuple[float, float]:
+        """His rank as a manager reads it today, and the share of his price the weeks he is out leave."""
+        rank = self._rank(player_id, self.ranks)
+        found = self._factors(player_id)
+        if found.form_rank is not None and _off_form(found, rank):
+            rank = math.exp(math.log(rank) + FORM_PULL * (math.log(found.form_rank) - math.log(rank)))
+        if found.age is not None and found.age <= YOUNG:
+            rank *= 1 - AGE_PULL
+        elif found.age is not None and found.age >= OLD:
+            rank *= 1 + AGE_PULL
+        share = 1.0
+        if self.weeks_left and found.out_weeks > 0:
+            share = max(1 - found.out_weeks / self.weeks_left, LEAST_AVAILABLE)
+        return rank, share
+
+    def trade_ranks(self) -> list[tuple[list[float], list[float]]]:
+        """Each completed trade with a name known on both sides, as its two sides' perceived ranks on its day."""
+        found = []
+        for i, (first, second) in enumerate(self.completed):
+            dated = self.completed_ranks[i] if i < len(self.completed_ranks) and self.completed_ranks[i] else None
+            ranks = dated if dated is not None else self.ranks
+            if any(pid in ranks for pid in first) and any(pid in ranks for pid in second):
+                found.append(([self._rank(pid, ranks) for pid in first], [self._rank(pid, ranks) for pid in second]))
+        return found
 
     @cached_property
     def accepted(self) -> list[float]:
-        """The gap each of the league's completed trades crossed, either way, where a name is known on both sides."""
-        known = [(first, second) for first, second in self.completed if self._known(first) and self._known(second)]
-        return [abs(self.gap(first, second)) for first, second in known]
+        """The gap each of the league's completed trades crossed, either way, priced on its own day's ranks."""
+        return [
+            abs(side_price(first, self.rostered, self.curve) - side_price(second, self.rostered, self.curve))
+            for first, second in self.trade_ranks()
+        ]
 
     @property
     def tolerated(self) -> float:
@@ -102,15 +269,27 @@ class PerceivedMarket:
         and `MOST_GAP`; `DEFAULT_GAP` where it has completed none with a name known on both sides."""
         return min(max(max(self.accepted), LEAST_GAP), MOST_GAP) if self.accepted else DEFAULT_GAP
 
-    def _known(self, player_ids: Sequence[str]) -> bool:
-        return any(pid in self.ranks for pid in player_ids)
+    def _rank(self, player_id: str, ranks: Mapping[str, float]) -> float:
+        return ranks.get(player_id, float(self.rostered))
 
     def top(self, player_ids: Sequence[str]) -> str:
         """The side's best name, said to the next ten up: 'top-10'; 'unranked' where none is known."""
         ranks = [self.ranks[pid] for pid in player_ids if pid in self.ranks]
         if not ranks:
             return "unranked"
-        return f"top-{max(TOP_STEP, math.ceil(min(ranks) / TOP_STEP) * TOP_STEP)}"
+        return _top(min(ranks))
+
+
+def _off_form(found: NameFactors, rank: float) -> bool:
+    """Whether his recent form sits `FORM_RATIO` or more from his name either way."""
+    if found.form_rank is None or rank <= 0 or found.form_rank <= 0:
+        return False
+    return max(found.form_rank / rank, rank / found.form_rank) >= FORM_RATIO
+
+
+def _top(rank: float) -> str:
+    """A rank said to the next ten up: 'top-10'."""
+    return f"top-{max(TOP_STEP, math.ceil(rank / TOP_STEP) * TOP_STEP)}"
 
 
 def blended(signals: Sequence[float]) -> float | None:
@@ -148,6 +327,7 @@ def judge(
     their_playoffs_change: float,
     out_of_it: bool,
     unit: str,
+    team: str = "",
 ) -> Acceptance:
     """Whether the other side takes a trade giving `they_give` for `they_get`: the worse of names and weeks.
 
@@ -156,8 +336,9 @@ def judge(
         their_least: what it must gain to be a reason to say yes.
         their_playoffs_change: their playoff chance with it, less without; nought where not yet played out.
         out_of_it: they have no playoff place left to chase, so only names count.
+        team: theirs, by id, whose needs what they get may fill (`PerceivedMarket.needs`).
     """
-    names, said = _names(perceived, they_give, they_get)
+    names, said = _names(perceived, they_give, they_get, team)
     weeks, told = _weeks(
         their_points=their_points,
         their_least=their_least,
@@ -167,32 +348,39 @@ def judge(
     )
     step = max(names, weeks)
     reasons = [*said, *told] if names >= weeks else [*told, *said]
+    if perceived is not None and perceived.ranks:
+        reasons.append(perceived.curve.reason)
     return Acceptance(
         likelihood=LIKELIHOODS[step],
         reasons=reasons,
-        gap=perceived.gap(they_give, they_get) if perceived is not None and perceived.ranks else None,
+        gap=perceived.gap(they_give, they_get, team) if perceived is not None and perceived.ranks else None,
         tolerated=perceived.tolerated if perceived is not None and perceived.ranks else None,
     )
 
 
-def by_names(perceived: PerceivedMarket | None, they_give: Sequence[str], they_get: Sequence[str]) -> Likelihood:
+def by_names(
+    perceived: PerceivedMarket | None, they_give: Sequence[str], they_get: Sequence[str], team: str = ""
+) -> Likelihood:
     """How likely on names alone: what can be read before a trade is played out, to leave a long shot unpriced."""
-    return LIKELIHOODS[_names(perceived, they_give, they_get)[0]]
+    return LIKELIHOODS[_names(perceived, they_give, they_get, team)[0]]
 
 
 def _names(
-    perceived: PerceivedMarket | None, they_give: Sequence[str], they_get: Sequence[str]
+    perceived: PerceivedMarket | None, they_give: Sequence[str], they_get: Sequence[str], team: str = ""
 ) -> tuple[int, list[str]]:
+    """The step names alone put a trade at, and why: the gap in names, then what moved it beyond them — an injury,
+    form, age, a need filled (`PerceivedMarket.why`)."""
     if perceived is None or not perceived.ranks:
         return 0, []
-    gap, tolerated = perceived.gap(they_give, they_get), perceived.tolerated
-    said = f"they give a {perceived.top(they_give)} name for a {perceived.top(they_get)}"
+    gap, tolerated = perceived.gap(they_give, they_get, team), perceived.tolerated
+    said = [f"they give a {perceived.top(they_give)} name for a {perceived.top(they_get)}"]
+    moved = perceived.why(they_give, they_get, team)
     if gap <= tolerated / 2:
-        return 0, [said]
+        return 0, [*said, *moved]
     if gap <= tolerated:
-        return 1, [said]
+        return 1, [*said, *moved]
     beyond = "past any trade this league has made" if perceived.accepted else "past what managers take"
-    return 2, [said, beyond]
+    return 2, [*said, beyond, *moved]
 
 
 def _weeks(

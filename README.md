@@ -108,10 +108,13 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   plus each playoff week weighed by the odds. None that lose points both before
   and in the playoffs, and no long shot; the likelier listed first, the ranked column marked. Pricing notes are on hover.
   Acceptance is the worse of names and weeks: each player's perceived rank (Yahoo: the median of its O-rank, his
-  season's rank and his average draft pick; Sleeper: of his pick in the league's draft, back through a keeper league's
-  seasons, Sleeper's ADP, and his season's and projected rest of season's place at his position, read as that place's
-  ADP) priced e^(−4·rank/rostered), a side its best plus half
-  the rest, against the widest gap the league's completed trades crossed (0.15–0.45, 0.3 with none); and, for a
+  season's rank and his pick in the league's own draft, Yahoo's average pick if undrafted; Sleeper: of his pick in
+  the league's draft, back through a keeper league's seasons, Sleeper's ADP, and his season's and projected rest of
+  season's place at his position, read as that place's ADP) moved for his last month, his age and the weeks he is
+  out (Yahoo), priced e^(−spread·rank/rostered), a side its best plus a depth share of the rest, less 0.05 for each
+  of their weak categories or positions it fills; against the widest gap the league's completed trades crossed,
+  each priced on its own day's ranks (0.15–0.45, 0.3 with none). Spread and depth are fit on every league's completed
+  trades and any auction draft (4 and ½ with fewer than 6 trades; hover says which); and, for a
   manager still in the race (5%+ odds), his lineup's gain over every week left.
   An NFL player is priced at his projection pulled halfway toward his recent
   scoring (at most 30% either way); after a role change, the games since count

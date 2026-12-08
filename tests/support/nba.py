@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 
 from support.espn import FakeESPN
-from support.stores import FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
+from support.stores import FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeRankLog, FakeUntouchable
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex
 from thefrontoffice.adapters.outbound.competitions.nba.form import BoxScores, FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATEGORIES, TURNOVERS
@@ -30,6 +30,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Timeframe,
     YahooLeague,
     YahooLine,
+    YahooPick,
     YahooPlayer,
     YahooSignals,
     YahooTeam,
@@ -221,6 +222,12 @@ class FakeYahoo:
         """How Yahoo places each player across its leagues, by key; nobody it names reads as unranked."""
         self.signals_error: Exception | None = None
         self.signalled: list[tuple[str, ...]] = []
+        """Each group of keys Yahoo's standing was asked for, in the order asked."""
+        self.picks: list[YahooPick] = []
+        """The league's own draft; none undrafted."""
+        self.draft_error: Exception | None = None
+        self.totals: dict[str, YahooLine] = {}
+        """Each rostered player's season totals so far, by key."""
         """Every lookup of signals by key."""
 
     def get_user_team(self) -> YahooTeam:
@@ -368,12 +375,23 @@ class FakeYahoo:
         held = {p.player_key for p in self.roster(team_key)}
         return {k: v for k, v in self.lines.get(average, {}).items() if k in held}
 
-    def signals(self, player_keys: list[str]) -> dict[str, YahooSignals]:
-        """The `ranked` of these players; nobody it holds none for."""
-        self.signalled.append(tuple(player_keys))
+    def signals(self, groups: Sequence[Sequence[str]]) -> dict[str, YahooSignals]:
+        """The `ranked` of the players in these groups; nobody it holds none for."""
+        self.signalled.extend(tuple(group) for group in groups)
         if self.signals_error:
             raise self.signals_error
-        return {key: found for key, found in self.ranked.items() if key in player_keys}
+        wanted = {key for group in groups for key in group}
+        return {key: found for key, found in self.ranked.items() if key in wanted}
+
+    def draft(self) -> list[YahooPick]:
+        if self.draft_error:
+            raise self.draft_error
+        return self.picks
+
+    def roster_totals(self, team_keys: list[str]) -> dict[str, YahooLine]:
+        """The `totals` of every player these teams hold."""
+        held = {p.player_key for key in team_keys for p in self.roster(key)}
+        return {key: line for key, line in self.totals.items() if key in held}
 
     def transactions(self) -> list[YahooTransaction]:
         if self.moves_error:
@@ -509,6 +527,7 @@ class FakeNBA:
         self.pending = unscheduled or []
         """Days the NBA has yet to schedule, whatever the window: those inside it are the window's."""
         self.profiles: dict[str, PlayerMeta] = {}
+        self.profile_error: Exception | None = None
         """Each player's catalog entry, by name."""
         self.seasons: dict[tuple[str, str], NBASeason] = {}
         """Each player's totals over a season, by name and season."""
@@ -558,6 +577,8 @@ class FakeNBA:
         return [g for g in self.logs.get(full_name, []) if g.date < day.isoformat()][:15]
 
     def profile(self, full_name: str) -> PlayerMeta | None:
+        if self.profile_error:
+            raise self.profile_error
         return self.profiles.get(full_name)
 
     def season(self, full_name: str, season: str) -> NBASeason | None:
@@ -632,6 +653,7 @@ def nba_provider(
     days: FakeDayLog | None = None,
     projected: FakeGameProjectionLog | None = None,
     freshness: Callable[[str], Freshness] | None = None,
+    ranks: FakeRankLog | None = None,
 ) -> YahooNBAProvider:
     """The NBA provider over these stand-ins, as bootstrap would wire it over the real clients.
 
@@ -652,6 +674,7 @@ def nba_provider(
         days=days if days is not None else FakeDayLog(),
         projected=projected if projected is not None else FakeGameProjectionLog(),
         freshness=freshness or (lambda key: Freshness(session="capture")),
+        ranks=ranks if ranks is not None else FakeRankLog(),
     )
 
 

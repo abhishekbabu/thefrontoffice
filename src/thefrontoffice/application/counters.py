@@ -15,6 +15,7 @@ from collections.abc import Callable
 
 from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.offers import check
+from thefrontoffice.application.pricing import priced_with
 from thefrontoffice.application.season import (
     MIN_TOTAL_GAIN,
     SAFE,
@@ -32,6 +33,7 @@ from thefrontoffice.domain.models import (
     Counter,
     Counters,
     Offer,
+    PriceCurve,
     TeamNeeds,
     TradeMarket,
     TradeMeasure,
@@ -51,14 +53,21 @@ class CounterOfferEngine:
     """Turns any CounterProvider into the counters worth sending back to an offer."""
 
     def __init__(
-        self, provider: CounterProvider, *, needs: Callable[[str], list[TeamNeeds]], builds: Builds | None = None
+        self,
+        provider: CounterProvider,
+        *,
+        needs: Callable[[str], list[TeamNeeds]],
+        builds: Builds | None = None,
+        curve: Callable[[], PriceCurve] | None = None,
     ):
         """
         Args:
             needs: every team's needs in a league, which each counter is pitched on; none where none are read.
             builds: each league's build, which your weeks are measured under; None measures every category.
+            curve: how names are priced, fit across every league (`pricing.PriceCurves`); None keeps the hand-set curve.
         """
         self.builds = builds
+        self.curve = curve
         self.provider = provider
         self.needs = needs
 
@@ -75,6 +84,7 @@ class CounterOfferEngine:
         market = self.provider.counter_market(league_id, offer, build=build)
         if market is None:
             raise TradingClosedError()
+        market = priced_with(market, self.curve() if self.curve is not None else None)
         before = simulate_season(market.season)
         safe = before.playoffs >= SAFE
         ranked_by: TradeRank = "total" if safe else "playoffs_change"

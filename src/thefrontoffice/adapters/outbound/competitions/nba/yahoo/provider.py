@@ -70,6 +70,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.yahoo import (
 )
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.playoffs import playoff_runs
+from thefrontoffice.adapters.outbound.competitions.perceived import RankLog
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.espn.types import NBA, InjuryReport
@@ -105,6 +106,7 @@ from thefrontoffice.domain.models import (
     MoveLog,
     Offer,
     Outlook,
+    PerceivedMarket,
     PlanInputs,
     PlayedMatchup,
     PlayerCard,
@@ -178,6 +180,7 @@ class YahooNBAProvider:
         days: nba_day.DayLog,
         projected: pregame.GameProjectionLog,
         freshness: Callable[[str], Freshness],
+        ranks: RankLog,
     ):
         """Every collaborator from bootstrap, which is the one place a real client is built.
 
@@ -192,7 +195,8 @@ class YahooNBAProvider:
         value a game — the wire's Value, a roster's, and the call on a player's price — weighs at nought. `days` is the app's own
         record of each day: statuses and minutes that neither platform keeps for long. `projected` is its record of
         each game's projected line as first read before tip-off, which Sleeper does not serve back. `freshness` says how
-        current a league's reads are, by its key, from what is kept of Yahoo.
+        current a league's reads are, by its key, from what is kept of Yahoo. `ranks` is its record of each day's
+        ranks, which a trade made that day is priced on once it is past.
         """
         self._auth = auth
         self._yahoo_for = yahoo_for
@@ -205,6 +209,7 @@ class YahooNBAProvider:
         self.untouchable = untouchable
         self.builds = builds
         self.days = days
+        self.ranks = ranks
         self._freshness = freshness
         self.feeds = Feeds(form=form, games=games, sleeper=sleeper, espn=espn, projected=projected)
         self._found: list[YahooLeague] | None = None
@@ -1145,7 +1150,18 @@ class YahooNBAProvider:
             self.untouchable.of(league.league_key),
             days=self.days,
             build=build,
+            ranks=self.ranks,
         )
+
+    def perceived_market(self, league_id: str) -> PerceivedMarket | None:
+        """How the league's managers see its players today and saw them on each completed trade's day
+        (`perceived.perceived`), today's ranks kept for the trades to come; None where Yahoo's ranks would not load.
+
+        Raises:
+            PlatformError: the league's settings or rosters would not load.
+        """
+        league = self._league(league_id)
+        return trading.perceived_market(self.feeds, self._yahoo_for(league), league, self.ranks)
 
     def category_odds(self, league_id: str) -> dict[str, float]:
         """Your chance of taking each category a regular-season week left, by the league's name (`market.odds`);
@@ -1183,7 +1199,9 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         marked = self.untouchable.of(league.league_key)
-        return trading.counter(self.feeds, self._yahoo_for(league), league, offer, marked, days=self.days, build=build)
+        return trading.counter(
+            self.feeds, self._yahoo_for(league), league, offer, marked, days=self.days, build=build, ranks=self.ranks
+        )
 
     def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Yahoo keys.
@@ -1193,7 +1211,9 @@ class YahooNBAProvider:
             UnsupportedError, PlatformError: as `trade_market` raises them.
         """
         league = self._league(league_id)
-        return trading.offer(self.feeds, self._yahoo_for(league), league, offer, days=self.days, build=build)
+        return trading.offer(
+            self.feeds, self._yahoo_for(league), league, offer, days=self.days, build=build, ranks=self.ranks
+        )
 
     def shop_market(
         self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
@@ -1206,7 +1226,14 @@ class YahooNBAProvider:
         """
         league = self._league(league_id)
         return trading.shop(
-            self.feeds, self._yahoo_for(league), league, player_id, team_id, days=self.days, build=build
+            self.feeds,
+            self._yahoo_for(league),
+            league,
+            player_id,
+            team_id,
+            days=self.days,
+            build=build,
+            ranks=self.ranks,
         )
 
     def scored_since(self, league_id: str, player_ids: Sequence[str], week: int) -> dict[str, Stat]:

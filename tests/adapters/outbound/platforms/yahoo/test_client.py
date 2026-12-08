@@ -1147,7 +1147,7 @@ def test_signals_read_yahoos_rank_the_latest_seasons_and_the_average_pick(tmp_pa
     undrafted = signalled_xml("466.p.2", seasons={2026: 140}, pick="-")
     client, ctx = _client(tmp_path, league_players_xml(ranked, undrafted))
 
-    found = client.signals(["466.p.1", "466.p.2", "466.p.1"])
+    found = client.signals([["466.p.1", "466.p.2"]])
 
     assert found == {
         "466.p.1": YahooSignals("466.p.1", original_rank=6, season_rank=21, average_pick=8.0),
@@ -1160,7 +1160,41 @@ def test_signals_read_yahoos_rank_the_latest_seasons_and_the_average_pick(tmp_pa
 def test_a_player_yahoo_ranks_nowhere_has_no_signal_to_read(tmp_path: Path) -> None:
     client, _ = _client(tmp_path, league_players_xml(signalled_xml("466.p.9")))
 
-    assert client.signals(["466.p.9"])["466.p.9"].ranks == []
+    assert client.signals([["466.p.9"]])["466.p.9"].ranks == []
+
+
+def _draft_xml(*picks: tuple[int, str, str]) -> str:
+    rows = "".join(
+        f"<draft_result><pick>{pick}</pick><round>1</round><team_key>466.l.1.t.{pick}</team_key>"
+        + (f"<player_key>{key}</player_key>" if key else "")
+        + (f"<cost>{cost}</cost>" if cost else "")
+        + "</draft_result>"
+        for pick, key, cost in picks
+    )
+    return f"<fantasy_content><league><draft_results>{rows}</draft_results></league></fantasy_content>"
+
+
+def test_a_snake_draft_is_read_pick_by_pick_pricing_nobody(tmp_path: Path) -> None:
+    client, ctx = _client(tmp_path, _draft_xml((2, "466.p.2", ""), (1, "466.p.1", ""), (3, "", "")))
+
+    picks = client.draft()
+
+    assert [(p.pick, p.player_key, p.cost) for p in picks] == [(1, "466.p.1", None), (2, "466.p.2", None)]
+    assert ctx.queries == ["draftresults"]
+
+
+def test_an_auction_draft_carries_what_each_pick_cost(tmp_path: Path) -> None:
+    client, _ = _client(tmp_path, _draft_xml((1, "466.p.1", "61"), (2, "466.p.2", "4")))
+
+    assert [p.cost for p in client.draft()] == [61.0, 4.0]
+
+
+def test_a_rosters_season_totals_are_one_read_a_team(tmp_path: Path) -> None:
+    roster = roster_xml(averaged_xml("466.p.3", "season", {"12": "312"}), averaged_xml("466.p.4", "", {}))
+    client, ctx = _client(tmp_path, roster)
+
+    assert client.roster_totals(["466.l.1.t.2"]) == {"466.p.3": YahooLine(stats={"12": "312"})}
+    assert ctx.queries[0].endswith("team/466.l.1.t.2/roster/players/stats;type=season")
 
 
 def test_a_rosters_averages_are_one_read_by_player(tmp_path: Path) -> None:

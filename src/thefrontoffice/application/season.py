@@ -19,11 +19,13 @@ from dataclasses import replace
 from statistics import NormalDist
 
 from thefrontoffice.application.builds import Builds, applied
+from thefrontoffice.application.pricing import priced_with
 from thefrontoffice.application.results import WORTH, result
 from thefrontoffice.domain.models import (
     LIKELIHOODS,
     Fixture,
     PlayoffOdds,
+    PriceCurve,
     SeasonInput,
     TeamOdds,
     TeamWeek,
@@ -249,10 +251,19 @@ class SeasonEngine:
 class MarketEngine:
     """The trades worth offering, priced against the playoff race and the playoffs after it."""
 
-    def __init__(self, provider: TradeMarketProvider, *, builds: Builds | None = None):
-        """`builds` is each league's build, which your weeks are measured under; None measures every category."""
+    def __init__(
+        self,
+        provider: TradeMarketProvider,
+        *,
+        builds: Builds | None = None,
+        curve: Callable[[], PriceCurve] | None = None,
+    ):
+        """`builds` is each league's build, which your weeks are measured under; None measures every category.
+        `curve` is how names are priced, fit across every league (`pricing.PriceCurves`); None keeps the hand-set
+        one."""
         self.provider = provider
         self.builds = builds
+        self.curve = curve
 
     def trades(self, league_id: str) -> Trades:
         """The trades that would do most for you, best first; none past the deadline.
@@ -277,6 +288,7 @@ class MarketEngine:
         market = self.provider.trade_market(league_id, build=build)
         if market is None or not market.season.spots or not market.options:
             return Trades(window=window, punted=build.punted)
+        market = priced_with(market, self.curve() if self.curve is not None else None)
         before = simulate_season(market.season)
         chances = {t.team_id: t.playoffs for t in before.teams}
         safe = before.playoffs >= SAFE
@@ -384,7 +396,7 @@ def plausible(market: TradeMarket, option: TradeOption, chances: Mapping[str, fl
     """Whether the other side might take it, read before it is played out: no long shot on names, and — for a
     manager still chasing a place — a lineup that gains (`gaining`, as a trade found must), or at least does not
     lose (a player shopped, which is pitched to them rather than found for them)."""
-    if by_names(market.perceived, option.receiving_ids, option.giving_ids) == "long_shot":
+    if by_names(market.perceived, option.receiving_ids, option.giving_ids, option.team_id) == "long_shot":
         return False
     least = their_least(market)
     out = chances.get(option.team_id, 0.0) < OUT_OF_IT
@@ -423,6 +435,7 @@ def priced(market: TradeMarket, before: PlayoffOdds, option: TradeOption, names:
         their_playoffs_change=their_after - their_before,
         out_of_it=their_before < OUT_OF_IT,
         unit="categories" if market.measure == "categories" else "pts",
+        team=option.team_id,
     )
     return TradeIdea(
         team_id=option.team_id,

@@ -493,7 +493,7 @@ class _Search:
             for give in offers(my_ids, self.worth, self.worth(get)):
                 if shopping is not None and shopping not in give:
                     continue
-                if shopping is not None and by_names(self.league.perceived, [get], give) == "long_shot":
+                if shopping is not None and by_names(self.league.perceived, [get], give, self.partner) == "long_shot":
                     continue
                 rosters = self._after(give, [get])
                 gain = self._gain(rosters)

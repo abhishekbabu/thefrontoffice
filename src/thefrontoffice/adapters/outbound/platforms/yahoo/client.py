@@ -41,6 +41,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Timeframe,
     YahooLeague,
     YahooLine,
+    YahooPick,
     YahooPlayer,
     YahooSignals,
     YahooTeam,
@@ -283,8 +284,17 @@ class YahooSource(Protocol):
         """The averages over `average` of every player a team holds, by key."""
         ...
 
-    def signals(self, player_keys: list[str]) -> dict[str, YahooSignals]:
-        """How Yahoo places these players across its leagues, by key; a key it does not know is left out."""
+    def signals(self, groups: Sequence[Sequence[str]]) -> dict[str, YahooSignals]:
+        """How Yahoo places the players of each group across its leagues, by key; a key it does not know is left
+        out (`paths.signals`)."""
+        ...
+
+    def draft(self) -> list[YahooPick]:
+        """The league's own draft, pick by pick; none before it is drafted."""
+        ...
+
+    def roster_totals(self, team_keys: list[str]) -> dict[str, YahooLine]:
+        """The season's totals so far of every player these teams hold, by key."""
         ...
 
     def players(self, player_keys: list[str]) -> list[YahooPlayer]:
@@ -424,10 +434,10 @@ class YahooClient:
         read = paths.by_keys(self.league.league_key, player_keys)
         return self._listed(read, self._responses.raw(read))
 
-    def signals(self, player_keys: list[str]) -> dict[str, YahooSignals]:
-        """How Yahoo places these players across its leagues — its rank, the season's, the drafts' — by key: a read
-        per 25 of them, fetched together. A key Yahoo does not know is left out."""
-        reads = paths.signals(self.league.league_key, list(dict.fromkeys(player_keys)))
+    def signals(self, groups: Sequence[Sequence[str]]) -> dict[str, YahooSignals]:
+        """How Yahoo places the players of each group across its leagues — its rank, the season's, the drafts' — by
+        key: a read per 25 of a group, all fetched together (`paths.signals`). A key Yahoo does not know is left out."""
+        reads = paths.signals(self.league.league_key, groups)
         raws = self._responses.many({read.path: read for read in reads})
         return {
             found.player_key: found
@@ -435,6 +445,26 @@ class YahooClient:
             for found in self._read(
                 read, raws[read.path], "player signals", lambda tree: signal_list(tree["fantasy_content"]["league"])
             )
+        }
+
+    def draft(self) -> list[YahooPick]:
+        """The league's own draft, pick by pick, the first first; none before it is drafted."""
+        read = paths.draft(self.league.league_key)
+        return self._read(
+            read, self._responses.raw(read), "draft results", lambda tree: pick_list(tree["fantasy_content"]["league"])
+        )
+
+    def roster_totals(self, team_keys: list[str]) -> dict[str, YahooLine]:
+        """The season's totals so far of every player these teams hold, by key: a read a team, fetched together."""
+        reads = {key: paths.roster_totals(key) for key in team_keys}
+        raws = self._responses.many(reads)
+        return {
+            p.player_key: p.line
+            for key, raw in raws.items()
+            for p in self._read(
+                reads[key], raw, "roster", lambda tree: player_list(tree["fantasy_content"]["team"]["roster"])
+            )
+            if p.coverage
         }
 
     def averages(self, player_keys: list[str], spans: Sequence[Average]) -> dict[Average, dict[str, YahooLine]]:
@@ -789,6 +819,20 @@ def _player(data: Any) -> YahooPlayer:
         rostered=_share(data, "value"),
         rostered_change=_share(data, "delta"),
     )
+
+
+def pick_list(league: Any) -> list[YahooPick]:
+    """The league's draft as `draftresults` lists it, the first pick first; a pick nobody was taken with is left out."""
+    picks = [
+        YahooPick(
+            pick=_number(p, "pick"),
+            player_key=_text(p, "player_key"),
+            team_key=_text(p, "team_key"),
+            cost=_figure(_value(p, "cost")),
+        )
+        for p in _items(_node(league, "draft_results"), "draft_result")
+    ]
+    return sorted((p for p in picks if p.player_key), key=lambda p: p.pick)
 
 
 def signal_list(parent: Any) -> list[YahooSignals]:

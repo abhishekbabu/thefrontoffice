@@ -37,6 +37,7 @@ from thefrontoffice.domain.models import (
     Offer,
     Outcomes,
     Outlook,
+    PerceivedMarket,
     PinnedLeague,
     PlanInputs,
     PlannedMove,
@@ -805,6 +806,21 @@ class TradeMarketProvider(Protocol):
     def trade_window(self, league_id: str) -> TradeWindow:
         """Whether the league takes trades now, and why not: read from its settings and calendar alone, without
         pricing anything, so a page can ask before it offers a trade."""
+        ...
+
+
+@runtime_checkable
+class PerceivedMarketProvider(Protocol):
+    """A competition whose platform publishes how its managers see players — draft position, its own ranking, the
+    season's — and the trades they completed: what the curve pricing names is fit on, across every league.
+
+    Apart from TradeMarketProvider because the fit reads every league, and a league's names are read without
+    searching its trades.
+    """
+
+    def perceived_market(self, league_id: str) -> PerceivedMarket | None:
+        """Each player's perceived rank today, the league's completed trades each with the ranks of its own day, and
+        its auction draft's prices where it held one; None where the platform's figures would not load."""
         ...
 
 

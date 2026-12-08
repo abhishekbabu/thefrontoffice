@@ -5,11 +5,29 @@ platform's own rank, his season's rank and his average draft pick, and the five 
 """
 
 import math
+from dataclasses import replace
 
 import pytest
 
-from thefrontoffice.domain.models import PerceivedMarket, blended, by_names, judge
-from thefrontoffice.domain.models.acceptance import DEFAULT_GAP, LEAST_GAP, MOST_GAP
+from thefrontoffice.domain.models import (
+    DEFAULT_CURVE,
+    NameFactors,
+    PerceivedMarket,
+    PriceCurve,
+    blended,
+    by_names,
+    judge,
+    side_price,
+)
+from thefrontoffice.domain.models.acceptance import (
+    DEFAULT_GAP,
+    LEAST_AVAILABLE,
+    LEAST_GAP,
+    MOST_GAP,
+    NEED_CREDIT,
+    OLD,
+    YOUNG,
+)
 
 SIGNALS = {
     "ware": (75, 77.1, 47),
@@ -111,7 +129,7 @@ def test_a_late_name_for_a_first_round_one_is_a_long_shot_whatever_their_weeks_g
 
     assert found.likelihood == "long_shot"
     assert found.gap is not None and found.tolerated is not None and found.gap > found.tolerated
-    assert len(found.reasons) == 3
+    assert len(found.reasons) == 4
 
 
 def test_names_a_round_apart_with_a_lineup_that_gains_are_likely() -> None:
@@ -151,8 +169,8 @@ def test_their_playoff_chance_is_said_beside_a_lineup_that_does_not_gain_and_nev
     gaining = _judged(("bane",), ("coward",), their_playoffs_change=-0.1)
     flat = _judged(("bane",), ("coward",), their_points=0.0, their_playoffs_change=-0.1)
 
-    assert gaining.likelihood == "likely" and len(gaining.reasons) == 2
-    assert flat.likelihood == "maybe" and len(flat.reasons) == 3
+    assert gaining.likelihood == "likely" and len(gaining.reasons) == 3
+    assert flat.likelihood == "maybe" and len(flat.reasons) == 4
 
 
 def test_a_sides_best_name_is_said_to_the_next_ten_up() -> None:
@@ -164,3 +182,113 @@ def test_a_sides_best_name_is_said_to_the_next_ten_up() -> None:
 def test_names_alone_say_nothing_where_none_are_priced() -> None:
     assert by_names(None, ["tatum"], ["coward"]) == "likely"
     assert by_names(PerceivedMarket(ranks={}, rostered=130), ["tatum"], ["coward"]) == "likely"
+
+
+# ── each trade on its own day's ranks, on a fitted curve ─────────────────
+
+
+def test_a_completed_trade_is_priced_on_the_ranks_of_its_day() -> None:
+    today = PerceivedMarket(ranks={"a": 10.0, "b": 100.0}, rostered=130, completed=((("a",), ("b",)),))
+    dated = replace(today, completed_ranks=({"a": 40.0, "b": 45.0},))
+
+    assert dated.accepted[0] < today.accepted[0]
+    assert dated.trade_ranks() == [([40.0], [45.0])]
+
+
+def test_a_trade_with_no_ranks_of_its_day_falls_back_on_todays() -> None:
+    market = PerceivedMarket(
+        ranks={"a": 10.0, "b": 100.0}, rostered=130, completed=((("a",), ("b",)),), completed_ranks=({},)
+    )
+
+    assert market.trade_ranks() == [([10.0], [100.0])]
+
+
+def test_a_steeper_curve_widens_every_gap_and_more_depth_narrows_one_for_two() -> None:
+    market = PerceivedMarket(ranks={"star": 5.0, "x": 40.0, "y": 45.0}, rostered=130)
+    steep = replace(market, curve=PriceCurve(spread=7.0))
+    deep = replace(market, curve=PriceCurve(depth=0.75))
+
+    assert steep.gap(["star"], ["x"]) > market.gap(["star"], ["x"])
+    assert deep.gap(["star"], ["x", "y"]) < market.gap(["star"], ["x", "y"])
+    assert side_price([5.0, 40.0], 130, PriceCurve(depth=0.0)) == pytest.approx(market.price("star"))
+
+
+def test_the_curves_reason_comes_last_and_says_whether_it_was_fit() -> None:
+    fitted = replace(LEAGUE, curve=PriceCurve(spread=5.0, trades=12, leagues=3, fitted=True))
+
+    assert _judged(("bane",), ("coward",), perceived=fitted).reasons[-1] == fitted.curve.reason
+    assert fitted.curve.reason != DEFAULT_CURVE.reason != replace(DEFAULT_CURVE, trades=5).reason
+
+
+# ── why a manager takes the smaller name ──────────────────────────────────
+
+
+def test_a_name_out_hurt_keeps_only_the_share_of_the_weeks_left_he_plays() -> None:
+    market = PerceivedMarket(ranks={"a": 10.0}, rostered=130, weeks_left=10)
+    hurt = replace(market, factors={"a": NameFactors(name="A", out_weeks=4.0)})
+    gone = replace(market, factors={"a": NameFactors(name="A", out_weeks=10.0)})
+
+    assert hurt.price("a") == pytest.approx(0.6 * market.price("a"))
+    assert gone.price("a") == pytest.approx(LEAST_AVAILABLE * market.price("a"))
+    assert len(hurt.why(["a"], [])) == 1
+
+
+def test_form_far_from_the_name_moves_it_part_way_and_a_near_one_not_at_all() -> None:
+    market = PerceivedMarket(ranks={"a": 80.0}, rostered=130)
+    hot = replace(market, factors={"a": NameFactors(form_rank=30.0)})
+    close = replace(market, factors={"a": NameFactors(form_rank=70.0)})
+
+    assert market.price("a") < hot.price("a") < PerceivedMarket(ranks={"a": 30.0}, rostered=130).price("a")
+    assert close.price("a") == market.price("a")
+    assert hot.why(["a"], []) and not close.why(["a"], [])
+
+
+def test_a_young_riser_is_bought_up_and_an_ageing_veteran_sold_down() -> None:
+    market = PerceivedMarket(ranks={"a": 50.0}, rostered=130)
+    young = replace(market, factors={"a": NameFactors(age=YOUNG)})
+    old = replace(market, factors={"a": NameFactors(age=OLD)})
+    prime = replace(market, factors={"a": NameFactors(age=27)})
+
+    assert old.price("a") < prime.price("a") == market.price("a") < young.price("a")
+
+
+def test_a_player_filling_their_weak_margins_shrinks_the_gap_they_cross() -> None:
+    market = PerceivedMarket(
+        ranks={"big": 30.0, "fit": 60.0},
+        rostered=130,
+        factors={"fit": NameFactors(fills=frozenset({"BLK", "REB", "FG%"}))},
+        needs={"them": frozenset({"BLK", "REB", "FG%"}), "full": frozenset({"PTS"})},
+    )
+
+    assert market.filled(["fit"], "them") == ["BLK", "FG%"]
+    assert market.gap(["big"], ["fit"], "them") == pytest.approx(market.gap(["big"], ["fit"]) - 2 * NEED_CREDIT)
+    assert market.gap(["big"], ["fit"], "full") == market.gap(["big"], ["fit"])
+
+
+KYRIE_WARE = replace(
+    LEAGUE,
+    weeks_left=15,
+    factors={
+        "kyrie": NameFactors(name="Irving", form_rank=40.0, age=34),
+        "ware": NameFactors(name="Ware", form_rank=39.0, age=22, fills=frozenset({"BLK", "TO"})),
+        "coward": NameFactors(name="Coward", out_weeks=1 / 7, form_rank=38.0, age=23),
+        "tatum": NameFactors(name="Tatum", form_rank=36.0, age=28, fills=frozenset({"3PTM", "PTS", "AST"})),
+    },
+)
+"""League 478.l.69598 on 2026-12-07: Kyrie Irving, 34, a top-50 name playing like one; Kel'el Ware, 22, a top-80
+name playing top-40 and blocking shots; Cedric Coward, a rookie; Jayson Tatum, back and a top-40 lately."""
+
+
+@pytest.mark.parametrize(("they_give", "they_get"), [(("kyrie",), ("ware",)), (("ware",), ("kyrie",))])
+def test_kyrie_for_ware_reads_as_the_reasonable_trade_it_was_from_either_side(
+    they_give: tuple[str, ...], they_get: tuple[str, ...]
+) -> None:
+    found = _judged(they_give, they_get, perceived=KYRIE_WARE, out_of_it=True)
+
+    assert found.likelihood in ("likely", "maybe")
+    assert found.gap is not None and abs(found.gap) < abs(LEAGUE.gap(they_give, they_get))
+    assert len(found.reasons) > len(_judged(they_give, they_get, out_of_it=True).reasons)
+
+
+def test_coward_for_tatum_is_still_a_long_shot_whatever_tatums_month() -> None:
+    assert _judged(("tatum",), ("coward",), perceived=KYRIE_WARE, out_of_it=True).likelihood == "long_shot"

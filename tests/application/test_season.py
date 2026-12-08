@@ -22,6 +22,7 @@ from thefrontoffice.domain.models import (
     Build,
     Fixture,
     PerceivedMarket,
+    PriceCurve,
     SeasonInput,
     Stat,
     TeamRecord,
@@ -653,3 +654,14 @@ def test_a_closed_window_lists_no_trade_and_searches_none() -> None:
 
 def test_an_open_window_comes_back_with_the_trades() -> None:
     assert MarketEngine(_Market(_trade("b", 120, 101))).trades("L1").window.open
+
+
+def test_names_are_priced_on_the_curve_fit_across_every_league() -> None:
+    """A flat enough curve calls a late name for a star a fair swap; the reason says what the curve was fit on."""
+    names = PerceivedMarket(ranks={"x": 55.0, "star": 8.0}, rostered=130)
+    flat = PriceCurve(spread=0.5, trades=20, leagues=3, fitted=True)
+    star = _trade("b", mine=125, theirs=101, get="Star")
+
+    [idea] = MarketEngine(_Market(star, perceived=names), curve=lambda: flat).trades("L1").ideas
+
+    assert idea.acceptance is not None and idea.acceptance.reasons[-1] == flat.reason

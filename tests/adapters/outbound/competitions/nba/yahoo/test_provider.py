@@ -29,7 +29,14 @@ from support.nba import (
 )
 from support.nba import yahoo_team as _yahoo_team
 from support.reports import MOCK_NBA_REPORT
-from support.stores import FakeAnswers, FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeUntouchable
+from support.stores import (
+    FakeAnswers,
+    FakeBuilds,
+    FakeDayLog,
+    FakeGameProjectionLog,
+    FakeRankLog,
+    FakeUntouchable,
+)
 
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
 from thefrontoffice.adapters.outbound.competitions.nba import week as nba_week
@@ -285,6 +292,7 @@ def _two_league_provider(auth: FakeYahooAuth | None = None) -> YahooNBAProvider:
         days=FakeDayLog(),
         projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
+        ranks=FakeRankLog(),
     )
 
 
@@ -338,6 +346,7 @@ def test_a_refresh_drops_the_league_it_names_and_no_other() -> None:
         days=FakeDayLog(),
         projected=FakeGameProjectionLog(),
         freshness=lambda key: Freshness(session="capture"),
+        ranks=FakeRankLog(),
     )
 
     dropped = provider.refresh("2")

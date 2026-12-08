@@ -9,7 +9,7 @@ pages read.
 
 import logging
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
@@ -483,9 +483,13 @@ SIGNALS_TRUST: timedelta | None = timedelta(days=2)
 """A name's standing moves over weeks: two days old, it still prices a trade the same."""
 
 
-def signals(league_key: str, player_keys: list[str]) -> list[YahooRead]:
+def signals(league_key: str, groups: Sequence[Sequence[str]]) -> list[YahooRead]:
     """How Yahoo places these players across all its leagues — its own rank, the season's, where drafts took them
-    (`out=ranks,draft_analysis`) — whoever holds them: a read per `PAGE` of keys."""
+    (`out=ranks,draft_analysis`) — whoever holds them: a read per `PAGE` of each group's keys.
+
+    Asked a group at a time — a team's roster, a trade's players — rather than as one list cut into pages, so one
+    roster changing moves one read and not every page after it: what a browser sync stored still answers the rest.
+    """
     return [
         YahooRead(
             f"players;player_keys={','.join(batch)};out=ranks,draft_analysis",
@@ -494,8 +498,31 @@ def signals(league_key: str, player_keys: list[str]) -> list[YahooRead]:
             player_keys=tuple(batch),
             trust=SIGNALS_TRUST,
         )
-        for batch in (player_keys[i : i + PAGE] for i in range(0, len(player_keys), PAGE))
+        for group in groups
+        for batch in (list(group)[i : i + PAGE] for i in range(0, len(group), PAGE))
+        if batch
     ]
+
+
+def signal_groups(rosters: Iterable[Sequence[str]], trades: Iterable[Sequence[str]]) -> list[list[str]]:
+    """The groups of players whose standing prices a league's trades: each team's roster, then each trade's players,
+    in the order each was read — the same groups whether a page asks for them or a sync plans them."""
+    return [list(dict.fromkeys(group)) for group in (*rosters, *trades) if group]
+
+
+def draft(league_key: str) -> YahooRead:
+    """The league's own draft, pick by pick, with what each cost where it was an auction: set once drafted."""
+    return YahooRead("draftresults", SETTINGS_TTL, league=league_key, trust=SETTINGS_TRUST)
+
+
+def roster_totals(team_key: str) -> YahooRead:
+    """A team's roster, each player with his season's totals so far: what a past day's rank is read against."""
+    return YahooRead(f"team/{team_key}/roster/players/stats;type=season", AVERAGES_TTL, trust=AVERAGES_TRUST)
+
+
+def weeks_before(day: date, weeks: Mapping[int, tuple[date, date]]) -> list[int]:
+    """The weeks over before `day`: what a trade made that day had seen of the season."""
+    return sorted(week for week, (_, last) in weeks.items() if last < day)
 
 
 def averages(league_key: str, player_keys: list[str], average: Average) -> list[YahooRead]:

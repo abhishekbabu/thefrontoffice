@@ -254,6 +254,18 @@ class YahooSignals:
 
 
 @dataclass(frozen=True)
+class YahooPick:
+    """One pick of the league's own draft: who took whom, when, and what he cost where it was an auction."""
+
+    pick: int
+    """Its place in the draft, 1 the first."""
+    player_key: str
+    team_key: str = ""
+    cost: float | None = None
+    """What he went for in an auction; None in a snake draft, which prices nobody."""
+
+
+@dataclass(frozen=True)
 class MovedPlayer:
     """One player a league transaction moved, and which way."""
 
@@ -295,6 +307,18 @@ class YahooTransaction:
 
     clears: date | None = None
     """For a waiver claim still waiting, the day it processes; None for anything else."""
+
+    @property
+    def traded(self) -> tuple[tuple[str, tuple[str, ...]], tuple[str, tuple[str, ...]]] | None:
+        """A trade's two sides, each the team that gave it and its players by key, in the order Yahoo lists them;
+        None for a move that is not two teams swapping players."""
+        found: dict[str, list[str]] = {}
+        for moved in self.players:
+            found.setdefault(moved.source_key or moved.source, []).append(moved.player_key)
+        if self.kind != "trade" or len(found) != 2:
+            return None
+        (first, gave), (second, got) = found.items()
+        return (first, tuple(gave)), (second, tuple(got))
 
 
 @dataclass(frozen=True)

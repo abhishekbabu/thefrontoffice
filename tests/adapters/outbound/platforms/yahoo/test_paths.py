@@ -37,7 +37,8 @@ def test_a_read_naming_its_own_subject_is_its_own_path() -> None:
         (paths.day_roster("466.l.1.t.2", date(2026, 12, 1)), "daily lineups"),
         (paths.roster_averages("466.l.1.t.2", Average.SEASON), "averages"),
         (paths.averages("466.l.1", ["466.p.1"], Average.SEASON)[0], "averages"),
-        (paths.signals("466.l.1", ["466.p.1"])[0], "ranks"),
+        (paths.signals("466.l.1", [["466.p.1"]])[0], "ranks"),
+        (paths.draft("466.l.1"), "draftresults"),
         (paths.available("466.l.1", 25)[0], "players"),
         (paths.scoreboard("466.l.1", 3, 4), "scoreboard"),
         (paths.leagues("nba", 2026), "leagues"),
@@ -155,14 +156,38 @@ def test_averages_by_key_are_a_read_per_25_players_each_naming_its_keys() -> Non
     assert first.lookup
 
 
-def test_signals_by_key_are_a_read_per_25_players_asking_ranks_and_draft_figures() -> None:
+def test_signals_by_key_are_a_read_per_25_of_each_group_asking_ranks_and_draft_figures() -> None:
     keys = [f"466.p.{i}" for i in range(30)]
 
-    first, second = paths.signals("466.l.1", keys)
+    first, second, traded = paths.signals("466.l.1", [keys, ["466.p.99"]])
 
     assert first.path == f"league/466.l.1/players;player_keys={','.join(keys[:25])};out=ranks,draft_analysis"
     assert second.player_keys == tuple(keys[25:])
-    assert first.lookup and not first.standing
+    assert traded.player_keys == ("466.p.99",)
+
+
+def test_one_roster_changing_moves_only_its_own_read_of_ranks() -> None:
+    rosters = [["466.p.1", "466.p.2"], ["466.p.3"]]
+    before = {read.path for read in paths.signals("466.l.1", paths.signal_groups(rosters, [["466.p.9", "466.p.1"]]))}
+    rosters[0].append("466.p.4")
+    after = {read.path for read in paths.signals("466.l.1", paths.signal_groups(rosters, [["466.p.9", "466.p.1"]]))}
+
+    assert len(before - after) == 1 and len(before & after) == 2
+
+
+def test_a_trades_weeks_are_those_over_before_its_day() -> None:
+    weeks = {1: (date(2026, 10, 20), date(2026, 10, 26)), 2: (date(2026, 10, 27), date(2026, 11, 2))}
+
+    assert paths.weeks_before(date(2026, 10, 26), weeks) == []
+    assert paths.weeks_before(date(2026, 10, 29), weeks) == [1]
+    assert paths.weeks_before(date(2026, 11, 3), weeks) == [1, 2]
+
+
+def test_the_seasons_totals_are_read_a_roster_at_a_time_as_its_averages_are() -> None:
+    totals = paths.roster_totals("466.l.1.t.2")
+
+    assert totals.path == "team/466.l.1.t.2/roster/players/stats;type=season" and totals.ttl == paths.AVERAGES_TTL
+    assert paths.draft("466.l.1").path == "league/466.l.1/draftresults"
 
 
 def test_a_rosters_averages_are_one_read_for_the_team() -> None:

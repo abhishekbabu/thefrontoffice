@@ -13,6 +13,7 @@ from thefrontoffice.domain.models import (
     Fixture,
     Offer,
     PlayerRef,
+    PriceCurve,
     SeasonInput,
     TeamNeeds,
     TeamRecord,
@@ -110,3 +111,12 @@ def test_a_counter_sending_them_more_than_it_takes_frees_a_spot_for_one_due_back
 
 def test_a_counter_with_no_needs_read_has_no_pitch() -> None:
     assert pitch(_counter(110), None, "points") == []
+
+
+def test_counters_are_judged_on_the_curve_fit_across_every_league_where_one_is_wired() -> None:
+    curve = PriceCurve(spread=5.0, trades=20, leagues=3, fitted=True)
+    provider = _Counters(_counter(108))
+
+    wired = CounterOfferEngine(provider, needs=lambda _: [NEEDS], curve=lambda: curve).counters("L1", OFFER)
+
+    assert wired == _counters(provider)
