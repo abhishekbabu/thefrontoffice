@@ -1,12 +1,16 @@
 """Tests for the registry's types: what an entry can do, read off its provider without building it."""
 
+from dataclasses import replace
+
 import pytest
 from support.wiring import FakeCompetition, entry, wiring
 
 from thefrontoffice.application.capabilities import CAPABILITIES
+from thefrontoffice.application.pricing import PriceCurves
 from thefrontoffice.domain.errors import PlatformUnavailableError, UnsupportedError
-from thefrontoffice.domain.models import Action, CompetitionContext, Summary, TradeProposal
+from thefrontoffice.domain.models import Action, CompetitionContext, PerceivedMarket, Summary, TradeProposal
 from thefrontoffice.domain.ports import OutlookProvider, TradeProvider, WireProvider
+from thefrontoffice.wiring import Registry, priced_leagues
 
 
 class _Trades(FakeCompetition):
@@ -69,3 +73,30 @@ def test_the_inbox_reads_each_ready_competition_once_and_leaves_a_blocked_one_al
 
     assert [(item.key, item.action.key) for item in view.items] == [("nfl-sleeper", "a")]
     assert (len(built), blocked) == (1, [])
+
+
+class _Priced(FakeCompetition):
+    def perceived_market(self, league_id: str) -> PerceivedMarket | None:
+        return PerceivedMarket(ranks={"a": 1.0}, rostered=10, completed=((("a",), ("b",)),))
+
+
+def test_the_curve_is_fit_on_every_ready_competition_that_prices_names_and_on_no_other() -> None:
+    priced, plain = entry(_Priced(), label="Priced"), entry(FakeCompetition(), label="Plain", platform="espn")
+    blocked = entry(_Priced(), label="Blocked", platform="yahoo", check_ready=_refuse)
+
+    sources = priced_leagues(Registry((priced, plain, blocked)))
+
+    assert [source.key for source in sources] == [priced.key]
+    [league] = sources[0].leagues()
+    assert sources[0].perceived(league.league_id) == _Priced().perceived_market("")
+
+
+def _refuse() -> None:
+    raise PlatformUnavailableError("Yahoo")
+
+
+def test_an_engine_pricing_names_reads_the_fitted_curve_where_one_is_wired() -> None:
+    curves = PriceCurves(lambda: [])
+
+    assert wiring(entry(FakeCompetition())).curve() is None
+    assert replace(wiring(entry(FakeCompetition())), curves=curves).curve() == curves.curve

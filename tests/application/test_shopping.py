@@ -14,6 +14,7 @@ from thefrontoffice.domain.models import (
     CategoryFit,
     Fixture,
     PerceivedMarket,
+    PriceCurve,
     SeasonInput,
     Shopping,
     TeamNeeds,
@@ -167,3 +168,14 @@ def test_a_shop_is_priced_under_the_leagues_build_and_says_so() -> None:
 
     assert provider.build == Build(punted=["FG%"])
     assert shopping.punted == ["FG%"]
+
+
+def test_a_target_is_judged_on_the_curve_fit_across_every_league() -> None:
+    """A flat enough curve keeps a star they would give on a hand-set one."""
+    star = PerceivedMarket(ranks={"x": 60.0, "star": 5.0, "peer": 58.0}, rostered=130)
+    flat = PriceCurve(spread=0.5, trades=20, leagues=3, fitted=True)
+    provider = _Shop(_target(120, get="star"), _target(106, get="peer"), perceived=star)
+
+    found = ShopEngine(provider, marks=FakeUntouchable(), needs=lambda _: [NEEDS], curve=lambda: flat).shop("L1", "x")
+
+    assert ["star"] in [t.idea.receiving_ids for t in found.targets]

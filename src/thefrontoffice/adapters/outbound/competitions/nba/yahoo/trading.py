@@ -26,8 +26,10 @@ from thefrontoffice.adapters.outbound.competitions.nba.form import nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.model import Player
 from thefrontoffice.adapters.outbound.competitions.nba.rules import INJURED_SLOTS, PACIFIC, POSITIONS, amount, eligible
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo import perceived as nba_perceived
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
+from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
@@ -45,7 +47,6 @@ from thefrontoffice.domain.models import (
     TradeMarket,
     TradeProposal,
     TradeWindow,
-    blended,
 )
 
 logger = logging.getLogger(__name__)
@@ -104,6 +105,7 @@ def market(
     untouchable: frozenset[str] = frozenset(),
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The rest of the season, and every trade near even in worth that improves your weeks (`market.build`), yours
     counted on the categories `build` keeps.
@@ -118,7 +120,7 @@ def market(
             settings carry no weights.
         PlatformError: the schedule would not load.
     """
-    found = _league(feeds, yahoo, league, untouchable, days, build)
+    found = _league(feeds, yahoo, league, untouchable, days, build, ranks=ranks)
     return nba_market.build(found) if found is not None else None
 
 
@@ -147,6 +149,7 @@ def offer(
     offered: Offer,
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The rest of the season with one trade offered priced (`market.offer`); None when `market` is.
 
@@ -154,7 +157,7 @@ def offer(
         TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days, build)
+    found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks)
     return nba_market.offer(found, offered) if found is not None else None
 
 
@@ -166,6 +169,7 @@ def counter(
     untouchable: frozenset[str],
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The rest of the season with the counters to one offer (`market.counter`), none giving an untouchable; None
     when `market` is.
@@ -174,7 +178,7 @@ def counter(
         TeamNotFoundError, PlayerNotFoundError: the offer names a team or a player not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, untouchable, days, build)
+    found = _league(feeds, yahoo, league, untouchable, days, build, ranks=ranks)
     return nba_market.counter(found, offered) if found is not None else None
 
 
@@ -186,6 +190,7 @@ def shop(
     team_id: str | None,
     days: nba_day.DayLog | None = None,
     build: Build | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The rest of the season with the trades giving one of your players (`market.shop`); None when `market` is.
 
@@ -193,7 +198,7 @@ def shop(
         TeamNotFoundError, PlayerNotFoundError: `team_id` or `player_id` is not where it says.
         UnsupportedError, PlatformError: as `market` raises them.
     """
-    found = _league(feeds, yahoo, league, frozenset(), days, build)
+    found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks)
     return nba_market.shop(found, player_id, team_id) if found is not None else None
 
 
@@ -220,6 +225,7 @@ def _league(
     build: Build | None = None,
     *,
     pricing: bool = True,
+    ranks: RankLog = FORGETFUL,
 ) -> nba_market.League | None:
     """Everything a trade is measured against, read once, your weeks on the categories `build` keeps; None where
     the league takes no trade now. Not `pricing` a trade — reading a week's chances only — the deadline and a
@@ -297,39 +303,71 @@ def _league(
             for category, scored in zip(rules.categories, categories, strict=False)
             if build is not None and category.name in build.punted
         ),
-        perceived=perceived(yahoo, rosters, rules.roster_size) if pricing else None,
+        perceived=(
+            _perceived(feeds, yahoo, league, rosters, ranks, returns=returns, weeks_left=len(dates))
+            if pricing
+            else None
+        ),
     )
 
 
-def perceived(
-    yahoo: YahooSource, rosters: Mapping[str, Sequence[YahooPlayer]], roster_size: int
+def perceived_market(feeds: Feeds, yahoo: YahooSource, league: YahooLeague, ranks: RankLog) -> PerceivedMarket | None:
+    """How the league's managers see its players today, and saw them on each completed trade's day
+    (`perceived.perceived`), today's signals kept in `ranks`; None where Yahoo's ranks would not load.
+
+    Raises:
+        PlatformError: the league's teams or rosters would not load.
+    """
+    rosters = yahoo.rosters([team.team_key for team in yahoo.teams()])
+    players = [p for roster in rosters.values() for p in roster]
+    current = league.current_week or 0
+    weeks_left = league.last_week(current) - current + 1 if current else 0
+    return _perceived(
+        feeds, yahoo, league, rosters, ranks, returns=reads.returns(players, feeds.reports()), weeks_left=weeks_left
+    )
+
+
+def _perceived(
+    feeds: Feeds,
+    yahoo: YahooSource,
+    league: YahooLeague,
+    rosters: Mapping[str, Sequence[YahooPlayer]],
+    ranks: RankLog,
+    *,
+    returns: Mapping[str, date],
+    weeks_left: int,
 ) -> PerceivedMarket | None:
-    """How the league's managers see its players: each rostered or lately traded one's perceived rank, the median
-    of Yahoo's own rank, his season's and where drafts took him (`blended`), and the trades the league has completed,
-    each side as one team gave it. None where Yahoo's figures would not load: a trade is then read on weeks alone."""
+    """The league's perceived market, with what a manager weighs beside each name today (`perceived.weighed`):
+    each team's needs where they load, every rostered player's form, age and return."""
+    weights = reads.weights(league, yahoo)
+    today = datetime.now(PACIFIC).date()
     try:
-        trades = [move for move in yahoo.transactions() if move.kind == "trade"]
+        needs = team_needs(feeds, yahoo, league)
     except FrontOfficeError as e:
-        logger.warning(f"Reading what managers accept without the league's trades, which would not load: {e}")
-        trades = []
-    completed = []
-    for move in trades:
-        sides: dict[str, list[str]] = {}
-        for moved in move.players:
-            sides.setdefault(moved.source_key or moved.source, []).append(moved.player_key)
-        if len(sides) == 2:
-            first, second = sides.values()
-            completed.append((tuple(first), tuple(second)))
-    keys = [p.player_key for roster in rosters.values() for p in roster]
-    keys += [pid for side in completed for ids in side for pid in ids]
+        logger.warning(f"Pricing names without each team's needs, which would not load: {e}")
+        needs = []
+    beside = nba_perceived.weighed(
+        yahoo,
+        rosters,
+        weights=weights,
+        returns=returns,
+        ages=lambda name: _age(feeds, name),
+        needs=needs,
+        weeks_left=weeks_left,
+        today=today,
+    )
+    return nba_perceived.perceived(
+        yahoo, league, rosters, yahoo.settings().roster_size, log=ranks, weights=weights, today=today, beside=beside
+    )
+
+
+def _age(feeds: Feeds, name: str) -> int | None:
+    """His age by Sleeper's catalog; None where it places nobody, gives none, or will not load."""
     try:
-        signals = yahoo.signals(keys)
-    except FrontOfficeError as e:
-        logger.warning(f"Reading trades on weeks alone, without Yahoo's ranks, which would not load: {e}")
+        found = feeds.form.profile(name)
+    except FrontOfficeError:
         return None
-    ranks = {key: rank for key, found in signals.items() if (rank := blended(found.ranks)) is not None}
-    held = sum(len(roster) for roster in rosters.values())
-    return PerceivedMarket(ranks=ranks, rostered=roster_size * len(rosters) or held, completed=tuple(completed))
+    return found.age if found is not None and found.age else None
 
 
 DOUBT_DELAY = timedelta(days=7)

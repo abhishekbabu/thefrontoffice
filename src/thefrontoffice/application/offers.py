@@ -7,8 +7,10 @@ not searched, so nothing is filtered: a bad offer is priced, and called bad.
 """
 
 import logging
+from collections.abc import Callable
 
 from thefrontoffice.application.builds import Builds, applied
+from thefrontoffice.application.pricing import priced_with
 from thefrontoffice.application.season import (
     MIN_TOTAL_GAIN,
     MIN_TRADE_CHANGE,
@@ -19,7 +21,7 @@ from thefrontoffice.application.season import (
 )
 from thefrontoffice.application.trade_log import KeptVerdicts
 from thefrontoffice.domain.errors import InvalidRequestError, TradingClosedError
-from thefrontoffice.domain.models import CategoryFit, Offer, OfferCall, OfferVerdict, TradeIdea, TradeRank
+from thefrontoffice.domain.models import CategoryFit, Offer, OfferCall, OfferVerdict, PriceCurve, TradeIdea, TradeRank
 from thefrontoffice.domain.ports import OfferProvider, UntouchableSource
 
 logger = logging.getLogger(__name__)
@@ -35,14 +37,17 @@ class EvaluateOfferEngine:
         marks: UntouchableSource,
         verdicts: KeptVerdicts,
         builds: Builds | None = None,
+        curve: Callable[[], PriceCurve] | None = None,
     ):
         """
         Args:
             marks: the manager's untouchables, which an offer asking for one is flagged on, never refused.
             verdicts: where each call is kept, for the trade log to read the trade it becomes against.
             builds: each league's build, which your weeks are measured under; None measures every category.
+            curve: how names are priced, fit across every league (`pricing.PriceCurves`); None keeps the hand-set curve.
         """
         self.builds = builds
+        self.curve = curve
         self.provider = provider
         self.marks = marks
         self.verdicts = verdicts
@@ -60,6 +65,7 @@ class EvaluateOfferEngine:
         market = self.provider.offer_market(league_id, offer, build=build)
         if market is None or not market.options:
             raise TradingClosedError()
+        market = priced_with(market, self.curve() if self.curve is not None else None)
         option = market.options[0]
         before = simulate_season(market.season)
         names = {t.team_id: t.name for t in market.season.teams}

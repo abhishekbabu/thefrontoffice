@@ -17,6 +17,7 @@ from thefrontoffice.domain.models import (
     Offer,
     OfferVerdict,
     PerceivedMarket,
+    PriceCurve,
     SeasonInput,
     TeamRecord,
     TeamWeek,
@@ -186,3 +187,17 @@ def test_the_call_is_kept_for_the_trade_it_may_become() -> None:
 
     [verdict] = kept.of("L1")
     assert (verdict.call, verdict.giving_ids, verdict.receiving_ids) == ("accept", ["x"], ["y"])
+
+
+def test_an_offer_is_judged_on_the_curve_fit_across_every_league() -> None:
+    names = PerceivedMarket(ranks={"x": 55.0, "y": 8.0}, rostered=130)
+    flat = PriceCurve(spread=0.5, trades=20, leagues=3, fitted=True)
+    provider = _Offers(_option(115), perceived=names)
+    engine = EvaluateOfferEngine(
+        provider, marks=FakeUntouchable(), verdicts=KeptVerdicts(FakeVerdictStore(), "nba-yahoo"), curve=lambda: flat
+    )
+
+    verdict = engine.evaluate("L1", OFFER)
+
+    assert verdict.idea.acceptance is not None and verdict.idea.acceptance.likelihood != "long_shot"
+    assert verdict.idea.acceptance.reasons[-1] == flat.reason

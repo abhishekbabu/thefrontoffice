@@ -22,6 +22,7 @@ from thefrontoffice.application.market_calls import MarketLog
 from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.application.plans import RosterPlans
+from thefrontoffice.application.pricing import PriceCurves, PricedLeagues
 from thefrontoffice.application.replays import Replays
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
@@ -35,6 +36,7 @@ from thefrontoffice.application.wire import WireEngine
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import AppSettings, env_var
 from thefrontoffice.domain.errors import FrontOfficeError, NotConfiguredError, UnknownCompetitionError, UnsupportedError
+from thefrontoffice.domain.models import PerceivedMarket, PriceCurve
 from thefrontoffice.domain.ports import (
     AccountLogin,
     AnalysisModel,
@@ -50,6 +52,7 @@ from thefrontoffice.domain.ports import (
     LeaguePinStore,
     MoveBudgetProvider,
     OfferProvider,
+    PerceivedMarketProvider,
     PlatformSync,
     PlayerListStore,
     ProjectionHistoryProvider,
@@ -347,6 +350,13 @@ class Wiring:
     markets: MarketLog | None = None
     """Each league's calls on players' prices, as first made; None keeps none."""
 
+    curves: PriceCurves | None = None
+    """How names are priced, fit across every league that prices them; None keeps the hand-set curve."""
+
+    def curve(self) -> Callable[[], PriceCurve] | None:
+        """The fitted curve, for an engine pricing trades on names; None where nothing fits one."""
+        return self.curves.curve if self.curves is not None else None
+
     def ai_available(self) -> bool:
         """Whether any model can be called at all.
 
@@ -412,7 +422,7 @@ class Wiring:
 
     def market(self, entry: CompetitionEntry, provider: TradeMarketProvider) -> MarketEngine:
         """The trades worth offering, priced in playoff chance under the league's build. Needs no model."""
-        return MarketEngine(provider, builds=self.build_choices(entry))
+        return MarketEngine(provider, builds=self.build_choices(entry), curve=self.curve())
 
     def offers(self, entry: CompetitionEntry, provider: OfferProvider) -> EvaluateOfferEngine:
         """An offer received, priced like the trades worth offering, read against the league's untouchables."""
@@ -421,12 +431,13 @@ class Wiring:
             marks=self.untouchable(entry),
             verdicts=self.kept_verdicts(entry),
             builds=self.build_choices(entry),
+            curve=self.curve(),
         )
 
     def counters(self, entry: CompetitionEntry, provider: CounterProvider) -> CounterOfferEngine:
         """The counters to an offer, each pitched on its partner's needs where the competition reads them."""
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
-        return CounterOfferEngine(provider, needs=needs, builds=self.build_choices(entry))
+        return CounterOfferEngine(provider, needs=needs, builds=self.build_choices(entry), curve=self.curve())
 
     def trading(self, provider: CompetitionProvider, league_id: str) -> bool:
         """Whether a league takes trades now: always, for a competition that reads no trade window."""
@@ -435,7 +446,9 @@ class Wiring:
     def shop(self, entry: CompetitionEntry, provider: ShopProvider) -> ShopEngine:
         """One of your players shopped, each target pitched on its team's needs where the competition reads them."""
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
-        return ShopEngine(provider, marks=self.untouchable(entry), needs=needs, builds=self.build_choices(entry))
+        return ShopEngine(
+            provider, marks=self.untouchable(entry), needs=needs, builds=self.build_choices(entry), curve=self.curve()
+        )
 
     def kept_verdicts(self, entry: CompetitionEntry) -> KeptVerdicts:
         """One competition's calls on offers, per league, as the trade log reads them back."""
@@ -508,3 +521,21 @@ class Wiring:
             to_do=lambda league_id: self.week(entry, provider()).to_do(league_id),
             untouchable=self.untouchable(entry).of,
         )
+
+
+def priced_leagues(registry: Registry) -> list[PricedLeagues]:
+    """Every competition ready to open whose platform prices names (`PerceivedMarketProvider`), as the curve's fit
+    reads its leagues: each opened once per fit."""
+    return [
+        _priced(entry) for entry in registry.entries if entry.can(PerceivedMarketProvider) and entry.blocker() is None
+    ]
+
+
+def _priced(entry: CompetitionEntry) -> PricedLeagues:
+    provider = cache(entry.open)
+
+    def perceived(league_id: str) -> PerceivedMarket | None:
+        opened = provider()
+        return opened.perceived_market(league_id) if isinstance(opened, PerceivedMarketProvider) else None
+
+    return PricedLeagues(key=entry.key, leagues=lambda: provider().list_leagues(), perceived=perceived)

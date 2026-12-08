@@ -79,6 +79,9 @@ YAHOO = {
     paths.roster("t1").path: roster_xml(rostered_xml("My Center", "C")),
     paths.roster("t2").path: roster_xml(rostered_xml("Their Guard", "PG", status="GTD")),
     **{paths.roster_averages(team, paths.RECENT_AVERAGE).path: roster_xml() for team in ("t1", "t2")},
+    **{paths.roster_totals(team).path: roster_xml() for team in ("t1", "t2")},
+    paths.draft(KEY).path: "<fantasy_content><league><draft_results/></league></fantasy_content>",
+    **{read.path: league_players_xml() for read in paths.signals(KEY, [["466.p.9"], ["466.p.11"]])},
     paths.played_roster("t1", 1).path: roster_xml(rostered_xml("Then Center", "C", stats={"12": "80"})),
     paths.played_roster("t2", 1).path: roster_xml(rostered_xml("Then Guard", "PG", stats={"12": "-"})),
 }
@@ -144,6 +147,7 @@ def test_a_league_is_planned_from_its_held_list_before_its_teams_are_known(tmp_p
         paths.teams(KEY).path,
         paths.standings(KEY).path,
         paths.transactions(KEY).path,
+        paths.draft(KEY).path,
         *(read.path for read in paths.available(KEY, 50)),
         paths.available(KEY, 25, Timeframe.LAST_WEEK)[0].path,
         *(read.path for read in paths.leaders(KEY, GAME.leaders, GAME.per_stat).values()),
@@ -162,6 +166,59 @@ def test_a_sweep_fetches_every_teams_roster_and_its_averages_once_the_team_list_
     fetched = _sweep(_capture(tmp_path))
 
     assert sorted(fetched) == sorted(YAHOO)
+
+
+def _traded(first: str, second: str, at: datetime) -> str:
+    """A league's moves holding one trade of `first` from t1 for `second` from t3, made `at`."""
+    moved = "".join(
+        f"<player><player_key>{key}</player_key><name><full>{key}</full></name><transaction_data><type>trade</type>"
+        f"<source_team_key>{source}</source_team_key><destination_team_key>{dest}</destination_team_key>"
+        "</transaction_data></player>"
+        for key, source, dest in ((first, "t1", "t3"), (second, "t3", "t1"))
+    )
+    return (
+        "<fantasy_content><league><transactions><transaction><type>trade</type><status>successful</status>"
+        f"<timestamp>{int(at.timestamp())}</timestamp><players>{moved}</players></transaction></transactions>"
+        "</league></fantasy_content>"
+    )
+
+
+def test_the_ranks_pricing_trades_are_planned_for_every_roster_and_trade_and_each_trades_weeks_before_it(
+    tmp_path: Path,
+) -> None:
+    """Week 1 is over before a trade made in week 2: both trading teams' rosters are read as week 1 ended them, and
+    each roster's and the trade's standing in the groups the reader asks in."""
+    yahoo = {
+        **YAHOO,
+        paths.transactions(KEY).path: _traded("466.p.9", "466.p.50", datetime(2026, 1, 10, 20, tzinfo=UTC)),
+        **{
+            paths.scoreboard(KEY, week).path: scoreboard_xml(start=start, end=end)
+            for week, (start, end) in {
+                1: ("2026-01-01", "2026-01-07"),
+                2: ("2026-01-08", "2026-01-14"),
+                3: ("2026-01-15", "2026-01-21"),
+            }.items()
+        },
+    }
+    capture = _capture(tmp_path)
+
+    fetched = set(_sweep(capture, yahoo))
+
+    groups = paths.signal_groups([["466.p.9"], ["466.p.11"]], [["466.p.9", "466.p.50"]])
+    assert {read.path for read in paths.signals(KEY, groups)} <= fetched
+    assert paths.played_roster("t3", 1).path in fetched
+    assert paths.played_roster("t3", 2).path not in fetched
+    assert {paths.draft(KEY).path, paths.roster_totals("t1").path, paths.roster_totals("t2").path} <= fetched
+
+
+def test_ranks_no_sync_carried_are_asked_for_by_the_next(tmp_path: Path) -> None:
+    capture = _capture(tmp_path)
+    _sweep(capture)
+    [read] = paths.signals(KEY, [["466.p.77"]])
+
+    capture.raw(read)
+
+    assert read.path in {step.path for step in capture.plan([KEY]).steps}
 
 
 def test_a_sync_asks_only_for_what_has_gone_stale_since_the_last(tmp_path: Path) -> None:

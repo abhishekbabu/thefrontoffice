@@ -5,6 +5,7 @@ through the schema asked for — so a test cannot pass by reading back an
 object the real store would have had to parse.
 """
 
+from collections.abc import Mapping, Sequence
 from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
@@ -195,6 +196,19 @@ class FakeGameProjectionLog:
     def keep(self, day: date, kept: dict[str, Kept]) -> None:
         self.writes += 1
         self.days[day] = dict(kept)
+
+
+class FakeRankLog:
+    """Stands in for each day's public ranks of a league's players (`competitions/perceived.RankLog`), in memory."""
+
+    def __init__(self, kept: dict[tuple[str, date], dict[str, list[float]]] | None = None) -> None:
+        self.kept = dict(kept or {})
+
+    def signals(self, league_id: str, day: date) -> dict[str, list[float]]:
+        return self.kept.get((league_id, day), {})
+
+    def keep(self, league_id: str, day: date, signals: Mapping[str, Sequence[float]]) -> None:
+        self.kept[(league_id, day)] = {key: list(found) for key, found in signals.items()}
 
 
 class FakeDayLog:

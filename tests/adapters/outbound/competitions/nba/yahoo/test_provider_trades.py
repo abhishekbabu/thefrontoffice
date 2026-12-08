@@ -9,12 +9,12 @@ import pytest
 from support.espn import FakeESPN
 from support.logs import capture_logs
 from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, yahoo_team
-from support.stores import FakeUntouchable
+from support.stores import FakeRankLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba.form import PlayerStats, RecentForm, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS, TURNOVERS
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
-from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, reads, trading
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, perceived, reads, trading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUBT_DELAY, doubted
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
@@ -458,7 +458,7 @@ def test_a_market_is_read_on_weeks_alone_when_yahoos_figures_will_not_load() -> 
     yahoo.signals_error = YahooUnavailableError("down")
     yahoo.moves_error = YahooUnavailableError("down")
 
-    with capture_logs(YAHOO_LOGGER, logging.WARNING) as logs:
+    with capture_logs(perceived.__name__, logging.WARNING) as logs:
         market = _trade_market(yahoo)
 
     assert market is not None and market.perceived is None
@@ -647,3 +647,35 @@ def test_the_window_is_read_off_the_leagues_settings_and_its_week() -> None:
     assert _window(_market_yahoo()).open
     assert _window(_market_yahoo(), _market_league(current=None)).closed_because == "no_season"
     assert _window(_market_yahoo(), _market_league(current=19)).closed_because == "season_over"
+
+
+def test_a_leagues_perceived_market_carries_each_names_age_and_return_and_each_teams_needs() -> None:
+    from thefrontoffice.adapters.outbound.platforms.sleeper.types import PlayerMeta
+
+    yahoo = _market_yahoo()
+    yahoo.ranked = {"m1": YahooSignals("m1", original_rank=6), "b1": YahooSignals("b1", original_rank=53)}
+    nba = _market_nba()
+    nba.profiles = {"Mine One": PlayerMeta(player_id="s1", name="Mine One", age=22)}
+    ranks = FakeRankLog()
+
+    market = nba_provider(yahoo, nba=nba, league=_market_league(), ranks=ranks).perceived_market("")
+
+    assert market is not None and market.ranks == {"m1": 6.0, "b1": 53.0}
+    assert market.factors["m1"].age == 22 and market.factors["b1"].age is None
+    assert set(market.needs) == {"t.1", "t.2"} and market.weeks_left > 0
+    assert ranks.kept  # today's ranks kept for the trades to come
+
+
+def test_names_are_priced_without_needs_or_ages_that_will_not_load() -> None:
+    yahoo = _market_yahoo()
+    yahoo.ranked = {"m1": YahooSignals("m1", original_rank=6)}
+    yahoo.standings_error = YahooUnavailableError("down")
+    nba = _market_nba()
+
+    nba.profile_error = YahooUnavailableError("down")
+
+    with capture_logs(trading.__name__, logging.WARNING) as logs:
+        market = trading.perceived_market(nba_provider(yahoo, nba=nba).feeds, yahoo, _market_league(), FakeRankLog())
+
+    assert market is not None and market.needs == {} and market.factors["m1"].age is None
+    assert len(logs.at(logging.WARNING)) == 1
