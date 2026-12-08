@@ -163,8 +163,12 @@ def insured(state: Week) -> dict[str, tuple[int, str]]:
     is a lineup upgrade only if someone else's back gets hurt; losing him
     costs a chance, losing a handcuff costs points. A back who is both is a
     handcuff.
+
+    In the playoffs a stash is not held: the chance falls with the weeks left,
+    and his own projection over them is what he is weighed by.
     """
-    held = {pid: (STASH, f"stash behind {surname(ahead.name)}") for pid, ahead in stashed(state).items()}
+    stashes = {} if state.playoffs else stashed(state)
+    held = {pid: (STASH, f"stash behind {surname(ahead.name)}") for pid, ahead in stashes.items()}
     held |= {pid: (HANDCUFF, f"handcuff to {surname(starter.name)}") for pid, starter in cuffed(state).items()}
     return held
 

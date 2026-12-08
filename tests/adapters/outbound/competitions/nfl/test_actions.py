@@ -13,6 +13,7 @@ from support.espn import FakeESPN
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, nfl_provider, proj, slumping
 from support.stores import FakeUntouchable
 
+from thefrontoffice.adapters.outbound.competitions.untouchables import WAIVED
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
@@ -809,11 +810,14 @@ ON_BYE = proj("wr3", "Idle Receiver", "WR", 0.0, team="NE", opp="")
 BACKUP_QB = proj("qb2", "Backup QB", "QB", 9.0, team="KC", opp="LV")
 
 
-def _full_roster(*extra: WeeklyProjection, lines: list[NFLGameLine] | None = None) -> FakeSleeper:
+def _full_roster(
+    *extra: WeeklyProjection, lines: list[NFLGameLine] | None = None, league: SleeperLeague = LEAGUE
+) -> FakeSleeper:
     return _client(
         [QB, _ruled_out(RB), WR, FLEX, WEAK, ON_BYE, BACKUP_QB, FREE_RB, *extra],
         ["qb", "rb", "wr", "te"],
         ["wr2", "wr3", "qb2"],
+        league=league,
         game_lines=lines
         if lines is not None
         else _scored(WEAK, 4.0, 5.0) + _scored(ON_BYE, 18.0, 20.0) + _scored(BACKUP_QB, 8.0, 9.0),
@@ -849,6 +853,107 @@ def test_the_drop_is_judged_on_his_season_not_a_week_he_is_on_bye() -> None:
     [action] = [a for a in _actions(_full_roster()) if a.kind == "waiver"]
 
     assert action.drop != ON_BYE.player_id
+
+
+# ── the playoffs ────────────────────────────────────────────────────────
+
+# Week 3 opens a two-round bracket: weeks 3 and 4 are all that is left.
+PLAYOFFS = replace(LEAGUE, playoff_week_start=3, playoff_teams=4)
+
+
+def _playoff_drop(league: SleeperLeague, untouchable: str, final: dict[str, float]) -> Action:
+    """The full roster's pickup in week 3 of `league`, `untouchable` marked, each player projected `final` in week 4."""
+    client = _full_roster(league=league)
+    client.weekly_projections[4] = {
+        pid: replace(p, points=final.get(pid, p.points)) for pid, p in client.projections.items()
+    }
+    [action] = [a for a in _actions(client, untouchable=FakeUntouchable(untouchable)) if a.kind == "waiver"]
+    return action
+
+
+def test_in_the_playoffs_of_a_league_that_keeps_nobody_an_untouchable_can_be_the_drop() -> None:
+    """No season is left to keep him for: the mark stays, but the weakest goes, and the reason says whose mark."""
+    action = _playoff_drop(PLAYOFFS, WEAK.player_id, {ON_BYE.player_id: 18.0})
+
+    assert action.drop == WEAK.player_id
+    assert WAIVED in action.reason
+
+
+def test_a_keeper_league_keeps_its_untouchables_through_the_playoffs() -> None:
+    action = _playoff_drop(replace(PLAYOFFS, keeps=True), WEAK.player_id, {ON_BYE.player_id: 18.0})
+
+    assert action.drop not in {"", WEAK.player_id}
+    assert WAIVED not in action.reason
+
+
+def test_in_the_playoffs_a_good_season_does_not_keep_a_player_who_adds_nothing_in_the_weeks_left() -> None:
+    """The receiver averaging 19 on bye this week projects nothing in the final either: he is the drop, where in
+    the regular season his season kept him."""
+    action = _playoff_drop(PLAYOFFS, "", {ON_BYE.player_id: 0.0})
+
+    assert action.drop == ON_BYE.player_id
+
+
+# ── insurance for a starter in doubt ───────────────────────────────────
+
+FREE_QB = proj("fa_qb", "Free Passer", "QB", 15.0, team="LV", opp="KC")
+COVER = proj("rb2", "Cover Back", "RB", 5.0, team="KC", opp="LV")
+SPARE = proj("te2", "Spare End", "TE", 6.0, team="LV", opp="KC")
+DEEP = proj("wr2", "Deep Receiver", "WR", 7.0, team="KC", opp="LV")
+
+
+def _insured(
+    cover: WeeklyProjection = COVER,
+    *extra: WeeklyProjection,
+    league: SleeperLeague = LEAGUE,
+    untouchable: str = "",
+    final: dict[str, float] | None = None,
+) -> Action:
+    """A ruled-out quarterback with none behind him, so a pickup needs a drop, while the Sunday back is in doubt."""
+    client = _client(
+        [_ruled_out(QB), replace(RB, injury_status="Questionable"), WR, FLEX, cover, SPARE, DEEP, *extra, FREE_QB],
+        ["qb", "rb", "wr", "te"],
+        [cover.player_id, "te2", "wr2", *(p.player_id for p in extra)],
+        league=replace(league, roster_positions=[*league.roster_positions, *(["BN"] * len(extra))]),
+    )
+    if final is not None:
+        client.weekly_projections[4] = {
+            pid: replace(p, points=final.get(pid, p.points)) for pid, p in client.projections.items()
+        }
+    [action] = [
+        a for a in _actions(client, untouchable=FakeUntouchable(untouchable)) if a.player_id == FREE_QB.player_id
+    ]
+    return action
+
+
+def test_the_bench_player_covering_a_questionable_starter_is_not_the_drop_that_week() -> None:
+    """The cover back is the weakest, but if the Sunday back sits his slot is the cover's: the next weakest goes."""
+    assert _insured().drop == SPARE.player_id
+
+
+def test_a_bench_player_whose_game_comes_before_the_starters_covers_nothing_and_can_go() -> None:
+    """Thursday's back is locked before Sunday's inactives are known."""
+    thursday = replace(COVER, team="MIA", opponent="BUF")
+
+    assert _insured(thursday).drop == thursday.player_id
+
+
+def test_in_the_playoffs_the_back_covering_a_questionable_starter_stays_and_the_untouchable_goes() -> None:
+    """A back projected for 8.5 this week but nothing in the final adds less over the weeks left than the
+    untouchable back projected for 4 then 8 — but he covers the starter in doubt this week, so the untouchable goes."""
+    hall = replace(COVER, points=8.5)
+    black = proj("rb3", "Marked Back", "RB", 4.0, team="KC", opp="LV")
+
+    action = _insured(
+        hall,
+        black,
+        league=PLAYOFFS,
+        untouchable=black.player_id,
+        final={hall.player_id: 0.0, black.player_id: 8.0, SPARE.player_id: 20.0, DEEP.player_id: 20.0},
+    )
+
+    assert action.drop == black.player_id, action.reason
+    assert WAIVED in action.reason
 
 
 def _bench_pair(hot: WeeklyProjection, lines: list[NFLGameLine]) -> Action:

@@ -114,6 +114,9 @@ class SleeperLeague:
     """Last season's league this one was renewed from, whatever kind of league; empty for a first season."""
     dynasty: bool = False
     """Whether every player stays on his roster season to season (Sleeper's league `type` 2)."""
+    keeps: bool = False
+    """Whether a manager keeps any of his players into next season: a keeper or dynasty league (`type` 1 or 2),
+    its first season too."""
 
     @property
     def roster_spots(self) -> int:
@@ -187,6 +190,38 @@ class SleeperMatchup:
     """What each of the team's players has scored this week."""
     players: list[str] = field(default_factory=list)
     """Who the team held that week, which a finished week keeps after a drop or trade; empty where unknown."""
+
+
+@dataclass(frozen=True)
+class BracketFeed:
+    """Where a side of a bracket match not yet settled comes from (`t1_from`): the winner or the loser of `match`."""
+
+    won: bool
+    match: int
+
+
+@dataclass(frozen=True)
+class BracketMatch:
+    """One match of a playoff bracket (`m`, `r`, `t1`, `t2`, `w`, `l`, `p`)."""
+
+    match: int
+    round: int
+    first: int | None = None
+    second: int | None = None
+    first_from: BracketFeed | None = None
+    second_from: BracketFeed | None = None
+    winner: int | None = None
+    loser: int | None = None
+    place: int | None = None
+    """The finishing place it decides — 1 the final, 3 third — or None for a round on the way."""
+
+
+@dataclass(frozen=True)
+class SleeperBracket:
+    """A league's playoffs: the winners bracket and the losers (consolation) bracket. Empty before Sleeper draws them."""
+
+    winners: list[BracketMatch] = field(default_factory=list)
+    losers: list[BracketMatch] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

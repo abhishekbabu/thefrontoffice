@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     paging,
     pickups,
     scored,
+    untouchables,
 )
 from thefrontoffice.adapters.outbound.competitions.accuracy import ProjectionLog
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
@@ -38,6 +39,7 @@ from thefrontoffice.adapters.outbound.competitions.names import NameIndex, norma
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
     actions,
+    bracket,
     drawer,
     evidence,
     grid,
@@ -68,6 +70,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Projection,
     Team,
     active,
+    by_club,
     fielded,
     kicked_off,
     open_spots,
@@ -77,6 +80,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
     EASTERN,
     FANTASY_POSITIONS,
     SEASON_WEEKS,
+    playoff_round,
     scoring_name,
     season_end,
 )
@@ -242,6 +246,16 @@ class SleeperNFLProvider:
         appearances = self._week(league_id).evidence.appearances
         played = {pid: [(game.week, game.points) for game in appearances.get(pid, ())] for pid in player_ids}
         return scored.since(played, week, "game")
+
+    def binding(self, league_id: str, marks: frozenset[str]) -> frozenset[str]:
+        """Which of `marks` bind a drop in the week being played (`Week.binding`): none in a redraft league's
+        playoffs. Read off the league and the week alone, not the week's whole gathering."""
+        phase = self.client.get_nfl_state()
+        week = gather.current_week(phase)
+        if self._played_out(phase, week):
+            week += 1
+        league = self._league(league_id, phase.season)
+        return untouchables.binding(marks, playoffs=bool(playoff_round(league, week)), keeps=league.keeps)
 
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""
@@ -575,10 +589,6 @@ class SleeperNFLProvider:
             raise NotFoundError(f"week {week} of the {season} season")
         if week != current:
             matchups = gather.matchups(self.client, league_id, week)
-        if week > current and league.playoff_week_start and week >= league.playoff_week_start:
-            # Sleeper fills the bracket weeks with placeholder pairings until the
-            # regular season ends; a name there is not who you will play.
-            matchups = []
         if week < current:
             rosters = rostered.as_played(gather.records_before(self.client, league_id, week, rosters, league), matchups)
         rosters = rostered.with_lineups(rosters, matchups)
@@ -597,6 +607,7 @@ class SleeperNFLProvider:
             rosters = rostered.best_lineups(rosters, league.starting_slots, projections, players)
         roster = self._mine(rosters, league_id)
         browsing = week != current
+        drawn = bracket.read(self.client, league_id) if league.playoff_week_start else None
         projected = projections_for(fielded(roster), projections, players)
 
         week_state = Week(
@@ -611,7 +622,10 @@ class SleeperNFLProvider:
             roster=roster,
             rosters=rosters,
             names=self.client.get_league_users(league_id),
-            matchups=matchups,
+            # Sleeper keeps the regular season's pairings in a playoff week: the bracket says who plays whom.
+            matchups=bracket.paired(matchups, league, drawn, week),
+            bracket=drawn,
+            carried=bracket.carried(self.client, league, week),
             week=week,
             season=season,
             projections=projections,
@@ -631,9 +645,12 @@ class SleeperNFLProvider:
         # Your slots, as each player locks: Sleeper keeps only today's, and a week judged later needs that week's.
         reserves.record(self.reserves, league_id, week, roster, players, started)
         ahead = outlook.weeks_left(self.client, week_state) or {}
+        games = self.scoreboard.schedule(season).get(week, ())
         return replace(
             week_state,
             ahead=outlook.rates(ahead),
+            projected_weeks=outlook.projected_weeks(ahead),
+            game_days={club: game.date for club, game in by_club(games).items() if game.date},
             upcoming=ahead.get(week + 1, {}),
             past=past,
             pregame=pregame.kept(self.pregame, season, weeks_played(week, phase.is_regular_season)),
@@ -686,15 +703,15 @@ class SleeperNFLProvider:
         )
 
     def _opponents(self, league_id: str, state: Week, first: int, last: int) -> dict[int, Team]:
-        """Your fantasy opponent in each week from `first` to `last`, from the league's schedule; a week whose
-        matchups will not load, or that pairs you with nobody, has none."""
+        """Your fantasy opponent in each week from `first` to `last`, from the league's schedule and, in the playoffs,
+        its bracket; a week whose matchups will not load, or that pairs you with nobody, has none."""
         found = self.client.get_matchups_bulk(league_id, list(range(first, last + 1)))
         if found.failures:
             logger.warning(f"Marking no opponent in weeks {sorted(found.failures)}: their matchups would not load")
         teams = {team.roster_id: team for team in state.rosters}
         opponents: dict[int, Team] = {}
         for week, entries in found.values.items():
-            paired = opponent_of(entries, state.roster.roster_id)
+            paired = opponent_of(bracket.paired(entries, state.league, state.bracket, week), state.roster.roster_id)
             if paired is not None and (team := teams.get(paired[1].roster_id)) is not None:
                 opponents[week] = team
         return opponents
@@ -726,6 +743,12 @@ class SleeperNFLProvider:
             ),
             opponent=self._opponent(state, live),
             result=prompt.settled(state, over=self.scoreboard.over(state.season, state.week)),
+            bracket=bracket.described(
+                state.league,
+                bracket.spot(state.league, state.bracket, state.roster.roster_id, state.week),
+                state.week,
+                {team.roster_id: state.team_name(team) for team in state.rosters},
+            ),
             actions=to_do,
             window=self._window(state, self.scoreboard.games(state)),
             weeks=WeekRange(

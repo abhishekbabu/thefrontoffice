@@ -31,8 +31,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   steady at 50%+ or swinging by 20+ points, a climb to his most snaps not counting
   as a swing), never one the best lineup starts, one another item moves or drops,
   one you lock as untouchable in his drawer or the roster table (nor is he traded or sold, in any
-  competition), or a starter you set unless he trails the bench's pick by 3+ points
-  a game on a role no better. A handcuff
+  competition; in a redraft league's playoffs the mark stays but no longer binds a drop), the bench
+  player who would fill a questionable or doubtful starter's slot from a game that day or later, or
+  a starter you set unless he trails the bench's pick by 3+ points
+  a game on a role no better. In the playoffs the drop is instead the one adding least a week
+  from this one through the final (or the end of this round once the bracket has you out), role unranked and nobody held as a stash. A handcuff
   (the back next on the depth chart behind a running back you start) goes only
   once nobody ordinary is left, and the drop says whose he is. So does a stash,
   dropped before a handcuff: the back next behind any club's first back, whoever
@@ -63,7 +66,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   text truncates, so slot N on your side sits beside slot N on theirs.
 - **Inbox**: the landing page is one card per league: its week, opponent, record,
   win chance and moves left, then its best add this week (streamer or keeper, who
-  goes, the gain; never an untouchable dropped), then its first 3 items due this week, soonest lock first
+  goes, the gain; never an untouchable dropped while his mark binds), then its first 3 items due this week, soonest lock first
   (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
   gained. Pinned leagues come first, then private ones; public leagues fold into one
   card. The next lock counts down at the top, and a lock under a day away counts down
@@ -268,7 +271,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   last, "unsure" where the source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. The Planned card, and the drawer of one of yours or of a player to be had,
   plan any move (a day, an add found by name, a drop from your roster) and change or forget one. A planned move (kept per
-  league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
+  league, never a drop of an untouchable whose mark binds) joins the to-do list the day before its day, as the league's own move
   (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
   overtaken stays listed as void, with why, and off the to-do list; one carried out reads "done 12 Dec" (the day
   the move log saw it, or its own day where the rosters show it made). NBA counts each of
@@ -299,7 +302,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   players and your opponent's in it, with the week's byes (FPL: blanks) on one
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
-  playoff rounds named from the league's bracket.
+  playoff rounds named from the league's bracket. NFL pairs its playoff weeks from Sleeper's bracket, not its
+  matchups: a bye, or the winner of a match still to play, in place of an opponent; a two-week round scored on its total.
 - **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record (with
   Sleeper's median game where the league plays it), all-play record (against every team every week), luck (wins over
   the all-play rate) and lineup % (your lineups against the best from the same players: starts in a category league,

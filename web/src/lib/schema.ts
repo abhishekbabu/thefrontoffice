@@ -1620,6 +1620,36 @@ export interface components {
             inferred: boolean;
         };
         /**
+         * BracketSpot
+         * @description Where you stand in the league's playoff bracket in a week: the round, and what it holds in place of a
+         *     settled opponent where it has none.
+         */
+        BracketSpot: {
+            /**
+             * Round
+             * @description The round, as the league names it: 'Quarterfinals', 'Final, week 1 of 2'.
+             */
+            round: string;
+            /**
+             * Standing
+             * @description playing a settled opponent; awaiting one another match still decides; pending while a match of your own decides where you play; bye, through without a match this round; out, in no match at all.
+             * @enum {string}
+             */
+            standing: "playing" | "awaiting" | "pending" | "bye" | "out";
+            /**
+             * Consolation
+             * @description Whether the match is the consolation bracket's.
+             * @default false
+             */
+            consolation: boolean;
+            /**
+             * Note
+             * @description What stands in for, or beside, the opponent: 'Bye', 'Winner of A vs B', '5th-place game'.
+             * @default
+             */
+            note: string;
+        };
+        /**
          * Build
          * @description The categories given up: weighed at nought by every ranking that reads categories, the rest at one.
          */
@@ -5732,6 +5762,8 @@ export interface components {
             weeks: components["schemas"]["WeekRange"] | null;
             /** @description How the week ended for you, once it is settled; None before then, and in a week with no opponent. */
             result: components["schemas"]["WeekResult"] | null;
+            /** @description Where you stand in the playoff bracket this week, where the league pairs its playoffs by one: None in the regular season, and in a competition that has no bracket. */
+            bracket: components["schemas"]["BracketSpot"] | null;
             /** @description Which day of the week this shows, where it shows one day of a lineup set day by day: its rows are that day's slots and lines, and its categories that day's totals. None for a whole week. */
             days: components["schemas"]["DayRange"] | null;
         };

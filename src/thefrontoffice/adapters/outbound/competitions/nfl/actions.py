@@ -30,6 +30,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.handcuffs import (
     insurance_note,
     insured,
 )
+from thefrontoffice.adapters.outbound.competitions.nfl.insurance import covering
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import (
     LineupChange,
     LineupSlot,
@@ -55,6 +56,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.worth import (
     blend,
     filling_in,
     form,
+    playoff_worth,
     projected_ahead,
     rest_of_season,
     value,
@@ -62,6 +64,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.worth import (
     worth,
 )
 from thefrontoffice.adapters.outbound.competitions.teammates import surname
+from thefrontoffice.adapters.outbound.competitions.untouchables import WAIVED
 from thefrontoffice.domain.models import Action, Gain, MoveSide, Stat, Urgency, urgency_rank
 
 STACKED = 3
@@ -407,7 +410,7 @@ def _upgrades(state: Week, free_agents: Sequence[Projection], started: set[str],
     bad matchup alone never sinks him: his form stays in his worth. The
     biggest gains first. At a streamed position the starter he replaces is the
     drop — a lineup starts one defense, and nobody keeps a spare — unless he is
-    untouchable, when the bench gives up the spot instead.
+    untouchable while the mark binds (`Week.binding`), when the bench gives up the spot instead.
     """
     found: list[tuple[float, Projection, LineupSlot]] = []
     for player in free_agents:
@@ -437,7 +440,7 @@ def _upgrades(state: Week, free_agents: Sequence[Projection], started: set[str],
         streamed = (
             player.position in STREAMED
             and starter.position == player.position
-            and starter.player_id not in state.untouchable
+            and starter.player_id not in state.binding
         )
         items.append(
             Item(
@@ -731,8 +734,9 @@ would otherwise go — his role no better — before he is the drop instead: und
 
 
 def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> Projection | None:
-    """The player it costs least to lose: never one kept or marked untouchable, one the best lineup starts, nor
-    one whose role grew last week.
+    """The player it costs least to lose: never one kept or marked untouchable while the mark binds
+    (`Week.binding`), one the best lineup starts, one covering a starter in doubt this week
+    (`insurance.covering`), nor one whose role grew last week.
 
     Ranked first by where his role is heading (`roles`), then by what he is
     worth for the rest of the season (`worth.rest_of_season`). A player whose
@@ -745,11 +749,17 @@ def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> 
     and no projection ahead or this week — is the last resort: an unknown is
     not a weak player.
 
+    In the playoffs he is weighed by what he adds over the weeks left instead
+    (`worth.playoff_worth`), and his role ranks nobody ahead: the weeks are
+    few enough that their projections, which the role already tilts, are the
+    whole question.
+
     A starter in your lineup as set goes before the bench's choice only where
     his role ranks no better and he trails it by `STARTER_DROP_BY`; and where
     nobody else is left.
     """
-    keep = keep | state.untouchable  # The manager's own call, which no figure overrules.
+    keep = keep | state.binding  # The manager's own call, which no figure overrules while it binds.
+    keep |= covering(state).keys()  # The week's insurance: whoever is left would fill the slot.
     starting = {slot.player.player_id for slot in state.best if slot.player}
     candidates = [
         p
@@ -777,17 +787,24 @@ def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> 
 
 
 def _keep_value(state: Week, player: Projection) -> float | None:
+    if state.playoffs:
+        return playoff_worth(state, player)
     found = rest_of_season(state, player)
     return worth(state, player) if found is None else found
 
 
 def _role_rank(state: Week, player: Projection) -> int:
-    """0 for a falling role, 2 for one protected (`roles.protected`), 1 otherwise."""
+    """0 for a falling role, 2 for one protected (`roles.protected`), 1 otherwise; 1 for everyone in the playoffs."""
+    if state.playoffs:
+        return 1
     return 0 if falling(state, player.player_id) else 2 if protected(state, player) else 1
 
 
 def _kept_for(state: Week, player: Projection) -> str:
-    """'8.67/g season, 12.10/g ahead': the figures `worth.rest_of_season` read him by, those he has."""
+    """'8.67/g season, 12.10/g ahead': the figures `worth.rest_of_season` read him by, those he has; in the
+    playoffs, '4.40/wk to the final', the one `worth.playoff_worth` reads him by."""
+    if state.playoffs:
+        return f"{playoff_worth(state, player):.2f}/wk to the final"
     figures = []
     if (played := average(state.evidence, player.player_id)) is not None:
         figures.append(f"{played:.2f}/g season")
@@ -797,7 +814,13 @@ def _kept_for(state: Week, player: Projection) -> str:
 
 
 def _why_drop(state: Week, player: Projection) -> str:
-    """Why he is the one: whose handcuff or stash he is, that his role is falling and how, or that he is the weakest."""
+    """Why he is the one: whose handcuff or stash he is, that his role is falling and how, or that he is the weakest
+    — led by his mark, where he is untouchable but it does not bind (`Week.waived`)."""
+    why = _why_weakest(state, player)
+    return f"{WAIVED}; {why}" if state.waived(player.player_id) else why
+
+
+def _why_weakest(state: Week, player: Projection) -> str:
     if note := insurance_note(state, player):
         return note
     found = falling(state, player.player_id)

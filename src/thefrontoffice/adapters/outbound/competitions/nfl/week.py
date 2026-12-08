@@ -16,9 +16,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cached_property
 
+from thefrontoffice.adapters.outbound.competitions import untouchables
+from thefrontoffice.adapters.outbound.competitions.brackets import Bracket
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, parse_day, span, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
+from thefrontoffice.adapters.outbound.competitions.nfl.bracket import spot
 from thefrontoffice.adapters.outbound.competitions.nfl.clubs import espn_club
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import Evidence
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import (
@@ -43,7 +46,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     by_club,
     kicked_off,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import ruled_out
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import bracket_round, playoff_round, ruled_out, season_end
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import HurtTeammates
 from thefrontoffice.adapters.outbound.platforms.espn import types as espn
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
@@ -134,11 +137,20 @@ class Week:
     """The week being played, where this one is another opened beside it; nought where this is that week."""
 
     untouchable: frozenset[str] = frozenset()
-    """Your players the manager marked untouchable, by id: never named as a drop nor given away in a trade."""
+    """Your players the manager marked untouchable, by id: never given away in a trade, and never named as a drop
+    while the marks bind (`binding`)."""
 
     ahead: Mapping[str, float] = field(default_factory=dict)
     """Each player's projected points a game over the weeks left after this one, the weeks he is projected in:
     what a drop is weighed by beside his season (`worth.rest_of_season`). Empty wherever they would not load."""
+
+    projected_weeks: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
+    """The weeks left after this one each player is projected in: what turns `ahead`, a rate, into what he still
+    adds in the playoffs (`worth.playoff_worth`). Empty wherever they would not load."""
+
+    game_days: Mapping[str, str] = field(default_factory=dict)
+    """Each club's game this week, as its ISO date, by Sleeper's abbreviation; a club on bye is in none. Which
+    of your bench can still cover a starter once he is ruled in or out (`insurance.covering`)."""
 
     upcoming: Mapping[str, Projection] = field(default_factory=dict)
     """Next week's projections, where they loaded: whom a bye next week is covered by (`actions._next_week_byes`)."""
@@ -150,6 +162,12 @@ class Week:
     past: Mapping[int, Mapping[str, float]] = field(default_factory=dict)
     """What Sleeper projected each player for each week already played, by week: what a slump measures his games
     against (`slump.slump`). Empty wherever they would not load."""
+    bracket: Bracket | None = None
+    """The league's playoff bracket, which pairs a playoff week's `matchups` (`bracket.paired`); None where it would
+    not load, and in a league that has not drawn one."""
+    carried: Mapping[int, float] = field(default_factory=dict)
+    """What each team scored in its playoff round's earlier weeks, by roster: a two-week round is won on its
+    total. Empty in a round's first week and outside the playoffs."""
 
     @property
     def is_past(self) -> bool:
@@ -170,6 +188,31 @@ class Week:
         a decision. It only means something once others do have one.
         """
         return any(p.opponent for p in self.projected)
+
+    @property
+    def playoffs(self) -> bool:
+        """Whether this is one of the league's fantasy playoff weeks."""
+        return bool(playoff_round(self.league, self.week))
+
+    @property
+    def binding(self) -> frozenset[str]:
+        """The untouchables no drop names: every mark, but none in the playoffs of a league that keeps nobody
+        (`untouchables.binding`)."""
+        return untouchables.binding(self.untouchable, playoffs=self.playoffs, keeps=self.league.keeps)
+
+    @property
+    def last_week(self) -> int:
+        """The last week your season still counts for: the league's final while its bracket has you in the
+        championship's — or says nothing yet — and otherwise the last week of this one's round."""
+        found = spot(self.league, self.bracket, self.roster.roster_id, self.week)
+        if found is None or (found.standing != "out" and not found.consolation):
+            return season_end(self.league)
+        at = bracket_round(self.league, self.week)
+        return self.week + (at[2] - at[1] if at else 0)
+
+    def waived(self, player_id: str) -> bool:
+        """Whether he is marked untouchable but the mark does not bind this week."""
+        return player_id in self.untouchable and player_id not in self.binding
 
     def ranked(self, player: Projection) -> float:
         """What the best lineup weighs him by (`rank`)."""
@@ -241,6 +284,24 @@ class Week:
         if self.matchup is None:
             return None
         return next((team for team in self.rosters if team.roster_id == self.matchup[1].roster_id), None)
+
+    @property
+    def score(self) -> tuple[float, float] | None:
+        """Your points and your opponent's, over the playoff round so far where it runs two weeks (`carried`) and
+        this week's alone anywhere else; None with no opponent."""
+        if self.matchup is None:
+            return None
+        mine, theirs = self.matchup
+        return (
+            mine.points + self.carried.get(mine.roster_id, 0.0),
+            theirs.points + self.carried.get(theirs.roster_id, 0.0),
+        )
+
+    @property
+    def decides(self) -> bool:
+        """Whether the matchup is settled when this week ends: not in a playoff round's earlier weeks."""
+        at = bracket_round(self.league, self.week)
+        return at is None or at[1] == at[2]
 
     def team_name(self, team: Team) -> str:
         return team_name(self.names, team)

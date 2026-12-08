@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, Protocol
 
+from thefrontoffice.adapters.outbound.competitions.brackets import Bracket
 from thefrontoffice.domain.errors import FrontOfficeError
 
 Scoring = Literal["pts_ppr", "pts_half_ppr", "pts_std"]
@@ -287,6 +288,11 @@ class LeagueRules(Protocol):
         ...
 
     @property
+    def keeps(self) -> bool:
+        """Whether a manager keeps any of his players into next season: a keeper or dynasty league."""
+        ...
+
+    @property
     def ir_allows(self) -> frozenset[str]:
         """The designations the injured-reserve slot takes, upper-cased."""
         ...
@@ -521,6 +527,10 @@ class NFLSource(Protocol):
 
     def get_matchups_bulk(self, league_id: str, weeks: list[int]) -> Weeks[Sequence[Matchup]]:
         """Each of `weeks`: its matchups, or why it would not load — where an empty one is a bye."""
+        ...
+
+    def get_bracket(self, league_id: str) -> Bracket:
+        """Who plays whom in each playoff round, which a playoff week's matchups may not say."""
         ...
 
     def get_nfl_game_lines(

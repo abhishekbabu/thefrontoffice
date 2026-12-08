@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable
 from thefrontoffice.application.answers import scope
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import UntouchableMark, Untouchables
-from thefrontoffice.domain.ports import UntouchableStore
+from thefrontoffice.domain.ports import MarkBindingProvider, UntouchableSource, UntouchableStore
 
 logger = logging.getLogger(__name__)
 
@@ -100,3 +100,19 @@ class UntouchableMarks:
         except FrontOfficeError as e:
             logger.warning(f"{self._key}: showing every untouchable, the roster would not load: {e}")
             return set()
+
+
+class BindingMarks:
+    """The untouchables that bind a drop, per league: every mark, read through the provider where it waives some
+    (`MarkBindingProvider`). What every chooser of a drop outside the provider reads — the inbox's best add, a
+    planned move — so none of them refuses a drop the to-do list itself names."""
+
+    def __init__(self, marks: UntouchableSource, provider: object):
+        self._marks = marks
+        self._provider = provider
+
+    def of(self, league_id: str) -> frozenset[str]:
+        marks = self._marks.of(league_id)
+        if not marks or not isinstance(self._provider, MarkBindingProvider):
+            return marks
+        return self._provider.binding(league_id, marks)

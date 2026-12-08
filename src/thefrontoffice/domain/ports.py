@@ -720,6 +720,16 @@ class LeagueRefreshProvider(Protocol):
 
 
 @runtime_checkable
+class MarkBindingProvider(Protocol):
+    """A competition whose untouchable marks stop binding a drop some weeks: a redraft league's playoffs, when no
+    season is left to keep a player for. Without it every mark binds every week."""
+
+    def binding(self, league_id: str, marks: frozenset[str]) -> frozenset[str]:
+        """Which of `marks` bind a drop in `league_id` this week; the marks stay kept either way."""
+        ...
+
+
+@runtime_checkable
 class FreshnessProvider(Protocol):
     """A competition that can say how current one league's reads are: the banner every page carries."""
 
