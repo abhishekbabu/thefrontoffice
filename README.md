@@ -35,7 +35,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   player who would fill a questionable or doubtful starter's slot from a game that day or later, or
   a starter you set unless he trails the bench's pick by 3+ points
   a game on a role no better. In the playoffs the drop is instead the one adding least a week
-  from this one through the final (or the end of this round once the bracket has you out), role unranked and nobody held as a stash. A handcuff
+  from this one through the final (or the end of this round once the bracket has you out), role unranked and nobody held as a stash: a back next behind his club's first back adds, each week, the chance that back misses it (designation, ESPN's return, a 5% RB injury rate +1% each at 28+ and 60%+ snaps, and a rest once his club's seed is settled by ESPN's standings: 10%/30% in weeks 16/17) times his own points with the work (games on 40%+ of snaps, else 60% of the starter's). A handcuff
   (the back next on the depth chart behind a running back you start) goes only
   once nobody ordinary is left, and the drop says whose he is. So does a stash,
   dropped before a handcuff: the back next behind any club's first back, whoever

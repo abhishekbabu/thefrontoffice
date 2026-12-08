@@ -20,6 +20,7 @@ from support.nfl import (
     league_client,
     nfl_provider,
     proj,
+    sched,
 )
 from support.stores import FakeProjectionLog
 from support.summary import mine
@@ -27,7 +28,8 @@ from support.summary import mine
 from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import SleeperNFLProvider
 from thefrontoffice.adapters.outbound.competitions.nfl.sleeper.provider import EASTERN
 from thefrontoffice.adapters.outbound.competitions.nfl.views import GONE
-from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame
+from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
+from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame, Standing
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     NFLGameLine,
@@ -95,6 +97,31 @@ def test_the_marks_bind_a_drop_but_in_a_redraft_leagues_playoffs(week: int, keep
     client.league = replace(client.league, playoff_week_start=14, playoff_teams=6, keeps=keeps)
 
     assert nfl_provider(client).binding("L1", frozenset({"black"})) == bound
+
+
+def test_a_playoff_week_reads_each_clubs_standing_in_sleepers_spelling_and_its_games_left() -> None:
+    client = at_week(14)
+    client.season_schedule = [sched(14, "2026-12-13", "WAS", "SF"), sched(17, "2027-01-03", "SF", "LAR")]
+    client.league = replace(client.league, playoff_week_start=14, playoff_teams=6)
+    espn = FakeESPN()
+    espn.standings = [Standing(club="WSH", conference="NFC", wins=5, losses=7, seed=11)]
+
+    state = nfl_provider(client, espn)._week("L1")
+
+    assert state.standings["WAS"].club == "WAS"
+    assert state.fixtures["SF"] == {14: "2026-12-13", 17: "2027-01-03"}
+
+
+@pytest.mark.parametrize("week", [13, 14], ids=["regular season", "playoffs, standings failing"])
+def test_the_standings_are_read_only_in_the_playoffs_and_a_failure_leaves_none(week: int) -> None:
+    client = at_week(week)
+    client.league = replace(client.league, playoff_week_start=14, playoff_teams=6)
+    espn = FakeESPN()
+    espn.standings = [Standing(club="SF", conference="NFC", wins=11, losses=1, seed=1)]
+    if week == 14:
+        espn.standings_error = ESPNAPIError("down")
+
+    assert nfl_provider(client, espn)._week("L1").standings == {}
 
 
 def test_a_league_you_are_not_in_raises() -> None:

@@ -30,6 +30,9 @@ whether that is the first minute or the last.
 
 A finished game's box score is read for the other: who started it. Sleeper's
 box score has every player's minutes and no starting five.
+
+The standings are read for each club's record and seed: whether a club has
+little left to play for, and may rest its starters, in the season's last weeks.
 """
 
 import html
@@ -48,6 +51,7 @@ from thefrontoffice.adapters.outbound.platforms.espn.types import (
     Lineup,
     NewsArticle,
     ScoreboardGame,
+    Standing,
 )
 from thefrontoffice.adapters.outbound.platforms.http import JsonApiClient
 from thefrontoffice.adapters.outbound.platforms.retry import RetryPolicy
@@ -56,6 +60,8 @@ from thefrontoffice.adapters.outbound.platforms.timestamps import parse_utc
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://site.api.espn.com/apis/site/v2/sports"
+STANDINGS_URL = "https://site.api.espn.com/apis/v2/sports"
+"""ESPN's standings live under `apis/v2`, not the site API's `apis/site/v2`."""
 CORE_URL = "https://sports.core.api.espn.com/v2/sports"
 """ESPN's core API: per-athlete records the site API's league-wide views cut short."""
 
@@ -71,6 +77,8 @@ CLIPS = frozenset({"Media", "Video"})
 """News rows that are a video clip, not a story."""
 TAGS = re.compile(r"<[^>]+>")
 INJURIES_TTL = timedelta(minutes=30)
+STANDINGS_TTL = timedelta(hours=1)
+"""A record moves once a week, on game day; an hour old is a game behind at most."""
 SCOREBOARD_TTL = timedelta(minutes=1)
 """A clock that is a minute stale is a minute of a sixty-minute game."""
 NEWS_LIMIT = 50
@@ -124,6 +132,10 @@ class ESPNSource(Protocol):
     def get_lineups(self, league: str, days: Sequence[date]) -> list[Lineup]:
         """Who played each finished game on `days` for each club, and who started it; a game that will not load is
         left out."""
+        ...
+
+    def get_standings(self, league: str) -> list[Standing]:
+        """Every club's record and seed in its conference, as it stands now."""
         ...
 
 
@@ -288,6 +300,21 @@ class ESPNClient:
             for club, players in clubs
         ]
 
+    def get_standings(self, league: str) -> list[Standing]:
+        """Every club's record and seed in its conference, as it stands now: one league-wide request."""
+        data = self._api.cached(
+            f"standings_{league.replace('/', '_')}", f"{STANDINGS_URL}/{league}/standings", STANDINGS_TTL
+        )
+        if not isinstance(data, dict):
+            raise ESPNAPIError("ESPN returned unreadable standings.")
+        return [
+            standing
+            for conference in data.get("children") or []
+            if isinstance(conference, dict)
+            for row in (conference.get("standings") or {}).get("entries") or []
+            if (standing := _standing(row, str(conference.get("abbreviation") or "")))
+        ]
+
     def _scoreboard(self, key: str, league: str, query: str) -> list[ScoreboardGame]:
         data = self._api.cached(
             f"scoreboard_{key.replace('/', '_')}", f"{BASE_URL}/{league}/scoreboard?{query}", SCOREBOARD_TTL
@@ -295,6 +322,34 @@ class ESPNClient:
         if not isinstance(data, dict):
             raise ESPNAPIError("ESPN returned an unreadable scoreboard.")
         return [game for game in (_game(event) for event in data.get("events") or []) if game]
+
+
+def _standing(row: Any, conference: str) -> Standing | None:
+    """One club's row of the standings; None for a row without a club."""
+    if not isinstance(row, dict):
+        return None
+    club = str((row.get("team") or {}).get("abbreviation") or "")
+    if not club:
+        return None
+    stats = {
+        str(stat.get("name")): stat for stat in row.get("stats") or [] if isinstance(stat, dict) and stat.get("name")
+    }
+
+    def number(name: str) -> int:
+        try:
+            return int(float((stats.get(name) or {}).get("value") or 0))
+        except TypeError, ValueError:
+            return 0
+
+    return Standing(
+        club=club,
+        conference=conference,
+        wins=number("wins"),
+        losses=number("losses"),
+        ties=number("ties"),
+        seed=number("playoffSeed"),
+        clincher=str((stats.get("clincher") or {}).get("displayValue") or ""),
+    )
 
 
 def _game(event: Any) -> ScoreboardGame | None:

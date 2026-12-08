@@ -51,7 +51,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.teammates import HurtTeam
 from thefrontoffice.adapters.outbound.platforms.espn import types as espn
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
-from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame
+from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame, Standing
 from thefrontoffice.domain.errors import PlatformError
 
 logger = logging.getLogger(__name__)
@@ -151,6 +151,15 @@ class Week:
     game_days: Mapping[str, str] = field(default_factory=dict)
     """Each club's game this week, as its ISO date, by Sleeper's abbreviation; a club on bye is in none. Which
     of your bench can still cover a starter once he is ruled in or out (`insurance.covering`)."""
+
+    fixtures: Mapping[str, Mapping[int, str]] = field(default_factory=dict)
+    """Each club's games from this week through the regular season's last, as ISO dates by week, by Sleeper's
+    abbreviation; a bye is in none. How many games a club has left to settle its seed in (`seeding`), and whether
+    a starter's estimated return comes before a game (`backups`). Empty wherever the schedule would not load."""
+
+    standings: Mapping[str, Standing] = field(default_factory=dict)
+    """Each club's record and seed, by Sleeper's abbreviation and in its spelling: whether it has anything left to play for in the
+    season's last weeks (`seeding`). Empty wherever they would not load."""
 
     upcoming: Mapping[str, Projection] = field(default_factory=dict)
     """Next week's projections, where they loaded: whom a bye next week is covered by (`actions._next_week_byes`)."""

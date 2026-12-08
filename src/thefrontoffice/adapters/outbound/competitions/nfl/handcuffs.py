@@ -165,7 +165,8 @@ def insured(state: Week) -> dict[str, tuple[int, str]]:
     handcuff.
 
     In the playoffs a stash is not held: the chance falls with the weeks left,
-    and his own projection over them is what he is weighed by.
+    so it is counted instead — the weeks the back ahead may miss, hurt or
+    rested, are part of what he is weighed by (`backups`).
     """
     stashes = {} if state.playoffs else stashed(state)
     held = {pid: (STASH, f"stash behind {surname(ahead.name)}") for pid, ahead in stashes.items()}
