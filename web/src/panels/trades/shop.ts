@@ -9,6 +9,7 @@ import { Command, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Acceptance } from "@/components/league/trades/acceptance";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { Select } from "@/components/ui/controls/select";
@@ -212,6 +213,7 @@ function TargetRow<M>(
     .class("flex-wrap items-center")
     .children(
       Badge(h, { variant, appearance: "status" }).children(label),
+      Acceptance(h, { key: `${idea.team_id}-${idea.receiving_ids.join()}`, idea }),
       h.span.class("min-w-0 flex-1").children(
         h.span.class("font-medium").children(idea.receiving.join(", ")),
         ` · ${idea.team}`,

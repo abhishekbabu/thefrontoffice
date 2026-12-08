@@ -42,6 +42,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooLeague,
     YahooLine,
     YahooPlayer,
+    YahooSignals,
     YahooTeam,
     YahooTransaction,
 )
@@ -282,6 +283,10 @@ class YahooSource(Protocol):
         """The averages over `average` of every player a team holds, by key."""
         ...
 
+    def signals(self, player_keys: list[str]) -> dict[str, YahooSignals]:
+        """How Yahoo places these players across its leagues, by key; a key it does not know is left out."""
+        ...
+
     def players(self, player_keys: list[str]) -> list[YahooPlayer]:
         """The players with these keys, whoever holds them; a key Yahoo does not know is left out."""
         ...
@@ -418,6 +423,19 @@ class YahooClient:
         """
         read = paths.by_keys(self.league.league_key, player_keys)
         return self._listed(read, self._responses.raw(read))
+
+    def signals(self, player_keys: list[str]) -> dict[str, YahooSignals]:
+        """How Yahoo places these players across its leagues — its rank, the season's, the drafts' — by key: a read
+        per 25 of them, fetched together. A key Yahoo does not know is left out."""
+        reads = paths.signals(self.league.league_key, list(dict.fromkeys(player_keys)))
+        raws = self._responses.many({read.path: read for read in reads})
+        return {
+            found.player_key: found
+            for read in reads
+            for found in self._read(
+                read, raws[read.path], "player signals", lambda tree: signal_list(tree["fantasy_content"]["league"])
+            )
+        }
 
     def averages(self, player_keys: list[str], spans: Sequence[Average]) -> dict[Average, dict[str, YahooLine]]:
         """These players' averages over each of `spans`, by key: a read per 25 of them a span, all fetched together.
@@ -771,6 +789,35 @@ def _player(data: Any) -> YahooPlayer:
         rostered=_share(data, "value"),
         rostered_change=_share(data, "delta"),
     )
+
+
+def signal_list(parent: Any) -> list[YahooSignals]:
+    return [_signals(p) for p in _items(_node(parent, "players"), "player")]
+
+
+def _signals(data: Any) -> YahooSignals:
+    """His ranks and draft figures, as `out=ranks,draft_analysis` carries them: the season's rank is the latest
+    season Yahoo ranks him in, and an average pick of '-' is nobody drafting him."""
+    ranks = _items(_node(data, "player_ranks"), "player_rank")
+    original = next((_number(r, "rank_value") for r in ranks if _text(r, "rank_type") == "OR"), 0)
+    seasons = sorted(
+        ((_number(r, "rank_season"), _number(r, "rank_value")) for r in ranks if _text(r, "rank_type") == "S"),
+        reverse=True,
+    )
+    return YahooSignals(
+        player_key=_text(data, "player_key"),
+        original_rank=original or None,
+        season_rank=(seasons[0][1] or None) if seasons else None,
+        average_pick=_figure(_value(data, "draft_analysis", "average_pick")),
+    )
+
+
+def _figure(value: Any) -> float | None:
+    """A figure Yahoo prints, or None where it prints none or a dash."""
+    try:
+        return float(value) if value not in (None, "", "-") else None
+    except ValueError:
+        return None
 
 
 def _share(data: Any, field: str) -> float | None:

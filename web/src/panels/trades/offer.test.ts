@@ -62,6 +62,7 @@ const verdict = (over: Partial<OfferVerdict> = {}): OfferVerdict => ({
     playoff_points: -0.1,
     total: -0.7,
     their_playoffs: 0.5,
+    acceptance: null,
     pickup: "",
     form: [],
   },

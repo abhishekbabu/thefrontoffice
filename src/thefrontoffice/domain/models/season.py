@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from thefrontoffice.domain.models.acceptance import Acceptance, PerceivedMarket
 from thefrontoffice.domain.models.contest import Standing
 from thefrontoffice.domain.models.values import Stat
 
@@ -282,6 +283,9 @@ class TradeMarket:
     """What a week the other side's lineup must gain for him to say yes, in `measure`; None for football's half-point."""
     least_total_gain: float | None = None
     """The least over the rest of the season a trade must add for you, in `measure`; None for football's three points."""
+    perceived: PerceivedMarket | None = None
+    """How the league's managers see its players, which says whether the other side would take a trade; None where
+    the platform publishes no signal of it, and only weeks are read."""
 
 
 class TradeIdea(BaseModel):
@@ -326,6 +330,10 @@ class TradeIdea(BaseModel):
         default_factory=list,
         description="The players in it whose own games move their price off their projection, and why, "
         "each said on the first trade he is in.",
+    )
+    acceptance: Acceptance | None = Field(
+        default=None,
+        description="Whether the other side would take it: on the names each side gives, and on their weeks.",
     )
 
 

@@ -31,6 +31,7 @@ const idea = (over: Partial<TradeIdea>): TradeIdea => ({
   playoff_points: 3,
   total: 11,
   their_playoffs: 0.5,
+  acceptance: null,
   pickup: "",
   form: [],
   ...over,

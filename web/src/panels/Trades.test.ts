@@ -28,6 +28,7 @@ const idea = (their_playoffs: number, their_points: number, over: Partial<TradeI
   their_playoffs,
   pickup: "",
   form: [],
+  acceptance: null,
   ...over,
 });
 

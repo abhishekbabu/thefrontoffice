@@ -446,13 +446,13 @@ def _shopped(league: League, player: str, team: str | None = None) -> TradeMarke
     return market
 
 
-def test_a_shopped_player_is_offered_only_in_trades_giving_him_that_both_sides_gain_on() -> None:
+def test_a_shopped_player_is_offered_only_in_trades_giving_him_that_their_weeks_lose_nothing_on() -> None:
     """M3 sits behind M1 and M2; the search's trade of him for B2 is his to make."""
     market = _shopped(_league(), "m3")
 
     assert market.options
     assert all("m3" in o.giving_ids for o in market.options)
-    assert all(o.their_points >= THEIR_GAIN["points"] for o in market.options)
+    assert all(o.their_points > -THEIR_GAIN["points"] for o in market.options)
     assert _trade(market, "M3", "B2") == _offered(_league(), ["m3"], ["b2"])
 
 

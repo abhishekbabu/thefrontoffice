@@ -23,6 +23,7 @@ const idea: TradeIdea = {
   playoff_points: 3.2,
   total: 12.4,
   their_playoffs: 0.4,
+  acceptance: null,
   pickup: "",
   form: [],
 };

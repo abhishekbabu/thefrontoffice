@@ -102,7 +102,8 @@ def offer_call(idea: TradeIdea, *, safe: bool, least: float) -> OfferCall:
 
     On the bubble that figure is your playoff chance, and once it is safe your
     points over the rest of the season — and a trade that loses points before
-    the playoffs and in them is declined wherever you stand.
+    the playoffs and in them is declined wherever you stand. The call is yours to make; whether they would take
+    it is the idea's own (`TradeIdea.acceptance`), so an accept they would never agree to still says so.
     """
     if worth_offering(idea, least):
         return "accept"

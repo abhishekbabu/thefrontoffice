@@ -16,6 +16,7 @@ from thefrontoffice.domain.models import (
     Fixture,
     Offer,
     OfferVerdict,
+    PerceivedMarket,
     SeasonInput,
     TeamRecord,
     TeamWeek,
@@ -72,16 +73,21 @@ def _option(
 class _Offers:
     """An `OfferProvider` pricing every offer as `option`, or none where trading is closed."""
 
-    def __init__(self, option: TradeOption | None, season: SeasonInput = RACE) -> None:
+    def __init__(
+        self, option: TradeOption | None, season: SeasonInput = RACE, perceived: PerceivedMarket | None = None
+    ) -> None:
         self.option = option
         self.season = season
+        self.perceived = perceived
         self.asked: list[Offer] = []
 
     def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         self.asked.append(offer)
         if self.option is None:
             return None
-        return TradeMarket(season=self.season, options=(self.option,), regular_weeks=3, playoff_weeks=3)
+        return TradeMarket(
+            season=self.season, options=(self.option,), regular_weeks=3, playoff_weeks=3, perceived=self.perceived
+        )
 
 
 OFFER = Offer(team_id="b", giving_ids=["x"], receiving_ids=["y"])
@@ -114,6 +120,24 @@ def test_a_safe_team_reads_the_points_over_the_rest_of_the_season() -> None:
     verdict = _evaluate(_Offers(_option(95, playoff=-5.0, season=SAFE), season=SAFE))
 
     assert (verdict.decided_by, verdict.call) == ("total", "decline")
+
+
+def test_an_accept_they_would_never_agree_to_stays_an_accept_and_says_it_is_a_long_shot() -> None:
+    """Your late name for their first-rounder: good for you, and nothing they would take."""
+    names = PerceivedMarket(ranks={"x": 55.0, "y": 8.0}, rostered=130)
+
+    verdict = _evaluate(_Offers(_option(115), perceived=names))
+
+    assert verdict.call == "accept"
+    assert verdict.idea.acceptance is not None and verdict.idea.acceptance.likelihood == "long_shot"
+
+
+def test_an_offer_on_even_names_their_lineup_does_not_gain_on_is_a_maybe() -> None:
+    names = PerceivedMarket(ranks={"x": 55.0, "y": 52.0}, rostered=130)
+
+    verdict = _evaluate(_Offers(_option(115), perceived=names))
+
+    assert verdict.idea.acceptance is not None and verdict.idea.acceptance.likelihood == "maybe"
 
 
 def test_an_offer_asking_for_an_untouchable_is_flagged_not_refused() -> None:

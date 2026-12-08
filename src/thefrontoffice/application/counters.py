@@ -4,7 +4,7 @@ The provider searches the offer's two rosters for its counters (`CounterProvider
 an add-on asked, a two-for-two, a player of yours in place of an untouchable.
 This plays each out against the season as `MarketEngine` plays a trade it
 found — one seed, the same draws — keeps those worth offering that the other
-side would also take, and ranks them on the figure that matters where you
+side would also take — no long shot on names or weeks (`judge`) — and ranks them, the likelier first, on the figure that matters where you
 stand. Each is pitched from the other side's needs, in figures the engine
 read, never words a model chose: which of its weak margins the counter lifts,
 and the spot it frees for a player due back.
@@ -16,12 +16,13 @@ from collections.abc import Callable
 from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.offers import check
 from thefrontoffice.application.season import (
-    MIN_THEIR_GAIN,
     MIN_TOTAL_GAIN,
-    OUT_OF_IT,
     SAFE,
     TRADES_SHOWN,
     TRADES_TRIED,
+    likeliness,
+    long_shot,
+    plausible,
     priced,
     simulate_season,
     worth_offering,
@@ -78,21 +79,19 @@ class CounterOfferEngine:
         safe = before.playoffs >= SAFE
         ranked_by: TradeRank = "total" if safe else "playoffs_change"
         chances = {t.team_id: t.playoffs for t in before.teams}
-        their_least = MIN_THEIR_GAIN if market.least_their_gain is None else market.least_their_gain
-        taken = [
-            option
-            for option in market.options
-            if option.their_points >= their_least or chances.get(option.team_id, 0.0) < OUT_OF_IT
-        ]
+        taken = [option for option in market.options if plausible(market, option, chances)]
         tried = sorted(taken, key=lambda option: -_for_you(market, option, safe))[:TRADES_TRIED]
         names = {t.team_id: t.name for t in market.season.teams}
         least = MIN_TOTAL_GAIN if market.least_total_gain is None else market.least_total_gain
         found = [
-            (idea, option) for option in tried if worth_offering(idea := priced(market, before, option, names), least)
+            (idea, option)
+            for option in tried
+            if worth_offering(idea := priced(market, before, option, names), least) and not long_shot(idea)
         ]
         found.sort(
             key=lambda pair: (
-                (-pair[0].total, -pair[0].playoffs_change) if safe else (-pair[0].playoffs_change, -pair[0].points)
+                likeliness(pair[0]),
+                *((-pair[0].total, -pair[0].playoffs_change) if safe else (-pair[0].playoffs_change, -pair[0].points)),
             )
         )
         logger.info(f"{len(found)} of {len(market.options)} counters to the offer are worth sending back")

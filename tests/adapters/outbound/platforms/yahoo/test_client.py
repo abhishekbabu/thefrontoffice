@@ -25,6 +25,7 @@ from support.yahoo import (
     roster_xml,
     rostered_xml,
     scoreboard_xml,
+    signalled_xml,
     standings_xml,
     team_xml,
     teams_xml,
@@ -53,6 +54,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooLeague,
     YahooLine,
     YahooPlayer,
+    YahooSignals,
 )
 from thefrontoffice.domain.errors import TeamNotFoundError
 
@@ -1138,6 +1140,27 @@ def test_a_player_yahoo_carries_no_line_for_has_no_averages(tmp_path: Path) -> N
     client, _ = _client(tmp_path, players_xml("Nobody"))
 
     assert client.averages(["466.p.0"], (Average.SEASON,)) == {Average.SEASON: {}}
+
+
+def test_signals_read_yahoos_rank_the_latest_seasons_and_the_average_pick(tmp_path: Path) -> None:
+    ranked = signalled_xml("466.p.1", original=6, seasons={2025: 326, 2026: 21}, pick="8.0")
+    undrafted = signalled_xml("466.p.2", seasons={2026: 140}, pick="-")
+    client, ctx = _client(tmp_path, league_players_xml(ranked, undrafted))
+
+    found = client.signals(["466.p.1", "466.p.2", "466.p.1"])
+
+    assert found == {
+        "466.p.1": YahooSignals("466.p.1", original_rank=6, season_rank=21, average_pick=8.0),
+        "466.p.2": YahooSignals("466.p.2", season_rank=140),
+    }
+    assert found["466.p.2"].ranks == [140.0]
+    assert len(ctx.queries) == 1 and "out=ranks,draft_analysis" in ctx.queries[0]
+
+
+def test_a_player_yahoo_ranks_nowhere_has_no_signal_to_read(tmp_path: Path) -> None:
+    client, _ = _client(tmp_path, league_players_xml(signalled_xml("466.p.9")))
+
+    assert client.signals(["466.p.9"])["466.p.9"].ranks == []
 
 
 def test_a_rosters_averages_are_one_read_by_player(tmp_path: Path) -> None:

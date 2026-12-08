@@ -236,6 +236,24 @@ class YahooTeam:
 
 
 @dataclass(frozen=True)
+class YahooSignals:
+    """How Yahoo's public figures place one player across every league it hosts: what managers see of his name."""
+
+    player_key: str
+    original_rank: int | None = None
+    """Yahoo's own ranking of him (its 'O-Rank'), 1 the first; None where it ranks him nowhere."""
+    season_rank: int | None = None
+    """Where his season so far ranks, 1 the first; None before he has played in it."""
+    average_pick: float | None = None
+    """Where he went on average in Yahoo's drafts this season; None where hardly anyone drafted him."""
+
+    @property
+    def ranks(self) -> list[float]:
+        """Every figure Yahoo gave, each a place in the pool."""
+        return [float(found) for found in (self.original_rank, self.season_rank, self.average_pick) if found]
+
+
+@dataclass(frozen=True)
 class MovedPlayer:
     """One player a league transaction moved, and which way."""
 

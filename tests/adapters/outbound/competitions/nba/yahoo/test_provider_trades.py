@@ -19,7 +19,13 @@ from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUB
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import MovedPlayer, YahooLeague, YahooTeam, YahooTransaction
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
+    MovedPlayer,
+    YahooLeague,
+    YahooSignals,
+    YahooTeam,
+    YahooTransaction,
+)
 from thefrontoffice.domain.errors import PlayerNotFoundError, UnsupportedError
 from thefrontoffice.domain.models import Build, CompetitionContext, Offer, TradeMarket, TradeProposal, TradeWindow
 
@@ -421,6 +427,52 @@ TRADED = int(datetime(2026, 2, 10, 20, tzinfo=UTC).timestamp())
 
 def _game(day: str, points: float) -> NBAGameLog:
     return NBAGameLog(player_id="p", date=day, opponent="BOS", stats={"pts": points})
+
+
+def test_a_market_carries_how_managers_see_each_player_and_the_trades_the_league_completed() -> None:
+    yahoo = _market_yahoo()
+    yahoo.ranked = {
+        "m1": YahooSignals("m1", original_rank=6, season_rank=21, average_pick=8.0),
+        "b1": YahooSignals("b1", original_rank=53, season_rank=16, average_pick=85.0),
+        "m3": YahooSignals("m3"),
+    }
+    gave = replace(_moved("m2", "Mine Two", "My Team", "Their Team"), source_key="t.1")
+    got = replace(_moved("x9", "Gone Now", "Their Team", "My Team"), source_key="t.2")
+    added = _moved("w1", "Wire One", "freeagents", "My Team")
+    yahoo.moves = [
+        YahooTransaction(kind="trade", timestamp=TRADED, players=(gave, got)),
+        YahooTransaction(kind="add", timestamp=TRADED, players=(added,)),
+    ]
+
+    market = _trade_market(yahoo)
+
+    assert market is not None and market.perceived is not None
+    assert market.perceived.ranks == {"m1": 8.0, "b1": 53.0}
+    assert market.perceived.completed == ((("m2",), ("x9",)),)
+    assert market.perceived.rostered == 4 * 2  # four slots outside the injured one, two teams
+    assert "x9" in yahoo.signalled[-1]
+
+
+def test_a_market_is_read_on_weeks_alone_when_yahoos_figures_will_not_load() -> None:
+    yahoo = _market_yahoo()
+    yahoo.signals_error = YahooUnavailableError("down")
+    yahoo.moves_error = YahooUnavailableError("down")
+
+    with capture_logs(YAHOO_LOGGER, logging.WARNING) as logs:
+        market = _trade_market(yahoo)
+
+    assert market is not None and market.perceived is None
+    assert len(logs.at(logging.WARNING)) == 2
+
+
+def test_a_player_is_never_shopped_for_a_name_they_would_not_give_him_for() -> None:
+    yahoo = _market_yahoo(weights={POINTS_STAT: 1.0})
+    yahoo.ranked = {"m3": YahooSignals("m3", original_rank=120), "b1": YahooSignals("b1", original_rank=2)}
+    provider = nba_provider(yahoo, nba=_market_nba(), league=_market_league("headpoint"))
+
+    market = provider.shop_market("", "m3")
+
+    assert market is not None and market.options == ()
 
 
 def _moved(key: str, name: str, source: str, destination: str) -> MovedPlayer:

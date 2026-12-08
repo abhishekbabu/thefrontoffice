@@ -77,6 +77,7 @@ const target = (call: "accept" | "close" | "decline", receiving: string): Shoppi
     playoff_points: null,
     total: 1,
     their_playoffs: 0.5,
+    acceptance: null,
     pickup: "",
     form: [],
   },
@@ -134,7 +135,21 @@ describe("Shop a player", () => {
               punted: [],
               player_id: "c",
               player: "Coward",
-              targets: [target("accept", "Daniels"), target("decline", "Mitchell")],
+              targets: [
+                {
+                  ...target("accept", "Daniels"),
+                  idea: {
+                    ...target("accept", "Daniels").idea,
+                    acceptance: {
+                      likelihood: "maybe",
+                      reasons: ["their lineup gains 0.02 categories a week"],
+                      gap: null,
+                      tolerated: null,
+                    },
+                  },
+                },
+                target("decline", "Mitchell"),
+              ],
               measure: "categories",
               ranked_by: "playoffs_change",
               untouchable: false,
@@ -163,6 +178,8 @@ describe("Shop a player", () => {
         assert.include(text, "Sell high");
 
         assert.include(text, "Lifts their weak FT%");
+
+        assert.include(text, "Maybe");
       }),
     );
 

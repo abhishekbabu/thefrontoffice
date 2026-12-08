@@ -54,6 +54,7 @@ from thefrontoffice.domain.models import (
     CategoryFit,
     Fixture,
     Offer,
+    PerceivedMarket,
     SeasonInput,
     Stat,
     TeamRecord,
@@ -61,6 +62,7 @@ from thefrontoffice.domain.models import (
     TradeMarket,
     TradeMeasure,
     TradeOption,
+    by_names,
     standing,
 )
 
@@ -144,6 +146,9 @@ class League:
     the idea; one you would give is fine to move."""
     punted: frozenset[str] = frozenset()
     """The categories your build gives up, by label: your weeks count the rest. Theirs count every one."""
+    perceived: PerceivedMarket | None = None
+    """How the league's managers see its players (`PerceivedMarket`): a player shopped is never offered for a
+    name they would not give him for. None where the platform's figures did not load."""
 
     @property
     def measure(self) -> TradeMeasure:
@@ -304,6 +309,7 @@ def _market(
         deadline=league.deadline,
         least_their_gain=THEIR_GAIN[league.measure],
         least_total_gain=TOTAL_GAIN[league.measure],
+        perceived=league.perceived,
     )
 
 
@@ -472,8 +478,10 @@ class _Search:
 
     def options(self, shopping: str | None = None) -> list[TradeOption]:
         """Every trade near even in worth that both sides' weeks come out ahead on; with `shopping`, only those
-        giving that player of yours."""
+        giving that player of yours that their weeks lose nothing on, and whose names they might take
+        (`acceptance.by_names`): a player shopped is pitched to them, not found for them."""
         mine, base = self.league.mine, self.model.base
+        least = THEIR_GAIN[self.league.measure] if shopping is None else -THEIR_GAIN[self.league.measure]
         my_ids = [key for key in self._tradeable(mine) if key not in self.league.untouchable]
         their_ids = self._tradeable(self.partner)
 
@@ -485,13 +493,15 @@ class _Search:
             for give in offers(my_ids, self.worth, self.worth(get)):
                 if shopping is not None and shopping not in give:
                     continue
+                if shopping is not None and by_names(self.league.perceived, [get], give) == "long_shot":
+                    continue
                 rosters = self._after(give, [get])
                 gain = self._gain(rosters)
                 if self._total(gain) <= 0:
                     continue
                 # Both sides must come out ahead: a manager out of the race still says no to a worse team.
                 theirs = self._theirs(rosters)
-                if theirs < THEIR_GAIN[self.league.measure]:
+                if theirs <= least if shopping is not None else theirs < least:
                     continue
                 found.append(self._option(rosters, give, [get], gain, theirs))
         return sorted(found, key=lambda option: -(option.playoff_points or option.points))

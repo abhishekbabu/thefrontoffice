@@ -6,6 +6,15 @@ the same shape in each: read the situation, propose a ranked set of moves,
 summarize the plan. One renderer, one chat-seeding path and one UI serve them all.
 """
 
+from thefrontoffice.domain.models.acceptance import (
+    LIKELIHOODS,
+    Acceptance,
+    Likelihood,
+    PerceivedMarket,
+    blended,
+    by_names,
+    judge,
+)
 from thefrontoffice.domain.models.accuracy import (
     LEAD,
     MARKET_WAIT,
@@ -295,6 +304,13 @@ from thefrontoffice.domain.models.week import (
 )
 
 __all__ = [
+    "LIKELIHOODS",
+    "Acceptance",
+    "Likelihood",
+    "PerceivedMarket",
+    "blended",
+    "by_names",
+    "judge",
     "chased",
     "GridFigure",
     "GridGame",
