@@ -12,6 +12,7 @@ from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import PlayerMeta, SleeperMatchup, SleeperRoster
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import Offer, TradeMarket, TradeOption, TradeWindow
+from thefrontoffice.domain.ports import PerceivedMarketProvider
 
 # You hold two quarterbacks and no receiver; they hold receivers and no quarterback.
 PROJECTIONS = {
@@ -462,6 +463,15 @@ def test_the_market_carries_how_the_leagues_managers_see_its_players() -> None:
     assert seen is not None
     assert seen.ranks["wr1"] < seen.ranks["qb2"]
     assert seen.rostered == 11 * 12  # the league's roster spots, every team's
+
+
+def test_the_leagues_names_are_read_for_the_curves_fit_even_past_the_deadline() -> None:
+    """The fit reads every league's completed trades, whether or not it still takes one."""
+    provider = nfl_provider(_priced(_client(week=12)))
+    seen = provider.perceived_market("L1")
+
+    assert isinstance(provider, PerceivedMarketProvider)
+    assert seen is not None and seen.ranks["wr1"] < seen.ranks["qb2"]
 
 
 def test_a_shopped_player_is_never_pitched_for_a_name_they_would_not_give_him_for() -> None:

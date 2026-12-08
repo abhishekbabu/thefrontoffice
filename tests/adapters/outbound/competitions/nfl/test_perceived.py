@@ -106,7 +106,7 @@ def test_a_keeper_league_reads_back_to_the_draft_that_took_a_kept_player_from_th
         "D25": [_pick("wr1", 3), _pick("rb1", 9)],
     }
 
-    assert perceived.drafted(client, league) == {"rb1": 2.0, "wr1": 3.0}
+    assert perceived.drafted(client, league).places == {"rb1": 2.0, "wr1": 3.0}
 
 
 def test_a_last_season_that_will_not_load_leaves_this_seasons_draft() -> None:
@@ -115,7 +115,7 @@ def test_a_last_season_that_will_not_load_leaves_this_seasons_draft() -> None:
     client.draft_picks = [_pick("rb1", 2)]
 
     with capture_logs(perceived.__name__, logging.WARNING) as logs:
-        assert perceived.drafted(client, league) == {"rb1": 2.0}
+        assert perceived.drafted(client, league).places == {"rb1": 2.0}
     assert logs.at(logging.WARNING)
 
 
@@ -124,7 +124,7 @@ def test_a_draft_that_will_not_load_is_left_out() -> None:
     client.draft_error = SleeperAPIError("down")
 
     with capture_logs(perceived.__name__, logging.WARNING) as logs:
-        assert perceived.drafted(client, LEAGUE) == {}
+        assert perceived.drafted(client, LEAGUE).places == {}
     assert logs.at(logging.WARNING)
 
 
@@ -225,3 +225,46 @@ def test_the_league_is_ranked_on_its_draft_adp_season_and_projections_with_its_t
     assert "qb2" not in seen.ranks
     assert seen.rostered == LEAGUE.roster_spots * LEAGUE.total_rosters
     assert seen.completed == ((("wr2",), ("rb2",)),)
+    assert seen.weeks_left == 1
+
+
+def test_a_completed_trade_is_priced_on_the_season_up_to_its_week() -> None:
+    """A receiver who broke out after a trade was not a star to the managers who made it."""
+    client = FakeSleeper(league=LEAGUE)
+    client.adp = {"wr1": {"ppr": 4.0}, "wr2": {"ppr": 40.0}}
+    client.game_lines = [
+        game_line("wr1", 1, position="WR", pts_ppr=20.0),
+        game_line("wr2", 1, position="WR", pts_ppr=5.0),
+        game_line("wr2", 3, position="WR", pts_ppr=50.0),
+    ]
+    client.transactions = {2: [Transaction(kind="trade", roster_ids=[1, 2], adds={"wr2": 1, "rb2": 2}, drops={})]}
+
+    seen = perceived.perceived(client, _week(week=4), {}, [])
+
+    assert seen.completed_ranks == ({"wr2": 40.0},)  # ADP 40, and the second receiver up to week 2
+    assert seen.ranks["wr2"] == 22.0  # today: ADP 40, and the first receiver's slot since
+
+
+def test_an_auction_says_what_it_paid_for_each_player_it_took_from_the_pool() -> None:
+    client = FakeSleeper(league=LEAGUE)
+    client.draft_picks = [
+        _pick("wr1", 1, amount=12),
+        _pick("rb1", 2, amount=60),
+        _pick("qb1", 3, amount=30, keeper=True),
+    ]
+    assert perceived.drafted(client, LEAGUE).prices == (60.0, 12.0)
+
+    client.draft_picks = [_pick("wr1", 1)]
+    assert perceived.drafted(client, LEAGUE).prices == ()
+
+
+def test_read_on_its_own_the_market_is_ranked_on_the_projections_of_every_week_left() -> None:
+    client = FakeSleeper(league=LEAGUE)
+    client.weekly_projections = {16: {"wr3": proj("wr3", "wr3", "WR", 30.0)}}
+    client.unloaded_weeks = {17}
+
+    with capture_logs(perceived.__name__, logging.WARNING) as logs:
+        seen = perceived.today(client, _week(week=14))
+    assert seen.ranks["wr3"] == 1.0  # the only receiver projected, ranked overall with no draft to slot him by
+    assert seen.weeks_left == len(range(15, perceived.season_end(LEAGUE) + 1))
+    assert logs.at(logging.WARNING)

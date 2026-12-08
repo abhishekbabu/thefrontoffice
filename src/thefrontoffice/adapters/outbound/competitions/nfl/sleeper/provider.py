@@ -47,6 +47,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     league,
     market,
     outlook,
+    perceived,
     planner,
     playoff_stash,
     pregame,
@@ -123,6 +124,7 @@ from thefrontoffice.domain.models import (
     Offer,
     Outcomes,
     Outlook,
+    PerceivedMarket,
     PlanInputs,
     PlayedMatchup,
     PlayerCard,
@@ -883,6 +885,11 @@ class SleeperNFLProvider:
         categories, so a `build` punts nothing."""
         state = self._week(league_id)
         return market.build(self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard)
+
+    def perceived_market(self, league_id: str) -> PerceivedMarket | None:
+        """How the league's managers see its players today, and saw them in each completed trade's week
+        (`perceived.today`): what the curve pricing names is fit on, read whether or not trading is still open."""
+        return perceived.today(self.client, self._week(league_id))
 
     def trade_window(self, league_id: str) -> TradeWindow:
         """Whether the league takes trades this week (`market.window`), its deadline week dated from the schedule."""

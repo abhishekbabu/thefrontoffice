@@ -15,7 +15,7 @@ two from it, so neither a draft-day reach nor a hot month outweighs the other:
   same way: the ranking the platform shows a manager now.
 
 A player missing a signal — undrafted, without an ADP, hurt all season — is read on those he has. The league's
-completed trades are each side as one team gave it.
+completed trades are each side as one team gave it, priced on the ranks of the week each went through.
 """
 
 import logging
@@ -24,7 +24,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueRules, NFLSource, Pick, Projection
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, season_end
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week, weeks_played
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import PerceivedMarket, blended
@@ -61,11 +61,23 @@ def draft_order(picks: Sequence[Pick]) -> dict[str, float]:
     return {pick.player_id: float(pick.pick_no) for pick in taken}
 
 
-def drafted(client: NFLSource, league: LeagueRules) -> dict[str, float]:
+@dataclass(frozen=True)
+class Drafted:
+    """What the league's drafts say of its players."""
+
+    places: dict[str, float]
+    """Where they took each player from the pool, by id (`draft_order`)."""
+    prices: tuple[float, ...] = ()
+    """What this season's auction paid for each player it took from the pool, highest first; none for a draft taken
+    in turn: the prices managers set themselves, which the curve pricing names is fit to."""
+
+
+def drafted(client: NFLSource, league: LeagueRules) -> Drafted:
     """Where the league's drafts took each player: this season's, then — in a league that continues one — each
-    season before it, up to `SEASONS_BACK`, for a player this season's did not take from the pool. A draft that
-    will not load is left out."""
+    season before it, up to `SEASONS_BACK`, for a player this season's did not take from the pool; and what this
+    season's auction paid. A draft that will not load is left out."""
     found: dict[str, float] = {}
+    prices: tuple[float, ...] = ()
     current: LeagueRules | None = league
     for _ in range(SEASONS_BACK + 1):
         if current is None:
@@ -78,8 +90,10 @@ def drafted(client: NFLSource, league: LeagueRules) -> dict[str, float]:
                 picks = []
             for pid, place in draft_order(picks).items():
                 found.setdefault(pid, place)
+            if current is league:
+                prices = tuple(sorted((float(p.amount) for p in picks if p.amount and not p.keeper), reverse=True))
         current = _previous(client, current)
-    return found
+    return Drafted(places=found, prices=prices)
 
 
 def _previous(client: NFLSource, league: LeagueRules) -> LeagueRules | None:
@@ -208,21 +222,43 @@ def perceived(
     client: NFLSource, state: Week, projections: Mapping[int, Mapping[str, Projection]], weeks: Sequence[int]
 ) -> PerceivedMarket:
     """How the league's managers see every rostered or lately traded player (see the module), and the trades they
-    have completed; `projections` are the platform's own for `weeks`, the weeks left."""
+    have completed, each with the ranks of its own week: the drafts and the season up to it, since nobody kept
+    what was projected then; `projections` are the platform's own for `weeks`, the weeks left."""
     league = state.league
     draft, average = drafted(client, league), adp(client, league)
     positions = {pid: meta.position for pid, meta in state.players.items()}
-    reference = average or draft
+    reference = average or draft.places
     by_week = season_points(client, state)
 
-    season = slotted(through(by_week), positions, reference)
+    def season(before: int | None = None) -> dict[str, float]:
+        return slotted(through(by_week, before), positions, reference)
+
     ahead = slotted(rest_of_season(projections, weeks), positions, reference)
     trades = completed(client, state)
     ids = {pid for team in state.rosters for pid in team.player_ids}
     ids |= {pid for trade in trades for side in trade.sides for pid in side}
     held = sum(len(team.player_ids) for team in state.rosters)
     return PerceivedMarket(
-        ranks=ranked(ids, draft, average, season, ahead),
+        ranks=ranked(ids, draft.places, average, season(), ahead),
         rostered=league.roster_spots * league.total_rosters or held,
         completed=tuple(trade.sides for trade in trades),
+        completed_ranks=tuple(
+            ranked({pid for side in trade.sides for pid in side}, draft.places, average, season(trade.week))
+            for trade in trades
+        ),
+        draft_prices=draft.prices,
+        weeks_left=len(weeks),
     )
+
+
+def today(client: NFLSource, state: Week) -> PerceivedMarket:
+    """The league's perceived market read on its own, outside a trade search (`perceived`): the platform's
+    projections for every week after this one to the league's last, a week that will not load left out."""
+    league = state.league
+    weeks = list(range(state.week + 1, season_end(league) + 1))
+    batch = client.get_projections_bulk(
+        state.season, weeks, league.scoring_format, FANTASY_POSITIONS, league.scoring_rules
+    )
+    for week, error in batch.failures.items():
+        logger.warning(f"Ranking the rest of seasons without week {week}'s projections, which would not load: {error}")
+    return perceived(client, state, batch.values, weeks)
