@@ -1,0 +1,14 @@
+{
+  "name": "@fo/competitions",
+  "private": true,
+  "type": "module",
+  "description": "Shared seams and per-competition providers. Depends on domain, platforms.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fo/domain": "workspace:*",
+    "@fo/platforms": "workspace:*",
+    "effect": "catalog:"
+  }
+}

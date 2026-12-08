@@ -15,13 +15,13 @@
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "effect": "^4.1.6",
+    "effect": "catalog:",
     "lucide": "^1.81.0",
     "openapi-fetch": "^0.17.0",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
-    "@effect/vitest": "^4.1.6",
+    "@effect/vitest": "catalog:",
     "@interfere/landmines": "0.3.0",
     "@oxlint/plugins": "1.94.0",
     "@playwright/test": "^1.64.1",
@@ -34,6 +34,6 @@
     "tsrs": "7.1.0-beta.tsrs4",
     "typescript": "^6.0.3",
     "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vitest": "catalog:"
   }
 }

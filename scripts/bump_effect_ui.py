@@ -133,7 +133,7 @@ def notes(old: str, new: str, commits: Sequence[Commit]) -> str:
 
 
 def relock() -> None:
-    """Resolve the new URLs into `web/pnpm-lock.yaml`. `shell=False`, so it runs the same on Windows."""
+    """Resolve the new URLs into the workspace's `pnpm-lock.yaml`. `shell=False`, so it runs the same on Windows."""
     pnpm = "pnpm.cmd" if sys.platform == "win32" else "pnpm"
     subprocess.run([pnpm, "install"], cwd=PACKAGE_JSON.parent, check=True)
 

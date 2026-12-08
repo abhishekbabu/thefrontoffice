@@ -43,10 +43,11 @@ plans/
 .espn_cache/
 .answer_cache/
 .item_state/
-web/node_modules/
+node_modules/
 web/dist/
 *.tsbuildinfo
 .coverage
 
 # Agent worktrees
 .claude/worktrees/
+coverage/

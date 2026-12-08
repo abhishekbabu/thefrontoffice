@@ -163,7 +163,7 @@ The goal is not a percentage — it is *which untested code is dangerous*. See t
   at call time.
 - Major-version lag where staying behind has real cost (EOL, security cutoff).
 - Two dependencies solving the same problem.
-- `uv.lock` drift against `pyproject.toml`; `web/pnpm-lock.yaml` against
+- `uv.lock` drift against `pyproject.toml`; `pnpm-lock.yaml` against
   `package.json`.
 
 ## 7. DX & tooling

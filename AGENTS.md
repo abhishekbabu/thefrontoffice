@@ -2,14 +2,12 @@
 
 Project overview, setup, architecture and commands live in [`README.md`](README.md).
 This file is only the rules an agent needs that the README does not already state.
-
-Skills live in [`.agents/skills/`](.agents/skills/); see [`.agents/AGENTS.md`](.agents/AGENTS.md)
-for the index.
+Skills live in [`.agents/skills/`](.agents/skills/); [`.agents/AGENTS.md`](.agents/AGENTS.md) is the index.
 
 ## Before committing
 
-`just check` (lint, format, types, tests, 95% coverage floor) and `just check-web` must
-pass; CI runs both. Commit hooks lint, type check and run only the related tests.
+`just check` (lint, format, types, tests, 95% coverage floor), `just check-web` and
+`just check-server` must pass; CI runs all three. Commit hooks lint, type check and run only the related tests.
 
 Update `README.md` in the same commit when behavior, commands, dependencies or
 environment variables change. Prose documentation lives there and in this file;
@@ -182,18 +180,21 @@ adding a gate to the `justfile` extends CI too. The UI is a separate `web` job �
 `just check-web` locally, `--frozen-lockfile` there. Python 3.15 is required everywhere
 — `.python-version`, `requires-python`, pyrefly, ruff, CI — and `[tool.uv] required-version` keeps uv new enough to fetch it.
 
-## Agent documentation
+## TypeScript server (`packages/`, `apps/server`)
 
-`AGENTS.md` is the source of truth. `CLAUDE.md` beside it is a **symlink** —
-never edit it, and never replace it with a real file; two real files drift and
-each tool reads a different one. Skills live in `.agents/skills/<name>/SKILL.md`
-with `name` and `description` frontmatter, discovered by Claude through the
-`.claude/skills` symlink and by Antigravity through `.agent/rules/rules.md`.
+The backend is being ported to Effect v4 on Bun, route by route; the gateway proxies the rest to Python.
+The rules above hold in their Effect form: failures are `Schema.TaggedError`s in the error channel, never a
+return value; ports are `Context.Service`s; `apps/server` is the composition root and the only place that maps
+errors to an `ErrorBody`. Layering is each `package.json`'s dependencies (`packages/architecture.test.ts`).
+Only `apps/server/src/Main.ts` names Bun — everything else must run on Node, where vitest measures coverage.
+Oxlint bans `console` outside `apps/`, `Date` outside `platforms/src/Timestamps.ts`, `Math.random`, `any` and
+`@ts-ignore`/`@ts-expect-error`. Check Effect APIs against the installed `node_modules/effect` (its `AGENTS.md`),
+never memory; the UI and server share one `effect`, pinned by the catalog in `pnpm-workspace.yaml`.
 
-Keep every `AGENTS.md` under 200 lines. `just check-agents` enforces all of it.
+## Agent documentation and Git
 
-## Git
-
-Feature branches (`feat/`, `fix/`, `chore/`, `test/`), conventional commit
-subjects, and a PR into `main` — the `no-commit-to-branch` hook blocks direct
-commits. Delete branches after merging.
+`AGENTS.md` is the source of truth; `CLAUDE.md` beside it is a **symlink** — never edit or replace it.
+Skills live in `.agents/skills/<name>/SKILL.md` (`name`, `description` frontmatter), found by Claude through
+`.claude/skills` and by Antigravity through `.agent/rules/rules.md`. Every `AGENTS.md` stays under 200
+lines; `just check-agents` enforces it. Feature branches (`feat/`, `fix/`, `chore/`, `test/`), conventional
+commit subjects, a PR into `main` (the `no-commit-to-branch` hook blocks direct commits); delete merged branches.
