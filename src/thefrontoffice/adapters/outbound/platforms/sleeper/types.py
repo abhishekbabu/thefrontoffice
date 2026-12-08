@@ -114,6 +114,9 @@ class SleeperLeague:
     """Last season's league this one was renewed from, whatever kind of league; empty for a first season."""
     dynasty: bool = False
     """Whether every player stays on his roster season to season (Sleeper's league `type` 2)."""
+    keeps: bool = False
+    """Whether a manager keeps any of his players into next season: a keeper or dynasty league (`type` 1 or 2),
+    its first season too."""
 
     @property
     def roster_spots(self) -> int:

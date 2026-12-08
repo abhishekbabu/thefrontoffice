@@ -69,6 +69,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Projection,
     Team,
     active,
+    by_club,
     fielded,
     kicked_off,
     open_spots,
@@ -632,9 +633,12 @@ class SleeperNFLProvider:
         # Your slots, as each player locks: Sleeper keeps only today's, and a week judged later needs that week's.
         reserves.record(self.reserves, league_id, week, roster, players, started)
         ahead = outlook.weeks_left(self.client, week_state) or {}
+        games = self.scoreboard.schedule(season).get(week, ())
         return replace(
             week_state,
             ahead=outlook.rates(ahead),
+            games_ahead=outlook.games(ahead),
+            game_days={club: game.date for club, game in by_club(games).items() if game.date},
             upcoming=ahead.get(week + 1, {}),
             past=past,
             pregame=pregame.kept(self.pregame, season, weeks_played(week, phase.is_regular_season)),

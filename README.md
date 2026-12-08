@@ -31,8 +31,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   steady at 50%+ or swinging by 20+ points, a climb to his most snaps not counting
   as a swing), never one the best lineup starts, one another item moves or drops,
   one you lock as untouchable in his drawer or the roster table (nor is he traded or sold, in any
-  competition), or a starter you set unless he trails the bench's pick by 3+ points
-  a game on a role no better. A handcuff
+  competition; in a redraft league's playoffs the mark stays but no longer binds a drop), the bench
+  player who would fill a questionable or doubtful starter's slot from a game that day or later, or
+  a starter you set unless he trails the bench's pick by 3+ points
+  a game on a role no better. In the playoffs the drop is instead the one adding least a week
+  from this one through the final, role unranked and nobody held as a stash. A handcuff
   (the back next on the depth chart behind a running back you start) goes only
   once nobody ordinary is left, and the drop says whose he is. So does a stash,
   dropped before a handcuff: the back next behind any club's first back, whoever

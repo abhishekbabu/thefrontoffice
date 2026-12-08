@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cached_property
 
+from thefrontoffice.adapters.outbound.competitions import untouchables
 from thefrontoffice.adapters.outbound.competitions.brackets import Bracket
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, parse_day, span, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
@@ -44,7 +45,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     by_club,
     kicked_off,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import bracket_round, ruled_out
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import bracket_round, playoff_round, ruled_out
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import HurtTeammates
 from thefrontoffice.adapters.outbound.platforms.espn import types as espn
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
@@ -135,11 +136,20 @@ class Week:
     """The week being played, where this one is another opened beside it; nought where this is that week."""
 
     untouchable: frozenset[str] = frozenset()
-    """Your players the manager marked untouchable, by id: never named as a drop nor given away in a trade."""
+    """Your players the manager marked untouchable, by id: never given away in a trade, and never named as a drop
+    while the marks bind (`binding`)."""
 
     ahead: Mapping[str, float] = field(default_factory=dict)
     """Each player's projected points a game over the weeks left after this one, the weeks he is projected in:
     what a drop is weighed by beside his season (`worth.rest_of_season`). Empty wherever they would not load."""
+
+    games_ahead: Mapping[str, int] = field(default_factory=dict)
+    """How many of the weeks left after this one each player is projected in: what turns `ahead`, a rate, into what
+    he still adds in the playoffs (`worth.playoff_worth`). Empty wherever they would not load."""
+
+    game_days: Mapping[str, str] = field(default_factory=dict)
+    """Each club's game this week, as its ISO date, by Sleeper's abbreviation; a club on bye is in none. Which
+    of your bench can still cover a starter once he is ruled in or out (`insurance.covering`)."""
 
     upcoming: Mapping[str, Projection] = field(default_factory=dict)
     """Next week's projections, where they loaded: whom a bye next week is covered by (`actions._next_week_byes`)."""
@@ -177,6 +187,21 @@ class Week:
         a decision. It only means something once others do have one.
         """
         return any(p.opponent for p in self.projected)
+
+    @property
+    def playoffs(self) -> bool:
+        """Whether this is one of the league's fantasy playoff weeks."""
+        return bool(playoff_round(self.league, self.week))
+
+    @property
+    def binding(self) -> frozenset[str]:
+        """The untouchables no drop names: every mark, but none in the playoffs of a league that keeps nobody
+        (`untouchables.binding`)."""
+        return untouchables.binding(self.untouchable, playoffs=self.playoffs, keeps=self.league.keeps)
+
+    def waived(self, player_id: str) -> bool:
+        """Whether he is marked untouchable but the mark does not bind this week."""
+        return player_id in self.untouchable and player_id not in self.binding
 
     def ranked(self, player: Projection) -> float:
         """What the best lineup weighs him by (`rank`)."""

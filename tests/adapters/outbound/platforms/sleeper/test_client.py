@@ -872,7 +872,7 @@ def test_only_a_keeper_or_dynasty_league_continues_last_seasons(
     client, _ = _client({"league/L1": payload}, tmp_path)
     league = client.get_league("L1")
 
-    assert (league.previous_league_id == "L0", league.dynasty) == (follows, dynasty)
+    assert (league.previous_league_id == "L0", league.dynasty, league.keeps) == (follows, dynasty, follows)
     assert league.renews == "L0"  # whatever kind: the trades its managers made last season
 
 

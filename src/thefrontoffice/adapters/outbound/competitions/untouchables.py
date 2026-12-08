@@ -1,11 +1,25 @@
-"""How a prompt tells the model which of your players are untouchable: one note, alike in every competition.
+"""Which untouchables bind, and how a prompt tells the model about them: alike in every competition.
 
 The choosers of drops, trades and transfers already leave them alone; the
 model is told as well, so it argues the week without letting them go, and the
 scouting engine drops any move of its that does regardless (`CompetitionContext.untouchable`).
+
+A mark is kept for next season as much as this one: in a league whose rosters
+start over, once its fantasy playoffs begin there is no next season to keep a
+player for, and the only question is who scores the most in the weeks left.
+The marks stay stored, but no longer bind a drop there (`binding`).
 """
 
 from collections.abc import Collection
+
+WAIVED = "untouchable, but it's the playoffs"
+"""What a drop of a player whose mark no longer binds (`binding`) says of him."""
+
+
+def binding(marks: frozenset[str], *, playoffs: bool, keeps: bool) -> frozenset[str]:
+    """The `marks` a drop must leave alone: all of them, but none in the playoffs of a league that `keeps` nobody
+    into next season."""
+    return frozenset() if playoffs and not keeps else marks
 
 
 def note(names: Collection[str]) -> list[str]:
