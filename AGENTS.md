@@ -8,8 +8,8 @@ for the index.
 
 ## Before committing
 
-`just check` (lint, format, types, tests, 95% coverage floor) must pass. The
-pre-commit hooks run the same gates, so a commit that skips them will fail anyway.
+`just check` (lint, format, types, tests, 95% coverage floor) and `just check-web` must
+pass; CI runs both. Commit hooks lint, type check and run only the related tests.
 
 Update `README.md` in the same commit when behavior, commands, dependencies or
 environment variables change. Prose documentation lives there and in this file;
