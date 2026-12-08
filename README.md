@@ -751,6 +751,10 @@ just api-types      # regenerate the client's types after changing the API
 just test-integration   # tests that call the live platforms (need credentials)
 ```
 
+A commit checks only what it stages: ruff and oxlint on those files, pyrefly, and the
+tests related to them without coverage (`scripts/related_checks.py`). The two `check`
+recipes and CI run everything.
+
 The backend is Python with FastAPI, organised as ports and adapters:
 
 - `domain/` holds the models, ports and errors;

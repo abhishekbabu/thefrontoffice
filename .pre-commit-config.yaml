@@ -42,25 +42,18 @@ repos:
             pass_filenames: false
             files: (AGENTS\.md|CLAUDE\.md|\.agents/|scripts/check_agent_docs\.py)$
 
-          - id: oxlint
-            name: oxlint (front end)
+          # Commits check only what they stage; `just check` / `just check-web`
+          # and CI still run everything. See scripts/related_checks.py.
+          - id: web
+            name: oxlint and related vitest (front end, staged files)
             language: system
-            # The whole tree rather than the staged files: it takes about two
-            # seconds with type-aware rules, which need the whole program
-            # anyway, and the config lives in web/ so a path relative to the
-            # repo root would not resolve against it.
-            # Through just, which runs it from inside web/: started from the
-            # repo root, corepack ignores web/'s pnpm pin and a newer default
-            # refuses to run there at all.
-            entry: just lint-web
-            pass_filenames: false
-            files: ^web/(src/.*\.tsx?|lint/.*\.ts|\.oxlintrc\.json|tsconfig\.json|package\.json)$
+            entry: uv run python scripts/related_checks.py web
+            require_serial: true
+            files: ^web/(src/.*\.tsx?|lint/.*\.ts|\.oxlintrc\.json|tsconfig\.json|package\.json|pnpm-lock\.yaml|vite\.config\.ts)$
 
           - id: pytest
-            name: pytest (hermetic suite)
+            name: pytest (tests related to staged files, no coverage)
             language: system
-            entry: uv run pytest
-            args: ["-q"]
-            pass_filenames: false
-            files: ^(src|tests|scripts)/.*\.py$
-            types: [python]
+            entry: uv run python scripts/related_checks.py python
+            require_serial: true
+            files: ^((src|tests|scripts)/.*\.py|pyproject\.toml|uv\.lock)$
