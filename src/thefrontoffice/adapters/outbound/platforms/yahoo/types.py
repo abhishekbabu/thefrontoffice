@@ -324,6 +324,10 @@ class YahooTransaction:
     proposer: str = ""
     """For a trade offered, the team that offered it, by key; empty for anything else."""
 
+    stage: str = ""
+    """For a move still waiting, Yahoo's word for where it stands: 'pending' or 'proposed', or 'accepted' for a
+    trade its other side took that waits on the league's approval; empty for a move gone through."""
+
     @property
     def offered(self) -> tuple[tuple[str, tuple[str, ...]], tuple[str, tuple[str, ...]]] | None:
         """A trade offered and waiting on an answer, as the team offering it gives and is asked to take, each side the

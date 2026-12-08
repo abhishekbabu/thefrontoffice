@@ -916,14 +916,15 @@ def transaction_list(league: Any) -> list[YahooTransaction]:
     return [move for move, status in moves if status == "successful" and move.players]
 
 
-WAITING = frozenset({"pending", "proposed"})
-"""Yahoo's words for a move not yet gone through: a claim before it processes, a trade before it is answered."""
+WAITING = frozenset({"pending", "proposed", "accepted"})
+"""Yahoo's words for a move not yet gone through: a claim before it processes, a trade before it is answered, and
+one its other side took that waits on the league's approval."""
 
 
 def pending_list(league: Any) -> list[YahooTransaction]:
     """The moves a team has waiting, as Yahoo lists them; any that have since gone through or failed are left out."""
     moves = (_transaction(t) for t in _items(_node(league, "transactions"), "transaction"))
-    return [move for move, status in moves if status in WAITING and move.players]
+    return [replace(move, stage=status) for move, status in moves if status in WAITING and move.players]
 
 
 def _transaction(data: Any) -> tuple[YahooTransaction, str]:

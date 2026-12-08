@@ -4,7 +4,7 @@ A wrong match silently attributes one player's numbers to another, so the
 policy refuses ambiguity rather than guessing.
 """
 
-from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name
+from thefrontoffice.adapters.outbound.competitions.names import NameIndex, normalize_name, surname
 
 # ── normalization ───────────────────────────────────────────────────────
 
@@ -94,3 +94,10 @@ def test_an_unnameable_entry_is_not_indexed() -> None:
     index: NameIndex[str] = NameIndex()
     index.add("...", "value")
     assert index.is_empty
+
+
+def test_a_surname_as_printed_drops_a_suffix_with_or_without_its_stop() -> None:
+    assert surname("Michael Porter Jr.") == "Porter"
+    assert surname("Marvin Harrison Jr") == "Harrison"
+    assert surname("Kel'el Ware") == "Ware"
+    assert surname("") == ""

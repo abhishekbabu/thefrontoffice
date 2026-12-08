@@ -116,7 +116,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   each priced on its own day's ranks and Sleeper ADP (kept daily) (0.15–0.45, 0.3 with none). Spread and depth are fit
   on every league's completed trades, up to two renewed seasons back, and any auction draft (4 and ½ with fewer than 6
   trades); the form, age, injury and need weights on each trade against the one-player swaps its rosters allowed that
-  day and on offers seen to lapse, kept only where they beat the hand-set ones held out (hover says which); and, for a
+  day (its needs and injuries as of that day; a Sleeper injury inferred from games missed) and on offers seen to go
+  (countered or unknown half, lapsed or vetoed not at all), kept only where they beat the hand-set ones held out (hover
+  says which); and, for a
   manager still in the race (5%+ odds), his lineup's gain over every week left.
   An NFL player is priced at his projection pulled halfway toward his recent
   scoring (at most 30% either way); after a role change, the games since count

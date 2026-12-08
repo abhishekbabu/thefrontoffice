@@ -393,3 +393,70 @@ def test_an_earlier_season_with_no_trade_is_left_out() -> None:
     client.past_leagues = {"L25": replace(LEAGUE, league_id="L25", season="2025")}
 
     assert perceived.earlier(client, replace(LEAGUE, renews="L25"), PLAYERS) == []
+
+
+def test_a_player_who_scored_then_sat_while_his_club_played_reads_as_out_and_inferred() -> None:
+    """rb1 scored in week 1 and had no line in week 2, when his club played; qb1 never scored, so missed nothing."""
+    client, state = _trading_week()
+    client.game_lines.append(game_line("rb1", 1, position="RB", pts_ppr=8.0))
+
+    [past] = perceived.perceived(client, state, {}, []).history
+
+    assert past.factors["rb1"].out_weeks == 1.0 and past.factors["rb1"].inferred
+    assert past.factors["qb1"].out_weeks == 0.0 and not past.factors["qb1"].inferred
+    assert past.factors["wr1"].out_weeks == 0.0
+
+
+@pytest.mark.parametrize(("scored", "missed"), [(3, 1.0), (1, float(perceived.MOST_INFERRED))])
+def test_a_week_his_club_had_off_is_passed_over_and_a_long_run_is_capped(scored: int, missed: float) -> None:
+    """Traded in week 6: his club (KC) had week 4 off, and NE played it."""
+    client, state = _trading_week(week=7)
+    client.transactions = {6: client.transactions[3]}
+    client.weekly_matchups = {5: client.weekly_matchups[2]}
+    client.game_lines = [
+        game_line("rb1", scored, position="RB", pts_ppr=8.0),
+        *(game_line("wr2", week, position="WR", pts_ppr=9.0) for week in range(1, 6) if week != 4),
+        game_line("rb2", 4, team="NE", position="RB", pts_ppr=9.0),
+    ]
+
+    [past] = perceived.perceived(client, state, {}, []).history
+
+    assert past.factors["rb1"].out_weeks == missed
+
+
+def test_a_status_kept_on_the_trades_day_says_he_was_out_and_is_not_inferred() -> None:
+    client, state = _trading_week()
+    log = FakeRankLog({(perceived.out_key(LEAGUE), TRADED_ON): {"qb1": [4.0]}})
+
+    [past] = perceived.perceived(client, state, {}, [], log=log).history
+
+    assert past.factors["qb1"].out_weeks == 4.0 and not past.factors["qb1"].inferred
+
+
+def test_todays_rulings_are_kept_once_a_day_for_the_trades_still_to_come() -> None:
+    client, state = _trading_week()
+    hurt = {
+        "rb1": replace(PLAYERS["rb1"], injury_status="IR"),
+        "wr2": replace(PLAYERS["wr2"], injury_status="Out"),
+        "qb2": replace(PLAYERS["qb2"], injury_status="Questionable"),
+    }
+    log = FakeRankLog()
+
+    perceived.perceived(client, replace(state, players={**PLAYERS, **hurt}), {}, [], log=log, today=TRADED_ON)
+    perceived.perceived(client, state, {}, [], log=log, today=TRADED_ON)
+
+    assert log.kept[(perceived.out_key(LEAGUE), TRADED_ON)] == {"rb1": [4.0], "wr2": [1.0]}
+
+
+def test_a_trades_needs_are_each_lineups_positions_the_week_before_against_every_teams() -> None:
+    """Roster 1 started the receiver who had scored nothing; the other three started ones who had."""
+    client, state = _trading_week()
+    client.game_lines.append(game_line("qb1", 1, position="QB", pts_ppr=1.0))
+    lineups = {1: ["qb1", "wr3"], 2: ["qb2", "wr2"], 3: ["qb1", "wr1"], 4: ["qb2", "wr1"]}
+    client.weekly_matchups[2] = [
+        replace(side, starters=lineups[side.roster_id]) for side in client.weekly_matchups[2]
+    ] + [SleeperMatchup(roster_id=r, matchup_id=2, starters=lineups[r]) for r in (3, 4)]
+
+    [past] = perceived.perceived(client, state, {}, []).history
+
+    assert past.needs["1"] == frozenset({"WR"}) and "WR" not in past.needs["2"]

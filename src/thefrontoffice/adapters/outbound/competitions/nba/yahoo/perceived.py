@@ -19,15 +19,18 @@ positions he gives well above the pool in — read against each team's needs.
 import logging
 import statistics
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
+from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
+from thefrontoffice.adapters.outbound.competitions.names import surname
 from thefrontoffice.adapters.outbound.competitions.nba import league as nba_league
 from thefrontoffice.adapters.outbound.competitions.nba import worth as nba_worth
 from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     CATEGORIES,
     INJURED_SLOTS,
     PACIFIC,
+    POSITIONS,
     Line,
     amount,
     eligible,
@@ -45,7 +48,14 @@ from thefrontoffice.adapters.outbound.competitions.perceived import (
 )
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague, YahooPlayer, YahooSignals
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
+    MatchupSide,
+    Pairing,
+    StatCategory,
+    YahooLeague,
+    YahooPlayer,
+    YahooSignals,
+)
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import NameFactors, PastTrade, PerceivedMarket, TeamNeeds, blended
 
@@ -138,7 +148,7 @@ def perceived(
         weeks_left=beside.weeks_left if beside else 0,
         needs=needs,
         history=(
-            *_history(trades, kept, days, drawn, needs),
+            *_history(trades, kept, days, drawn),
             *refused(yahoo, league, trades, offers=offers, log=log, ranks=ranks, today=today),
         ),
     )
@@ -169,7 +179,7 @@ def earlier(
         completed=tuple(trade.sides for trade in trades),
         completed_ranks=tuple(dated),
         draft_prices=prices,
-        history=tuple(_history(trades, [{} for _ in trades], days, picks, {})),
+        history=tuple(_history(trades, [{} for _ in trades], days, picks)),
     )
 
 
@@ -183,25 +193,36 @@ def refused(
     ranks: Mapping[str, float],
     today: date,
 ) -> list[PastTrade]:
-    """The offers your team made or was made that went without going through (`perceived.settle`), each priced on
-    the ranks kept on the day it was first seen, else today's: none where the offers waiting would not load."""
+    """The offers your team made or was made that went without going through (`perceived.settle`), each with how it
+    went — countered, lapsed (the deadline, or a player moved elsewhere since), vetoed, or unknown, Yahoo saying
+    nothing of a declined or withdrawn one — and priced on the ranks kept on the day it was first seen, else today's:
+    none where the offers waiting or the league's moves would not load."""
     try:
         mine = yahoo.get_user_team().team_key
         waiting = yahoo.pending(mine)
+        moves = yahoo.transactions()
+        deadline = yahoo.settings().trade_end
     except FrontOfficeError as e:
-        logger.warning(f"Reading no offer as turned down, your offers waiting would not load: {e}")
+        logger.warning(f"Reading no offer as turned down, your offers or the league's moves would not load: {e}")
         return []
     seen = [
-        Offered(move.key, (gives, asks), (offering, offered), today)
+        Offered(move.key, (gives, asks), (offering, offered), today, stage=move.stage)
         for move in waiting
         if (found := move.offered) is not None
         for (offering, gives), (offered, asks) in [found]
     ]
+    moved: dict[str, date] = {}
+    for move in sorted(moves, key=lambda move: move.timestamp):
+        for player in move.players:
+            moved[player.player_key] = datetime.fromtimestamp(move.timestamp, PACIFIC).date()
     found = []
-    for offer in settle(offers, league.league_key, seen, [trade.sides for trade in trades]):
+    gone = settle(
+        offers, league.league_key, seen, [trade.sides for trade in trades], today=today, moved=moved, deadline=deadline
+    )
+    for offer in gone:
         kept = kept_on(log, league.league_key, offer.day)
         day = {key: rank for key, signals in kept.items() if (rank := blended(signals)) is not None} or ranks
-        found.append(PastTrade(sides=offer.sides, teams=offer.teams, ranks=day, accepted=False))
+        found.append(PastTrade(sides=offer.sides, teams=offer.teams, ranks=day, accepted=False, refusal=offer.refusal))
     return found
 
 
@@ -222,10 +243,9 @@ def _history(
     kept: Sequence[Mapping[str, Sequence[float]]],
     days: Sequence[TradeDay],
     drawn: Mapping[str, float],
-    needs: Mapping[str, frozenset[str]],
 ) -> list[PastTrade]:
-    """Each trade whose day's rosters were read, as it stood that day: every player on both rosters ranked, and
-    what a manager weighed beside each. Each team's needs are today's: Yahoo keeps no table of a past day."""
+    """Each trade whose day's rosters were read, as it stood that day: every player on both rosters ranked, what a
+    manager weighed beside each, and both teams' needs then (`TradeDay.needs`)."""
     found = []
     for trade, signals, day in zip(trades, kept, days, strict=True):
         if not all(day.rosters):
@@ -239,7 +259,7 @@ def _history(
                 factors=day.factors,
                 rosters=day.rosters,
                 weeks_left=day.weeks_left,
-                needs={team: needs[team] for team in trade.teams if team in needs},
+                needs=day.needs,
             )
         )
     return found
@@ -328,17 +348,6 @@ def drafted(yahoo: YahooSource) -> tuple[dict[str, float], tuple[float, ...]]:
     return {p.player_key: float(p.pick) for p in picks}, tuple(p.cost for p in picks if p.cost)
 
 
-SUFFIXES = frozenset({"jr", "jr.", "sr", "sr.", "ii", "iii", "iv"})
-
-
-def surname(name: str) -> str:
-    """His surname, for saying why: 'Porter' of 'Michael Porter Jr.'."""
-    words = name.split()
-    while len(words) > 1 and words[-1].casefold() in SUFFIXES:
-        words.pop()
-    return words[-1] if words else ""
-
-
 def today_signals(standing: YahooSignals, pick: float | None) -> list[float]:
     """His signals today: Yahoo's rank, his season's, and the league's own pick of him — Yahoo's average pick for a
     player its draft passed over."""
@@ -366,6 +375,9 @@ class TradeDay:
 
     weeks_left: int = 0
 
+    needs: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    """Both teams' weakest margins that day, by key (`needs_then`)."""
+
 
 def trade_days(
     yahoo: YahooSource,
@@ -388,12 +400,17 @@ def trade_days(
         return empty
     try:
         last_week = league.current_week or league.end_week or league.first_week
-        weeks = nba_league.week_dates(yahoo.matchups(list(range(league.first_week, last_week + 1))))
+        drawn = yahoo.matchups(list(range(league.first_week, last_week + 1)))
+        weeks = nba_league.week_dates(drawn)
         before = [paths.weeks_before(trade.day, weeks) for trade in trades]
         held: dict[int, set[str]] = {}
         for trade, over in zip(trades, before, strict=True):
             for week in over:
                 held.setdefault(week, set()).update(team for team in trade.teams if team)
+            if over and weights:
+                # A points league's needs are its positions that day, read off every roster as the week ended.
+                held[over[-1]].update(teams)
+        categories = yahoo.settings().categories
         if not held:
             return empty
         played = {week: yahoo.played_rosters(sorted(keys), week) for week, keys in held.items()}
@@ -411,9 +428,73 @@ def trade_days(
     reading = _Pool(value, scales, pool_values, weights is not None)
     end = league.end_week or max(weeks)
     return [
-        _day(trade, over, weeks, played, reading, ages=ages, today=today, end=end) if over else TradeDay()
+        replace(
+            _day(trade, over, weeks, played, reading, ages=ages, today=today, end=end),
+            needs=needs_then(trade.teams, over, drawn, played, reading, categories),
+        )
+        if over
+        else TradeDay()
         for trade, over in zip(trades, before, strict=True)
     ]
+
+
+def needs_then(
+    teams: Sequence[str],
+    over: Sequence[int],
+    drawn: Mapping[int, Sequence[Pairing]],
+    played: Mapping[int, Mapping[str, Sequence[YahooPlayer]]],
+    pool: _Pool,
+    categories: Sequence[StatCategory],
+) -> dict[str, frozenset[str]]:
+    """`teams`' weakest margins as the weeks `over` left them, read as the live needs are (`competitions.needs`):
+    in a category league each team's rate a game in each category over those weeks, summed off every week's
+    scoreboard (`worth.team_rates`); in a points league each roster as the last of them ended, its players outside an
+    injured slot at what that week was worth a day, at each position they play (`needs.by_position`)."""
+    if pool.points:
+        figures = {
+            team: shared_needs.by_position(
+                (positions, worth)
+                for p in roster
+                if p.slot not in INJURED_SLOTS
+                and (positions := [pos for pos in POSITIONS if pos in eligible(p.position)])
+                and (line := _line([(over[-1], p)], {over[-1]: (date.min, date.min + timedelta(days=6))}))
+                and (worth := pool.value(line)) is not None
+            )
+            for team, roster in played.get(over[-1], {}).items()
+        }
+        stands = shared_needs.standing(figures)
+    else:
+        seasons: dict[str, list[MatchupSide]] = {}
+        for week in over:
+            for pairing in drawn.get(week, []):
+                for side in (pairing.mine, pairing.opponent):
+                    seasons.setdefault(side.team_key, []).append(side)
+        figures = {}
+        for team, sides in seasons.items():
+            games = sum(side.games for side in sides)
+            rates = nba_worth.team_rates(_summed_sides(sides, games), games)
+            figures[team] = {c.name: rates[c.stat_id] for c in categories if c.stat_id in rates}
+        stands = shared_needs.standing(figures, {c.name for c in categories if c.fewer_wins})
+    return {team: frozenset(shared_needs.weak(stands.get(team, {}))[:WEAK]) for team in teams if team in stands}
+
+
+def _summed_sides(sides: Sequence[MatchupSide], games: int) -> dict[str, str]:
+    """A team's weeks summed as the standings print a season: each count added, each percentage the mean of its
+    weeks' weighed by the games in each (by the weeks where none were counted)."""
+    found: dict[str, float] = {}
+    for stat in {stat for side in sides for stat in side.stats}:
+        category = nba_worth.BY_STAT.get(stat)
+        figures = [(amount(side.stats[stat]), side.games) for side in sides if stat in side.stats]
+        if category is not None and category.is_percentage:
+            spread = sum(weight for _, weight in figures) if games else 0
+            found[stat] = (
+                sum(value * weight for value, weight in figures) / spread
+                if spread
+                else statistics.fmean(value for value, _ in figures)
+            )
+        else:
+            found[stat] = sum(value for value, _ in figures)
+    return {stat: f"{figure:g}" for stat, figure in found.items()}
 
 
 @dataclass(frozen=True)
