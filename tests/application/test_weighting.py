@@ -16,10 +16,12 @@ from thefrontoffice.application.weighting import WEIGHTS, case_loss, cases, fit,
 from thefrontoffice.domain.models import (
     DEFAULT_CURVE,
     DEFAULT_WEIGHTS,
+    REFUSAL_WEIGHT,
     FactorWeights,
     NameFactors,
     PastTrade,
     PerceivedMarket,
+    Refusal,
 )
 
 TRUE = FactorWeights(form_pull=0.5, age_pull=0.3, injury=1.5, need_credit=0.1)
@@ -135,7 +137,11 @@ def test_alternatives_swap_one_player_for_a_teammate_near_his_rank() -> None:
 
 def test_an_offer_turned_down_reads_well_only_where_the_side_refusing_it_would_give_up_more() -> None:
     lopsided = PastTrade(
-        sides=(("late",), ("star",)), teams=("x", "y"), ranks={"late": 120.0, "star": 3.0}, accepted=False
+        sides=(("late",), ("star",)),
+        teams=("x", "y"),
+        ranks={"late": 120.0, "star": 3.0},
+        accepted=False,
+        refusal="declined",
     )
     even = replace(lopsided, ranks={"late": 30.0, "star": 29.0})
     market = PerceivedMarket(ranks={}, rostered=130, history=(lopsided, even))
@@ -152,3 +158,31 @@ def test_every_fitted_weight_stays_within_its_bounds() -> None:
 
     assert all(0.0 <= w.read(fitted) <= w.bound for w in WEIGHTS)
     assert all(w.grid[0] == 0.0 and w.grid[-1] == w.bound for w in WEIGHTS)
+
+
+@pytest.mark.parametrize(
+    ("refusal", "counted"),
+    [("declined", 1.0), ("countered", 0.5), ("unknown", 0.5), ("withdrawn", 0.0), ("expired", 0.0), ("vetoed", 0.0)],
+)
+def test_an_offer_gone_counts_as_plainly_as_it_was_refused(refusal: Refusal, counted: float) -> None:
+    offer = PastTrade(
+        sides=(("late",), ("star",)), teams=("x", "y"), ranks={"late": 120.0, "star": 3.0}, accepted=False
+    )
+    market = PerceivedMarket(ranks={}, rostered=130, history=(replace(offer, refusal=refusal),))
+
+    found = cases([market])
+
+    assert [case.past.weight for case in found] == ([counted] if counted else [])
+    assert REFUSAL_WEIGHT[refusal] == counted
+
+
+def test_a_half_counted_offer_weighs_half_in_the_fit_and_its_score() -> None:
+    made = CATEGORY.history[: weighting.MIN_EVIDENCE]
+    refused = PastTrade(
+        sides=(("late",), ("star",)), teams=("x", "y"), ranks={"late": 120.0, "star": 3.0}, accepted=False
+    )
+    full = fit_weights([replace(CATEGORY, history=(*made, replace(refused, refusal="declined")))], DEFAULT_CURVE)
+    half = fit_weights([replace(CATEGORY, history=(*made, replace(refused, refusal="countered")))], DEFAULT_CURVE)
+
+    assert full.by_hand is not None and half.by_hand is not None and full.by_hand > half.by_hand
+    assert full.refused == half.refused == 1

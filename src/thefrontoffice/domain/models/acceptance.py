@@ -193,6 +193,10 @@ class NameFactors:
     """The weeks left he is expected to miss: by the return the injury report gives, or every week left where he
     sits in an injured slot with none."""
 
+    inferred: bool = False
+    """Whether `out_weeks` is inferred from the games he missed while his club played, not read off any report: what
+    a past day can still say of an injury nobody kept."""
+
     form_rank: float | None = None
     """Where his recent form places him in the pool, 1 the first; None without enough of it."""
 
@@ -231,6 +235,29 @@ def combined(prices: Sequence[float], depth: float) -> float:
     return ordered[0] + depth * sum(ordered[1:]) if ordered else 0.0
 
 
+Refusal = Literal["declined", "countered", "withdrawn", "expired", "vetoed", "unknown"]
+"""How an offer went without going through: turned down; answered with another; taken back by the team offering
+it; lapsed — the deadline passed, or a player in it moved elsewhere; approved by its two managers and vetoed by the
+league; or gone without the platform saying which of the first three."""
+
+REFUSAL_WEIGHT: Mapping[Refusal, float] = {
+    "declined": 1.0,
+    "countered": 0.5,
+    "unknown": 0.5,
+    "withdrawn": 0.0,
+    "expired": 0.0,
+    "vetoed": 0.0,
+}
+"""How much each kind of offer gone counts against the gap it crossed, a trade made counting 1:
+
+- declined, fully: the side offered it said what it costs is too much.
+- countered, half: it said no to these terms, but wants a trade near them — the gap was close to what it takes.
+- unknown, half: declined or withdrawn, the platform does not say which; a withdrawal says nothing of the price.
+- withdrawn, expired and vetoed, not at all: nobody refused the price; the side offering changed its mind, time
+  or a roster move ran out, or both managers took it and the league did not.
+"""
+
+
 @dataclass(frozen=True)
 class PastTrade:
     """A trade the league's managers made or turned down, as it stood on its day: what the weights a manager moves a
@@ -259,7 +286,16 @@ class PastTrade:
     """Each of the two teams' weakest margins, by team id."""
 
     accepted: bool = True
-    """Whether it went through; False for an offer the other team turned down or let expire."""
+    """Whether it went through; False for an offer that went without going through (`refusal` says how)."""
+
+    refusal: Refusal | None = None
+    """How an offer that did not go through went, where it did not; None for a trade made."""
+
+    @property
+    def weight(self) -> float:
+        """How much it counts in the weights' fit: a trade made fully, an offer by how plainly it was refused
+        (`REFUSAL_WEIGHT`)."""
+        return 1.0 if self.refusal is None else REFUSAL_WEIGHT[self.refusal]
 
 
 @dataclass(frozen=True)
@@ -340,7 +376,8 @@ class PerceivedMarket:
             who = found.name or pid
             if found.out_weeks >= 1 and self.weeks_left and weights.injury:
                 weeks = round(found.out_weeks)
-                said.append(f"{who} out ~{weeks} wk{'s' if weeks != 1 else ''}")
+                guessed = ", inferred" if found.inferred else ""
+                said.append(f"{who} out ~{weeks} wk{'s' if weeks != 1 else ''}{guessed}")
             rank = self.ranks.get(pid)
             if rank is not None and found.form_rank is not None and _off_form(found, rank) and weights.form_pull:
                 said.append(f"{who} {_top(found.form_rank)} lately")

@@ -12,8 +12,10 @@ import pytest
 from thefrontoffice.domain.models import (
     DEFAULT_CURVE,
     DEFAULT_WEIGHTS,
+    REFUSAL_WEIGHT,
     FactorWeights,
     NameFactors,
+    PastTrade,
     PerceivedMarket,
     PriceCurve,
     blended,
@@ -323,3 +325,20 @@ def test_kyrie_for_ware_reads_as_the_reasonable_trade_it_was_from_either_side(
 
 def test_coward_for_tatum_is_still_a_long_shot_whatever_tatums_month() -> None:
     assert _judged(("tatum",), ("coward",), perceived=KYRIE_WARE, out_of_it=True).likelihood == "long_shot"
+
+
+def test_an_injury_inferred_from_games_missed_says_so() -> None:
+    told = NameFactors(name="Coward", out_weeks=2.0)
+    market = replace(LEAGUE, factors={"coward": replace(told, inferred=True)}, weeks_left=8)
+
+    said = market.why(["bane"], ["coward"])
+
+    assert said == ["Coward out ~2 wks, inferred"]
+    assert replace(market, factors={"coward": told}).why(["bane"], ["coward"]) == ["Coward out ~2 wks"]
+
+
+def test_a_trade_made_counts_fully_and_an_offer_gone_by_how_it_went() -> None:
+    made = PastTrade(sides=(("a",), ("b",)), teams=("x", "y"), ranks={})
+
+    assert made.weight == 1.0
+    assert replace(made, accepted=False, refusal="countered").weight == REFUSAL_WEIGHT["countered"] < 1.0

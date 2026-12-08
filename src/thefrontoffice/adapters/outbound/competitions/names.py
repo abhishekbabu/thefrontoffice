@@ -16,6 +16,14 @@ logger = logging.getLogger(__name__)
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
 
 
+def surname(name: str) -> str:
+    """His surname as printed, for saying why: 'Porter' of 'Michael Porter Jr.'; empty for no name."""
+    words = name.split()
+    while len(words) > 1 and words[-1].casefold().rstrip(".") in _SUFFIXES:
+        words.pop()
+    return words[-1] if words else ""
+
+
 NORMALIZED_HELD = 1 << 15
 """How many names `normalize_name` remembers: a week's catalogs, rosters and news, with room to spare."""
 

@@ -232,8 +232,16 @@ def leagues_xml(*leagues: str) -> str:
 
 
 def league_xml(
-    key: str, name: str, *, current: int | None = None, start: int = 1, end: int = 20, renew: str = ""
+    key: str,
+    name: str,
+    *,
+    current: int | None = None,
+    start: int = 1,
+    end: int = 20,
+    renew: str = "",
+    scoring: str = "",
 ) -> str:
     weeks = f"<current_week>{current}</current_week><start_week>{start}</start_week><end_week>{end}</end_week>"
     renewed = f"<renew>{renew}</renew>" if renew else ""
+    renewed += f"<scoring_type>{scoring}</scoring_type>" if scoring else ""
     return f"<league><league_key>{key}</league_key><name>{name}</name>{weeks if current else ''}{renewed}</league>"

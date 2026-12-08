@@ -15,6 +15,9 @@ KEEP_FOR = timedelta(days=365)
 
 PREFIX = "offers:"
 
+ONCE_REFUSED = {"refused": "unknown"}
+"""Statuses kept before an offer gone was told apart by how it went: each as what it then meant."""
+
 
 class DiskOfferLog:
     def __init__(self, cache: DiskCache) -> None:
@@ -33,13 +36,16 @@ class DiskOfferLog:
                     "day": str(day),
                     "status": str(status),
                 }:
+                    last = entry.get("last_seen")
                     found.append(
                         Offered(
                             key=key,
                             sides=(tuple(str(p) for p in gives), tuple(str(p) for p in asks)),
                             teams=(offering, offered),
                             day=date.fromisoformat(day),
-                            status=status,
+                            status=ONCE_REFUSED.get(status, status),
+                            last_seen=date.fromisoformat(last) if isinstance(last, str) else None,
+                            stage=str(entry.get("stage") or ""),
                         )
                     )
         return found
@@ -55,6 +61,8 @@ class DiskOfferLog:
                     "teams": list(offer.teams),
                     "day": offer.day.isoformat(),
                     "status": offer.status,
+                    "last_seen": offer.last_seen.isoformat() if offer.last_seen else None,
+                    "stage": offer.stage,
                 }
                 for offer in offers
             ],

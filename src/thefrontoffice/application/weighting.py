@@ -9,6 +9,9 @@ turned down or let expire should read as past what they take. Each trade's
 evidence is a softmax over its alternatives (an offer refused, a logistic
 margin), and the weights are fit by coordinate descent over a bounded grid,
 pulled toward the hand-set values (`PRIOR`) so a few trades move them only so far.
+Each piece counts as plainly as it speaks (`PastTrade.weight`): a trade made and an
+offer declined fully, one countered or gone without saying how by half, one
+withdrawn, lapsed or vetoed not at all (`domain.models.REFUSAL_WEIGHT`).
 
 The fit stands only where it predicts trades it was not fit on better than the
 hand-set values: each piece of evidence is scored by weights fit on all the
@@ -108,6 +111,8 @@ def cases(markets: Sequence[PerceivedMarket]) -> list[Case]:
     for market in markets:
         for season in (market, *market.earlier):
             for past in season.history:
+                if not past.weight:
+                    continue
                 if not past.accepted:
                     found.append(Case(past, season.rostered))
                 elif alternatives := _alternatives(past, season.rostered):
@@ -146,10 +151,11 @@ def fit_weights(markets: Sequence[PerceivedMarket], curve: PriceCurve) -> Factor
     if len(evidence) < MIN_EVIDENCE:
         return counted
     fitted = fit(evidence, curve)
-    held_out = statistics.fmean(
-        score(case, fit([*evidence[:i], *evidence[i + 1 :]], curve), curve) for i, case in enumerate(evidence)
+    held_out = _mean(
+        [score(case, fit([*evidence[:i], *evidence[i + 1 :]], curve), curve) for i, case in enumerate(evidence)],
+        evidence,
     )
-    by_hand = statistics.fmean(score(case, DEFAULT_WEIGHTS, curve) for case in evidence)
+    by_hand = _mean([score(case, DEFAULT_WEIGHTS, curve) for case in evidence], evidence)
     better = held_out > by_hand
     return replace(
         fitted if better else DEFAULT_WEIGHTS,
@@ -159,6 +165,11 @@ def fit_weights(markets: Sequence[PerceivedMarket], curve: PriceCurve) -> Factor
         held_out=held_out,
         by_hand=by_hand,
     )
+
+
+def _mean(scores: Sequence[float], evidence: Sequence[Case]) -> float:
+    """The scores' mean, each weighed as its evidence counts (`PastTrade.weight`): a countered offer half a trade."""
+    return statistics.fmean(scores, weights=[case.past.weight for case in evidence])
 
 
 def fit(evidence: Sequence[Case], curve: PriceCurve) -> FactorWeights:
@@ -176,7 +187,7 @@ def _loss(evidence: Sequence[Case], curve: PriceCurve) -> Callable[[FactorWeight
     @cache
     def loss(weights: FactorWeights) -> float:
         pull = sum(((w.read(weights) - w.read(DEFAULT_WEIGHTS)) / w.bound) ** 2 for w in WEIGHTS)
-        return sum(case_loss(case, weights, curve) for case in evidence) + PRIOR * pull
+        return sum(case.past.weight * case_loss(case, weights, curve) for case in evidence) + PRIOR * pull
 
     return loss
 

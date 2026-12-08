@@ -996,3 +996,23 @@ def test_a_renewed_leagues_last_season_is_planned_a_step_at_a_time_to_what_price
 
 def test_a_league_renewing_none_plans_no_earlier_season(tmp_path: Path) -> None:
     assert paths.leagues("nba", SEASON - 1).path not in set(_sweep(_capture(tmp_path)))
+
+
+def test_a_points_leagues_trade_plans_every_rosters_last_week_before_it_its_needs_that_day(tmp_path: Path) -> None:
+    weeks = {1: ("2026-01-01", "2026-01-07"), 2: ("2026-01-08", "2026-01-14"), 3: ("2026-01-15", "2026-01-21")}
+    yahoo = {
+        **YAHOO,
+        LIST: leagues_xml(league_xml(KEY, "Hoops", current=2, start=1, end=3, scoring="headpoint")),
+        paths.transactions(KEY).path: _traded("466.p.9", "466.p.50", datetime(2026, 1, 10, 20, tzinfo=UTC)),
+        **{paths.scoreboard(KEY, week).path: scoreboard_xml(start=a, end=b) for week, (a, b) in weeks.items()},
+        paths.teams(KEY).path: teams_xml(
+            team_xml("t1", "Mine", mine=True), team_xml("t2", "Theirs"), team_xml("t4", "Bystander")
+        ),
+    }
+
+    fetched = set(_sweep(_capture(tmp_path), yahoo))
+    unscored = set(_sweep(_capture(tmp_path / "cats"), {**yahoo, LIST: YAHOO[LIST]}))
+
+    # t4 neither traded nor played you: its roster as week 1 ended is read only for a points league's needs that day.
+    assert paths.played_roster("t4", 1).path in fetched
+    assert paths.played_roster("t4", 1).path not in unscored

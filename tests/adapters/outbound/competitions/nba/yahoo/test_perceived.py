@@ -165,12 +165,6 @@ def test_a_line_is_paced_a_day_at_a_time_leaving_its_rates() -> None:
     assert line["PTS"] == 10.0 and line["FG%"] == 0.5
 
 
-def test_a_surname_drops_a_suffix() -> None:
-    assert perceived.surname("Michael Porter Jr.") == "Porter"
-    assert perceived.surname("Kel'el Ware") == "Ware"
-    assert perceived.surname("") == ""
-
-
 # ── beside the names ─────────────────────────────────────────────────────
 
 
@@ -294,7 +288,8 @@ def test_a_past_trade_carries_both_rosters_that_day_each_player_ranked_and_weigh
     assert past.factors["b"].out_weeks == perceived.OUT_UNSAID and past.factors["a"].out_weeks == 0
     assert past.factors["a"].form_rank is not None
     assert past.weeks_left == 3  # weeks 3 to 5 still to play after the two over
-    assert past.needs == {"t.1": frozenset({"BLK"})}
+    # Its needs are those of its own day, not today's: two teams are too few to stand against, so none.
+    assert past.needs == {"t.1": frozenset(), "t.2": frozenset()}
 
 
 def test_a_trade_before_any_week_was_over_is_no_evidence_for_the_weights() -> None:
@@ -366,3 +361,70 @@ def test_an_earlier_season_with_no_trade_or_whose_league_will_not_load_is_left_o
     broken = _yahoo()
     broken.teams_error = YahooUnavailableError("down")
     assert perceived.earlier(broken, LEAGUE, ages=lambda _: None, today=TODAY) is None
+
+
+TEAMS = ["t.1", "t.2", "t.3", "t.4"]
+
+
+def _side(team: str, blocks: str, fg: str = ".450") -> MatchupSide:
+    return MatchupSide(team, team, "", {BLOCKS.yahoo_stat: blocks, "5": fg}, games=10)
+
+
+def test_a_category_leagues_needs_that_day_are_its_rates_over_the_weeks_before_it_against_every_teams() -> None:
+    """t.1 blocked least over the two weeks before the trade; in week 3, after it, it blocked most."""
+    yahoo = _with_teammates(_yahoo())
+    yahoo.league_matchups = {
+        week: [
+            replace(_week(week), mine=_side("t.1", low), opponent=_side("t.2", "11")),
+            replace(_week(week), mine=_side("t.3", "12", ".500"), opponent=_side("t.4", "10", ".400")),
+        ]
+        for week, low in ((1, "2"), (2, "3"), (3, "40"), (4, "40"), (5, "40"))
+    }
+
+    [day] = perceived.trade_days(
+        yahoo, LEAGUE, [perceived.completed(yahoo)[0]], weights=None, teams=TEAMS, today=TODAY, ages=lambda _: None
+    )
+
+    assert day.needs["t.1"] == frozenset({"BLK"}) and "BLK" not in day.needs["t.2"]
+
+
+def test_a_points_leagues_needs_that_day_are_its_positions_as_every_roster_ended_the_week_before() -> None:
+    """Every team holds a center and a guard; t.1's center scored a tenth of the others' the week before."""
+    yahoo = _yahoo()
+    yahoo.played = {
+        team: [
+            make_player(f"{team} C", position="C", key=f"{team}c", stats={PTS: "7" if team == "t.1" else "70"}),
+            make_player(f"{team} G", position="PG", key=f"{team}g", stats={PTS: str(63 - i)}),
+        ]
+        for i, team in enumerate(TEAMS)
+    }
+    yahoo.moves = [_traded_between("t.1c", "t.2c")]
+
+    [day] = perceived.trade_days(
+        yahoo, LEAGUE, perceived.completed(yahoo), weights={PTS: 1.0}, teams=TEAMS, today=TODAY, ages=lambda _: None
+    )
+
+    assert day.needs["t.1"] == frozenset({"C"}) and "C" not in day.needs["t.2"]
+
+
+def _traded_between(first: str, second: str) -> YahooTransaction:
+    at = int(datetime(2026, 11, 5, 12, tzinfo=PACIFIC).astimezone(UTC).timestamp())
+    moved = (
+        MovedPlayer(first, first, "C", "LAL", "trade", "My Team", "Their Team", source_key="t.1"),
+        MovedPlayer(second, second, "C", "LAL", "trade", "Their Team", "My Team", source_key="t.2"),
+    )
+    return YahooTransaction(kind="trade", timestamp=at, players=moved)
+
+
+def test_how_each_offer_gone_went_is_carried_into_the_evidence() -> None:
+    yahoo = _yahoo()
+    yahoo.trade_end = TODAY - timedelta(days=1)
+    offers = FakeOfferLog({"466.l.1": [Offered("pt.1", (("p1",), ("p3",)), ("t.1", "t.2"), TODAY - timedelta(days=9))]})
+
+    market = perceived.perceived(
+        yahoo, LEAGUE, _rosters(yahoo), 13, log=FakeRankLog(), weights=None, today=TODAY, offers=offers
+    )
+
+    assert market is not None
+    [gone] = [past for past in market.history if not past.accepted]
+    assert gone.refusal == "expired" and gone.weight == 0.0

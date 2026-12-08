@@ -351,7 +351,8 @@ class YahooCapture:
 
     def _before_trades(self, game: YahooGame, league: YahooLeague) -> list[YahooRead]:
         """Both trading teams' rosters as they ended every week over before each of the league's trades held,
-        wherever the week's scoreboard is held: the season the trade was made on."""
+        wherever the week's scoreboard is held: the season the trade was made on. In a points league, every team's
+        as the last of those weeks ended too: what its needs that day are read off."""
         last = league.current_week or league.end_week or 0
         weeks = {
             week: (found.start, found.end)
@@ -362,9 +363,11 @@ class YahooCapture:
         reads = []
         for ((first, _), (second, _)), made in self._trades(league.league_key):
             day = datetime.fromtimestamp(made, zone).date()
-            reads.extend(
-                paths.played_roster(team, week) for week in paths.weeks_before(day, weeks) for team in (first, second)
-            )
+            over = paths.weeks_before(day, weeks)
+            reads.extend(paths.played_roster(team, week) for week in over for team in (first, second))
+            if over and league.by_points:
+                # A points league's needs that day are its positions, read off every roster as that week ended.
+                reads.extend(paths.played_roster(team.team_key, over[-1]) for team in self._teams(league.league_key))
         return reads
 
     def _earlier(self, game: YahooGame, league: YahooLeague) -> list[YahooRead]:
