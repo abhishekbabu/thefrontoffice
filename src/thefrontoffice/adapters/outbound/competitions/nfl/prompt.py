@@ -360,11 +360,12 @@ def headline(state: Week, kicked_off: bool = False, over: bool = False) -> list[
 
 
 def settled(state: Week, over: bool = False) -> WeekResult | None:
-    """How the week ended for you, once every game of it is over; None before then, and on a bye."""
-    if state.matchup is None or not (state.is_past or over):
+    """How the week ended for you, once every game of it is over; None before then, on a bye, and in a playoff
+    round's earlier weeks, which the round's total decides."""
+    score = state.score
+    if score is None or not (state.is_past or over) or not state.decides:
         return None
-    mine, theirs = state.matchup
-    return WeekResult.on_points(mine.points, theirs.points)
+    return WeekResult.on_points(*score)
 
 
 def untouchable(state: Week) -> frozenset[str]:
@@ -460,12 +461,13 @@ def matchup(state: Week, kicked_off: bool = False, over: bool = False) -> tuple[
     if state.matchup is None:
         return header + "No head-to-head matchup this week.\n", []
 
-    mine, theirs = state.matchup
+    # Over the round where it runs two weeks: the round is won on its total.
+    mine, theirs = state.score or (0.0, 0.0)
     opponent = state.opponent
     name = (state.team_name(opponent) + f" ({opponent.record})") if opponent else "Opponent"
-    margin = round(mine.points - theirs.points, 2)
+    margin = round(mine - theirs, 2)
 
-    prose = header + f"OPPONENT: {name}\nLIVE SCORE: you {mine.points:.2f} - {theirs.points:.2f} them\n"
+    prose = header + f"OPPONENT: {name}\nLIVE SCORE: you {mine:.2f} - {theirs:.2f} them\n"
     final = state.is_past or over
     if state.is_future or not (final or kicked_off):
         # Nobody has scored before a kickoff: a score here is 0-0, not a result.
@@ -475,8 +477,8 @@ def matchup(state: Week, kicked_off: bool = False, over: bool = False) -> tuple[
     # read next to the simulated "Likely margin" it looked like a second
     # forecast that disagreed with the first.
     score = Stat(
-        label="Final" if final else "Live",
-        value=f"{mine.points:.2f} – {theirs.points:.2f}",
+        label=("Final" if state.decides else "So far") if final else "Live",
+        value=f"{mine:.2f} – {theirs:.2f}",
         tone="good" if margin > 0 else "warning" if margin < 0 else "neutral",
     )
     return prose, [score]

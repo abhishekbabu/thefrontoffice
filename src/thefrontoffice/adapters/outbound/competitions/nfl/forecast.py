@@ -9,7 +9,7 @@ week already played, which is what the simulation is scored and tuned on.
 import logging
 from collections.abc import Callable, Sequence
 
-from thefrontoffice.adapters.outbound.competitions.nfl import evidence, outcomes
+from thefrontoffice.adapters.outbound.competitions.nfl import bracket, evidence, outcomes
 from thefrontoffice.adapters.outbound.competitions.nfl.actions import Item
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import LineupChange, fits
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
@@ -20,7 +20,12 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Team,
     by_club,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, SEASON_WEEKS, ruled_out
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
+    FANTASY_POSITIONS,
+    SEASON_WEEKS,
+    bracket_round,
+    ruled_out,
+)
 from thefrontoffice.adapters.outbound.competitions.nfl.week import (
     Scoreboard,
     Week,
@@ -89,7 +94,10 @@ class Forecasts:
             + pickups(state, to_do, outcome)
         )
         return MatchupInput(
-            mine=_side(lineup, outcome), theirs=_theirs(state, opponent, outcome), moves=moves, seed=seeded
+            mine=_side(lineup, outcome) + _carried(state, state.roster.roster_id),
+            theirs=_theirs(state, opponent, outcome) + _carried(state, opponent.roster_id),
+            moves=moves,
+            seed=seeded,
         )
 
     def wire(
@@ -107,7 +115,10 @@ class Forecasts:
         wire = [state.projections[pid] for pid in candidates if pid in state.projections and pid not in state.owned]
         moves = starts(state, lineup, wire, outcome, started)
         return MatchupInput(
-            mine=_side(lineup, outcome), theirs=_theirs(state, opponent, outcome), moves=moves, seed=seeded
+            mine=_side(lineup, outcome) + _carried(state, state.roster.roster_id),
+            theirs=_theirs(state, opponent, outcome) + _carried(state, opponent.roster_id),
+            moves=moves,
+            seed=seeded,
         )
 
     def _outcomes(self, state: Week, scoreboard: Scoreboard) -> Callable[[Projection], Outcomes]:
@@ -200,7 +211,9 @@ class Forecasts:
             )
 
         played = []
-        for first, second in pairings(self.client.get_matchups(league.league_id, week)):
+        drawn = bracket.read(self.client, league.league_id) if bracket_round(league, week) else None
+        entries = bracket.paired(self.client.get_matchups(league.league_id, week), league, drawn, week)
+        for first, second in pairings(entries):
             seeded_as = seeded(first.matchup_id)
             ours, other = (second, first) if second.roster_id == mine else (first, second)
             played.append(
@@ -217,6 +230,14 @@ class Forecasts:
 
 def _side(players: Sequence[Projection], outcome: Callable[[Projection], Outcomes]) -> tuple[Outcomes, ...]:
     return tuple(outcome(p) for p in players)
+
+
+def _carried(state: Week, roster_id: int) -> tuple[Outcomes, ...]:
+    """The playoff round's earlier weeks as points already on the board: a two-week round is won on its total."""
+    points = state.carried.get(roster_id, 0.0)
+    if not points:
+        return ()
+    return (Outcomes(f"carried:{roster_id}", "Round so far", points, (), floor=points, remaining=0.0),)
 
 
 def _theirs(state: Week, opponent: Team, outcome: Callable[[Projection], Outcomes]) -> tuple[Outcomes, ...]:

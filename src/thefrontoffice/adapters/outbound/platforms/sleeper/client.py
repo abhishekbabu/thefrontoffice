@@ -29,6 +29,8 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     SEASON_STAT_KEYS,
     SPLIT_KEYS,
     TEAM_ROW_PREFIX,
+    BracketFeed,
+    BracketMatch,
     DraftPick,
     GameProjection,
     NBAGameLog,
@@ -39,6 +41,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     ScoringFormat,
     SeasonState,
     SeasonStats,
+    SleeperBracket,
     SleeperLeague,
     SleeperMatchup,
     SleeperRoster,
@@ -72,6 +75,7 @@ TRENDING_TTL = timedelta(hours=1)
 LEAGUE_TTL = timedelta(hours=6)
 ROSTERS_TTL = timedelta(minutes=10)  # changes on every waiver claim
 MATCHUPS_TTL = timedelta(minutes=2)  # live scores during games
+BRACKET_TTL = timedelta(minutes=10)  # settles a round once its last game is scored
 STATE_TTL = timedelta(hours=1)
 # A season's totals move only when a game is played, and a finished season
 # never moves again. This is the slowest-changing thing Sleeper serves.
@@ -122,6 +126,8 @@ class SleeperNFLSource(Protocol):
     def get_matchups(self, league_id: str, week: int) -> list[SleeperMatchup]: ...
 
     def get_matchups_bulk(self, league_id: str, weeks: list[int]) -> Batch[int, list[SleeperMatchup]]: ...
+
+    def get_bracket(self, league_id: str) -> SleeperBracket: ...
 
     def get_nfl_game_lines(
         self,
@@ -247,9 +253,15 @@ class SleeperClient:
         return self._state(NFL)
 
     def forget_league(self, league_id: str) -> int:
-        """Drop the league's rosters, managers, matchups and moves, the user's league lists and football's
+        """Drop the league's rosters, managers, matchups, brackets and moves, the user's league lists and football's
         current week; the catalog, projections and stats are nobody's league and stay."""
-        exact = {f"rosters_{league_id}", f"users_{league_id}", f"state_{NFL}"}
+        exact = {
+            f"rosters_{league_id}",
+            f"users_{league_id}",
+            f"state_{NFL}",
+            f"winners_bracket_{league_id}",
+            f"losers_bracket_{league_id}",
+        }
         weekly = (f"matchups_{league_id}_", f"transactions_{league_id}_", "leagues_")
         return self._api.forget(lambda key: key in exact or key.startswith(weekly))
 
@@ -399,6 +411,19 @@ class SleeperClient:
             weeks, lambda w: f"matchups_{league_id}_{w}", lambda w: f"{BASE_URL}/league/{league_id}/matchups/{w}"
         )
         return Batch(values={w: _matchups(raw) for w, raw in batch.values.items()}, failures=batch.failures)
+
+    def get_bracket(self, league_id: str) -> SleeperBracket:
+        """The league's winners and losers brackets: who plays whom in each playoff round, which the week's
+        matchups do not say — Sleeper keeps the regular season's pairings there for the playoff weeks."""
+        winners, losers = (
+            _bracket(
+                self._api.cached(
+                    f"{side}_bracket_{league_id}", f"{BASE_URL}/league/{league_id}/{side}_bracket", BRACKET_TTL
+                )
+            )
+            for side in ("winners", "losers")
+        )
+        return SleeperBracket(winners=winners, losers=losers)
 
     # ── player data ─────────────────────────────────────────────────
 
@@ -988,6 +1013,39 @@ def _matchups(data: Any) -> list[SleeperMatchup]:
         for entry in data or []
         if isinstance(entry, dict)
     ]
+
+
+def _bracket(data: Any) -> list[BracketMatch]:
+    """A bracket's matches out of Sleeper's rows; a row without a match or round number is no match."""
+    return [
+        BracketMatch(
+            match=int(row["m"]),
+            round=int(row["r"]),
+            first=_team(row.get("t1")),
+            second=_team(row.get("t2")),
+            first_from=_feed(row.get("t1_from")),
+            second_from=_feed(row.get("t2_from")),
+            winner=_team(row.get("w")),
+            loser=_team(row.get("l")),
+            place=_team(row.get("p")),
+        )
+        for row in data or []
+        if isinstance(row, dict) and row.get("m") is not None and row.get("r") is not None
+    ]
+
+
+def _team(value: Any) -> int | None:
+    return int(value) if isinstance(value, int | str) and str(value).isdigit() else None
+
+
+def _feed(value: Any) -> BracketFeed | None:
+    """`{"w": 1}` — the winner of match 1 — or `{"l": 1}`, its loser; None for a side seeded in."""
+    if not isinstance(value, dict):
+        return None
+    for key, won in (("w", True), ("l", False)):
+        if (match := _team(value.get(key))) is not None:
+            return BracketFeed(won=won, match=match)
+    return None
 
 
 def transactions(data: Any) -> list[Transaction]:

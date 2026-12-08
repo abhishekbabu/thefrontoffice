@@ -15,6 +15,7 @@ from support.http import NO_WAIT, FakeSession
 from thefrontoffice.adapters.outbound.cache import DiskCache
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperClient
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError, SleeperUnavailableError
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import BracketFeed
 
 POSITIONS = ("QB", "RB", "WR", "TE", "K", "DEF")
 
@@ -588,6 +589,31 @@ def test_a_week_that_does_not_answer_is_a_failure_not_an_empty_week(tmp_path: Pa
     assert list(weeks.values) == [1]
     with pytest.raises(SleeperAPIError):
         weeks.value(2)
+
+
+def test_a_bracket_reads_each_side_settled_or_fed_from_an_earlier_match(tmp_path: Path) -> None:
+    """Sleeper's rows as it serves them: a seeded side, one fed by a match's winner, one by its loser, a place."""
+    winners = [
+        {"m": 1, "r": 1, "t1": 7, "t2": 13, "w": 7, "l": 13},
+        {"m": 3, "r": 2, "t1": 11, "t2": None, "t2_from": {"w": 1}},
+        {"m": 5, "r": 2, "p": 5, "t1": None, "t2": None, "t1_from": {"l": 1}, "t2_from": {"l": 2}},
+        {"r": 3, "t1": 1},  # no match number: no match
+    ]
+    client, _ = _client(
+        {"/winners_bracket": winners, "/losers_bracket": [{"m": 1, "r": 1, "t1": 2, "t2": 3}]}, tmp_path
+    )
+
+    bracket = client.get_bracket("L1")
+
+    first, fed, placed = bracket.winners
+    assert (first.first, first.second, first.winner, first.loser) == (7, 13, 7, 13)
+    assert (fed.first, fed.second, fed.second_from) == (11, None, BracketFeed(won=True, match=1))
+    assert (placed.place, placed.first_from, placed.second_from) == (
+        5,
+        BracketFeed(won=False, match=1),
+        BracketFeed(won=False, match=2),
+    )
+    assert [(m.first, m.second) for m in bracket.losers] == [(2, 3)]
 
 
 # ── basketball ──────────────────────────────────────────────────────────

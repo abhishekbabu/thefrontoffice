@@ -25,6 +25,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     ScoringFormat,
     SeasonState,
     SeasonStats,
+    SleeperBracket,
     SleeperLeague,
     SleeperMatchup,
     SleeperRoster,
@@ -215,6 +216,15 @@ class FakeSleeper:
     def forget_league(self, league_id: str) -> int:
         self.forgotten.append(league_id)
         return 4
+
+    bracket = SleeperBracket()
+    """The league's playoff brackets: none drawn unless a test sets them."""
+    bracket_error: Exception | None = None
+
+    def get_bracket(self, league_id: str) -> SleeperBracket:
+        if self.bracket_error:
+            raise self.bracket_error
+        return self.bracket
 
     def get_matchups(self, league_id: str, week: int) -> list[SleeperMatchup]:
         self.matchup_fetches += 1

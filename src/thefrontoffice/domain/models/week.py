@@ -516,6 +516,27 @@ class ItemDecision(BaseModel):
         return self
 
 
+BracketStanding = Literal["playing", "awaiting", "pending", "bye", "out"]
+
+
+class BracketSpot(BaseModel):
+    """Where you stand in the league's playoff bracket in a week: the round, and what it holds in place of a
+    settled opponent where it has none."""
+
+    round: str = Field(description="The round, as the league names it: 'Quarterfinals', 'Final, week 1 of 2'.")
+    standing: BracketStanding = Field(
+        description=(
+            "playing a settled opponent; awaiting one another match still decides; pending while a match of your "
+            "own decides where you play; bye, through without a match this round; out, in no match at all."
+        )
+    )
+    consolation: bool = Field(default=False, description="Whether the match is the consolation bracket's.")
+    note: str = Field(
+        default="",
+        description="What stands in for, or beside, the opponent: 'Bye', 'Winner of A vs B', '5th-place game'.",
+    )
+
+
 class WeekRange(BaseModel):
     """Which week a page shows, the week being played, and how far either way the season can be browsed."""
 
@@ -649,6 +670,13 @@ class Summary(BaseModel):
     result: WeekResult | None = Field(
         default=None,
         description="How the week ended for you, once it is settled; None before then, and in a week with no opponent.",
+    )
+    bracket: BracketSpot | None = Field(
+        default=None,
+        description=(
+            "Where you stand in the playoff bracket this week, where the league pairs its playoffs by one: "
+            "None in the regular season, and in a competition that has no bracket."
+        ),
     )
     days: DayRange | None = Field(
         default=None,

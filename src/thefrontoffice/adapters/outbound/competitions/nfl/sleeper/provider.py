@@ -38,6 +38,7 @@ from thefrontoffice.adapters.outbound.competitions.names import NameIndex, norma
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
 from thefrontoffice.adapters.outbound.competitions.nfl import (
     actions,
+    bracket,
     drawer,
     evidence,
     grid,
@@ -575,10 +576,6 @@ class SleeperNFLProvider:
             raise NotFoundError(f"week {week} of the {season} season")
         if week != current:
             matchups = gather.matchups(self.client, league_id, week)
-        if week > current and league.playoff_week_start and week >= league.playoff_week_start:
-            # Sleeper fills the bracket weeks with placeholder pairings until the
-            # regular season ends; a name there is not who you will play.
-            matchups = []
         if week < current:
             rosters = rostered.as_played(gather.records_before(self.client, league_id, week, rosters, league), matchups)
         rosters = rostered.with_lineups(rosters, matchups)
@@ -597,6 +594,7 @@ class SleeperNFLProvider:
             rosters = rostered.best_lineups(rosters, league.starting_slots, projections, players)
         roster = self._mine(rosters, league_id)
         browsing = week != current
+        drawn = bracket.read(self.client, league_id) if league.playoff_week_start else None
         projected = projections_for(fielded(roster), projections, players)
 
         week_state = Week(
@@ -611,7 +609,10 @@ class SleeperNFLProvider:
             roster=roster,
             rosters=rosters,
             names=self.client.get_league_users(league_id),
-            matchups=matchups,
+            # Sleeper keeps the regular season's pairings in a playoff week: the bracket says who plays whom.
+            matchups=bracket.paired(matchups, league, drawn, week),
+            bracket=drawn,
+            carried=bracket.carried(self.client, league, week),
             week=week,
             season=season,
             projections=projections,
@@ -686,15 +687,15 @@ class SleeperNFLProvider:
         )
 
     def _opponents(self, league_id: str, state: Week, first: int, last: int) -> dict[int, Team]:
-        """Your fantasy opponent in each week from `first` to `last`, from the league's schedule; a week whose
-        matchups will not load, or that pairs you with nobody, has none."""
+        """Your fantasy opponent in each week from `first` to `last`, from the league's schedule and, in the playoffs,
+        its bracket; a week whose matchups will not load, or that pairs you with nobody, has none."""
         found = self.client.get_matchups_bulk(league_id, list(range(first, last + 1)))
         if found.failures:
             logger.warning(f"Marking no opponent in weeks {sorted(found.failures)}: their matchups would not load")
         teams = {team.roster_id: team for team in state.rosters}
         opponents: dict[int, Team] = {}
         for week, entries in found.values.items():
-            paired = opponent_of(entries, state.roster.roster_id)
+            paired = opponent_of(bracket.paired(entries, state.league, state.bracket, week), state.roster.roster_id)
             if paired is not None and (team := teams.get(paired[1].roster_id)) is not None:
                 opponents[week] = team
         return opponents
@@ -726,6 +727,12 @@ class SleeperNFLProvider:
             ),
             opponent=self._opponent(state, live),
             result=prompt.settled(state, over=self.scoreboard.over(state.season, state.week)),
+            bracket=bracket.described(
+                state.league,
+                bracket.spot(state.league, state.bracket, state.roster.roster_id, state.week),
+                state.week,
+                {team.roster_id: state.team_name(team) for team in state.rosters},
+            ),
             actions=to_do,
             window=self._window(state, self.scoreboard.games(state)),
             weeks=WeekRange(

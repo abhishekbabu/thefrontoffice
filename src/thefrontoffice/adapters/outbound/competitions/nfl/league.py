@@ -16,12 +16,12 @@ from typing import Literal
 
 from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
 from thefrontoffice.adapters.outbound.competitions import places
+from thefrontoffice.adapters.outbound.competitions.nfl import bracket
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import SNAP_POSITIONS, misses, season_lines
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import lineup_points
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Game,
     LeagueMove,
-    Matchup,
     NFLSource,
     Projection,
     Team,
@@ -30,7 +30,12 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     open_spots,
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.outcomes import UNDER_WAY
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, playoff_round, season_end
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
+    FANTASY_POSITIONS,
+    bracket_round,
+    playoff_round,
+    season_end,
+)
 from thefrontoffice.adapters.outbound.competitions.nfl.week import (
     Scoreboard,
     Week,
@@ -103,31 +108,41 @@ def _season_rows(client: NFLSource, state: Week, schedule: Mapping[int, Sequence
     by_week = client.get_matchups_bulk(state.league.league_id, weeks)
     by_roster = {r.roster_id: r for r in state.rosters}
 
+    mine = state.roster.roster_id
+    names = {team.roster_id: state.team_name(team) for team in state.rosters}
     rows: list[ScheduleRow] = []
     for week in weeks:
         loaded = week not in by_week.failures
         # The week being played is read from the matchups the week page reads, so the two
         # cannot show different scores for it: the bulk read is a separate fetch, cached apart.
+        # A playoff week is paired by the bracket: Sleeper keeps the regular season's pairings there.
         sides = (
-            state.matchup if week == state.week else opponent_of(by_week.values.get(week, []), state.roster.roster_id)
+            state.matchup
+            if week == state.week
+            else opponent_of(bracket.paired(by_week.values.get(week, []), state.league, state.bracket, week), mine)
         )
         opponent = by_roster.get(sides[1].roster_id) if sides else None
-
         playoff = playoff_round(state.league, week)
-        if playoff and week > state.week:
-            # Sleeper fills the bracket weeks with placeholder pairings until
-            # the regular season ends; a name there is not who you will play.
-            opponent = None
+        found = bracket.described(state.league, bracket.spot(state.league, state.bracket, mine, week), week, names)
+        # A round of two weeks is won on its total, so its last week carries the ones before it.
+        carried = bracket.summed(by_week.values.get(w, []) for w in bracket.earlier_weeks(state.league, week))
+        score = (
+            (sides[0].points + carried.get(mine, 0.0), sides[1].points + carried.get(sides[1].roster_id, 0.0))
+            if sides
+            else None
+        )
+        decides = (at := bracket_round(state.league, week)) is None or at[1] == at[2]
         rows.append(
             ScheduleRow(
                 label=f"Week {week}",
                 week=week,
                 date=week_dates(schedule.get(week, [])),
                 opponent=state.names.get(opponent.owner_id, "") if opponent else "",
-                detail=playoff or (opponent.record if opponent else "bye" if loaded else UNLOADED),
-                result=_result(sides, week, state.week),
+                detail=" · ".join(filter(None, (playoff, found.note if found else "")))
+                or (opponent.record if opponent else "bye" if loaded else UNLOADED),
+                result=_result(score, week, state.week),
                 marks=["Trade deadline"] if week == state.league.trade_deadline else [],
-                outcome=_outcome(sides, week, state.week),
+                outcome=_outcome(score, week, state.week) if decides else None,
                 is_current=week == state.week,
                 playoffs=bool(playoff),
             )
@@ -166,25 +181,24 @@ def deadline(state: Week) -> list[Stat]:
     return [Stat(label="Trade deadline", value=f"Week {last} · {when}", tone="warning" if weeks <= 1 else "neutral")]
 
 
-def _result(sides: tuple[Matchup, Matchup] | None, week: int, current: int) -> str:
+def _result(score: tuple[float, float] | None, week: int, current: int) -> str:
     """The score, and only once there is one: final for a week played, so far for the week being played.
 
     A future week is not 0-0, and nor is the week being played before anybody has scored.
     """
-    if week > current or sides is None:
+    if week > current or score is None:
         return ""
-    mine, theirs = sides
-    if week == current and not (mine.points or theirs.points):
+    mine, theirs = score
+    if week == current and not (mine or theirs):
         return ""
-    return f"{mine.points:.2f}-{theirs.points:.2f}"
+    return f"{mine:.2f}-{theirs:.2f}"
 
 
-def _outcome(sides: tuple[Matchup, Matchup] | None, week: int, current: int) -> Outcome | None:
+def _outcome(score: tuple[float, float] | None, week: int, current: int) -> Outcome | None:
     """How a played week ended; None for one still to come, or a bye."""
-    if week >= current or sides is None:
+    if week >= current or score is None:
         return None
-    mine, theirs = sides
-    return outcome(mine.points, theirs.points)
+    return outcome(*score)
 
 
 def _standings(state: Week) -> list[StandingRow]:

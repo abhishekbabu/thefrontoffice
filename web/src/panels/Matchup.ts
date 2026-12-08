@@ -259,7 +259,9 @@ const MatchupPanelNoDeps = Html.component({
         league,
         meta: [
           shown?.weeks ? undated(shown.window) : shown?.window,
-          shown?.opponent && `vs ${shown.opponent.name}`,
+          shown?.bracket?.round,
+          // In the playoffs the bracket says what stands in for an opponent: a bye, a match still to decide it.
+          shown?.opponent ? `vs ${shown.opponent.name}` : shown?.bracket?.note,
           league.detail,
         ]
           .filter(Boolean)
@@ -433,6 +435,7 @@ const MatchupPanelNoDeps = Html.component({
                     StatList(h, { stats: shown.fixtures, class: "px-4 py-1" }),
                   ),
                 !shown.opponent &&
+                  !shown.bracket &&
                   Badge(h, { variant: "muted", appearance: "label" }).children(
                     `No opponent this ${competition.week_word ?? "week"}`,
                   ),

@@ -27,6 +27,7 @@ const summary = (extra: Partial<Summary>): Summary => ({
   days: null,
   contest: null,
   result: null,
+  bracket: null,
   ...extra,
 });
 
@@ -451,6 +452,35 @@ describe("a points week's score card", () => {
         yield* TestHost.settle;
 
         assert.include(play.root.text(), "↳ Start X over Y");
+      }),
+    );
+  });
+});
+
+describe("a playoff week", () => {
+  const competition = competitionOf({ key: "nfl" });
+  const props = Effect.map(Router.props(AppRoute), ({ route }) => ({ competition, league: leagueOf("L1"), route }));
+
+  it.layer(page("/nfl/L1"), { buildPerTest: true })("with no opponent", (it) => {
+    it.effect("says what the bracket holds in its place, and not that there is none", () =>
+      Effect.gen(function* () {
+        server.use(
+          http.get("*/api/capabilities", () => HttpResponse.json({ ai: false })),
+          http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
+          http.get("*/week", () =>
+            HttpResponse.json(
+              summary({ bracket: { round: "Quarterfinals", standing: "bye", consolation: false, note: "Bye" } }),
+            ),
+          ),
+        );
+
+        const play = yield* HtmlPlay.make(MatchupPanel, props);
+
+        yield* TestHost.settle;
+
+        assert.include(play.root.text(), "Quarterfinals · Bye");
+
+        assert.notInclude(play.root.text(), "No opponent");
       }),
     );
   });
