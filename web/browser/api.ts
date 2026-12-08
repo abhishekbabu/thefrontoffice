@@ -88,6 +88,7 @@ const WEEK: Summary = {
   categories: [],
   contest: null,
   result: null,
+  bracket: null,
   weeks: null,
   days: null,
   budget: [],

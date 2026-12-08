@@ -66,6 +66,19 @@ def playoff_round(rules: LeagueRules, week: int) -> str:
     return brackets.round_name(_round_lengths(rules), start, week)
 
 
+def bracket_round(rules: LeagueRules, week: int) -> tuple[int, int, int] | None:
+    """The bracket round a week is in, counted from 1, which of its weeks, and how many it has; None outside one.
+
+    Sleeper numbers its bracket's rounds the same way: a two-week final is one round, its weeks 16 and 17.
+    """
+    lengths = _round_lengths(rules)
+    at = brackets.round_at(lengths, rules.playoff_week_start, week) if rules.playoff_week_start else None
+    if at is None:
+        return None
+    number, nth = at
+    return number, nth, lengths[number - 1]
+
+
 RULED_OUT = {
     "OUT": "is ruled out",
     "IR": "is on injured reserve",

@@ -190,6 +190,38 @@ class SleeperMatchup:
 
 
 @dataclass(frozen=True)
+class BracketFeed:
+    """Where a side of a bracket match not yet settled comes from (`t1_from`): the winner or the loser of `match`."""
+
+    won: bool
+    match: int
+
+
+@dataclass(frozen=True)
+class BracketMatch:
+    """One match of a playoff bracket (`m`, `r`, `t1`, `t2`, `w`, `l`, `p`)."""
+
+    match: int
+    round: int
+    first: int | None = None
+    second: int | None = None
+    first_from: BracketFeed | None = None
+    second_from: BracketFeed | None = None
+    winner: int | None = None
+    loser: int | None = None
+    place: int | None = None
+    """The finishing place it decides — 1 the final, 3 third — or None for a round on the way."""
+
+
+@dataclass(frozen=True)
+class SleeperBracket:
+    """A league's playoffs: the winners bracket and the losers (consolation) bracket. Empty before Sleeper draws them."""
+
+    winners: list[BracketMatch] = field(default_factory=list)
+    losers: list[BracketMatch] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class TrendingPlayer:
     player_id: str
     count: int

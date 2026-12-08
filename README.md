@@ -299,7 +299,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   players and your opponent's in it, with the week's byes (FPL: blanks) on one
   line; a game opens to them. NBA builds your season from each week's Yahoo
   scoreboard: categories won-lost-tied, or points in a points league, with the
-  playoff rounds named from the league's bracket.
+  playoff rounds named from the league's bracket. NFL pairs its playoff weeks from Sleeper's bracket, not its
+  matchups: a bye, or the winner of a match still to play, in place of an opponent; a two-week round scored on its total.
 - **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record (with
   Sleeper's median game where the league plays it), all-play record (against every team every week), luck (wins over
   the all-play rate) and lineup % (your lineups against the best from the same players: starts in a category league,

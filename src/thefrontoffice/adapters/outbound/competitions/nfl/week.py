@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cached_property
 
+from thefrontoffice.adapters.outbound.competitions.brackets import Bracket
 from thefrontoffice.adapters.outbound.competitions.dates import day_month, parse_day, span, weekday_day_month
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
 from thefrontoffice.adapters.outbound.competitions.news import PlayerNews
@@ -43,7 +44,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     by_club,
     kicked_off,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import ruled_out
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import bracket_round, ruled_out
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import HurtTeammates
 from thefrontoffice.adapters.outbound.platforms.espn import types as espn
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
@@ -150,6 +151,12 @@ class Week:
     past: Mapping[int, Mapping[str, float]] = field(default_factory=dict)
     """What Sleeper projected each player for each week already played, by week: what a slump measures his games
     against (`slump.slump`). Empty wherever they would not load."""
+    bracket: Bracket | None = None
+    """The league's playoff bracket, which pairs a playoff week's `matchups` (`bracket.paired`); None where it would
+    not load, and in a league that has not drawn one."""
+    carried: Mapping[int, float] = field(default_factory=dict)
+    """What each team scored in its playoff round's earlier weeks, by roster: a two-week round is won on its
+    total. Empty in a round's first week and outside the playoffs."""
 
     @property
     def is_past(self) -> bool:
@@ -241,6 +248,24 @@ class Week:
         if self.matchup is None:
             return None
         return next((team for team in self.rosters if team.roster_id == self.matchup[1].roster_id), None)
+
+    @property
+    def score(self) -> tuple[float, float] | None:
+        """Your points and your opponent's, over the playoff round so far where it runs two weeks (`carried`) and
+        this week's alone anywhere else; None with no opponent."""
+        if self.matchup is None:
+            return None
+        mine, theirs = self.matchup
+        return (
+            mine.points + self.carried.get(mine.roster_id, 0.0),
+            theirs.points + self.carried.get(theirs.roster_id, 0.0),
+        )
+
+    @property
+    def decides(self) -> bool:
+        """Whether the matchup is settled when this week ends: not in a playoff round's earlier weeks."""
+        at = bracket_round(self.league, self.week)
+        return at is None or at[1] == at[2]
 
     def team_name(self, team: Team) -> str:
         return team_name(self.names, team)
