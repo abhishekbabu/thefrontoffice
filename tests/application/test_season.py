@@ -21,6 +21,7 @@ from thefrontoffice.application.season import (
 from thefrontoffice.domain.models import (
     Build,
     Fixture,
+    PerceivedMarket,
     SeasonInput,
     Stat,
     TeamRecord,
@@ -296,12 +297,18 @@ def _trade(
 
 class _Market:
     def __init__(
-        self, *options: TradeOption, season: SeasonInput = RACE, regular_weeks: int = 3, window: TradeWindow = OPEN
+        self,
+        *options: TradeOption,
+        season: SeasonInput = RACE,
+        regular_weeks: int = 3,
+        window: TradeWindow = OPEN,
+        perceived: PerceivedMarket | None = None,
     ) -> None:
         self.options = options
         self.season = season
         self.regular_weeks = regular_weeks
         self.window = window
+        self.perceived = perceived
         self.searched = False
 
     def trade_window(self, league_id: str) -> TradeWindow:
@@ -313,7 +320,13 @@ class _Market:
     def trade_market(self, league_id: str, build: Build | None = None) -> TradeMarket | None:
         self.build = build
         self.searched = True
-        return TradeMarket(season=self.season, options=self.options, regular_weeks=self.regular_weeks, playoff_weeks=3)
+        return TradeMarket(
+            season=self.season,
+            options=self.options,
+            regular_weeks=self.regular_weeks,
+            playoff_weeks=3,
+            perceived=self.perceived,
+        )
 
 
 def test_the_trades_are_priced_under_the_leagues_build_and_say_so() -> None:
@@ -364,6 +377,27 @@ def test_what_a_trade_hands_the_other_side_is_counted() -> None:
     [idea] = MarketEngine(_Market(_trade("b", mine=115, theirs=110))).trades("L1").ideas
 
     assert idea.their_playoffs_change > 0
+
+
+def test_a_trade_giving_a_late_name_for_a_star_is_never_listed_however_much_it_does_for_you() -> None:
+    names = PerceivedMarket(ranks={"x": 55.0, "star": 8.0, "peer": 50.0}, rostered=130)
+    star = _trade("b", mine=125, theirs=101, get="Star")
+    peer = _trade("c", mine=106, theirs=101, get="Peer")
+
+    ideas = MarketEngine(_Market(star, peer, perceived=names)).trades("L1").ideas
+
+    assert [i.receiving_ids for i in ideas] == [["peer"]]
+    assert ideas[0].acceptance is not None and ideas[0].acceptance.likelihood == "likely"
+
+
+def test_a_trade_they_might_take_is_listed_after_those_they_would() -> None:
+    names = PerceivedMarket(ranks={"x": 55.0, "reach": 28.0, "peer": 50.0}, rostered=130)
+    reach = _trade("b", mine=120, theirs=101, get="Reach")
+    peer = _trade("c", mine=106, theirs=101, get="Peer")
+
+    ideas = MarketEngine(_Market(reach, peer, perceived=names)).trades("L1").ideas
+
+    assert [i.acceptance.likelihood for i in ideas if i.acceptance] == ["likely", "maybe"]
 
 
 def test_no_market_is_no_trades() -> None:

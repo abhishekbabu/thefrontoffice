@@ -13,6 +13,7 @@ from thefrontoffice.domain.models import (
     Build,
     CategoryFit,
     Fixture,
+    PerceivedMarket,
     SeasonInput,
     Shopping,
     TeamNeeds,
@@ -58,9 +59,10 @@ def _target(
 
 
 class _Shop:
-    def __init__(self, *options: TradeOption, closed: bool = False) -> None:
+    def __init__(self, *options: TradeOption, closed: bool = False, perceived: PerceivedMarket | None = None) -> None:
         self.options = options
         self.closed = closed
+        self.perceived = perceived
         self.asked: list[tuple[str, str | None]] = []
 
     def shop_market(
@@ -70,7 +72,14 @@ class _Shop:
         self.build = build
         if self.closed:
             return None
-        return TradeMarket(season=RACE, options=self.options, regular_weeks=3, playoff_weeks=0, measure="categories")
+        return TradeMarket(
+            season=RACE,
+            options=self.options,
+            regular_weeks=3,
+            playoff_weeks=0,
+            measure="categories",
+            perceived=self.perceived,
+        )
 
 
 NEEDS = TeamNeeds(team_id="b", team="B", format="categories", weak=["FT%"], spare=["AST"])
@@ -103,8 +112,22 @@ def test_two_ways_to_get_the_same_player_are_one_target_the_better_for_you() -> 
     assert target.idea.giving_ids == ["x", "z"]
 
 
-def test_a_trade_the_other_side_gains_nothing_from_is_no_target() -> None:
-    assert _shop(_Shop(_target(115, theirs=0.0))).targets == []
+def test_a_trade_the_other_sides_lineup_loses_on_is_no_target() -> None:
+    assert _shop(_Shop(_target(115, theirs=-0.5))).targets == []
+
+
+def test_a_trade_the_other_side_gains_nothing_from_is_a_maybe_listed_after_the_likely() -> None:
+    found = _shop(_Shop(_target(115, get="even", theirs=0.0), _target(108, get="gains")))
+
+    assert [t.idea.receiving_ids for t in found.targets] == [["gains"], ["even"]]
+    assert [t.idea.acceptance.likelihood for t in found.targets if t.idea.acceptance] == ["likely", "maybe"]
+
+
+def test_a_target_whose_names_they_would_never_give_is_dropped() -> None:
+    star = PerceivedMarket(ranks={"x": 60.0, "star": 5.0, "peer": 58.0}, rostered=130)
+    found = _shop(_Shop(_target(120, get="star"), _target(106, get="peer"), perceived=star))
+
+    assert [t.idea.receiving_ids for t in found.targets] == [["peer"]]
 
 
 def test_a_shop_lists_a_bounded_number_of_targets() -> None:

@@ -1278,6 +1278,32 @@ export interface components {
              */
             lost: number | null;
         };
+        /**
+         * Acceptance
+         * @description Whether the other side would take a trade, and why: carried in a word, not a colour.
+         */
+        Acceptance: {
+            /**
+             * Likelihood
+             * @enum {string}
+             */
+            likelihood: "likely" | "maybe" | "long_shot";
+            /**
+             * Reasons
+             * @description Why, the deciding reason first: 'they give a top-10 name for a top-60', 'their lineup loses 0.07 categories a week'.
+             */
+            reasons: string[];
+            /**
+             * Gap
+             * @description What they give up in perceived price beyond what they get, 1 being the pool's first name; null where the platform publishes no signal to price names on.
+             */
+            gap: number | null;
+            /**
+             * Tolerated
+             * @description The widest gap the league's managers take, from its completed trades where any.
+             */
+            tolerated: number | null;
+        };
         /** @enum {string} */
         Access: "live" | "ok" | "expired" | "capture";
         /**
@@ -5977,6 +6003,8 @@ export interface components {
              * @description The players in it whose own games move their price off their projection, and why, each said on the first trade he is in.
              */
             form: components["schemas"]["Stat"][];
+            /** @description Whether the other side would take it: on the names each side gives, and on their weeks. */
+            acceptance: components["schemas"]["Acceptance"] | null;
         };
         /**
          * TradeLog

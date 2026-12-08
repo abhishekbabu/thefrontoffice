@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     YahooLeague,
     YahooLine,
     YahooPlayer,
+    YahooSignals,
     YahooTeam,
     YahooTransaction,
 )
@@ -216,6 +217,11 @@ class FakeYahoo:
         self.waiting: list[YahooTransaction] = []
         """Your team's claims and offers still waiting."""
         self.waiting_error: Exception | None = None
+        self.ranked: dict[str, YahooSignals] = {}
+        """How Yahoo places each player across its leagues, by key; nobody it names reads as unranked."""
+        self.signals_error: Exception | None = None
+        self.signalled: list[tuple[str, ...]] = []
+        """Every lookup of signals by key."""
 
     def get_user_team(self) -> YahooTeam:
         return YahooTeam(
@@ -361,6 +367,13 @@ class FakeYahoo:
             raise self.averages_error
         held = {p.player_key for p in self.roster(team_key)}
         return {k: v for k, v in self.lines.get(average, {}).items() if k in held}
+
+    def signals(self, player_keys: list[str]) -> dict[str, YahooSignals]:
+        """The `ranked` of these players; nobody it holds none for."""
+        self.signalled.append(tuple(player_keys))
+        if self.signals_error:
+            raise self.signals_error
+        return {key: found for key, found in self.ranked.items() if key in player_keys}
 
     def transactions(self) -> list[YahooTransaction]:
         if self.moves_error:

@@ -7,6 +7,7 @@ import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Acceptance } from "@/components/league/trades/acceptance";
 import { Button } from "@/components/ui/controls/button";
 import { IconButton } from "@/components/ui/controls/icon-button";
 import { Select } from "@/components/ui/controls/select";
@@ -247,6 +248,10 @@ function Called<M>(h: Html.H<M>, verdict: OfferVerdict) {
 
   return h.div.class("flex flex-col gap-2").children(
     Verdict(h, { label, variant, reason: reason(verdict) }),
+    verdict.idea.acceptance &&
+      h.div
+        .class("flex items-center gap-2")
+        .children(Meta(h).children(`Would ${verdict.idea.team} take it?`), Acceptance(h, { key: "offer", idea: verdict.idea })),
     verdict.untouchable.length > 0 &&
       Meta(h, { class: "text-warn" }).children(`Untouchable: ${verdict.untouchable.join(", ")}`),
     verdict.fit.length > 0 &&
@@ -265,7 +270,8 @@ export function reason(verdict: OfferVerdict): string {
     `${signed(idea.points, digits)} ${unit}/wk now`,
     idea.playoff_points != null && `${signed(idea.playoff_points, digits)} ${unit}/wk playoffs`,
     `${signed(idea.total, digits)} ${unit} rest of season`,
-    `${idea.team} ${signed(idea.their_points, digits)} ${unit}/wk`,
+    // Their side is the acceptance pill's to say, where the offer was judged for it.
+    !idea.acceptance && `${idea.team} ${signed(idea.their_points, digits)} ${unit}/wk`,
   ];
 
   return parts.filter(Boolean).join(" · ");
@@ -297,7 +303,12 @@ function CounterList<M>(h: Html.H<M>, found: Counters) {
         .key(`${idea.giving_ids.join()}-${idea.receiving_ids.join()}`)
         .class("flex flex-col rounded-md bg-muted px-2.5 py-1.5 text-[12.5px]")
         .children(
-          h.span.children(`Give ${idea.giving.join(", ")} · get ${idea.receiving.join(", ")}`),
+          h.span
+            .class("flex flex-wrap items-center gap-2")
+            .children(
+              `Give ${idea.giving.join(", ")} · get ${idea.receiving.join(", ")}`,
+              Acceptance(h, { key: `counter-${idea.giving_ids.join()}-${idea.receiving_ids.join()}`, idea }),
+            ),
           Meta(h, { class: "tabular-nums" }).children(gained(idea, found)),
           pitch.length > 0 && Meta(h).children(pitch.join(" · ")),
         ),

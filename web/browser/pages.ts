@@ -160,6 +160,7 @@ const TRADES: Answer<`${typeof AT}/trades`> = {
       playoff_points: null,
       total: 5.3,
       their_playoffs: 0.55,
+      acceptance: null,
       pickup: "",
       form: [],
     },

@@ -102,11 +102,15 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   they ended it (Yahoo's `roster;week=N`, cached 7 days), each player with his
   line in the league's categories or his fantasy points.
 - **Trades**: near-even offers that start for you, one a row: give, get, the
-  partner and why he might accept, and what each does to your regular season,
+  partner and whether he would accept (Likely, Maybe, Long shot; why on hover), and what each does to your regular season,
   your playoff weeks, your total and your playoff odds. Ranked by the odds, or
   once those are 80%+ by the total: points over every regular-season week left
   plus each playoff week weighed by the odds. None that lose points both before
-  and in the playoffs; the ranked column is marked. Pricing notes are on hover.
+  and in the playoffs, and no long shot; the likelier listed first, the ranked column marked. Pricing notes are on hover.
+  Acceptance is the worse of names and weeks: each player's perceived rank (Yahoo: the median of its O-rank, his
+  season's rank and his average draft pick; none on Sleeper) priced e^(−4·rank/rostered), a side its best plus half
+  the rest, against the widest gap the league's completed trades crossed (0.15–0.45, 0.3 with none); and, for a
+  manager still in the race (5%+ odds), his lineup's gain over every week left.
   An NFL player is priced at his projection pulled halfway toward his recent
   scoring (at most 30% either way); after a role change, the games since count
   by their number, games / (games + 4), so two big games move his price a third
@@ -137,14 +141,15 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   10-team league. **Got an offer?** (NBA, NFL) prices an offer received —
   one form: team, they give, you give — the same way, unfiltered: accept
   where a found trade would be offered, decline where it costs the odds (or, once
-  safe, the total), close otherwise; in categories, each category's weekly chance
+  safe, the total), close otherwise, with whether they would take it beside the call; in categories, each category's weekly chance
   and its move, and any untouchable it asks for. Under the call, up to 5 counters: an add-on
   of theirs asked, one more of yours for one more of theirs, or yours in place of an untouchable
   (never giving one), priced and ranked as found trades, both sides gaining; each pitched on
   the partner's needs — weak margins it lifts (2+ points of a category's weekly chance, 0.5+
   points a week at a position) and a spot freed for a player due back. **Shop a player** (NBA, NFL)
-  lists, for one of yours, up to 8 trades giving him, with every team or one, that both sides gain on
-  (12 at most priced), each called as an offer would be, accepts first, and pitched the same way; an
+  lists, for one of yours, up to 8 trades giving him, with every team or one, that your weeks gain on and theirs
+  lose nothing on, no long shot (12 at most priced), each called as an offer would be, accepts first, the likelier
+  first among them, and pitched the same way; an
   untouchable is never shopped. The Trades page opens on it, shopping your sell-high whose last games run
   furthest over his season (`?shop=<id>` names another, `?team=<id>` one team). Under it the **Needs map**
   ranks every team by how its Spare meets your Short and its Short your Spare (up to 3); a row shops with

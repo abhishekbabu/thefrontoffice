@@ -128,6 +128,23 @@ def averaged_xml(key: str, coverage: str, stats: dict[str, str], points: str = "
     )
 
 
+def signalled_xml(key: str, *, original: int = 0, seasons: dict[int, int] | None = None, pick: str = "") -> str:
+    """A player carrying his ranks and draft figures, as a response asked for with `out=ranks,draft_analysis`
+    lists him: Yahoo's rank, each season's, and his average pick, each left out where not given."""
+    ranks = (
+        f"<player_rank><rank_type>OR</rank_type><rank_value>{original}</rank_value></player_rank>" if original else ""
+    ) + "".join(
+        f"<player_rank><rank_type>S</rank_type><rank_value>{rank}</rank_value><rank_season>{season}</rank_season>"
+        "</player_rank>"
+        for season, rank in (seasons or {}).items()
+    )
+    drafted = f"<draft_analysis><average_pick>{pick}</average_pick></draft_analysis>" if pick else ""
+    return (
+        f"<player><player_key>{key}</player_key><name><full>Player {key}</full></name>"
+        f"<player_ranks>{ranks}</player_ranks>{drafted}</player>"
+    )
+
+
 def league_players_xml(*players: str) -> str:
     """A league's players response listing these player elements."""
     return f"<fantasy_content><league><players>{''.join(players)}</players></league></fantasy_content>"

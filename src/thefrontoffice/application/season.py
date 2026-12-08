@@ -14,13 +14,14 @@ import logging
 import math
 import random
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from statistics import NormalDist
 
 from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.results import WORTH, result
 from thefrontoffice.domain.models import (
+    LIKELIHOODS,
     Fixture,
     PlayoffOdds,
     SeasonInput,
@@ -31,6 +32,8 @@ from thefrontoffice.domain.models import (
     TradeOption,
     TradeRank,
     Trades,
+    by_names,
+    judge,
     outcome,
 )
 from thefrontoffice.domain.ports import SeasonProvider, TradeMarketProvider
@@ -255,7 +258,9 @@ class MarketEngine:
         """The trades that would do most for you, best first; none past the deadline.
 
         A manager will take a trade near even in worth if it helps his
-        starters, or if he has no playoff place left to chase. Which do most
+        starters, or if he has no playoff place left to chase — and never one
+        giving a bigger name for a smaller (`judge`): the likelier to be taken
+        are listed first. Which do most
         for you depends on where you stand: a team on the bubble needs its
         playoff chance, and a team already safe needs points — in the regular
         season left, for its seed, and in the playoff weeks, which the season's
@@ -281,24 +286,22 @@ class MarketEngine:
                 return _total(market, option.points, option.playoff_points, before.playoffs)
             return option.points
 
-        their_least = MIN_THEIR_GAIN if market.least_their_gain is None else market.least_their_gain
         clinched = before.playoffs >= CLINCHED
         acceptable = [
             option
             for option in market.options
-            if (option.their_points >= their_least or chances.get(option.team_id, 0.0) < OUT_OF_IT)
-            and not (clinched and _depth_for_nothing(option))
+            if plausible(market, option, chances) and not (clinched and _depth_for_nothing(option))
         ]
         tried = sorted(_per_team(acceptable, for_you), key=lambda option: -for_you(option))[:TRADES_TRIED]
         logger.info(f"Pricing {len(tried)} of {len(market.options)} trades against the playoff race")
         names = {t.team_id: t.name for t in market.season.teams}
         ideas = [priced(market, before, option, names) for option in tried]
         total_least = MIN_TOTAL_GAIN if market.least_total_gain is None else market.least_total_gain
-        worth = [idea for idea in ideas if worth_offering(idea, total_least)]
+        worth = [idea for idea in ideas if worth_offering(idea, total_least) and not long_shot(idea)]
         if safe:
-            shown = sorted(worth, key=lambda idea: (-idea.total, -idea.playoffs_change))
+            shown = sorted(worth, key=lambda idea: (likeliness(idea), -idea.total, -idea.playoffs_change))
         else:
-            shown = sorted(worth, key=lambda idea: (-idea.playoffs_change, -idea.points))
+            shown = sorted(worth, key=lambda idea: (likeliness(idea), -idea.playoffs_change, -idea.points))
         ranked_by: TradeRank = "total" if safe else "playoffs_change"
         return _said_once(shown[:TRADES_SHOWN]).model_copy(
             update={
@@ -372,6 +375,31 @@ def worth_offering(idea: TradeIdea, total_least: float) -> bool:
     return idea.total >= total_least and idea.playoffs_change > -MIN_TRADE_CHANGE
 
 
+def their_least(market: TradeMarket) -> float:
+    """What a week the other side's lineup must gain for him to say yes, in the market's measure."""
+    return MIN_THEIR_GAIN if market.least_their_gain is None else market.least_their_gain
+
+
+def plausible(market: TradeMarket, option: TradeOption, chances: Mapping[str, float], *, gaining: bool = True) -> bool:
+    """Whether the other side might take it, read before it is played out: no long shot on names, and — for a
+    manager still chasing a place — a lineup that gains (`gaining`, as a trade found must), or at least does not
+    lose (a player shopped, which is pitched to them rather than found for them)."""
+    if by_names(market.perceived, option.receiving_ids, option.giving_ids) == "long_shot":
+        return False
+    least = their_least(market)
+    out = chances.get(option.team_id, 0.0) < OUT_OF_IT
+    return out or (option.their_points >= least if gaining else option.their_points > -least)
+
+
+def long_shot(idea: TradeIdea) -> bool:
+    return idea.acceptance is not None and idea.acceptance.likelihood == "long_shot"
+
+
+def likeliness(idea: TradeIdea) -> int:
+    """Where an idea sorts on acceptance: likely first, an idea never judged with them."""
+    return LIKELIHOODS.index(idea.acceptance.likelihood) if idea.acceptance is not None else 0
+
+
 def priced(market: TradeMarket, before: PlayoffOdds, option: TradeOption, names: dict[str, str]) -> TradeIdea:
     season = market.season
     after = simulate_season(
@@ -385,6 +413,17 @@ def priced(market: TradeMarket, before: PlayoffOdds, option: TradeOption, names:
     def chance(odds: PlayoffOdds) -> float:
         return next((t.playoffs for t in odds.teams if t.team_id == option.team_id), 0.0)
 
+    their_before, their_after = chance(before), chance(after)
+    acceptance = judge(
+        market.perceived,
+        they_give=option.receiving_ids,
+        they_get=option.giving_ids,
+        their_points=option.their_points,
+        their_least=their_least(market),
+        their_playoffs_change=their_after - their_before,
+        out_of_it=their_before < OUT_OF_IT,
+        unit="categories" if market.measure == "categories" else "pts",
+    )
     return TradeIdea(
         team_id=option.team_id,
         team=names.get(option.team_id, option.team_id),
@@ -394,14 +433,15 @@ def priced(market: TradeMarket, before: PlayoffOdds, option: TradeOption, names:
         receiving_ids=list(option.receiving_ids),
         playoffs=after.playoffs,
         playoffs_change=after.playoffs - before.playoffs,
-        their_playoffs_change=chance(after) - chance(before),
+        their_playoffs_change=their_after - their_before,
         points=option.points,
         their_points=option.their_points,
         playoff_points=option.playoff_points,
         total=_total(market, option.points, option.playoff_points, after.playoffs),
-        their_playoffs=chance(before),
+        their_playoffs=their_before,
         pickup=option.pickup,
         form=list(option.form),
+        acceptance=acceptance,
     )
 
 

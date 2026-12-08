@@ -32,18 +32,20 @@ from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource, once
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague, YahooPlayer
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
     Build,
     CompetitionContext,
     Offer,
+    PerceivedMarket,
     TeamNeeds,
     TeamRecord,
     TradeLog,
     TradeMarket,
     TradeProposal,
     TradeWindow,
+    blended,
 )
 
 logger = logging.getLogger(__name__)
@@ -295,7 +297,39 @@ def _league(
             for category, scored in zip(rules.categories, categories, strict=False)
             if build is not None and category.name in build.punted
         ),
+        perceived=perceived(yahoo, rosters, rules.roster_size) if pricing else None,
     )
+
+
+def perceived(
+    yahoo: YahooSource, rosters: Mapping[str, Sequence[YahooPlayer]], roster_size: int
+) -> PerceivedMarket | None:
+    """How the league's managers see its players: each rostered or lately traded one's perceived rank, the median
+    of Yahoo's own rank, his season's and where drafts took him (`blended`), and the trades the league has completed,
+    each side as one team gave it. None where Yahoo's figures would not load: a trade is then read on weeks alone."""
+    try:
+        trades = [move for move in yahoo.transactions() if move.kind == "trade"]
+    except FrontOfficeError as e:
+        logger.warning(f"Reading what managers accept without the league's trades, which would not load: {e}")
+        trades = []
+    completed = []
+    for move in trades:
+        sides: dict[str, list[str]] = {}
+        for moved in move.players:
+            sides.setdefault(moved.source_key or moved.source, []).append(moved.player_key)
+        if len(sides) == 2:
+            first, second = sides.values()
+            completed.append((tuple(first), tuple(second)))
+    keys = [p.player_key for roster in rosters.values() for p in roster]
+    keys += [pid for side in completed for ids in side for pid in ids]
+    try:
+        signals = yahoo.signals(keys)
+    except FrontOfficeError as e:
+        logger.warning(f"Reading trades on weeks alone, without Yahoo's ranks, which would not load: {e}")
+        return None
+    ranks = {key: rank for key, found in signals.items() if (rank := blended(found.ranks)) is not None}
+    held = sum(len(roster) for roster in rosters.values())
+    return PerceivedMarket(ranks=ranks, rostered=roster_size * len(rosters) or held, completed=tuple(completed))
 
 
 DOUBT_DELAY = timedelta(days=7)

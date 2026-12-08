@@ -182,6 +182,8 @@ class YahooRead:
             return "pending moves" if ";" in query else "moves"
         if head == "players" and self.player_keys and "/stats" in query:
             return "averages"
+        if head == "players" and "out=ranks" in query:
+            return "ranks"
         return head
 
     @property
@@ -473,6 +475,27 @@ def by_keys(league_key: str, player_keys: list[str]) -> YahooRead:
         standing=True,
         trust=ROSTER_TRUST,
     )
+
+
+SIGNALS_TTL = timedelta(hours=6)
+"""Yahoo's ranks move once a game night, its draft figures not at all once the season starts."""
+SIGNALS_TRUST: timedelta | None = timedelta(days=2)
+"""A name's standing moves over weeks: two days old, it still prices a trade the same."""
+
+
+def signals(league_key: str, player_keys: list[str]) -> list[YahooRead]:
+    """How Yahoo places these players across all its leagues — its own rank, the season's, where drafts took them
+    (`out=ranks,draft_analysis`) — whoever holds them: a read per `PAGE` of keys."""
+    return [
+        YahooRead(
+            f"players;player_keys={','.join(batch)};out=ranks,draft_analysis",
+            SIGNALS_TTL,
+            league=league_key,
+            player_keys=tuple(batch),
+            trust=SIGNALS_TRUST,
+        )
+        for batch in (player_keys[i : i + PAGE] for i in range(0, len(player_keys), PAGE))
+    ]
 
 
 def averages(league_key: str, player_keys: list[str], average: Average) -> list[YahooRead]:

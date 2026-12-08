@@ -2,8 +2,9 @@
 
 The provider searches the trades giving him that your weeks come out ahead on (`ShopProvider`). This plays each
 out against the season as `MarketEngine` plays a trade it found — one seed, the same draws — keeps those the other
-side would also take, and calls each as `EvaluateOfferEngine` calls an offer received, so a target reads the same
-as the offer it becomes. Each is pitched from the other side's needs, as a counter is.
+side might take (no long shot on names or weeks, `judge`), and calls each as `EvaluateOfferEngine` calls an offer
+received, so a target reads the same as the offer it becomes. Each is pitched from the other side's needs, as a
+counter is.
 """
 
 import logging
@@ -13,11 +14,12 @@ from thefrontoffice.application.builds import Builds, applied
 from thefrontoffice.application.counters import pitch
 from thefrontoffice.application.offers import offer_call, weakest_first
 from thefrontoffice.application.season import (
-    MIN_THEIR_GAIN,
     MIN_TOTAL_GAIN,
-    OUT_OF_IT,
     SAFE,
     TRADES_TRIED,
+    likeliness,
+    long_shot,
+    plausible,
     priced,
     simulate_season,
 )
@@ -72,18 +74,15 @@ class ShopEngine:
         safe = before.playoffs >= SAFE
         ranked_by: TradeRank = "total" if safe else "playoffs_change"
         chances = {t.team_id: t.playoffs for t in before.teams}
-        their_least = MIN_THEIR_GAIN if market.least_their_gain is None else market.least_their_gain
         least = MIN_TOTAL_GAIN if market.least_total_gain is None else market.least_total_gain
-        taken = [
-            option
-            for option in market.options
-            if option.their_points >= their_least or chances.get(option.team_id, 0.0) < OUT_OF_IT
-        ]
+        taken = [option for option in market.options if plausible(market, option, chances, gaining=False)]
         names = {t.team_id: t.name for t in market.season.teams}
         needs = {n.team_id: n for n in self.needs(league_id)} if taken else {}
         targets: dict[tuple[str, ...], ShopTarget] = {}
         for option in taken[:TRADES_TRIED]:
             idea = priced(market, before, option, names)
+            if long_shot(idea):
+                continue
             target = ShopTarget(
                 call=offer_call(idea, safe=safe, least=least),
                 idea=idea,
@@ -106,11 +105,12 @@ class ShopEngine:
         )
 
 
-def _order(target: ShopTarget, safe: bool) -> tuple[int, float, float]:
-    """Accepts first, then on the figure that matters where you stand: points once safe, the playoff chance before."""
+def _order(target: ShopTarget, safe: bool) -> tuple[int, int, float, float]:
+    """Accepts first, the likelier to be taken first among them, then on the figure that matters where you stand:
+    points once safe, the playoff chance before."""
     idea = target.idea
     figures = (-idea.total, -idea.playoffs_change) if safe else (-idea.playoffs_change, -idea.points)
-    return (CALL_ORDER[target.call], *figures)
+    return (CALL_ORDER[target.call], likeliness(idea), *figures)
 
 
 def _named(idea: TradeIdea, player_id: str) -> str:

@@ -4,6 +4,7 @@ import { Html } from "@effect/ui/html";
 import { Cause, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Comparing } from "@/components/league/compare";
+import { Acceptance } from "@/components/league/trades/acceptance";
 import { DrawerState, Drawers, comparisonDrawer } from "@/components/league/drawers";
 import { LeagueHeader } from "@/components/league/page-header";
 import { Icon } from "@/components/ui/icon";
@@ -212,7 +213,10 @@ export const TradesPanel = Html.component({
                         ),
                         Td(h).children(
                           h.span.class("block whitespace-nowrap").children(idea.team),
-                          Aside(h).children(theirCase(idea, measure)),
+                          // Whether they would take it carries their case in its tooltip; a trade never judged says it.
+                          idea.acceptance
+                            ? h.span.class("block").children(Acceptance(h, { key, idea }))
+                            : Aside(h).children(theirCase(idea, measure)),
                         ),
                         figures.map((f) =>
                           Td(h, cn("whitespace-nowrap text-right", f.key === ranked && "font-medium"))

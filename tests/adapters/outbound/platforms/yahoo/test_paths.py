@@ -37,6 +37,7 @@ def test_a_read_naming_its_own_subject_is_its_own_path() -> None:
         (paths.day_roster("466.l.1.t.2", date(2026, 12, 1)), "daily lineups"),
         (paths.roster_averages("466.l.1.t.2", Average.SEASON), "averages"),
         (paths.averages("466.l.1", ["466.p.1"], Average.SEASON)[0], "averages"),
+        (paths.signals("466.l.1", ["466.p.1"])[0], "ranks"),
         (paths.available("466.l.1", 25)[0], "players"),
         (paths.scoreboard("466.l.1", 3, 4), "scoreboard"),
         (paths.leagues("nba", 2026), "leagues"),
@@ -152,6 +153,16 @@ def test_averages_by_key_are_a_read_per_25_players_each_naming_its_keys() -> Non
     assert first.path == f"league/466.l.1/players;player_keys={','.join(keys[:25])}/stats;type=average_season"
     assert second.player_keys == tuple(keys[25:])
     assert first.lookup
+
+
+def test_signals_by_key_are_a_read_per_25_players_asking_ranks_and_draft_figures() -> None:
+    keys = [f"466.p.{i}" for i in range(30)]
+
+    first, second = paths.signals("466.l.1", keys)
+
+    assert first.path == f"league/466.l.1/players;player_keys={','.join(keys[:25])};out=ranks,draft_analysis"
+    assert second.player_keys == tuple(keys[25:])
+    assert first.lookup and not first.standing
 
 
 def test_a_rosters_averages_are_one_read_for_the_team() -> None:
