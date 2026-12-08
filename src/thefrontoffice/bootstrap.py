@@ -98,6 +98,18 @@ def _disk_cache(directory: str) -> DiskCache:
         return _disk_caches[path]
 
 
+def cache_of_its_own(directory: Path) -> tuple[DiskCache, Path]:
+    """A cache over `directory` that no client shares, and the database file it keeps there.
+
+    For a script that copies entries into a cache to commit (`scripts/record_fpl_teams.py`):
+    it must be able to drop its cache and fold the database out of WAL, which the
+    process's shared one, held open by every client, would not allow.
+    """
+    from thefrontoffice.adapters.outbound.cache import DATABASE, DiskCache
+
+    return DiskCache(directory), directory / DATABASE
+
+
 def _retry() -> RetryPolicy:
     from thefrontoffice.adapters.outbound.platforms.retry import RetryPolicy
 

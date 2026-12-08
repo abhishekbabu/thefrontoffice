@@ -14,7 +14,7 @@ NOW = datetime(2026, 12, 8, 8, 0, tzinfo=UTC)
 """When the source cache was filled. The replay reads the fixture at the real clock, so it is written then."""
 
 
-def _source(tmp_path: Path, rows: list[dict[str, object]]) -> DiskCache:
+def _source(tmp_path: Path, rows: list[dict[str, object]]) -> Path:
     """A cache holding what the app would have fetched for a real entry, its league and the gameweeks."""
     cache = DiskCache(tmp_path / "source")
     cache.set(
@@ -35,7 +35,7 @@ def _source(tmp_path: Path, rows: list[dict[str, object]]) -> DiskCache:
     cache.set(f"standings_leagues-h2h_{REAL_LEAGUE}", {"standings": {"results": rows}}, now=NOW)
     events = [{"id": 14, "is_current": True, "deadline_time": "2026-12-05T11:00:00Z"}]
     cache.set("bootstrap", {"events": events, "elements": [{"id": 1}, {"id": 2}]}, now=NOW)
-    return cache
+    return tmp_path / "source"
 
 
 ROWS: list[dict[str, object]] = [
@@ -84,7 +84,7 @@ def test_a_league_the_entry_is_not_in_is_refused(tmp_path: Path) -> None:
 
 def test_an_entry_never_cached_is_refused(tmp_path: Path) -> None:
     with pytest.raises(recorder.RecordError):
-        recorder.record(DiskCache(tmp_path / "empty"), REAL_ENTRY, None, tmp_path / "out", NOW)
+        recorder.record(tmp_path / "empty", REAL_ENTRY, None, tmp_path / "out", NOW)
 
 
 def test_offline_points_every_request_at_a_dead_proxy_and_restores_the_environment() -> None:

@@ -28,7 +28,6 @@ from fastapi.testclient import TestClient
 
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
-from thefrontoffice.adapters.outbound.cache import DATABASE, DiskCache
 from thefrontoffice.config.settings import AppSettings, settings
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,8 +49,9 @@ class RecordError(Exception):
     """The cache holds nothing to record from."""
 
 
-def _kept(source: DiskCache, key: str) -> Any:
-    hit = source.lookup(key, FOREVER)
+def _kept(source: Path, key: str) -> Any:
+    cache, _ = bootstrap.cache_of_its_own(source)
+    hit = cache.lookup(key, FOREVER)
     if hit is None:
         raise RecordError(f"Nothing cached under {key!r}: open the league in the app first, then record.")
     return hit.value
@@ -134,13 +134,13 @@ def offline() -> Iterator[None]:
 def _write_cache(directory: Path, rows: dict[str, Any], now: datetime) -> None:
     """The fixture cache as the Python app writes one, then folded out of WAL into one file to commit."""
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / DATABASE).unlink(missing_ok=True)
-    cache = DiskCache(directory)
+    cache, database = bootstrap.cache_of_its_own(directory)
+    database.unlink(missing_ok=True)
     for key, value in rows.items():
         cache.set(key, value, now=now)
     del cache
     gc.collect()
-    with sqlite3.connect(directory / DATABASE) as db:
+    with sqlite3.connect(database) as db:
         db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         db.execute("PRAGMA journal_mode=DELETE")
         db.execute("VACUUM")
@@ -170,7 +170,7 @@ def _answers(cache_dir: Path, scratch: Path) -> list[dict[str, Any]]:
     return answers
 
 
-def record(source: DiskCache, entry_id: int, league_id: int | None, out: Path, now: datetime) -> dict[str, Any]:
+def record(source: Path, entry_id: int, league_id: int | None, out: Path, now: datetime) -> dict[str, Any]:
     """Copy, disguise and replay the teams route, writing the cache and the answers under `out`."""
     entry = _kept(source, f"entry_{entry_id}")
     league_id = league_id or next(
@@ -204,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
         print("FPL_ENTRY_ID is not set: there is no entry to record.")
         return 1
     try:
-        record(DiskCache(Path(settings.fpl_cache_dir)), settings.fpl_entry_id, args.league, FIXTURE, datetime.now(UTC))
+        record(Path(settings.fpl_cache_dir), settings.fpl_entry_id, args.league, FIXTURE, datetime.now(UTC))
     except RecordError as e:
         print(e)
         return 1
