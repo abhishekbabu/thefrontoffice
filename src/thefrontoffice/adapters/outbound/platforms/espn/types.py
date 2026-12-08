@@ -1,5 +1,5 @@
-"""What we keep from ESPN: its news feeds, its live scoreboard, its injury report, who is on each club, and who
-started each finished game."""
+"""What we keep from ESPN: its news feeds, its live scoreboard, its injury report, who is on each club, who
+started each finished game, and the standings."""
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -98,3 +98,21 @@ class Athlete:
     name: str
     club: str
     """ESPN's abbreviation."""
+
+
+@dataclass(frozen=True)
+class Standing:
+    """One club's place in its conference, as ESPN's standings have it now."""
+
+    club: str
+    """ESPN's abbreviation."""
+    conference: str
+    """'AFC', 'NFC': whom its seed is counted among."""
+    wins: int
+    losses: int
+    ties: int = 0
+    seed: int = 0
+    """Its place in the conference's playoff order; nought where ESPN gave none."""
+    clincher: str = ""
+    """ESPN's code for what it has clinched: 'x' a berth, 'y' a wild card, 'z' the division, '*' the conference's
+    first seed, 'e' eliminated; empty for nothing yet."""

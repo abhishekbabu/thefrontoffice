@@ -1,11 +1,12 @@
 """What a week is gathered from, read off the clients alone: the matchups, the records before it, the
-evidence of the weeks played, ESPN's injury report and news, and who the crowd is adding.
+evidence of the weeks played, ESPN's injury report, news and standings, and who the crowd is adding.
 
 Each read beyond the projections and rosters is enrichment: what will not load leaves the week without it.
 """
 
 import logging
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
@@ -17,7 +18,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl import (
     prompt,
     starters,
 )
-from thefrontoffice.adapters.outbound.competitions.nfl.clubs import espn_club
+from thefrontoffice.adapters.outbound.competitions.nfl.clubs import espn_club, sleeper_club
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     FREE_AGENT,
     Phase,
@@ -181,3 +182,14 @@ def past_projections(
         logger.warning(f"Reading slumps against this week's projections: weeks {sorted(batch.failures)} would not load")
         return {}
     return {w: {pid: p.points for pid, p in each.items()} for w, each in batch.values.items()}
+
+
+def standings(espn_client: ESPNSource) -> dict[str, espn.Standing]:
+    """Each club's record and seed, by Sleeper's abbreviation and in its spelling; none where they will not load,
+    which leaves no club with a seed to rest its starters for."""
+    try:
+        rows = espn_client.get_standings(espn.NFL)
+    except ESPNAPIError as e:
+        logger.warning(f"Continuing without the standings, so without any club's rest risk: {e}")
+        return {}
+    return {club: replace(row, club=club) for row in rows if (club := sleeper_club(row.club))}

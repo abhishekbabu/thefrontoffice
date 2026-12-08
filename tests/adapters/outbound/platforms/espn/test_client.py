@@ -256,6 +256,60 @@ def test_an_unreadable_injury_report_is_an_error_not_a_healthy_league(tmp_path: 
         client.get_injuries(NFL)
 
 
+def _club(abbreviation: str, **stats: Any) -> dict[str, Any]:
+    return {
+        "team": {"abbreviation": abbreviation},
+        "stats": [{"name": name, "value": value, "displayValue": str(value)} for name, value in stats.items()],
+    }
+
+
+STANDINGS = {
+    "children": [
+        {
+            "abbreviation": "NFC",
+            "standings": {
+                "entries": [
+                    _club("SF", wins=11.0, losses=1.0, ties=0.0, playoffSeed=1.0),
+                    _club("ARI", wins=4.0, losses=9.0, playoffSeed=14.0, clincher="e"),
+                    _club("NYG", wins=7.0, losses=4.0, ties=1.0, playoffSeed=3.0, gamesBehind="-"),
+                    {"team": {}, "stats": []},
+                    "not a row",
+                ]
+            },
+        },
+        "not a conference",
+    ]
+}
+
+
+def test_the_standings_carry_each_clubs_conference_record_seed_and_what_it_has_clinched(tmp_path: Path) -> None:
+    client, _ = _client({"/apis/v2/sports/football/nfl/standings": STANDINGS}, tmp_path)
+
+    rows = client.get_standings(NFL)
+
+    assert [(r.club, r.conference, r.wins, r.losses, r.ties, r.seed, r.clincher) for r in rows] == [
+        ("SF", "NFC", 11, 1, 0, 1, ""),
+        ("ARI", "NFC", 4, 9, 0, 14, "e"),
+        ("NYG", "NFC", 7, 4, 1, 3, ""),
+    ]
+
+
+def test_a_standing_whose_figure_is_unreadable_counts_it_as_nought(tmp_path: Path) -> None:
+    payload = {"children": [{"abbreviation": "AFC", "standings": {"entries": [_club("BUF", wins="ten")]}}]}
+    client, _ = _client({"/standings": payload}, tmp_path)
+
+    [row] = client.get_standings(NFL)
+
+    assert (row.club, row.wins) == ("BUF", 0)
+
+
+def test_unreadable_standings_are_an_error_not_a_league_without_records(tmp_path: Path) -> None:
+    client, _ = _client({"/standings": ["not", "standings"]}, tmp_path)
+
+    with pytest.raises(ESPNAPIError):
+        client.get_standings(NFL)
+
+
 MINSHEW = {
     "status": "Injured Reserve",
     "date": "2026-11-18T04:40Z",

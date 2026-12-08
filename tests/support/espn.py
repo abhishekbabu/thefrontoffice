@@ -10,6 +10,7 @@ from thefrontoffice.adapters.outbound.platforms.espn.types import (
     Lineup,
     NewsArticle,
     ScoreboardGame,
+    Standing,
 )
 
 
@@ -51,6 +52,9 @@ class FakeESPN:
         """Each finished game's box score, by club: what `get_lineups` answers for the days asked."""
         self.lineups_error: Exception | None = None
         self.lineup_days: list[date] = []
+        self.standings: list[Standing] = []
+        """Every club's record and seed: what `get_standings` answers."""
+        self.standings_error: Exception | None = None
 
     def get_athlete_news(self, league: str, athlete_ids: Sequence[str]) -> dict[str, list[NewsArticle]]:
         self.athletes_asked = list(athlete_ids)
@@ -88,6 +92,11 @@ class FakeESPN:
         if self.lineups_error:
             raise self.lineups_error
         return [lineup for lineup in self.lineups if lineup.day in days]
+
+    def get_standings(self, league: str) -> list[Standing]:
+        if self.standings_error:
+            raise self.standings_error
+        return self.standings
 
     def get_rosters(self, league: str) -> list[Athlete]:
         self.roster_reads += 1

@@ -20,6 +20,7 @@ from typing import Literal
 from thefrontoffice.adapters.outbound.competitions.matchups import matchup_factor
 from thefrontoffice.adapters.outbound.competitions.news import dated
 from thefrontoffice.adapters.outbound.competitions.nfl import views
+from thefrontoffice.adapters.outbound.competitions.nfl.backups import backup
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import (
     MIN_GAMES_FOR_AVERAGE,
     REGULAR,
@@ -752,7 +753,8 @@ def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> 
     In the playoffs he is weighed by what he adds over the weeks left instead
     (`worth.playoff_worth`), and his role ranks nobody ahead: the weeks are
     few enough that their projections, which the role already tilts, are the
-    whole question.
+    whole question. A back behind his club's first back adds the weeks that
+    back may miss — hurt, or rested for a seed already settled (`backups`).
 
     A starter in your lineup as set goes before the bench's choice only where
     his role ranks no better and he trails it by `STARTER_DROP_BY`; and where
@@ -788,7 +790,8 @@ def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> 
 
 def _keep_value(state: Week, player: Projection) -> float | None:
     if state.playoffs:
-        return playoff_worth(state, player)
+        found = backup(state, player)
+        return playoff_worth(state, player) if found is None else found.worth
     found = rest_of_season(state, player)
     return worth(state, player) if found is None else found
 
@@ -802,9 +805,13 @@ def _role_rank(state: Week, player: Projection) -> int:
 
 def _kept_for(state: Week, player: Projection) -> str:
     """'8.67/g season, 12.10/g ahead': the figures `worth.rest_of_season` read him by, those he has; in the
-    playoffs, '4.40/wk to the final', the one `worth.playoff_worth` reads him by."""
+    playoffs, '4.40/wk to the final', the one `worth.playoff_worth` reads him by, and for a backup what his
+    starter's absence adds ('McCaffrey rest risk wk 17: SF 11-1, seed nearly locked')."""
     if state.playoffs:
-        return f"{playoff_worth(state, player):.2f}/wk to the final"
+        found = backup(state, player)
+        if found is None:
+            return f"{playoff_worth(state, player):.2f}/wk to the final"
+        return f"{found.worth:.2f}/wk to the final, {found.note()}"
     figures = []
     if (played := average(state.evidence, player.player_id)) is not None:
         figures.append(f"{played:.2f}/g season")
@@ -848,7 +855,23 @@ def drop_reason(state: Week, player: Projection) -> str:
     """
     kept = _kept_for(state, player)
     shown = f" ({kept})" if kept else ""
-    return f"Drop {player.name}{shown}, {_why_drop(state, player)}."
+    return f"Drop {player.name}{shown}, {_why_drop(state, player)}.{_backups_kept(state, player)}"
+
+
+def _backups_kept(state: Week, dropped: Projection) -> str:
+    """' Keeps Black: McCaffrey rest risk wk 17: SF 11-1, seed nearly locked.' for each bench backup the drop passed
+    over only for the weeks his starter may miss (`backups`): his own role alone weighs less than the drop's."""
+    if not state.playoffs:
+        return ""
+    bar = _keep_value(state, dropped) or 0.0
+    notes = [
+        f" Keeps {surname(p.name)}: {found.note()}."
+        for p in state.bench
+        if p.player_id != dropped.player_id
+        and (found := backup(state, p)) is not None
+        and playoff_worth(state, p) <= bar < found.worth
+    ]
+    return "".join(notes)
 
 
 def _same_game(

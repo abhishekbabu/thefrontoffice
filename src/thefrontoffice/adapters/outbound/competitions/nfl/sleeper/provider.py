@@ -651,6 +651,8 @@ class SleeperNFLProvider:
             ahead=outlook.rates(ahead),
             projected_weeks=outlook.projected_weeks(ahead),
             game_days={club: game.date for club, game in by_club(games).items() if game.date},
+            fixtures=_fixtures(self.scoreboard.schedule(season), week),
+            standings=gather.standings(self.espn) if week_state.playoffs else {},
             upcoming=ahead.get(week + 1, {}),
             past=past,
             pregame=pregame.kept(self.pregame, season, weeks_played(week, phase.is_regular_season)),
@@ -969,6 +971,15 @@ class SleeperNFLProvider:
     def trades_made(self, league_id: str) -> TradeLog:
         """Every trade your roster made this season, each side's fantasy points in the weeks since."""
         return history.trades(self.client, self._week(league_id))
+
+
+def _fixtures(schedule: Mapping[int, Sequence[Game]], week: int) -> dict[str, dict[int, str]]:
+    """Each club's game dates from `week` through the regular season's last, by week (`Week.fixtures`)."""
+    found: dict[str, dict[int, str]] = {}
+    for at in range(week, SEASON_WEEKS + 1):
+        for club, game in by_club(schedule.get(at, ())).items():
+            found.setdefault(club, {})[at] = game.date
+    return found
 
 
 def _waivers(league: SleeperLeague, moves: Sequence[Transaction]) -> rules.Waivers:

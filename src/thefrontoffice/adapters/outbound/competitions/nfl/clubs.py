@@ -25,6 +25,14 @@ def espn_club(team: str) -> str:
     return SLEEPER_TO_ESPN.get(team, team)
 
 
+ESPN_TO_SLEEPER = {espn: sleeper for sleeper, espn in SLEEPER_TO_ESPN.items()}
+
+
+def sleeper_club(team: str) -> str:
+    """ESPN's abbreviation for a club, in Sleeper's spelling."""
+    return ESPN_TO_SLEEPER.get(team, team)
+
+
 def on_a_club(meta: PlayerInfo) -> bool:
     """Whether he is a fantasy player on a club: someone ESPN reports on, and not a team defense."""
     return meta.team != FREE_AGENT and meta.position in FANTASY_POSITIONS and meta.position not in NOT_PLAYERS

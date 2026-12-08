@@ -11,8 +11,10 @@ from datetime import UTC, datetime
 import pytest
 from support.espn import FakeESPN
 from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, nfl_provider, proj, slumping
+from support.nfl_backups import BLACK, SETTLED, playoff_week
 from support.stores import FakeUntouchable
 
+from thefrontoffice.adapters.outbound.competitions.nfl.actions import drop_candidate, drop_reason
 from thefrontoffice.adapters.outbound.competitions.untouchables import WAIVED
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
@@ -1945,3 +1947,29 @@ def test_a_bye_next_week_at_any_position_names_the_free_agent_best_for_it_form_i
     [bye] = [a for a in _actions(client) if a.key.startswith("bye:4:RB")]
 
     assert hot.name in bye.title and cold.name not in bye.title
+
+
+# ── a backup in the playoffs ────────────────────────────────────────────
+
+
+def test_in_the_playoffs_a_backup_whose_starter_may_rest_beats_a_bench_player_adding_a_little_more_on_his_own() -> None:
+    """Black's own role adds 2.4 a week; the receiver 3.0. McCaffrey's club has all but settled its seed before
+    week 17, so the weeks he may miss lift Black past him: the receiver goes, and the reason says why Black stays."""
+    receiver = proj("wr9", "Spare Receiver", "WR", 3.0, team="KC", opp="LV")
+    state = playoff_week(receiver, standings=SETTLED)
+
+    drop = drop_candidate(state, state.bench, set())
+
+    assert drop is not None and drop.player_id == receiver.player_id
+    reason = drop_reason(state, drop)
+    assert "Black" in reason and "wk 17" in reason
+
+
+def test_in_the_playoffs_a_backup_still_loses_to_a_clearly_better_contributor() -> None:
+    receiver = proj("wr9", "Spare Receiver", "WR", 9.0, team="KC", opp="LV")
+    state = playoff_week(receiver, standings=SETTLED)
+
+    drop = drop_candidate(state, state.bench, set())
+
+    assert drop is not None and drop.player_id == BLACK.player_id
+    assert "McCaffrey" in drop_reason(state, drop)
