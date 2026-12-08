@@ -19,6 +19,7 @@ const group = (title: string, section: SettingsGroup["section"], platform = "", 
   syncs: platform !== "",
   switch: "",
   modes: {},
+  writable: true,
   settings,
 });
 
@@ -367,6 +368,26 @@ describe("Saving", () => {
         yield* play.expect(discard).toBeAbsent();
 
         assert.deepStrictEqual(saved, []);
+      }),
+    );
+
+    it.effect("offers no save where .env cannot be written, and says it is read-only", () =>
+      Effect.gen(function* () {
+        const readOnly = GROUPS.map((each) => ({ ...each, writable: false }));
+
+        server.use(
+          http.get("*/api/settings", () => HttpResponse.json(readOnly)),
+          http.get("*/api/platforms/yahoo/capture", () => HttpResponse.json(described(NEVER_SYNCED))),
+          http.get("*/api/competitions", () => HttpResponse.json([])),
+        );
+
+        const play = yield* HtmlPlay.make(SettingsPanel, {});
+
+        yield* play.expect(HtmlLocator.role("group", { name: "LOG_LEVEL" })).toExist();
+
+        yield* play.expect(HtmlLocator.role("button", { name: /^(Save|Nothing to save)/ })).toBeAbsent();
+
+        assert.include(play.root.text(), "Read-only");
       }),
     );
 

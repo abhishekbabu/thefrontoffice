@@ -584,6 +584,14 @@ def test_an_empty_follow_up_is_rejected(client: TestClient) -> None:
 # ── serving the built UI ────────────────────────────────────────────────
 
 
+def test_health_answers_without_reading_any_platform(client: TestClient) -> None:
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert "/api/health" not in client.get("/api/openapi.json").json()["paths"]
+
+
 @pytest.fixture
 def built_client(tmp_path: Path) -> TestClient:
     """A client with a front end built, so the catch-all route is mounted."""
@@ -813,6 +821,18 @@ def test_an_env_that_cannot_be_written_is_a_server_fault_that_says_so(tmp_path: 
     response = _settings_client(path).put("/api/settings", json={"values": {"FPL_ENTRY_ID": "4242"}})
 
     assert (response.status_code, response.json()["code"]) == (500, "settings_unwritable")
+
+
+def test_an_env_that_cannot_be_written_is_read_and_reported_read_only(tmp_path: Path) -> None:
+    """The page still shows what the environment set, and offers no save it would refuse."""
+    path = tmp_path / ".env"
+    path.mkdir()
+
+    response = _settings_client(path, sleeper_username="abhibeast").get("/api/settings")
+
+    assert response.status_code == 200
+    assert not any(group["writable"] for group in response.json())
+    assert _listed(response.json(), "SLEEPER_USERNAME")["effective"] == "abhibeast"
 
 
 def _model_key_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, Path, dict[str, str]]:

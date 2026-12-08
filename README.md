@@ -565,6 +565,15 @@ fields and how-to, with the other ways' fields under **Other methods**.
 `just doctor` checks your setup: what each competition needs, what's set and
 what's missing. It never prints a secret.
 
+To host it on an always-on box (a VM, or a home PC), with Docker:
+`just container` serves it on that box's `127.0.0.1:8000` only, and
+`just container-tailnet` also serves it to your tailnet at
+`https://front-office.<tailnet>.ts.net` (set `TS_AUTHKEY` in the shell the
+first time, and turn on HTTPS in the Tailscale admin). Settings come from the
+environment, or `.env` beside `compose.yaml`, which wins over what the Settings
+page saves. Everything the app keeps, `.env` included, is on the `data` volume.
+`just container-down` stops it. Never publish its port.
+
 ## Usage
 
 | Command | What it does |

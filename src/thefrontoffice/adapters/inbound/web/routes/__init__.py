@@ -10,6 +10,7 @@ from thefrontoffice.adapters.inbound.web.routes import (
     chat,
     competitions,
     free_agents,
+    health,
     inbox,
     judgment,
     platforms,
@@ -22,6 +23,7 @@ from thefrontoffice.adapters.inbound.web.routes import (
 )
 
 ROUTERS: tuple[APIRouter, ...] = (
+    health.router,
     competitions.router,
     inbox.router,
     settings.router,

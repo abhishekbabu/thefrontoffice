@@ -5,6 +5,8 @@ mostly about what it must not do: invent keys, lose comments, or mangle a value
 on the way back out.
 """
 
+import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -50,6 +52,15 @@ def test_values_are_read_in_file_order(env: EnvFile) -> None:
 
 def test_a_missing_file_reads_as_empty(tmp_path: Path) -> None:
     assert _env(tmp_path / "absent").read_values() == {}
+
+
+def test_an_unreadable_file_reads_as_empty_rather_than_failing(tmp_path: Path) -> None:
+    """A path that cannot be read as a file — here a folder — leaves the environment to carry every setting."""
+    (tmp_path / ".env").mkdir()
+    env = _env(tmp_path / ".env")
+
+    assert env.read_values() == {}
+    assert not env.writable()
 
 
 def test_a_quoted_value_reads_back_unquoted(env: EnvFile) -> None:
@@ -111,6 +122,38 @@ def test_a_file_that_does_not_exist_yet_is_created(tmp_path: Path) -> None:
 
     assert env.path.exists()
     assert env.read_values() == {"FPL_ENTRY_ID": "99"}
+
+
+def test_a_file_that_does_not_exist_yet_can_be_written_where_its_folder_can(tmp_path: Path) -> None:
+    assert _env(tmp_path / ".env").writable()
+
+
+def test_a_read_only_file_is_reported_on_every_group(env: EnvFile) -> None:
+    env.path.chmod(stat.S_IREAD)
+    try:
+        assert not env.writable()
+        assert not any(group.writable for group in env.groups())
+    finally:
+        env.path.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+def test_a_writable_file_is_reported_on_every_group(env: EnvFile) -> None:
+    assert all(group.writable for group in env.groups())
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege Windows does not grant by default")
+def test_a_link_answers_for_the_folder_it_points_into(tmp_path: Path) -> None:
+    """The container links `.env` onto its data volume, where the file does not exist until the first save."""
+    volume = tmp_path / "data"
+    volume.mkdir()
+    link = tmp_path / ".env"
+    link.symlink_to(volume / ".env")
+    env = _env(link)
+
+    assert env.writable()
+    env.write_values({"FPL_ENTRY_ID": "99"})
+
+    assert (volume / ".env").read_text(encoding="utf-8") == "FPL_ENTRY_ID=99\n"
 
 
 # ── values a bare dotenv line cannot carry ──────────────────────────────
