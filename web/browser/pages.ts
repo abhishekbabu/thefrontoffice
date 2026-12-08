@@ -251,6 +251,15 @@ export const PAGE_ANSWERS = {
         window: "Week 13",
         opponent: "Rival",
         budget: [],
+        // Long names and a gain over a span: the widest a stream's one line reads.
+        stream: actionOf({
+          key: "add-long",
+          title: "Pick up Kentavious Caldwell-Pope, drop Shai Gilgeous-Alexander",
+          player_id: "wr8",
+          drop: "Bad RB",
+          pickup: "keeper",
+          gain: { value: 14.59, unit: "fpts", over: "a game" },
+        }),
       },
     ],
     failures: [],

@@ -44,6 +44,7 @@ from thefrontoffice.domain.models import (
     Summary,
     TeamNeeds,
     WeekGlance,
+    adds,
 )
 from thefrontoffice.domain.ports import (
     AnswerStore,
@@ -314,7 +315,7 @@ class WeekEngine:
         except FrontOfficeError as e:
             logger.warning(f"Ranking the wire without the to-do list's adds: {e}")
             return []
-        return [a for a in actions if a.pickup is not None and a.player_id]
+        return adds(actions)
 
     def _mine(self, league_id: str) -> TeamNeeds | None:
         """Your own team's needs; None where the competition cannot read them."""

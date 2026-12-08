@@ -31,6 +31,7 @@ const status = (over: Partial<Status> & Pick<Status, "league_id" | "league">): S
   window: "",
   opponent: "",
   budget: [],
+  stream: null,
   ...over,
 });
 

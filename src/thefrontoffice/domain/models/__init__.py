@@ -119,6 +119,7 @@ from thefrontoffice.domain.models.inbox import (
     inbox_order,
     league_order,
     pressing,
+    stream,
 )
 from thefrontoffice.domain.models.league import (
     LeagueSchedule,
@@ -284,6 +285,7 @@ from thefrontoffice.domain.models.week import (
     Urgency,
     WeekRange,
     WeekResult,
+    adds,
     task_id,
     urgency_rank,
 )
@@ -550,6 +552,8 @@ __all__ = [
     "pushed",
     "record",
     "standing",
+    "stream",
+    "adds",
     "task_id",
     "urgency_rank",
     "Boost",

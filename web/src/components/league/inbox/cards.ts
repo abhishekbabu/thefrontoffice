@@ -1,10 +1,12 @@
 /**
  * The landing page's leagues, one card each: where the week stands in one line,
- * then the league's first few items, one line each, and the public leagues
+ * then the league's best add, its first few items, one line each, and the public leagues
  * nobody pinned folded into one card.
  */
 import type { Html } from "@effect/ui/html";
 import { URGENCY } from "@/components/league/action-row";
+import { gained } from "@/components/league/matchup/todo-line";
+import { pickupLabel } from "@/components/league/moves/marks";
 import { PinToggle } from "@/components/league/inbox/pin";
 import { type LeagueBrief, lockOf, nextLock, type Section, standing } from "@/components/league/inbox/sections";
 import { Badge } from "@/components/ui/badge";
@@ -37,10 +39,40 @@ function lockLabels(items: readonly InboxItem[], now: number): string[] {
   return shared ? labels.map(() => "") : labels;
 }
 
-/** A league's header row, its items one line each, and "+n more" into the league. */
+/** Which decision an item is, as its row is keyed: its key, or its title where it has none. */
+const itemKey = (action: InboxItem["action"]) => action.key || action.title;
+
+/**
+ * The league's best add on one line — what it is for, who comes in and goes, what he adds — opening the league,
+ * whose to-do list says why. Nothing where the league offers none.
+ */
+function StreamRow<M>(h: Html.H<M>, { brief, id, open }: { brief: LeagueBrief; id: string; open: M }) {
+  const { stream } = brief;
+
+  if (!stream?.pickup) return null;
+
+  // One line on a wide screen; on a phone the label and gain head it and the move takes the whole width under them,
+  // since who goes is half the answer and a column beside the gain cut it to a name.
+  return ListRow(h, { class: "items-center max-sm:flex-wrap max-sm:gap-y-1", onClick: open })
+    .key(`${id}/stream`)
+    .children(
+      // Its own shade, apart from the urgencies' below it; the word carries what it is.
+      Badge(h, { variant: stream.pickup === "keeper" ? "ok" : "muted", appearance: "pill", class: "shrink-0" }).children(
+        pickupLabel(stream.pickup),
+      ),
+      h.span.class("min-w-0 flex-1 max-sm:order-last max-sm:basis-full max-sm:line-clamp-2 sm:truncate").children(stream.title),
+      stream.gain &&
+        h.span.class("shrink-0 font-mono text-[12px] font-semibold tabular-nums max-sm:ml-auto").children(gained(stream.gain)),
+    );
+}
+
+/** A league's header row, its best add, its other items one line each, and "+n more" into the league. */
 function LeagueSection<M>(h: Html.H<M>, { section, now, opens }: { section: Section; now: number; opens: Opens<M> }) {
-  const { brief, items } = section;
+  const { brief } = section;
   const id = `${brief.key}/${brief.league_id}`;
+  // The add said once, on its own line: the item it also is leaves the list below it.
+  const streamed = brief.stream?.pickup ? itemKey(brief.stream) : null;
+  const items = section.items.filter((item) => itemKey(item.action) !== streamed);
   const more = items.length - SHOWN;
   const locks = lockLabels(items.slice(0, SHOWN), now);
 
@@ -65,12 +97,13 @@ function LeagueSection<M>(h: Html.H<M>, { section, now, opens }: { section: Sect
       }),
       Icon(h, "chevron-right", { class: "size-4 shrink-0 text-muted-foreground" }),
     ),
-    items.length === 0
+    items.length === 0 && streamed === null
       ? h.div.class("border-t border-border").children(CardNote(h).children("Nothing to do"))
       : h.ul.class("flex flex-col border-t border-border").children(
-          items.slice(0, SHOWN).map((item, i) =>
+          StreamRow(h, { brief, id, open: opens.league(brief) }),
+          ...items.slice(0, SHOWN).map((item, i) =>
             ListRow(h, { class: "items-center", onClick: opens.item(item) })
-              .key(`${id}/${item.action.key || item.action.title}`)
+              .key(`${id}/${itemKey(item.action)}`)
               .children(
                 Badge(h, { variant: URGENCY[item.action.urgency].variant, class: "shrink-0" }).children(
                   URGENCY[item.action.urgency].label,

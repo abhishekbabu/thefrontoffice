@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Literal, get_args
 
@@ -477,6 +478,11 @@ class Action(BaseModel):
         prompt and a follow-up question name the players' roles alike.
         """
         return [player.text() for player in self.players] + [f"{line.label}: {line.value}" for line in self.evidence]
+
+
+def adds(actions: Iterable[Action]) -> list[Action]:
+    """The pickups among `actions`, in their order: each add that says what it is for and whom it brings in."""
+    return [action for action in actions if action.pickup is not None and action.player_id]
 
 
 class ItemState(BaseModel):
