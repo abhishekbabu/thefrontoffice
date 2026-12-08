@@ -180,13 +180,33 @@ def test_an_offer_without_two_sides_is_refused_before_it_is_priced(offer: Offer)
     assert provider.asked == []
 
 
-def test_the_call_is_kept_for_the_trade_it_may_become() -> None:
+def test_pricing_an_offer_keeps_no_call() -> None:
     kept = KeptVerdicts(FakeVerdictStore(), "nba-yahoo")
 
     _evaluate(_Offers(_option(115)), kept=kept)
 
+    assert kept.of("L1") == []
+
+
+def test_an_offer_recorded_as_received_keeps_its_call_for_the_trade_it_may_become() -> None:
+    kept = KeptVerdicts(FakeVerdictStore(), "nba-yahoo")
+    engine = EvaluateOfferEngine(_Offers(_option(115)), marks=FakeUntouchable(), verdicts=kept)
+
+    called = engine.record("L1", OFFER)
+
     [verdict] = kept.of("L1")
-    assert (verdict.call, verdict.giving_ids, verdict.receiving_ids) == ("accept", ["x"], ["y"])
+    assert (verdict.call, verdict.giving_ids, verdict.receiving_ids) == (called.call, ["x"], ["y"])
+    assert verdict.call == "accept"
+
+
+def test_an_offer_refused_before_pricing_records_nothing() -> None:
+    kept = KeptVerdicts(FakeVerdictStore(), "nba-yahoo")
+    engine = EvaluateOfferEngine(_Offers(None), marks=FakeUntouchable(), verdicts=kept)
+
+    with pytest.raises(TradingClosedError):
+        engine.record("L1", OFFER)
+
+    assert kept.of("L1") == []
 
 
 def test_an_offer_is_judged_on_the_curve_fit_across_every_league() -> None:

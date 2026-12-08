@@ -8,13 +8,14 @@ transfer out reads it before it reads any figure.
 
 Where one squad plays every league — FPL, whose mini-leagues are tables over
 the same fifteen — the marks are kept per squad instead, so one mark holds in
-each of them. Marks once kept per league there are moved onto the squad the
-first time that league is read.
+each of them. Marks once kept per league there are read with the squad's, and
+moved onto it by the next mark made in that league.
 
-A mark on a player who has left your roster is dropped the next time the
-marks are listed against it: it can change no choice — every chooser reads
-your roster alone — and a list of names you no longer hold is only clutter.
-A roster that will not load, or reads empty, prunes nothing.
+Reading never writes. A mark on a player who has left your roster is kept,
+not deleted: the list shows only the players you hold, as the roster reads
+now, but a roster read short or failed — or a player traded back — loses no
+mark. It can change no choice meanwhile: every chooser reads your roster alone.
+Only the manager clears a mark.
 """
 
 import logging
@@ -57,47 +58,45 @@ class UntouchableMarks:
         return frozenset(self._read(league_id)[1])
 
     def listed(self, league_id: str, held: Callable[[], Iterable[str]] | None = None) -> Untouchables:
-        """Every untouchable, less any no longer on the roster `held` reads, where it reads one.
+        """Every untouchable, shown only where on the roster `held` reads, where it reads one; nothing is deleted.
 
         `held` is asked only here, where the page lists the marks: a provider reading them already reads its
-        own roster, and a mark outside it changes nothing there.
+        own roster, and a mark outside it changes nothing there. A roster that will not load, or reads empty,
+        hides nothing.
         """
-        where, ids = self._read(league_id)
+        _, ids = self._read(league_id)
         roster = self._roster(held) if held is not None and ids else None
-        if roster:
-            kept = [pid for pid in ids if pid in roster]
-            if kept != ids:
-                logger.info(f"{self._key}: dropping marks on players no longer yours: {sorted(set(ids) - roster)}")
-                self._store.save(where, kept)
-                ids = kept
-        return Untouchables(player_ids=ids)
+        return Untouchables(player_ids=[pid for pid in ids if pid in roster] if roster else ids)
 
     def mark(self, league_id: str, mark: UntouchableMark) -> Untouchables:
-        """Mark one player untouchable or clear his mark; every untouchable in the league after it."""
+        """Mark one player untouchable or clear his mark; every untouchable in the league after it.
+
+        The one write: any marks still kept per league are moved onto its squad with it.
+        """
         where, ids = self._read(league_id)
         ids = [pid for pid in ids if pid != mark.player_id]
         if mark.untouchable:
             ids.append(mark.player_id)
         self._store.save(where, ids)
+        former = untouchable_scope(self._key, league_id)
+        if where != former and self._store.player_ids(former):
+            self._store.save(former, [])
         return Untouchables(player_ids=ids)
 
     def _read(self, league_id: str) -> tuple[str, list[str]]:
-        """Where `league_id`'s marks are kept, and what is kept there, moving any kept per league onto its squad."""
+        """Where `league_id`'s marks are kept, and what is kept there, with any still kept per league before its squad
+        was; nothing is written."""
         if self._squad is None:
             where = untouchable_scope(self._key, league_id)
             return where, self._store.player_ids(where)
         where = squad_scope(self._key, self._squad(league_id))
         ids = self._store.player_ids(where)
-        former = untouchable_scope(self._key, league_id)
-        if moved := self._store.player_ids(former):
-            ids = [*ids, *(pid for pid in moved if pid not in ids)]
-            self._store.save(where, ids)
-            self._store.save(former, [])
-        return where, ids
+        former = self._store.player_ids(untouchable_scope(self._key, league_id))
+        return where, [*ids, *(pid for pid in former if pid not in ids)]
 
     def _roster(self, held: Callable[[], Iterable[str]]) -> set[str]:
         try:
             return set(held())
         except FrontOfficeError as e:
-            logger.warning(f"{self._key}: keeping every untouchable, the roster would not load: {e}")
+            logger.warning(f"{self._key}: showing every untouchable, the roster would not load: {e}")
             return set()

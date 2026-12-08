@@ -4,7 +4,15 @@ from datetime import UTC, datetime, timedelta
 
 from support.stores import FakeMarketCallStore
 
-from thefrontoffice.application.market_calls import KEPT, MarketLog, as_form, card_reads, detail_as_form, market_scope
+from thefrontoffice.application.market_calls import (
+    KEPT,
+    CallsSaid,
+    MarketLog,
+    as_form,
+    card_reads,
+    detail_as_form,
+    market_scope,
+)
 from thefrontoffice.domain.errors import FrontOfficeError, PlayerNotFoundError
 from thefrontoffice.domain.models import (
     CALL_COLUMN,
@@ -16,7 +24,9 @@ from thefrontoffice.domain.models import (
     MarketCall,
     MarketRead,
     PlayerCard,
+    PlayerComparison,
     PlayerDetail,
+    PlayerPage,
 )
 
 KEY = "nba-yahoo"
@@ -149,3 +159,53 @@ def test_a_drawer_says_its_call_as_form_and_a_drawer_with_none_is_unchanged() ->
 
     assert said is not None and not said.trading
     assert detail_as_form(detail.model_copy(update={"market": None})).market is None
+
+
+class _Window:
+    """A trade window open or closed, counting how often it is read."""
+
+    def __init__(self, open: bool) -> None:
+        self.open = open
+        self.reads = 0
+
+    def __call__(self) -> bool:
+        self.reads += 1
+        return self.open
+
+
+def test_every_answer_says_the_call_alike_while_the_league_takes_no_trades() -> None:
+    hot = MarketRead(call="sell_high", recent=24.1, season=18.0, measure="pts", strong=True)
+    card = PlayerCard(player_id="a", columns={PLAYER_COLUMN: "A", MARKET_COLUMN: hot.label}, market=hot)
+    detail = PlayerDetail(player_id="a", name="A", position="PG", team="BOS", market=hot)
+    window = _Window(open=False)
+    calls = CallsSaid(window)
+
+    said = [
+        *(c.market for c in calls.cards([card])),
+        calls.detail(detail).market,
+        *(p.market for p in calls.comparison(PlayerComparison(players=[detail], tables=[])).players),
+        *(c.market for c in calls.page(PlayerPage(players=[card])).players),
+    ]
+
+    assert all(m is not None for m in said) and len(said) == 4
+    assert {(m.trading, m.label) for m in said if m is not None} == {(False, said[0].label if said[0] else "")}
+    assert said[0] is not None and said[0].label != hot.label
+    assert window.reads == 1
+
+
+def test_an_open_window_leaves_every_call_as_made() -> None:
+    hot = MarketRead(call="sell_high", recent=24.1, season=18.0, measure="pts", strong=True)
+    detail = PlayerDetail(player_id="a", name="A", position="PG", team="BOS", market=hot)
+
+    assert CallsSaid(_Window(open=True)).detail(detail) == detail
+
+
+def test_an_answer_carrying_no_call_reads_no_window() -> None:
+    window = _Window(open=False)
+    calls = CallsSaid(window)
+    plain = PlayerCard(player_id="b", columns={PLAYER_COLUMN: "B"})
+
+    calls.cards([plain])
+    calls.detail(PlayerDetail(player_id="b", name="B", position="PG", team="BOS"))
+
+    assert window.reads == 0

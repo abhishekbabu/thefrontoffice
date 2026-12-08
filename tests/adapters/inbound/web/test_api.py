@@ -215,7 +215,7 @@ def test_a_league_is_refreshed_through_its_provider() -> None:
 def test_refreshing_is_refused_where_it_is_not_offered(client: TestClient) -> None:
     response = client.post("/api/competitions/nba-yahoo/leagues/900/refresh")
 
-    assert (response.status_code, response.json()["code"]) == (400, "unsupported")
+    assert (response.status_code, response.json()["code"]) == (404, "unsupported")
 
 
 class _Dated(FakeProvider):
@@ -246,7 +246,7 @@ def test_a_leagues_freshness_says_whether_its_session_can_be_renewed_here(
 def test_freshness_is_refused_where_it_is_not_offered(client: TestClient) -> None:
     response = client.get("/api/competitions/nba-yahoo/leagues/900/freshness")
 
-    assert (response.status_code, response.json()["code"]) == (400, "unsupported")
+    assert (response.status_code, response.json()["code"]) == (404, "unsupported")
 
 
 @pytest.mark.parametrize(("built", "syncs"), [(FakeSync(), True), (None, False)])
@@ -315,13 +315,13 @@ def test_a_roster_is_ordered_by_the_column_asked_for_as_a_page_of_the_wire_is() 
     assert [card["player_id"] for card in body] == ["2", "3", "1"]
 
 
-def test_an_unconfigured_competition_is_a_readable_400() -> None:
-    """These are conditions the user can act on, not faults in the server."""
+def test_an_unconfigured_competition_is_a_readable_409() -> None:
+    """A precondition the user can fix, not a fault in the server."""
     client = TestClient(web.create_app(fake_wiring(registry=REGISTRY.entries)))
 
     response = client.get("/api/competitions/nba-yahoo/leagues")
 
-    assert response.status_code == 400
+    assert response.status_code == 409
     assert "YAHOO_CLIENT_ID" in response.json()["detail"]
     assert response.json()["code"] == "not_configured"
 
@@ -333,6 +333,21 @@ def test_an_unknown_competition_is_a_404(client: TestClient) -> None:
     assert response.json()["code"] == "unknown_competition"
 
 
+def test_a_team_nothing_answers_to_is_a_404_naming_it(client: TestClient) -> None:
+    response = client.get("/api/competitions/nfl-sleeper/leagues/900/teams/7/roster")
+
+    assert (response.status_code, response.json()["code"]) == (404, "not_found")
+    assert "7" in response.json()["detail"] and "of yours" not in response.json()["detail"]
+
+
+def test_every_code_but_the_bare_error_has_its_own_status() -> None:
+    from typing import get_args
+
+    from thefrontoffice.domain.errors import ErrorCode
+
+    assert set(web.STATUS) == set(get_args(ErrorCode)) - {"error"}
+
+
 def test_a_platform_failure_reaches_the_client_in_words() -> None:
     from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 
@@ -340,8 +355,8 @@ def test_a_platform_failure_reaches_the_client_in_words() -> None:
 
     response = _client(FakeProvider(error)).get("/api/competitions/nfl-sleeper/leagues")
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": str(error), "code": error.code, "remedy": None}
+    assert response.status_code == 502
+    assert response.json() == {"detail": str(error), "code": "platform_error", "remedy": None}
 
 
 def test_a_domain_error_carries_a_code_the_client_can_act_on() -> None:
@@ -455,7 +470,7 @@ def test_judging_free_agents_is_refused_where_it_is_not_offered(client: TestClie
         "/api/competitions/premier-league-fpl/leagues/900/free-agents/calls", json={"player_ids": ["p1"]}
     )
 
-    assert response.status_code == 400
+    assert response.status_code == 404
     assert response.json()["code"] == "unsupported"
 
 
@@ -809,7 +824,7 @@ def test_saving_writes_the_value_and_returns_the_new_state(settings_client: Test
 def test_a_key_no_setting_reads_is_refused_with_its_name(settings_client: TestClient) -> None:
     response = settings_client.put("/api/settings", json={"values": {"GOOGLE_APIKEY": "oops"}})
 
-    assert (response.status_code, response.json()["code"]) == (400, "unknown_setting")
+    assert (response.status_code, response.json()["code"]) == (422, "unknown_setting")
     assert "GOOGLE_APIKEY" in response.json()["detail"]
 
 
@@ -1150,13 +1165,16 @@ def test_clearing_a_mark_leaves_the_others_and_no_other_league_has_them() -> Non
     assert client.get("/api/competitions/nfl-sleeper/leagues/L2/untouchables").json() == {"player_ids": []}
 
 
-def test_a_mark_on_a_player_no_longer_yours_is_dropped_when_the_marks_are_read() -> None:
+def test_reading_the_marks_hides_a_player_no_longer_yours_and_deletes_no_mark() -> None:
+    """A GET never writes: a roster read short today must not cost the manager a mark he made."""
     client = _client(_Held("4881"))
     client.post(UNTOUCHABLES, json={"player_id": "4881", "untouchable": True})
     client.post(UNTOUCHABLES, json={"player_id": "9509", "untouchable": True})
 
     assert client.get(UNTOUCHABLES).json() == {"player_ids": ["4881"]}
-    assert client.post(UNTOUCHABLES, json={"player_id": "1", "untouchable": False}).json() == {"player_ids": ["4881"]}
+    assert client.post(UNTOUCHABLES, json={"player_id": "1", "untouchable": False}).json() == {
+        "player_ids": ["4881", "9509"]
+    }
 
 
 def test_a_roster_that_will_not_load_or_reads_empty_drops_no_mark() -> None:
@@ -1423,6 +1441,88 @@ def test_a_roster_says_its_calls_as_form_only_while_the_league_takes_no_trades(c
     assert card["columns"]["Form" if closed else "Trade"] == card["market"]["label"]
 
 
+class _CalledEverywhere(_CalledRoster):
+    """The same sell-high call on every answer that carries one: rosters, the wire, the drawer and its tabs."""
+
+    def _detail(self, league_id: str, player_id: str) -> PlayerDetail:
+        market = self.roster(league_id)[0].market
+        return PlayerDetail(player_id=player_id, name=player_id.upper(), position="QB", team="DET", market=market)
+
+    def player(self, league_id: str, player_id: str) -> PlayerDetail:
+        return self._detail(league_id, player_id)
+
+    def player_tab(self, league_id: str, player_id: str, tab: str) -> PlayerDetail:
+        return self._detail(league_id, player_id)
+
+    def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
+        return self.roster(league_id)
+
+    def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:
+        return PlayerPage(players=self.roster(league_id), total=1)
+
+
+CALLED = {
+    "/roster": lambda body: [card["market"] for card in body],
+    "/teams/2/roster": lambda body: [card["market"] for card in body],
+    "/free-agents": lambda body: [card["market"] for card in body["players"]],
+    "/players/a": lambda body: [body["market"]],
+    "/players/a/tabs/news": lambda body: [body["market"]],
+    "/compare?ids=a&ids=b": lambda body: [player["market"] for player in body["players"]],
+}
+"""Each answer carrying a call on a player's price, and where in it the calls are."""
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_every_answer_says_a_call_alike_by_the_trade_window(closed: bool) -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_CalledEverywhere(Summary(), closed=closed))
+    league = "/api/competitions/nfl-sleeper/leagues/L1"
+
+    said = {path: read(client.get(f"{league}{path}").json()) for path, read in CALLED.items()}
+
+    labels = {(call["trading"], call["label"]) for calls in said.values() for call in calls}
+    assert len(labels) == 1
+    assert labels.pop()[0] is not closed
+
+
+def test_every_route_answering_with_a_call_is_held_to_the_window() -> None:
+    """A route added whose answer carries `MarketRead` has to join `CALLED`, and so go through `Wiring.calls`."""
+    from typing import get_args
+
+    from fastapi.routing import APIRoute
+    from pydantic import BaseModel
+
+    from thefrontoffice.adapters.inbound.web.routes import ROUTERS
+    from thefrontoffice.domain.models import MarketRead
+
+    def carries(annotation: object, seen: set[type]) -> bool:
+        if annotation is MarketRead or any(carries(arg, seen) for arg in get_args(annotation)):
+            return True
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel) and annotation not in seen:
+            seen.add(annotation)
+            return any(carries(field.annotation, seen) for field in annotation.model_fields.values())
+        return False
+
+    prefix = "/api/competitions/{key}/leagues/{league_id}"
+    carrying = {
+        route.path.removeprefix(prefix)
+        for router in ROUTERS
+        for route in router.routes
+        if isinstance(route, APIRoute) and route.response_model is not None and carries(route.response_model, set())
+    }
+
+    assert carrying == {
+        "/roster",
+        "/teams/{team_id}/roster",
+        "/free-agents",
+        "/players/{player_id}",
+        "/players/{player_id}/tabs/{tab}",
+        "/compare",
+    }
+    assert len(CALLED) == len(carrying)
+
+
 def test_the_trade_window_comes_back_as_the_provider_reads_it() -> None:
     from thefrontoffice.domain.models import Summary
 
@@ -1443,7 +1543,7 @@ def test_shopping_a_closed_league_is_refused_as_trading_closed() -> None:
         "/api/competitions/nfl-sleeper/leagues/L1/trades/shop", params={"player_id": "a"}
     )
 
-    assert (response.status_code, response.json()["code"]) == (400, "trading_closed")
+    assert (response.status_code, response.json()["code"]) == (409, "trading_closed")
 
 
 def test_an_offer_with_an_empty_side_is_refused() -> None:
@@ -1453,7 +1553,7 @@ def test_an_offer_with_an_empty_side_is_refused() -> None:
 
     response = client.get("/api/competitions/nfl-sleeper/leagues/L1/trades/offer", params={"team_id": "2"})
 
-    assert response.status_code in (400, 422)
+    assert response.status_code == 422
 
 
 def test_a_trade_made_is_logged_beside_the_call_on_it_as_an_offer() -> None:
@@ -1461,11 +1561,25 @@ def test_a_trade_made_is_logged_beside_the_call_on_it_as_an_offer() -> None:
 
     client = _client(_SeasonProvider(Summary()))
     league = "/api/competitions/nfl-sleeper/leagues/L1"
-    client.get(f"{league}/trades/offer", params={"team_id": "2", "giving_ids": ["a"], "receiving_ids": ["b"]})
+    recorded = client.post(f"{league}/trades/offer", json={"team_id": "2", "giving_ids": ["a"], "receiving_ids": ["b"]})
 
     [trade] = client.get(f"{league}/trades/log").json()["trades"]
 
+    assert recorded.json()["call"] == "accept"
     assert (trade["team"], trade["got"]["scored"], trade["verdict"]["call"]) == ("Them", 31.0, "accept")
+
+
+def test_an_offer_only_looked_at_leaves_the_trade_log_without_a_call() -> None:
+    from thefrontoffice.domain.models import Summary
+
+    client = _client(_SeasonProvider(Summary()))
+    league = "/api/competitions/nfl-sleeper/leagues/L1"
+    looked = client.get(f"{league}/trades/offer", params={"team_id": "2", "giving_ids": ["a"], "receiving_ids": ["b"]})
+
+    [trade] = client.get(f"{league}/trades/log").json()["trades"]
+
+    assert looked.json()["call"] == "accept"
+    assert trade["verdict"] is None
 
 
 class _NeedsProvider(_SummaryProvider):
@@ -1830,7 +1944,7 @@ def test_a_read_the_competition_cannot_serve_is_refused_rather_than_answered_emp
     """Each is offered only where a competition can serve it, so asking anyway is refused, not answered with nothing."""
     response = client.get(f"/api/competitions/nfl-sleeper/leagues/L1/{path}")
 
-    assert (response.status_code, response.json()["code"]) == (400, "unsupported")
+    assert (response.status_code, response.json()["code"]) == (404, "unsupported")
 
 
 def test_a_star_answers_with_the_watchlist_and_is_read_back(client: TestClient) -> None:

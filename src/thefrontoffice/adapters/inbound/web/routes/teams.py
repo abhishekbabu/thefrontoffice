@@ -6,7 +6,6 @@ from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Provider
 from thefrontoffice.application import managers
-from thefrontoffice.application.market_calls import as_form
 from thefrontoffice.domain.models import ManagerProfiles, Outlook, PlayerCard, PlayerOrder, TeamNeeds, TeamRef
 from thefrontoffice.domain.ports import MoveLogProvider, OutlookProvider, TeamNeedsProvider
 
@@ -47,7 +46,7 @@ def team_roster(
     """Somebody else's squad, in the same columns as your own, ordered as yours is; calls said as form while the
     league takes no trades."""
     cards = provider.roster_of(league_id, team_id)
-    return order.ordered(cards if wiring.trading(provider, league_id) else as_form(cards))
+    return order.ordered(wiring.calls(provider, league_id).cards(cards))
 
 
 @router.get("/teams/{team_id}/outlook", response_model=Outlook)

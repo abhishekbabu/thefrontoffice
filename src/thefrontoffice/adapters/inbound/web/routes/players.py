@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 
 from thefrontoffice.adapters.inbound.web.routes.deps import LEAGUE, Capability, CurrentWiring, Entry, Provider
 from thefrontoffice.application import comparing
-from thefrontoffice.application.market_calls import as_form, card_reads, detail_as_form
+from thefrontoffice.application.market_calls import card_reads
 from thefrontoffice.domain.errors import InvalidRequestError
 from thefrontoffice.domain.models import (
     MAX_COMPARED,
@@ -48,7 +48,7 @@ def roster(
     cards = provider.roster(league_id)
     if wiring.markets is not None:
         wiring.markets.observe(entry.key, league_id, card_reads(cards))
-    return order.ordered(cards if wiring.trading(provider, league_id) else as_form(cards))
+    return order.ordered(wiring.calls(provider, league_id).cards(cards))
 
 
 @router.get("/players/trends", response_model=UsageTrends)
@@ -67,7 +67,7 @@ def player(
     detail = provider.player(league_id, player_id)
     if wiring.markets is not None:
         wiring.markets.observe(entry.key, league_id, [(detail.player_id, detail.name, detail.market)])
-    return detail if wiring.trading(provider, league_id) else detail_as_form(detail)
+    return wiring.calls(provider, league_id).detail(detail)
 
 
 @router.get("/players/{player_id}/tabs/{tab}", response_model=PlayerDetail)
@@ -76,10 +76,12 @@ def player_tab(
     league_id: str,
     player_id: str,
     tab: str,
+    wiring: CurrentWiring,
     provider: Annotated[PlayerTabProvider, Capability(PlayerTabProvider)],
 ) -> PlayerDetail:
-    """One tab of a player's drawer that is read only when opened (`PlayerDetail.deferred`)."""
-    return provider.player_tab(league_id, player_id, tab)
+    """One tab of a player's drawer that is read only when opened (`PlayerDetail.deferred`), its call said as the
+    drawer says it."""
+    return wiring.calls(provider, league_id).detail(provider.player_tab(league_id, player_id, tab))
 
 
 @router.get("/compare", response_model=PlayerComparison)
@@ -89,7 +91,8 @@ def compare(key: str, league_id: str, ids: Annotated[list[str], Query()], wiring
     if not 1 <= len(ids) <= MAX_COMPARED:
         raise InvalidRequestError([f"Compare 1 to {MAX_COMPARED} players."])
     provider = wiring.registry.by_key(key).open()
-    return comparing.comparison([provider.player(league_id, player_id) for player_id in ids])
+    compared = comparing.comparison([provider.player(league_id, player_id) for player_id in ids])
+    return wiring.calls(provider, league_id).comparison(compared)
 
 
 @router.get("/players", response_model=list[PlayerRef])
@@ -107,7 +110,7 @@ def search_players(
 def untouchables(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provider: Provider) -> Untouchables:
     """The players on your roster you marked untouchable: never a drop, a trade away or a sale.
 
-    A mark on a player no longer yours is dropped here, against the roster as it reads now.
+    A read: a mark on a player no longer yours is hidden, against the roster as it reads now, never deleted.
     """
     return wiring.untouchable(entry).listed(league_id, lambda: (p.player_id for p in provider.roster(league_id)))
 

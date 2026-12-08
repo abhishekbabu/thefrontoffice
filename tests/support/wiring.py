@@ -96,7 +96,7 @@ class FakeCompetition:
         return []
 
     def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
-        raise TeamNotFoundError(team_id)
+        raise TeamNotFoundError(team_id=team_id)
 
     def roster_move(self) -> RosterMove:
         return "waiver"

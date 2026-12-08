@@ -325,7 +325,7 @@ class FPLProvider:
     def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
         """Another manager's squad, in the same columns as your own."""
         if not team_id.isdigit():
-            raise TeamNotFoundError(team_id)
+            raise TeamNotFoundError(team_id=team_id)
         return views.squad_cards(self._roster(int(team_id)), self._value())
 
     def roster_move(self) -> RosterMove:
@@ -504,7 +504,7 @@ class FPLProvider:
             TeamNotFoundError: `team_id` is no FPL entry.
         """
         if team_id and not team_id.isdigit():
-            raise TeamNotFoundError(team_id)
+            raise TeamNotFoundError(team_id=team_id)
         squad = self._roster(int(team_id) if team_id else self.entry_id)
         gameweeks = self.client.get_gameweeks()
         upcoming = self.client.upcoming_gameweek()

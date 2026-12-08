@@ -73,11 +73,14 @@ class FakePlayerListStore:
 
     def __init__(self) -> None:
         self._saved: dict[str, list[str]] = {}
+        self.writes = 0
+        """How many saves it took, so a read can be shown to write nothing."""
 
     def player_ids(self, scope: str) -> list[str]:
         return list(self._saved.get(scope, []))
 
     def save(self, scope: str, player_ids: list[str]) -> None:
+        self.writes += 1
         self._saved[scope] = list(player_ids)
 
 

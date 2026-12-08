@@ -5,6 +5,11 @@ Whatever lists a player's call (your roster, his drawer) hands it here
 with what he gave a game lately, and nothing more is kept for him until that
 call is graded. Once `MARKET_WAIT` has passed, the accuracy page reads the same
 figure again (`MarketLog.graded`) and keeps it beside the first.
+
+While the league takes no trades a call is said as his form ('Peaking', not
+'Sell high'). `CallsSaid` is the one place that rule is applied, to every
+answer carrying a call — a roster, a drawer and its tabs, a comparison, a page
+of the wire — so no two of them disagree on the same player.
 """
 
 import logging
@@ -22,7 +27,9 @@ from thefrontoffice.domain.models import (
     KeptMarketCall,
     MarketRead,
     PlayerCard,
+    PlayerComparison,
     PlayerDetail,
+    PlayerPage,
 )
 from thefrontoffice.domain.ports import MarketCallStore
 
@@ -63,6 +70,40 @@ def detail_as_form(detail: PlayerDetail) -> PlayerDetail:
     if detail.market is None:
         return detail
     return detail.model_copy(update={"market": detail.market.model_copy(update={"trading": False})})
+
+
+class CallsSaid:
+    """Every answer carrying a call on a player's price, said as the league trades now: as a trade call while it
+    takes trades, else as his form. The window is read once, and only for an answer that carries a call."""
+
+    def __init__(self, trading: Callable[[], bool]) -> None:
+        """
+        Args:
+            trading: whether the league takes trades now.
+        """
+        self._trading = trading
+        self._open: bool | None = None
+
+    def cards(self, cards: list[PlayerCard]) -> list[PlayerCard]:
+        if not any(card.market is not None or MARKET_COLUMN in card.columns for card in cards):
+            return cards
+        return cards if self._is_open() else as_form(cards)
+
+    def detail(self, detail: PlayerDetail) -> PlayerDetail:
+        if detail.market is None:
+            return detail
+        return detail if self._is_open() else detail_as_form(detail)
+
+    def comparison(self, comparison: PlayerComparison) -> PlayerComparison:
+        return comparison.model_copy(update={"players": [self.detail(player) for player in comparison.players]})
+
+    def page(self, page: PlayerPage) -> PlayerPage:
+        return page.model_copy(update={"players": self.cards(page.players)})
+
+    def _is_open(self) -> bool:
+        if self._open is None:
+            self._open = self._trading()
+        return self._open
 
 
 def card_reads(cards: Iterable[PlayerCard]) -> list[tuple[str, str, MarketRead | None]]:

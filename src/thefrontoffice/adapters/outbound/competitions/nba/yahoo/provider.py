@@ -826,7 +826,7 @@ class YahooNBAProvider:
         league = self._league(league_id)
         yahoo = self._yahoo_for(league)
         if team_id and not any(t.team_key == team_id for t in yahoo.teams()):
-            raise TeamNotFoundError(team_id)
+            raise TeamNotFoundError(team_id=team_id)
         ahead = self._ahead(league, yahoo, team_id or yahoo.get_user_team().team_key)
         if ahead is None:
             return Outlook(measure="games")
@@ -1373,7 +1373,7 @@ class YahooNBAProvider:
         league = self._league(league_id)
         yahoo = self._yahoo_for(league)
         if not any(t.team_key == team_id for t in yahoo.teams()):
-            raise TeamNotFoundError(team_id)
+            raise TeamNotFoundError(team_id=team_id)
         players = yahoo.roster(team_id)
         self._seen(players)
         return self._cards(yahoo, league, players, reads.roster_averages(yahoo, team_id))

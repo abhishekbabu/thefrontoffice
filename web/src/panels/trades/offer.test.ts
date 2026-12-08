@@ -111,8 +111,8 @@ describe("Got an offer?", () => {
               },
             ]),
           ),
-          http.get("*/trades/offer", ({ request }) => {
-            asked = new URL(request.url).search;
+          http.post("*/trades/offer", async ({ request }) => {
+            asked = JSON.stringify(await request.json());
 
             return HttpResponse.json(verdict());
           }),
@@ -130,9 +130,7 @@ describe("Got an offer?", () => {
 
         yield* play.expect(Locator.text("Decline")).toExist();
 
-        assert.include(asked, "giving_ids=r");
-
-        assert.include(asked, "receiving_ids=m");
+        assert.deepEqual(JSON.parse(asked), { team_id: "2", giving_ids: ["r"], receiving_ids: ["m"] });
 
         assert.include(play.root.text(), "Untouchable: Reaves");
 
@@ -171,7 +169,7 @@ describe("Got an offer?", () => {
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
           http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves")])),
           http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
-          http.get("*/trades/offer", () => HttpResponse.json(base)),
+          http.post("*/trades/offer", () => HttpResponse.json(base)),
           http.get("*/trades/offer/counters", () =>
             HttpResponse.json({
               counters: [

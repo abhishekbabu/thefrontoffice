@@ -249,7 +249,7 @@ def shop(league: League, player_id: str, team_id: str | None = None) -> TradeMar
     if not _open(league):
         return None
     if team_id is not None and (team_id == league.mine or team_id not in league.rosters):
-        raise TeamNotFoundError(team_id)
+        raise TeamNotFoundError(team_id=team_id)
     model = _Model(league)
     if player_id in model.injured or all(p.player_key != player_id for p in league.rosters[league.mine]):
         raise PlayerNotFoundError([player_id])
@@ -274,7 +274,7 @@ def _checked(league: League, offered: Offer) -> str:
     """
     partner = offered.team_id
     if partner == league.mine or partner not in league.rosters:
-        raise TeamNotFoundError(partner)
+        raise TeamNotFoundError(team_id=partner)
     held = {team: {p.player_key for p in players} for team, players in league.rosters.items()}
     missing = [pid for pid in offered.giving_ids if pid not in held[league.mine]]
     missing += [pid for pid in offered.receiving_ids if pid not in held[partner]]
