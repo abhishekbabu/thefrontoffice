@@ -77,6 +77,13 @@ class FakeSleeper:
         self.schedule_error = schedule_error
         self.transactions = transactions if transactions is not None else {}
         self.draft_picks: list[DraftPick] = []
+        self.drafts: dict[str, list[DraftPick]] = {}
+        """Picks of other drafts by draft id, where a test reads more than the league's own (`draft_picks`)."""
+        self.past_leagues: dict[str, SleeperLeague] = {}
+        """Leagues other than this one by id: the seasons a keeper league continues."""
+        self.adp: dict[str, dict[str, float]] = {}
+        self.adp_error: Exception | None = None
+        self.draft_error: Exception | None = None
         self.transactions_error = transactions_error
         self.league = league or SleeperLeague(
             league_id="L1",
@@ -149,7 +156,21 @@ class FakeSleeper:
         return batch
 
     def get_draft_picks(self, draft_id: str) -> list[DraftPick]:
+        if self.draft_error:
+            raise self.draft_error
+        if draft_id in self.drafts:
+            return self.drafts[draft_id]
         return self.draft_picks if draft_id else []
+
+    def get_league(self, league_id: str) -> SleeperLeague:
+        if league_id not in self.past_leagues:
+            raise SleeperAPIError(f"league {league_id} not found")
+        return self.past_leagues[league_id]
+
+    def get_adp(self, season: str) -> dict[str, dict[str, float]]:
+        if self.adp_error:
+            raise self.adp_error
+        return self.adp
 
     def get_nfl_game_lines(
         self,

@@ -832,3 +832,47 @@ def test_a_basketball_season_keeps_each_player_who_played_in_totals_and_no_club(
     star = season["1970"]
     assert (star.games, star.minutes, star.position_rank) == (64, pytest.approx(2289.0), 1)
     assert star.totals == {"pts": 2143.0, "fgm": 693.0, "fga": 1457.0}
+
+
+# ── what a league's managers see: last season, drafts, ADP ──────────────
+
+
+@pytest.mark.parametrize(("kind", "follows", "dynasty"), [(0, False, False), (1, True, False), (2, True, True)])
+def test_only_a_keeper_or_dynasty_league_continues_last_seasons(
+    tmp_path: Path, kind: int, follows: bool, dynasty: bool
+) -> None:
+    """A redraft league renewed each year also names last season's, whose rosters it does not keep."""
+    payload = {**LEAGUE_PAYLOAD[0], "previous_league_id": "L0", "settings": {"type": kind}}
+    client, _ = _client({"league/L1": payload}, tmp_path)
+    league = client.get_league("L1")
+
+    assert (league.previous_league_id == "L0", league.dynasty) == (follows, dynasty)
+
+
+def test_a_league_that_is_not_there_raises(tmp_path: Path) -> None:
+    client, _ = _client({"league/L1": None}, tmp_path)
+    with pytest.raises(SleeperAPIError):
+        client.get_league("L1")
+
+
+def test_a_draft_pick_says_whether_it_was_a_keeper_what_it_cost_and_whether_a_rookie(tmp_path: Path) -> None:
+    picks = [
+        {"player_id": "a", "roster_id": 1, "round": 1, "pick_no": 1, "is_keeper": True, "metadata": {"years_exp": "4"}},
+        {"player_id": "b", "roster_id": 2, "round": 1, "pick_no": 2, "metadata": {"amount": "41", "years_exp": "0"}},
+    ]
+    client, _ = _client({"draft/D1/picks": picks}, tmp_path)
+    kept, bought = client.get_draft_picks("D1")
+
+    assert (kept.keeper, kept.amount, kept.rookie) == (True, 0, False)
+    assert (bought.keeper, bought.amount, bought.rookie) == (False, 41, True)
+
+
+def test_adp_is_read_by_kind_of_league_and_a_kind_no_draft_took_him_in_is_left_out(tmp_path: Path) -> None:
+    rows = [
+        {"player_id": "9221", "stats": {"adp_ppr": 1.4, "adp_2qb": 3.0, "adp_rookie": 999.0, "pts_ppr": 300.0}},
+        {"player_id": "nobody", "stats": {"adp_ppr": 999.0}},
+    ]
+    client, session = _client({"projections/nfl/2026?": rows}, tmp_path)
+
+    assert client.get_adp("2026") == {"9221": {"ppr": 1.4, "2qb": 3.0}}
+    assert all(f"position[]={p}" in session.requests[0] for p in POSITIONS)

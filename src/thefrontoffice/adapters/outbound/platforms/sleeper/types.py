@@ -108,6 +108,10 @@ class SleeperLeague:
     designation is no longer among them locks the roster: Sleeper refuses every move until he leaves it."""
     ir_slots: int = 0
     """How many injured-reserve slots each roster has (`reserve_slots`); nought where the league has none."""
+    previous_league_id: str = ""
+    """Last season's league a keeper or dynasty league continues; empty for a redraft league or a first season."""
+    dynasty: bool = False
+    """Whether every player stays on his roster season to season (Sleeper's league `type` 2)."""
 
     @property
     def roster_spots(self) -> int:
@@ -312,6 +316,12 @@ class DraftPick:
     round: int
     pick_no: int
     """Overall, counted from 1."""
+    keeper: bool = False
+    """A player kept from last season, slotted at the pick he cost rather than taken with it."""
+    amount: int = 0
+    """What an auction draft paid for him; nought in a draft taken in turn."""
+    rookie: bool = False
+    """Whether he was in his first season when taken."""
 
 
 # The nine-category box score, as Sleeper keys it. Absent means zero: no key

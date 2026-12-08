@@ -34,7 +34,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 
-from thefrontoffice.adapters.outbound.competitions.nfl import form
+from thefrontoffice.adapters.outbound.competitions.nfl import form, perceived
 from thefrontoffice.adapters.outbound.competitions.nfl.league import SeasonModel, last_week, season_model
 from thefrontoffice.adapters.outbound.competitions.nfl.model import Game, NFLSource, Projection, Team, active
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, STREAMED
@@ -42,7 +42,15 @@ from thefrontoffice.adapters.outbound.competitions.nfl.slump import slump
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Scoreboard, Week, lineup_for
 from thefrontoffice.adapters.outbound.competitions.trades import FAIR_SHARE, counters, offers
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
-from thefrontoffice.domain.models import Offer, TeamWeek, TradeMarket, TradeOption, TradeWindow
+from thefrontoffice.domain.models import (
+    Offer,
+    PerceivedMarket,
+    TeamWeek,
+    TradeMarket,
+    TradeOption,
+    TradeWindow,
+    by_names,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +76,8 @@ class _Market:
     mine: Team
     found: Mapping[str, form.Form]
     pickup: Callable[[list[str], int], str]
+    perceived: PerceivedMarket
+    """How the league's managers see its players (`perceived.py`): what the other side would take."""
 
 
 def build(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None = None) -> TradeMarket | None:
@@ -253,9 +263,13 @@ def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | No
         return None
 
     model, weeks = _with_playoffs(client, state, model, regular)
+    # The platform's own projections, before form bends them: the ranking a manager is shown.
+    seen = perceived.perceived(client, state, model.projections, weeks.every)
     found = form.forms(state.evidence, model.projections, weeks.every)
     model = _formed(model, state, found)
-    return _Market(model=model, weeks=weeks, mine=mine, found=found, pickup=_pickup(model, state, weeks))
+    return _Market(
+        model=model, weeks=weeks, mine=mine, found=found, pickup=_pickup(model, state, weeks), perceived=seen
+    )
 
 
 def _market(market: _Market, options: Sequence[TradeOption]) -> TradeMarket:
@@ -264,6 +278,7 @@ def _market(market: _Market, options: Sequence[TradeOption]) -> TradeMarket:
         options=tuple(options),
         regular_weeks=len(market.weeks.regular),
         playoff_weeks=len(market.weeks.playoffs),
+        perceived=market.perceived,
     )
 
 
@@ -340,6 +355,9 @@ def _with(
     for get in wanted:
         for give in offers(my_ids, worth, worth(get)):
             if (shopping is not None and shopping not in give) or _overpays(give, worth, worth(get)):
+                continue
+            # A player shopped is pitched to them: never for a name they would not give him for.
+            if shopping is not None and by_names(market.perceived, [get], give) == "long_shot":
                 continue
             mine_after = [pid for pid in my_held if pid not in give] + [get]
             if per_week(mine_after, weeks.every) <= my_now:
