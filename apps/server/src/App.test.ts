@@ -1,60 +1,11 @@
 import { ErrorBody } from "@fo/api"
 import { assert, describe, it } from "@effect/vitest"
-import { ConfigProvider, Effect, Layer, Schema } from "effect"
-import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
-import { AppLive } from "./App"
+import { Effect, Schema } from "effect"
 import { pathAndQuery } from "./Proxy"
+import { network as upstream, refused, send as sendWith } from "./support/Gateway"
 
-/** One request as the Python app received it. */
-interface Received {
-  readonly url: string
-  readonly method: string
-  readonly headers: Headers
-  readonly body: string
-  readonly redirect: RequestInit["redirect"]
-}
-
-/**
- * The Python app, played by a `fetch` that records what reached it and answers
- * with `answer`, so no test opens a socket.
- */
-const upstream = (answer: (received: Received) => Response) => {
-  const received: Array<Received> = []
-  const fetch = async (input: string | URL | Request, init?: RequestInit) => {
-    const request = new Request(input, init)
-    const seen = {
-      url: request.url,
-      method: request.method,
-      headers: request.headers,
-      body: await request.text(),
-      redirect: init?.redirect,
-    }
-    received.push(seen)
-    return answer(seen)
-  }
-  return { received, fetch }
-}
-
-const refused = async (): Promise<Response> => {
-  throw new TypeError("Unable to connect. Is the computer able to access the url?")
-}
-
-/** Send `request` to the app, its Python app reached through `fetch` and its configuration read from `env`. */
 const send = (fetch: typeof globalThis.fetch, request: Request, env: Record<string, string> = {}) =>
-  Effect.acquireUseRelease(
-    Effect.sync(() =>
-      HttpRouter.toWebHandler(
-        AppLive.pipe(
-          Layer.provide(HttpServer.layerServices),
-          Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch)),
-          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
-        ),
-        { disableLogger: true },
-      ),
-    ),
-    ({ handler }) => Effect.promise(() => handler(request)),
-    ({ dispose }) => Effect.promise(dispose),
-  )
+  sendWith(fetch, request, { env })
 
 const text = (response: Response) => Effect.promise(() => response.text())
 

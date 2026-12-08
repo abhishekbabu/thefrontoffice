@@ -9,5 +9,8 @@
   "dependencies": {
     "@fo/domain": "workspace:*",
     "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/sql-sqlite-node": "catalog:"
   }
 }

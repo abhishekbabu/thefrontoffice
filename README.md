@@ -805,6 +805,9 @@ The backend is moving to TypeScript on Effect and Bun, one route at a time. `pac
 pnpm workspace and one `effect` (the catalog in `pnpm-workspace.yaml`) with `web/`. The gateway
 answers what it has ported and proxies every other `/api/*` request to the Python app
 (`FO_PYTHON_URL`, default `http://127.0.0.1:8000`); it listens on `FO_GATEWAY_PORT` (8100).
+`FO_PORTED` lists the `endpoint@entry` pairs it answers itself (so far `teams@premier-league-fpl`;
+`none` proxies everything), reading Python's caches read-only. `scripts/py_random_streams.py` and
+`scripts/record_fpl_teams.py` record the Python answers the TypeScript tests must match.
 
 Architecture rules and conventions for contributors and coding agents are in
 [`AGENTS.md`](AGENTS.md).

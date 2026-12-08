@@ -8,8 +8,14 @@
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
+    "@effect/sql-sqlite-bun": "catalog:",
     "@fo/api": "workspace:*",
+    "@fo/competitions": "workspace:*",
     "@fo/domain": "workspace:*",
+    "@fo/platforms": "workspace:*",
     "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/sql-sqlite-node": "catalog:"
   }
 }

@@ -167,6 +167,12 @@ catalogs:
     '@effect/platform-bun':
       specifier: 4.1.6
       version: 4.1.6
+    '@effect/sql-sqlite-bun':
+      specifier: 4.1.6
+      version: 4.1.6
+    '@effect/sql-sqlite-node':
+      specifier: 4.1.6
+      version: 4.1.6
     '@effect/vitest':
       specifier: 4.1.6
       version: 4.1.6
@@ -217,15 +223,28 @@ importers:
       '@effect/platform-bun':
         specifier: 'catalog:'
         version: 4.1.6(effect@4.1.6)
+      '@effect/sql-sqlite-bun':
+        specifier: 'catalog:'
+        version: 4.1.6(effect@4.1.6)
       '@fo/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@fo/competitions':
+        specifier: workspace:*
+        version: link:../../packages/competitions
       '@fo/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@fo/platforms':
+        specifier: workspace:*
+        version: link:../../packages/platforms
       effect:
         specifier: 'catalog:'
         version: 4.1.6
+    devDependencies:
+      '@effect/sql-sqlite-node':
+        specifier: 'catalog:'
+        version: 4.1.6(effect@4.1.6)
 
   packages/api:
     dependencies:
@@ -280,6 +299,10 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.1.6
+    devDependencies:
+      '@effect/sql-sqlite-node':
+        specifier: 'catalog:'
+        version: 4.1.6(effect@4.1.6)
 
   packages/storage:
     dependencies:
@@ -419,6 +442,16 @@ packages:
   '@effect/platform-node-shared@4.1.6':
     resolution: {integrity: sha512-RWKHX5TEZet2KC/NlBu5prBkZT30m6h8YTSWfJM0wIw0BNMkfEzCuH6N5HOw8mUudclWp5z1XTzsZ7xg0h+6Qw==}
     engines: {node: '>=22.19.0'}
+    peerDependencies:
+      effect: ^4.1.6
+
+  '@effect/sql-sqlite-bun@4.1.6':
+    resolution: {integrity: sha512-A7iEooQq7uZeQOHSd9YllJCekLWrlW5vUx/2M3TugtOvHWY1+l9ELlEnDkUMBzAeRDagSSuLA5Q/sKlIWEyZDg==}
+    peerDependencies:
+      effect: ^4.1.6
+
+  '@effect/sql-sqlite-node@4.1.6':
+    resolution: {integrity: sha512-HS64cfwY5x5A+xMuePZiEkadCBGw6BYZkEfblU1JOnOBndxRrPdcmaEDGk1MHd5i0d7GqhxrPsbdTTZON08Y2Q==}
     peerDependencies:
       effect: ^4.1.6
 
@@ -1844,6 +1877,14 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  '@effect/sql-sqlite-bun@4.1.6(effect@4.1.6)':
+    dependencies:
+      effect: 4.1.6
+
+  '@effect/sql-sqlite-node@4.1.6(effect@4.1.6)':
+    dependencies:
+      effect: 4.1.6
 
   '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82(effect@4.1.6))(effect@4.1.6)':
     dependencies:

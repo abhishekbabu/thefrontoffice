@@ -65,7 +65,8 @@ const sources = (): ReadonlyArray<Source> =>
       }),
   )
 
-const isTest = (source: Source) => source.path.endsWith(".test.ts")
+/** A test, or what tests share (`src/support/`): it runs on Node under vitest, never in the server. */
+const isTest = (source: Source) => source.path.endsWith(".test.ts") || source.path.split(/[\\/]/).includes("support")
 
 /** The package a bare specifier names: `effect/http` is `effect`, `@fo/api/x` is `@fo/api`. */
 const packageOf = (specifier: string) => {
@@ -83,8 +84,8 @@ describe("the server's architecture", () => {
       workspaces().map(({ manifest }) => manifest.name).sort(),
       Object.keys(ALLOWED).sort(),
     )
-    const proxy = sources().find(({ path }) => path.endsWith(join("server", "src", "Proxy.ts")))
-    assert.include(proxy?.imports ?? [], "@fo/api")
+    const app = sources().find(({ path }) => path.endsWith(join("server", "src", "App.ts")))
+    assert.include(app?.imports ?? [], "@fo/api")
   })
 
   it("lets each package depend only inward", () => {
@@ -98,14 +99,16 @@ describe("the server's architecture", () => {
   it("imports only what a package declares, so the dependency list is the whole story", () => {
     const tooling = Object.keys(readManifest(ROOT).devDependencies ?? {})
     for (const source of sources()) {
-      const allowed = [...declared(source.workspace.manifest), ...(isTest(source) ? tooling : [])]
+      const own = source.workspace.manifest
+      const allowed = [...declared(own), ...(isTest(source) ? [...tooling, ...Object.keys(own.devDependencies ?? {})] : [])]
       const undeclared = source.imports.filter(isBare).map(packageOf).filter((name) => !allowed.includes(name))
       assert.deepStrictEqual(undeclared, [], `${source.path} imports undeclared ${undeclared.join(", ")}`)
     }
   })
 
-  it("names a runtime only in the server's entry point", () => {
-    for (const source of sources().filter(({ path }) => !path.endsWith(join("server", "src", "Main.ts")))) {
+  it("names a runtime only in the server's entry point, and in tests, which run on Node", () => {
+    const entry = join("server", "src", "Main.ts")
+    for (const source of sources().filter((source) => !source.path.endsWith(entry) && !isTest(source))) {
       const named = source.imports.filter((specifier) => RUNTIME.test(packageOf(specifier)))
       assert.deepStrictEqual(named, [], `${source.path} names a runtime: ${named.join(", ")}`)
     }

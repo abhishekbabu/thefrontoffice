@@ -10,7 +10,8 @@ export default defineConfig({
       provider: "v8",
       include: ["packages/*/src/**/*.ts", "apps/*/src/**/*.ts"],
       // Main.ts only names Bun and launches; CI boots it and asks /api/health.
-      exclude: ["**/*.test.ts", "apps/server/src/Main.ts"],
+      // `support/` is what tests share.
+      exclude: ["**/*.test.ts", "**/support/**", "apps/server/src/Main.ts"],
       thresholds: { lines: 95, functions: 95, branches: 95, statements: 95 },
     },
   },
