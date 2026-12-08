@@ -1253,6 +1253,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Absence
+         * @description One player you rostered, out hurt over the weeks counted.
+         */
+        Absence: {
+            /** Player Id */
+            player_id: string;
+            /** Player */
+            player: string;
+            /**
+             * Missed
+             * @description The games his club played while he was out hurt.
+             */
+            missed: number;
+            /**
+             * Started
+             * @description Of those, the games a healthy lineup would have started him over whoever did, or in a slot left empty.
+             */
+            started: number;
+            /**
+             * Lost
+             * @description What those starts would have added, in fantasy points; None where weeks are won on categories.
+             */
+            lost: number | null;
+        };
         /** @enum {string} */
         Access: "live" | "ok" | "expired" | "capture";
         /**
@@ -2740,6 +2765,37 @@ export interface components {
             action: components["schemas"]["Action"];
         };
         /**
+         * InjuryCost
+         * @description What players out hurt cost your weeks: each at his usual game, in the place of whoever started instead.
+         */
+        InjuryCost: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "pts" | "cats";
+            /**
+             * Weeks
+             * @description How many weeks it counts: those you played somebody in.
+             */
+            weeks: number;
+            /**
+             * Lost
+             * @description What a healthy roster would have added a week, on average: points, or categories won net.
+             */
+            lost: number;
+            /**
+             * Flipped
+             * @description The weeks a healthy roster would have turned: the result, better.
+             */
+            flipped: components["schemas"]["LineupCost"][];
+            /**
+             * Absences
+             * @description Who was out, the most games a healthy lineup would have started first.
+             */
+            absences: components["schemas"]["Absence"][];
+        };
+        /**
          * ItemDecision
          * @description One decision about one to-do item, as the page sends it.
          */
@@ -3058,7 +3114,8 @@ export interface components {
         };
         /**
          * LineupCost
-         * @description One week your lineups changed: the categories the best ones would have won, or the result.
+         * @description One week a different roster changed — the best lineups, or a healthy one: the categories it would have won,
+         *     or the result.
          */
         LineupCost: {
             /** Week */
@@ -3070,13 +3127,13 @@ export interface components {
             was: "win" | "loss" | "tie";
             /**
              * Could
-             * @description The week's result had every lineup been the best one.
+             * @description The week's result with the other roster.
              * @enum {string}
              */
             could: "win" | "loss" | "tie";
             /**
              * Categories
-             * @description The categories the best lineups would have won that yours did not.
+             * @description The categories the other roster would have won that yours did not.
              */
             categories: string[];
             /**
@@ -4987,6 +5044,8 @@ export interface components {
              * @description The weeks the best lineups would have turned a category or the result.
              */
             costs: components["schemas"]["LineupCost"][];
+            /** @description What players out hurt cost your weeks; None where who was out cannot be read. */
+            injuries: components["schemas"]["InjuryCost"] | null;
         };
         /**
          * SessionStatus

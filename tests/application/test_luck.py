@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -14,6 +15,7 @@ from thefrontoffice.application.luck import (
 from thefrontoffice.domain.models import (
     BenchedStart,
     LineupPeriod,
+    MissedGames,
     PlayedWeek,
     ScoredCategory,
     SeasonResults,
@@ -323,3 +325,77 @@ def test_an_armband_row_is_kept_apart_from_the_same_players_bench_row() -> None:
     found = benched([LineupPeriod(week=2, scored=1, best=11, benched=rows)])
 
     assert [(r.armband, r.lost) for r in found] == [(True, 6), (False, 4)]
+
+
+# ── what injuries cost ─────────────────────────────────────────────────
+
+
+def _missed(week: int, player: str, missed: int, started: int, lost: float = 0.0) -> MissedGames:
+    return MissedGames(week=week, player_id=player.lower(), player=player, missed=missed, started=started, lost=lost)
+
+
+def test_a_points_season_counts_what_a_healthy_roster_adds_a_week_and_the_weeks_it_turns() -> None:
+    lost = replace(points_week(1, 90, 100, 1, 2), healthy=TeamScore("a", opponent="b", points=110))
+    kept = replace(points_week(2, 120, 100, 1, 2), healthy=TeamScore("a", opponent="b", points=130))
+    found = season_luck(
+        SeasonResults(
+            mine="a",
+            names=NAMES,
+            weeks=(lost, kept),
+            missed=(
+                _missed(1, "Jackson", 3, 3, 12.5),
+                _missed(2, "Jackson", 2, 1, 4),
+                _missed(2, "Holmgren", 4, 4, 20),
+            ),
+        )
+    ).injuries
+
+    assert found is not None
+    assert (found.unit, found.weeks, found.lost) == ("pts", 2, 15)
+    assert [(c.week, c.was, c.could) for c in found.flipped] == [(1, "loss", "win")]
+    # Summed over his weeks; level on starts, the one out more games first.
+    assert [(a.player, a.missed, a.started, a.lost) for a in found.absences] == [
+        ("Jackson", 5, 4, 16.5),
+        ("Holmgren", 4, 4, 20),
+    ]
+
+
+def test_a_category_season_counts_the_categories_a_healthy_roster_wins_a_week() -> None:
+    def week(n: int, healthy: dict[str, float]) -> PlayedWeek:
+        return PlayedWeek(
+            week=n,
+            scores=(
+                TeamScore("a", opponent="b", categories=cats(480, 200, 60)),
+                TeamScore("b", opponent="a", categories=cats(500, 220, 50)),
+            ),
+            healthy=TeamScore("a", opponent="b", categories=healthy),
+        )
+
+    # Week 1 turns PTS and REB for one more TO, which it loses still: 0-3 to 2-1. Week 2 turns nothing.
+    weeks = (week(1, cats(510, 230, 62)), week(2, cats(480, 200, 60)))
+    found = season_luck(
+        SeasonResults(mine="a", names=NAMES, weeks=weeks, categories=CATEGORIES, missed=(_missed(1, "Jackson", 3, 2),))
+    ).injuries
+
+    assert found is not None
+    assert (found.unit, found.weeks, found.lost) == ("cats", 2, 1)
+    assert [(c.week, c.was, c.could, c.categories) for c in found.flipped] == [(1, "loss", "win", ["PTS", "REB"])]
+    assert [(a.player, a.lost) for a in found.absences] == [("Jackson", None)]
+
+
+def test_a_week_a_healthy_roster_would_have_lost_is_no_flip() -> None:
+    worse = replace(points_week(1, 100, 90, 1, 2), healthy=TeamScore("a", opponent="b", points=80))
+
+    found = season_luck(SeasonResults(mine="a", names=NAMES, weeks=(worse,), missed=())).injuries
+
+    assert found is not None and found.flipped == [] and found.absences == []
+
+
+def test_injuries_are_unread_where_the_provider_cannot_say_who_was_out() -> None:
+    assert season_luck(SeasonResults(mine="a", names=NAMES, weeks=(points_week(1, 1, 2, 3, 4),))).injuries is None
+
+
+def test_injuries_count_nothing_where_you_played_nobody() -> None:
+    alone = PlayedWeek(week=1, scores=(TeamScore("a", points=90),), healthy=TeamScore("a", points=100))
+
+    assert season_luck(SeasonResults(mine="a", names=NAMES, weeks=(alone,), missed=())).injuries is None

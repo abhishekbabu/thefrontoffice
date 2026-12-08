@@ -552,4 +552,4 @@ def test_the_best_lineup_names_who_it_would_have_swapped() -> None:
 
     found = nba_day.lineup_period(5, WEDNESDAY, mine, ("C",), by_points=False, minutes={})
 
-    assert ([p.name for p in found.added], [p.name for p in found.dropped]) == (["Benched"], ["Idle"])
+    assert (list(found.added), list(found.dropped)) == ([mine[1]], [mine[0]])

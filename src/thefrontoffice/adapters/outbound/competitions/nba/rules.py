@@ -299,6 +299,20 @@ def printed(stats: Mapping[str, str], category: Category) -> tuple[float, float]
     return amount(stats.get(category.yahoo_stat, "")), 0.0
 
 
+def printed_line(stats: Mapping[str, str]) -> Line:
+    """A line as Yahoo prints it, by stat id, as a `Line`: each count it prints a figure for, and each percentage
+    from the makes and attempts beside it, with the attempts. A dash is no figure."""
+    found: Line = {}
+    for category in CATEGORIES:
+        if category.is_percentage:
+            made, taken = printed(stats, category)
+            if taken:
+                found[category.label], found[category.attempted] = made / taken, taken
+        elif (figure := stats.get(category.yahoo_stat, "")) not in {"", "-"}:
+            found[category.label] = amount(figure)
+    return found
+
+
 def amount(figure: str) -> float:
     """A figure as Yahoo prints it, as a number; nothing printed is nothing scored."""
     try:

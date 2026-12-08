@@ -22,9 +22,16 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
     playable_from,
     plays_ended,
     printed,
+    printed_line,
     status_word,
     stranded,
 )
+
+
+def test_a_printed_line_reads_each_count_and_each_percentage_from_its_makes_and_attempts() -> None:
+    found = printed_line({"12": "16.5", "15": "-", "9004003": "6.0/12.0", "5": ".500", "9007006": "0/0"})
+
+    assert found == {"PTS": 16.5, "FG%": 0.5, "FGA": 12.0}
 
 
 def test_nine_categories_each_named_once_on_every_platform() -> None:

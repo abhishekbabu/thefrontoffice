@@ -7,7 +7,7 @@ import { AppRoute } from "@/lib/route";
 import { SeasonPanel } from "@/panels/Season";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { luck } from "@/test/season";
+import { injuries, luck } from "@/test/season";
 import { server } from "@/test/server";
 
 const competition = competitionOf({ key: "nba-yahoo", reads_luck: true });
@@ -81,6 +81,42 @@ describe("Season", () => {
         assert.isTrue(text.indexOf("Lost to lineups") < text.indexOf("League luck"));
 
         yield* play.expect(HtmlLocator.role("link", { name: "Season" })).toExist();
+      }),
+    );
+
+    it.effect("says what injuries cost under the verdict, who was out behind its expand, and nothing where unread", () =>
+      Effect.gen(function* () {
+        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck({ injuries: injuries() }))));
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
+
+        yield* play.expect(Locator.text("2-4 with a .500 all-play")).toExist();
+
+        const text = play.root.text();
+
+        assert.include(text, "Injuries −2.0 cats/wk · flipped 2 of 6 wks");
+
+        assert.include(text, "Jaren Jackson Jr.");
+
+        assert.include(text, "17 out");
+
+        assert.include(text, "17 starts");
+
+        assert.isTrue(text.indexOf("Injuries") < text.indexOf("Lost to lineups"));
+      }),
+    );
+
+    it.effect("shows no injury line where who was out cannot be read", () =>
+      Effect.gen(function* () {
+        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck())));
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
+
+        yield* play.expect(Locator.text("2-4 with a .500 all-play")).toExist();
+
+        assert.notInclude(play.root.text(), "Injuries");
       }),
     );
 
