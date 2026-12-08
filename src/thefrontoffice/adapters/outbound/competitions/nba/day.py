@@ -547,15 +547,29 @@ def rest_of(history: Sequence[Hurt], statuses: Mapping[date, str]) -> Callable[[
     return rest
 
 
+class Counted(Protocol):
+    """A game's line as a swap counts it: a player's from the day, or his usual one."""
+
+    @property
+    def stats(self) -> Mapping[str, str]:
+        """Yahoo's stat id -> its figure, as printed: '15', '6/11'."""
+        ...
+
+    @property
+    def points(self) -> str:
+        """Its fantasy points, in a points league."""
+        ...
+
+
 @dataclass(frozen=True)
 class AgainstBest:
     """Your lineup on a day played against the best one: the period, and who the best one would have swapped."""
 
     period: LineupPeriod
-    added: tuple[Player, ...]
-    """The players the best lineup starts and yours did not, each with his line from the day."""
-    dropped: tuple[Player, ...]
-    """Your starters the best lineup leaves out."""
+    added: tuple[Counted, ...]
+    """The lines the best lineup starts and yours did not: each player's from the day, or his usual game."""
+    dropped: tuple[Counted, ...]
+    """Your starters the best lineup leaves out, each with his line from the day."""
 
 
 def lineup_period(

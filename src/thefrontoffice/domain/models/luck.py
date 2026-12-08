@@ -39,6 +39,9 @@ class PlayedWeek:
     best: TeamScore | None = None
     """Your week re-scored had every lineup in it been the best one, where a week is won on categories and the
     provider can re-score it; None otherwise (on points it is read off the lineups themselves)."""
+    healthy: TeamScore | None = None
+    """Your week re-scored had nobody you rostered been out hurt (`SeasonResults.missed`), where the provider can
+    read who was; your week as it stands where nobody was, and None where it cannot read it."""
 
 
 class BenchedStart(BaseModel):
@@ -79,6 +82,21 @@ class LineupPeriod:
     """Whether who could start it was inferred rather than read (`BenchedStart.inferred`)."""
 
 
+@dataclass(frozen=True)
+class MissedGames:
+    """One player you rostered, out hurt for games his club played in one week."""
+
+    week: int
+    player_id: str
+    player: str
+    missed: int
+    """The games his club played while he was out hurt."""
+    started: int
+    """Of those, the games a healthy lineup would have started him over whoever did, or in a slot left empty."""
+    lost: float = 0.0
+    """What those starts would have added, in fantasy points, where a week is won on them; nought on categories."""
+
+
 LineupUnit = Literal["starts", "pts"]
 """What a lineup is counted in: games started where weeks are won on categories, fantasy points where on points."""
 
@@ -100,6 +118,9 @@ class SeasonResults:
     unit: LineupUnit = "pts"
     median: bool = False
     """Whether each week also plays the league's median: a second result, won by scoring in the top half."""
+    missed: tuple[MissedGames, ...] | None = None
+    """Who you rostered was out hurt, by week and player, each week's `PlayedWeek.healthy` re-scored from it; None
+    where the provider cannot read who was."""
 
 
 class WinLoss(BaseModel):
@@ -144,16 +165,53 @@ class LineupEfficiency(BaseModel):
 
 
 class LineupCost(BaseModel):
-    """One week your lineups changed: the categories the best ones would have won, or the result."""
+    """One week a different roster changed — the best lineups, or a healthy one: the categories it would have won,
+    or the result."""
 
     week: int
     was: Literal["win", "loss", "tie"]
-    could: Literal["win", "loss", "tie"] = Field(description="The week's result had every lineup been the best one.")
+    could: Literal["win", "loss", "tie"] = Field(description="The week's result with the other roster.")
     categories: list[str] = Field(
-        default_factory=list, description="The categories the best lineups would have won that yours did not."
+        default_factory=list, description="The categories the other roster would have won that yours did not."
     )
     inferred: bool = Field(
         default=False, description="Whether any of the week's best lineups is inferred (`BenchedStart.inferred`)."
+    )
+
+
+class Absence(BaseModel):
+    """One player you rostered, out hurt over the weeks counted."""
+
+    player_id: str
+    player: str
+    missed: int = Field(description="The games his club played while he was out hurt.")
+    started: int = Field(
+        description="Of those, the games a healthy lineup would have started him over whoever did, or in a slot "
+        "left empty."
+    )
+    lost: float | None = Field(
+        default=None,
+        description="What those starts would have added, in fantasy points; None where weeks are won on categories.",
+    )
+
+
+InjuryUnit = Literal["pts", "cats"]
+"""What injuries cost is counted in: fantasy points where weeks are won on them, categories where on categories."""
+
+
+class InjuryCost(BaseModel):
+    """What players out hurt cost your weeks: each at his usual game, in the place of whoever started instead."""
+
+    unit: InjuryUnit
+    weeks: int = Field(description="How many weeks it counts: those you played somebody in.")
+    lost: float = Field(
+        description="What a healthy roster would have added a week, on average: points, or categories won net."
+    )
+    flipped: list[LineupCost] = Field(
+        default_factory=list, description="The weeks a healthy roster would have turned: the result, better."
+    )
+    absences: list[Absence] = Field(
+        default_factory=list, description="Who was out, the most games a healthy lineup would have started first."
     )
 
 
@@ -177,4 +235,7 @@ class SeasonLuck(BaseModel):
     )
     costs: list[LineupCost] = Field(
         default_factory=list, description="The weeks the best lineups would have turned a category or the result."
+    )
+    injuries: InjuryCost | None = Field(
+        default=None, description="What players out hurt cost your weeks; None where who was out cannot be read."
     )

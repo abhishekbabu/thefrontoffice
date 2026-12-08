@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { StatCells } from "@/components/ui/stat";
 import type { Variant } from "@/lib/tone";
 import { luckValue, verdict, type SeasonLuck, type TeamLuck } from "@/components/league/season/figures";
+import { InjuryCost } from "@/components/league/season/injuries";
 import type { Stat } from "@/lib/types";
 
 type Fortune = NonNullable<SeasonLuck["fortune"]>;
@@ -62,5 +63,6 @@ export function LuckSummary<M>(h: Html.H<M>, { luck }: { luck: SeasonLuck }) {
           h.span.class("font-mono text-[11px] text-muted-foreground").children(`through wk ${luck.through}`),
       ),
     strip(luck, mine).length > 0 && StatCells(h, { stats: strip(luck, mine) }),
+    InjuryCost(h, { luck }),
   );
 }

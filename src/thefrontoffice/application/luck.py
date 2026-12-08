@@ -7,16 +7,19 @@ it wins is what a week against one opponent was worth in expectation.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Literal
 
 from thefrontoffice.domain.models import (
+    Absence,
     BenchedStart,
     Fortune,
+    InjuryCost,
     LineupCost,
     LineupEfficiency,
     LineupPeriod,
+    MissedGames,
     Outcome,
     PlayedWeek,
     ScoredCategory,
@@ -37,6 +40,9 @@ Result = Literal["win", "loss", "tie"]
 """A result as the season page says it (`LineupCost.was`): the domain's `Outcome`, in the page's words."""
 
 RESULT: dict[Outcome, Result] = {"won": "win", "lost": "loss", "drawn": "tie"}
+
+RANK: dict[Result, int] = {"loss": 0, "tie": 1, "win": 2}
+"""Results from worst to best: what tells a week turned better from one turned worse."""
 
 
 def result(mine: TeamScore, theirs: TeamScore, categories: Sequence[ScoredCategory]) -> Result | None:
@@ -145,7 +151,8 @@ def season_luck(results: SeasonResults) -> SeasonLuck:
         teams=teams,
         lineup=_efficiency(results, costs),
         benched=benched(results.lineups or ()),
-        costs=[cost for cost, _ in costs if cost.categories or cost.could != cost.was],
+        costs=[cost for cost, _, _ in costs if cost.categories or cost.could != cost.was],
+        injuries=injury_cost(results),
     )
 
 
@@ -205,9 +212,9 @@ class LuckEngine:
         return season_luck(self.provider.season_results(league_id))
 
 
-def lineup_costs(results: SeasonResults) -> list[tuple[LineupCost, int]]:
-    """Each week you played somebody, against the same week had every lineup in it been the best one, with the
-    categories that nets you (wins with the best lineups less wins with yours, never below nought).
+def lineup_costs(results: SeasonResults) -> list[tuple[LineupCost, int, float]]:
+    """Each week you played somebody, against the same week had every lineup in it been the best one
+    (`week_costs`).
 
     On points the best week is yours plus what each lineup's best scored over it;
     on categories it is the week the provider re-scored (`PlayedWeek.best`), and
@@ -219,23 +226,76 @@ def lineup_costs(results: SeasonResults) -> list[tuple[LineupCost, int]]:
         gained[period.week] += period.best - period.scored
         if period.inferred:
             inferred.add(period.week)
+    return week_costs(results, lambda week, mine: _best(results, week, mine, gained.get(week.week, 0.0)), inferred)
+
+
+Other = Callable[[PlayedWeek, TeamScore], TeamScore | None]
+"""Your week with a different roster: the best lineups, or a healthy one; None where it cannot be had."""
+
+
+def week_costs(
+    results: SeasonResults, other: Other, inferred: set[int] | None = None
+) -> list[tuple[LineupCost, int, float]]:
+    """Each week you played somebody, against the same week with the `other` roster, with the categories that nets
+    you (wins with it less wins with yours, never below nought) and what it adds: those categories, or points.
+
+    A week the other roster cannot be had for is left out; `inferred` names the weeks it was inferred for.
+    """
     costs = []
     for week in results.weeks:
         by_id = {score.team_id: score for score in week.scores}
         mine = by_id.get(results.mine)
         theirs = by_id.get(mine.opponent) if mine is not None else None
-        best = _best(results, week, mine, gained.get(week.week, 0.0))
-        if mine is None or theirs is None or best is None:
+        changed = other(week, mine) if mine is not None else None
+        if mine is None or theirs is None or changed is None:
             continue
-        was, could = result(mine, theirs, results.categories), result(best, theirs, results.categories)
+        was, could = result(mine, theirs, results.categories), result(changed, theirs, results.categories)
         if was is None or could is None:
             continue
-        before, after = by_category(mine, theirs, results.categories), by_category(best, theirs, results.categories)
+        before, after = by_category(mine, theirs, results.categories), by_category(changed, theirs, results.categories)
         flipped = [name for name, outcome in after.items() if outcome == "win" and before.get(name) != "win"]
         net = max(0, sum(o == "win" for o in after.values()) - sum(o == "win" for o in before.values()))
-        cost = LineupCost(week=week.week, was=was, could=could, categories=flipped, inferred=week.week in inferred)
-        costs.append((cost, net))
+        added = float(net) if results.categories else (changed.points or 0.0) - (mine.points or 0.0)
+        flagged = week.week in (inferred or set())
+        costs.append(
+            (LineupCost(week=week.week, was=was, could=could, categories=flipped, inferred=flagged), net, added)
+        )
     return costs
+
+
+def injury_cost(results: SeasonResults) -> InjuryCost | None:
+    """What players out hurt cost your weeks (`PlayedWeek.healthy` against yours): what a healthy roster adds a
+    week on average, the weeks it turns better, and who was out. None where the provider cannot read who was, or
+    you played nobody."""
+    if results.missed is None:
+        return None
+    costs = week_costs(results, lambda week, _: week.healthy)
+    if not costs:
+        return None
+    return InjuryCost(
+        unit="cats" if results.categories else "pts",
+        weeks=len(costs),
+        lost=round(sum(added for _, _, added in costs) / len(costs), 2),
+        flipped=[cost for cost, _, _ in costs if RANK[cost.could] > RANK[cost.was]],
+        absences=absences(results.missed, by_points=not results.categories),
+    )
+
+
+def absences(missed: Iterable[MissedGames], *, by_points: bool) -> list[Absence]:
+    """Each player's weeks out hurt summed, the most games a healthy lineup would have started first."""
+    rows: dict[str, Absence] = {}
+    for row in missed:
+        held = rows.get(row.player_id) or Absence(
+            player_id=row.player_id, player=row.player, missed=0, started=0, lost=0.0 if by_points else None
+        )
+        rows[row.player_id] = held.model_copy(
+            update={
+                "missed": held.missed + row.missed,
+                "started": held.started + row.started,
+                "lost": round(held.lost + row.lost, 2) if held.lost is not None else None,
+            }
+        )
+    return sorted((row for row in rows.values() if row.missed), key=lambda r: (-r.started, -r.missed, r.player.lower()))
 
 
 def _best(results: SeasonResults, week: PlayedWeek, mine: TeamScore | None, gained: float) -> TeamScore | None:
@@ -248,11 +308,11 @@ def _best(results: SeasonResults, week: PlayedWeek, mine: TeamScore | None, gain
     return replace(mine, points=mine.points + gained)
 
 
-def _efficiency(results: SeasonResults, costs: Sequence[tuple[LineupCost, int]]) -> LineupEfficiency | None:
+def _efficiency(results: SeasonResults, costs: Sequence[tuple[LineupCost, int, float]]) -> LineupEfficiency | None:
     """Your lineups against the best, with the categories they cost where weeks are won on categories."""
     if results.lineups is None:
         return None
     found = efficiency(results.lineups, results.unit)
     if not results.categories or not any(week.best is not None for week in results.weeks):
         return found
-    return found.model_copy(update={"categories": sum(net for _, net in costs)})
+    return found.model_copy(update={"categories": sum(net for _, net, _ in costs)})

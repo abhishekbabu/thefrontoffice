@@ -4,7 +4,8 @@ from datetime import date
 
 from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, yahoo_league, yahoo_team
 
-from thefrontoffice.adapters.outbound.platforms.yahoo.types import MatchupSide, Pairing
+from thefrontoffice.adapters.outbound.platforms.sleeper.types import ScheduledGame
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import Average, MatchupSide, Pairing, YahooLine
 from thefrontoffice.domain.errors import PlatformError
 
 MON, TUE = date(2026, 11, 2), date(2026, 11, 3)
@@ -131,3 +132,66 @@ def test_a_week_you_played_nobody_in_is_not_rescored() -> None:
     found = nba_provider(fake, nba=FakeNBA(today=TODAY), league=yahoo_league()).season_results("")
 
     assert found.weeks[0].best is None
+
+
+SAT_OUT = {"12": "0", "15": "0"}
+LAKERS_MONDAY = [ScheduledGame(week=0, date=MON.isoformat(), home="LAL", away="BOS")]
+
+
+def hurt_week(fake: FakeYahoo, points: str = "") -> None:
+    """Monday: a centre who scored 5 started while Jackson, a centre averaging 16, sat in the injured slot."""
+    fake.day_lines = {
+        MON: {
+            "t.1": [
+                make_player("Gobert", key="g", position="C", selected_position="C", stats={"12": "5"}, points="5"),
+                make_player("Jackson", key="j", position="C", selected_position="IL", stats=SAT_OUT),
+            ]
+        }
+    }
+    fake.lines = {Average.SEASON: {"j": YahooLine(stats={"12": "16"}, points=points)}}
+
+
+def test_a_category_week_is_rescored_had_whoever_was_out_hurt_played_his_usual_game() -> None:
+    fake = yahoo(w1=[pairing(side("t.1", "400"), side("t.2", "500"))])
+    hurt_week(fake)
+
+    found = nba_provider(fake, nba=FakeNBA(today=TODAY, slate=LAKERS_MONDAY), league=yahoo_league()).season_results("")
+
+    (week,) = found.weeks
+    assert week.healthy is not None and week.healthy.categories["PTS"] == 411
+    assert found.missed is not None
+    assert [(m.week, m.player, m.missed, m.started) for m in found.missed] == [(1, "Jackson", 1, 1)]
+
+
+def test_a_points_week_adds_what_he_would_have_scored_over_who_started() -> None:
+    fake = yahoo(w1=[pairing(side("t.1", points="101.5"), side("t.2", points="99"))])
+    hurt_week(fake, points="16")
+    league = yahoo_league(scoring_type="headpoint")
+
+    found = nba_provider(fake, nba=FakeNBA(today=TODAY, slate=LAKERS_MONDAY), league=league).season_results("")
+
+    (week,) = found.weeks
+    assert week.healthy is not None and week.healthy.points == 112.5
+    assert found.missed is not None and found.missed[0].lost == 11
+
+
+def test_a_week_nobody_was_out_reads_as_it_stands_without_asking_for_averages() -> None:
+    fake = yahoo(w1=[pairing(side("t.1", "400"), side("t.2", "500"))])
+    hurt_week(fake)
+
+    found = nba_provider(fake, nba=FakeNBA(today=TODAY), league=yahoo_league()).season_results("")
+
+    (week,) = found.weeks
+    assert week.healthy is not None and week.healthy.categories == {"PTS": 400, "TO": 40}
+    assert found.missed == () and fake.averaged == []
+
+
+def test_averages_that_would_not_load_leave_injuries_unread() -> None:
+    fake = yahoo(w1=[pairing(side("t.1", "400"), side("t.2", "500"))])
+    hurt_week(fake)
+    fake.averages_error = PlatformError("not carried")
+
+    found = nba_provider(fake, nba=FakeNBA(today=TODAY, slate=LAKERS_MONDAY), league=yahoo_league()).season_results("")
+
+    assert found.missed is None and found.weeks[0].healthy is None
+    assert found.lineups is not None

@@ -288,7 +288,9 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
 - **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record (with
   Sleeper's median game where the league plays it), all-play record (against every team every week), luck (wins over
   the all-play rate) and lineup % (your lineups against the best from the same players: starts in a category league,
-  points otherwise; FPL's eleven after auto-subs, captaincy included; nobody in an NFL reserve or taxi slot that week, "est." where the slot was inferred). Then the
+  points otherwise; FPL's eleven after auto-subs, captaincy included; nobody in an NFL reserve or taxi slot that week, "est." where the slot was inferred).
+  Yahoo NBA adds injury cost: points or categories a week had each player out hurt played his season average in the
+  slot of whoever started instead, the weeks it turns, and who was out behind an expand. Then the
   starts or points lost to lineups by week and player, with the categories the best lineups would have won, the weeks
   they would have turned, and every team's luck behind an expand. Yahoo NBA, Sleeper NFL and FPL mini-leagues (a
   classic league has all-play only); a Yahoo sync carries your past days' lineups.

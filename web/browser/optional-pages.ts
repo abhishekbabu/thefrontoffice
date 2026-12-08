@@ -7,7 +7,7 @@
 import type { paths } from "@/lib/schema";
 import type { MovePlan } from "@/lib/queries/planner";
 import { moveOf, stepOf } from "@/test/plans";
-import { bench, luck, team } from "@/test/season";
+import { absence, bench, injuries, luck, team } from "@/test/season";
 import { share, trendOf } from "@/test/trends";
 import { role } from "@/test/players";
 
@@ -71,6 +71,12 @@ const LUCK: Answer<`${Route}/luck`> = luck({
   ),
   benched: LONG_NAMES.slice(0, 10).map((name, i) => bench(14 - i, name, 3 - (i % 3), 1 + (i % 2), i % 2 ? `2026-11-${String(10 + i).padStart(2, "0")}` : null)),
   costs: WEEKS.slice(0, 6).map((week) => ({ week, was: "loss", could: week % 2 ? "win" : "tie", categories: CATEGORIES.slice(week % 4, (week % 4) + 3), inferred: week % 3 === 0 })),
+  injuries: injuries({
+    weeks: 14,
+    lost: 2.36,
+    flipped: WEEKS.slice(0, 5).map((week) => ({ week, was: "loss", could: "win", categories: CATEGORIES.slice(week % 4, (week % 4) + 5), inferred: false })),
+    absences: LONG_NAMES.slice(0, 8).map((name, i) => absence(name, 40 - i * 4, 38 - i * 4)),
+  }),
 });
 
 /** The build the roster fits, every punt it might take, and fourteen weeks of every category's result. */

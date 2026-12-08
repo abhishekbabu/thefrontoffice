@@ -32,9 +32,9 @@ from thefrontoffice.adapters.outbound.competitions import (
     scored,
 )
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
+from thefrontoffice.adapters.outbound.competitions.nba import absences, defense, drawer, history, pregame, views
 from thefrontoffice.adapters.outbound.competitions.nba import actions as nba_actions
 from thefrontoffice.adapters.outbound.competitions.nba import day as nba_day
-from thefrontoffice.adapters.outbound.competitions.nba import defense, drawer, history, pregame, views
 from thefrontoffice.adapters.outbound.competitions.nba import forecast as nba_forecast
 from thefrontoffice.adapters.outbound.competitions.nba import league as nba_league
 from thefrontoffice.adapters.outbound.competitions.nba import lineup as nba_lineup
@@ -1097,15 +1097,26 @@ class YahooNBAProvider:
         return found
 
     def season_results(self, league_id: str) -> SeasonResults:
-        """Every regular-season week settled, each team's score in it, and your lineup on each of its days against
-        the best one (`results.season_results`): in starts on categories, in fantasy points on points.
+        """Every regular-season week settled, each team's score in it, your lineup on each of its days against
+        the best one (`results.season_results`) — in starts on categories, in fantasy points on points — and who you
+        rostered was out hurt on them.
 
         Raises:
             PlatformError: the scoreboards would not load.
         """
         league = self._league(league_id)
+        injuries = self.days.injuries()
+
+        def hurt(roster: Sequence[Player], on: date, minutes: Mapping[str, float]) -> set[str]:
+            games = self.feeds.games.games_between(on, on)
+            return absences.out_hurt(roster, games, nba_day.recorded(self.days, on), injuries, on, minutes)
+
         return results.season_results(
-            self._yahoo_for(league), league, self.feeds.day(), lambda roster, on: self._minutes(roster, on, "played")
+            self._yahoo_for(league),
+            league,
+            self.feeds.day(),
+            lambda roster, on: self._minutes(roster, on, "played"),
+            hurt,
         )
 
     # ── trades ──────────────────────────────────────────────────────
