@@ -16,10 +16,13 @@ withdrawn, lapsed or vetoed not at all (`domain.models.REFUSAL_WEIGHT`).
 The fit stands only where it predicts trades it was not fit on better than the
 hand-set values: each piece of evidence is scored by weights fit on all the
 others (leave one out), and the two scores travel with the weights to the
-tooltip's last line, which says which stood.
+tooltip's last line, which says which stood. A dozen trades say little, so each
+score carries its range over resamples of the evidence (`interval`, a bootstrap),
+and the line says how many trades and offers it rests on.
 """
 
 import math
+import random
 import statistics
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -65,6 +68,15 @@ PASSES = 2
 
 STEPS = 7
 """Values tried per weight, evenly from nought to its bound."""
+
+RESAMPLES = 1000
+"""How many times the evidence is resampled to say how far each held-out score could move."""
+
+COVERAGE = 0.9
+"""How much of the resampled scores a range spans: the middle nine tenths."""
+
+SEED = 0
+"""The resampling's seed: the same evidence gives the same ranges every fit."""
 
 
 @dataclass(frozen=True)
@@ -151,12 +163,11 @@ def fit_weights(markets: Sequence[PerceivedMarket], curve: PriceCurve) -> Factor
     if len(evidence) < MIN_EVIDENCE:
         return counted
     fitted = fit(evidence, curve)
-    held_out = _mean(
-        [score(case, fit([*evidence[:i], *evidence[i + 1 :]], curve), curve) for i, case in enumerate(evidence)],
-        evidence,
-    )
-    by_hand = _mean([score(case, DEFAULT_WEIGHTS, curve) for case in evidence], evidence)
+    held = [score(case, fit([*evidence[:i], *evidence[i + 1 :]], curve), curve) for i, case in enumerate(evidence)]
+    hand = [score(case, DEFAULT_WEIGHTS, curve) for case in evidence]
+    held_out, by_hand = _mean(held, evidence), _mean(hand, evidence)
     better = held_out > by_hand
+    held_range, hand_range = interval(held, hand, weights=[case.past.weight for case in evidence])
     return replace(
         fitted if better else DEFAULT_WEIGHTS,
         trades=made,
@@ -164,7 +175,34 @@ def fit_weights(markets: Sequence[PerceivedMarket], curve: PriceCurve) -> Factor
         fitted=better,
         held_out=held_out,
         by_hand=by_hand,
+        held_out_range=held_range,
+        by_hand_range=hand_range,
     )
+
+
+def interval(
+    *scores: Sequence[float], weights: Sequence[float] | None = None, resamples: int = RESAMPLES
+) -> tuple[tuple[float, float], ...]:
+    """Each run of `scores`' weighed mean over `resamples` draws of its pieces with replacement, the same draws for every
+    run so they compare: the middle `COVERAGE` of those means, low then high (a percentile bootstrap)."""
+    count = len(scores[0])
+    weights = weights if weights is not None else [1.0] * count
+    draw = random.Random(SEED)
+    means: list[list[float]] = [[] for _ in scores]
+    for _ in range(resamples):
+        picks = [draw.randrange(count) for _ in range(count)]
+        drawn = [weights[i] for i in picks]
+        if not sum(drawn):
+            continue
+        for run, found in zip(scores, means, strict=True):
+            found.append(statistics.fmean([run[i] for i in picks], weights=drawn))
+    tail = (1 - COVERAGE) / 2
+    ranges = []
+    for found in means:
+        found.sort()
+        last = len(found) - 1
+        ranges.append((found[round(tail * last)], found[round((1 - tail) * last)]))
+    return tuple(ranges)
 
 
 def _mean(scores: Sequence[float], evidence: Sequence[Case]) -> float:

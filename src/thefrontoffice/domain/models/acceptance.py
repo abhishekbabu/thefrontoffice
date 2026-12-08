@@ -130,16 +130,30 @@ class FactorWeights:
     by_hand: float | None = None
     """How the hand-set values scored on the same trades."""
 
+    held_out_range: tuple[float, float] | None = None
+    """How far `held_out` could move on other draws of the same evidence, low then high: the middle nine tenths of a
+    bootstrap (`application.weighting.interval`). None where nothing was fit."""
+
+    by_hand_range: tuple[float, float] | None = None
+    """The same of `by_hand`, over the same draws."""
+
     @property
     def reason(self) -> str:
         """Where the weights came from, for the tooltip's last line: fitted and how they beat the hand-set ones, or
-        why the hand-set ones stand."""
+        why the hand-set ones stand; each score with its range, and the trades and offers it rests on."""
         if self.held_out is not None and self.by_hand is not None:
-            scored = f"{self.held_out:.0%} vs {self.by_hand:.0%} by hand on held-out trades"
+            fit, hand = _scored(self.held_out, self.held_out_range), _scored(self.by_hand, self.by_hand_range)
+            offers = f" and {self.refused} offers" if self.refused else ""
+            scored = f"{fit} vs {hand} by hand, held out on {self.trades} trades{offers}"
             return f"weights fit: {scored}" if self.fitted else f"weights set by hand: a fit scored {scored}"
         if not self.trades and not self.refused:
             return "weights set by hand: no trades to fit them on"
         return f"weights set by hand: {self.trades} trades too few to fit"
+
+
+def _scored(score: float, spread: tuple[float, float] | None) -> str:
+    """'55% (41–68%)': a held-out score with its range, where one was drawn."""
+    return f"{score:.0%} ({spread[0]:.0%}–{spread[1]:.0%})" if spread else f"{score:.0%}"
 
 
 DEFAULT_WEIGHTS = FactorWeights()

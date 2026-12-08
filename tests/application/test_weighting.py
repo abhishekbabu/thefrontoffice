@@ -12,7 +12,7 @@ from dataclasses import replace
 import pytest
 
 from thefrontoffice.application import weighting
-from thefrontoffice.application.weighting import WEIGHTS, case_loss, cases, fit, fit_weights, score
+from thefrontoffice.application.weighting import WEIGHTS, case_loss, cases, fit, fit_weights, interval, score
 from thefrontoffice.domain.models import (
     DEFAULT_CURVE,
     DEFAULT_WEIGHTS,
@@ -96,6 +96,29 @@ def test_trades_made_under_the_hand_set_weights_keep_them_and_say_how_both_score
     assert [w.read(weights) for w in WEIGHTS] == [w.read(DEFAULT_WEIGHTS) for w in WEIGHTS]
     assert weights.held_out is not None and weights.by_hand is not None and weights.held_out <= weights.by_hand
     assert weights.reason.startswith("weights set by hand: a fit scored")
+
+
+@pytest.mark.parametrize("world", [CATEGORY, POINTS], ids=["category", "points"])
+def test_each_held_out_score_carries_its_range_over_resamples_of_the_evidence(world: PerceivedMarket) -> None:
+    weights = fit_weights([world], DEFAULT_CURVE)
+
+    for scored, spread in ((weights.held_out, weights.held_out_range), (weights.by_hand, weights.by_hand_range)):
+        assert scored is not None and spread is not None
+        assert 0.0 <= spread[0] <= scored <= spread[1] <= 1.0
+    assert str(weights.trades) in weights.reason
+
+
+def test_a_resampled_range_narrows_as_the_evidence_grows_and_is_the_same_every_time() -> None:
+    few = [1.0, 0.0] * 5
+    many = [1.0, 0.0] * 50
+
+    [(low, high)] = interval(few)
+    [(low_many, high_many)] = interval(many)
+
+    assert low < 0.5 < high and high_many - low_many < high - low
+    assert interval(few) == interval(few)
+    # A piece weighing nothing moves no draw; a draw of nothing but it is passed over.
+    assert interval([1.0, 0.0], weights=[1.0, 0.0]) == ((1.0, 1.0),)
 
 
 def test_too_little_evidence_keeps_the_hand_set_weights_and_counts_it() -> None:

@@ -1168,6 +1168,16 @@ class YahooNBAProvider:
         earlier = [(self._yahoo_for(past), past) for past in self._earlier(league)]
         return trading.perceived_market(self.feeds, self._yahoo_for(league), league, self.ranks, self.offers, earlier)
 
+    def watch_offers(self, league_id: str) -> int:
+        """Record the offers waiting on your team now, settling any gone since (`perceived.observe`); how many still
+        wait. Off cached reads: the pending offers held a few minutes, the league's moves an hour.
+
+        Raises:
+            PlatformError: the league, your team, its offers or the league's moves would not load.
+        """
+        league = self._league(league_id)
+        return trading.watch_offers(self._yahoo_for(league), league, self.offers)
+
     def _earlier(self, league: YahooLeague) -> list[YahooLeague]:
         """The seasons the league renews, newest first, up to `SEASONS_BACK`: each found in the login's leagues of its
         season (`YahooLeague.renew`). A season whose leagues will not load, or that does not list it, ends the chain."""

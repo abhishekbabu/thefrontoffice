@@ -9,11 +9,15 @@ from support.logs import capture_logs
 from support.nfl import FakeSleeper, game_line, proj, week_of
 from support.stores import FakeRankLog
 
+from thefrontoffice.adapters.outbound.competitions.injuries import PlayerInjuries
 from thefrontoffice.adapters.outbound.competitions.nfl import perceived
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
+from thefrontoffice.adapters.outbound.competitions.perceived import REPORT_PREFIX, Reported
+from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     DraftPick,
+    NFLGameLine,
     PlayerMeta,
     ScoringFormat,
     SleeperLeague,
@@ -276,7 +280,8 @@ def test_read_on_its_own_the_market_is_ranked_on_the_projections_of_every_week_l
 # ── each day's ADP, and the evidence the weights are fit on ───────────────
 
 TRADED_ON = date(2026, 9, 24)
-TRADED_AT = int(datetime(2026, 9, 24, 20, tzinfo=UTC).timestamp() * 1000)
+TRADED_AT_UTC = datetime(2026, 9, 24, 20, tzinfo=UTC)
+TRADED_AT = int(TRADED_AT_UTC.timestamp() * 1000)
 
 
 def test_todays_adp_is_kept_once_a_day_for_the_trades_still_to_come() -> None:
@@ -460,3 +465,58 @@ def test_a_trades_needs_are_each_lineups_positions_the_week_before_against_every
     [past] = perceived.perceived(client, state, {}, []).history
 
     assert past.needs["1"] == frozenset({"WR"}) and "WR" not in past.needs["2"]
+
+
+def _rb1_weeks(first: dict[str, float], second: dict[str, float]) -> float:
+    """rb1's weeks out going into the week-3 trade, given his week-1 and week-2 lines; his club played both."""
+    client, state = _trading_week()
+    client.game_lines += [
+        NFLGameLine("rb1", 1, "KC", "LV", "RB", first),
+        NFLGameLine("rb1", 2, "KC", "LV", "RB", second),
+    ]
+    [past] = perceived.perceived(client, state, {}, []).history
+    factors = past.factors["rb1"]
+    assert factors.inferred == (factors.out_weeks > 0)
+    return factors.out_weeks
+
+
+def test_a_regular_who_took_no_snaps_while_his_club_played_reads_as_out() -> None:
+    assert _rb1_weeks({"off_snp": 48, "tm_off_snp": 60, "pts_ppr": 12.0}, {"off_snp": 0, "tm_off_snp": 60}) == 1.0
+
+
+def test_a_backup_who_took_no_snaps_after_a_few_reads_as_healthy_not_out() -> None:
+    assert _rb1_weeks({"off_snp": 9, "tm_off_snp": 60, "pts_ppr": 3.0}, {"off_snp": 0, "tm_off_snp": 60}) == 0.0
+
+
+def test_a_player_who_took_the_field_without_scoring_was_healthy() -> None:
+    assert _rb1_weeks({"off_snp": 48, "tm_off_snp": 60, "pts_ppr": 12.0}, {"off_snp": 30, "tm_off_snp": 60}) == 0.0
+
+
+def test_espns_report_kept_on_the_trades_day_says_how_long_he_was_out_and_is_not_inferred() -> None:
+    client, state = _trading_week()
+    client.game_lines.append(game_line("rb1", 1, position="RB", pts_ppr=8.0))  # inferred out a week without it
+    key = f"{REPORT_PREFIX}{LEAGUE.league_id}"
+    log = FakeRankLog(
+        reported={(key, TRADED_ON): {"wr1": Reported("Out", TRADED_ON + timedelta(days=21)), "rb1": Reported("Active")}}
+    )
+
+    [past] = perceived.perceived(client, state, {}, [], log=log).history
+
+    assert past.factors["wr1"].out_weeks == 3.0 and not past.factors["wr1"].inferred
+    assert past.factors["rb1"].out_weeks == 0.0 and not past.factors["rb1"].inferred
+
+
+def test_todays_espn_report_on_every_rostered_player_is_kept_for_the_trades_still_to_come() -> None:
+    client, state = _trading_week()
+    back = TRADED_ON + timedelta(days=10)
+    reports = {
+        "rb1": InjuryReport(name="rb1", club="KC", status="Out", updated=TRADED_AT_UTC, returns=back, comment="Ankle"),
+        "free": InjuryReport(name="free", club="KC", status="Out", updated=TRADED_AT_UTC),
+    }
+    log = FakeRankLog()
+
+    perceived.perceived(
+        client, replace(state, injuries=PlayerInjuries(by_player=reports)), {}, [], log=log, today=TRADED_ON
+    )
+
+    assert log.reported[(f"{REPORT_PREFIX}{LEAGUE.league_id}", TRADED_ON)] == {"rb1": Reported("Out", back, "Ankle")}

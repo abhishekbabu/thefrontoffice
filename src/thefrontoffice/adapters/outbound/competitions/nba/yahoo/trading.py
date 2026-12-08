@@ -30,7 +30,14 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import perceived as nba_perceived
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads, weighing
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.feeds import Feeds
-from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, UNRECORDED, OfferLog, RankLog
+from thefrontoffice.adapters.outbound.competitions.perceived import (
+    FORGETFUL,
+    PENDING,
+    UNRECORDED,
+    OfferLog,
+    RankLog,
+    keep_reports,
+)
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.competitions.trade_log import Made, logged
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
@@ -317,6 +324,18 @@ def _league(
     )
 
 
+def watch_offers(yahoo: YahooSource, league: YahooLeague, offers: OfferLog) -> int:
+    """Record the offers waiting on your team now and settle any gone since (`perceived.observe`); how many still wait.
+
+    Raises:
+        PlatformError: your team, its offers or the league's moves would not load.
+    """
+    nba_perceived.observe(
+        yahoo, league, nba_perceived.completed(yahoo), offers=offers, today=datetime.now(PACIFIC).date()
+    )
+    return sum(1 for offer in offers.offers(league.league_key) if offer.status == PENDING)
+
+
 def perceived_market(
     feeds: Feeds,
     yahoo: YahooSource,
@@ -368,9 +387,12 @@ def _perceived(
     weeks_left: int,
 ) -> PerceivedMarket | None:
     """The league's perceived market, with what a manager weighs beside each name today (`perceived.weighed`):
-    each team's needs where they load, every rostered player's form, age and return."""
+    each team's needs where they load, every rostered player's form, age and return. ESPN's report on every rostered
+    player is kept for today (`perceived.keep_reports`): the only record of it a trade made today can read later."""
     weights = reads.weights(league, yahoo)
     today = datetime.now(PACIFIC).date()
+    rostered = [p for roster in rosters.values() for p in roster]
+    keep_reports(ranks, league.league_key, today, reads.injuries(rostered, feeds.reports()).by_player)
     try:
         needs = team_needs(feeds, yahoo, league)
     except FrontOfficeError as e:

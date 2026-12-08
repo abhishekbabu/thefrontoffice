@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from support.stores import FakeOfferLog, FakeRankLog
 
@@ -12,13 +12,19 @@ from thefrontoffice.adapters.outbound.competitions.perceived import (
     FORGETFUL,
     LOOKBACK,
     PENDING,
+    REPORT_PREFIX,
     TAKEN,
     UNRECORDED,
     Offered,
+    Reported,
+    keep_reports,
     kept_on,
     ranked_against,
+    reported_on,
     settle,
+    weeks_out,
 )
+from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.domain.models.acceptance import Moves
 
 MONDAY = date(2026, 12, 7)
@@ -41,8 +47,51 @@ def test_a_value_is_placed_one_above_every_value_in_the_pool_beating_it() -> Non
 
 def test_a_forgetful_log_keeps_nothing() -> None:
     FORGETFUL.keep("466.l.1", MONDAY, {"466.p.1": [6.0]})
+    FORGETFUL.keep_reports("espn:466.l.1", MONDAY, {"466.p.1": Reported("Out")})
 
     assert FORGETFUL.signals("466.l.1", MONDAY) == {}
+    assert FORGETFUL.reports("espn:466.l.1", MONDAY) == {}
+
+
+# ── ESPN's report, a day at a time ───────────────────────────────────────
+
+
+def _report(name: str, status: str = "Out", returns: date | None = None, comment: str = "") -> InjuryReport:
+    return InjuryReport(
+        name=name,
+        club="LAL",
+        status=status,
+        updated=datetime(2026, 12, 7, tzinfo=UTC),
+        returns=returns,
+        comment=comment,
+    )
+
+
+def test_todays_report_is_kept_beside_what_was_kept_earlier_today_and_written_only_on_a_change() -> None:
+    log = FakeRankLog()
+    keep_reports(log, "466.l.1", MONDAY, {"p1": _report("One", returns=TUESDAY, comment="Knee")})
+    keep_reports(log, "466.l.1", MONDAY, {"p2": _report("Two", status="Questionable")})
+    kept = log.reported[(f"{REPORT_PREFIX}466.l.1", MONDAY)]
+
+    keep_reports(log, "466.l.1", MONDAY, {"p2": _report("Two", status="Questionable")})
+
+    assert kept == {"p1": Reported("Out", TUESDAY, "Knee"), "p2": Reported("Questionable")}
+    assert log.reported[(f"{REPORT_PREFIX}466.l.1", MONDAY)] is kept  # unchanged, so not written again
+
+
+def test_a_past_day_reads_the_report_kept_that_day_or_within_the_lookback_and_none_before_any_was_kept() -> None:
+    log = FakeRankLog(reported={(f"{REPORT_PREFIX}466.l.1", MONDAY): {"p1": Reported("Out")}})
+
+    assert reported_on(log, "466.l.1", MONDAY + LOOKBACK) == {"p1": Reported("Out")}
+    assert reported_on(log, "466.l.1", MONDAY - timedelta(days=1)) == {}
+
+
+def test_a_report_says_he_is_out_to_its_return_or_for_as_long_as_unsaid_and_not_at_all_while_questionable() -> None:
+    assert weeks_out(Reported("Out", MONDAY + timedelta(days=14)), MONDAY, 3.0) == 2.0
+    assert weeks_out(Reported("Injured Reserve"), MONDAY, 3.0) == 3.0
+    assert weeks_out(Reported("Out", MONDAY - timedelta(days=1)), MONDAY, 3.0) == 0.0
+    assert weeks_out(Reported("Questionable", MONDAY + timedelta(days=14)), MONDAY, 3.0) == 0.0
+    assert weeks_out(None, MONDAY, 3.0) is None
 
 
 # ── offers turned down ───────────────────────────────────────────────────
@@ -111,6 +160,12 @@ def test_an_answer_the_other_way_long_after_or_from_a_third_team_is_no_counter()
     other = _offer("o3", "c", "a", teams=("t.3", "t.1"))
 
     assert _settled([_offer("o1", last_seen=MONDAY)], [late, other])["o1"] == "unknown"
+
+
+def test_an_offer_the_other_way_moving_none_of_its_players_is_a_second_offer_not_a_counter() -> None:
+    unrelated = _offer("o2", "c", "d", teams=("t.2", "t.1"))
+
+    assert _settled([_offer("o1", last_seen=MONDAY)], [unrelated])["o1"] == "unknown"
 
 
 def test_an_offer_waiting_past_the_deadline_or_whose_player_moved_elsewhere_expired() -> None:

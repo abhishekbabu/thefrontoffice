@@ -214,6 +214,14 @@ class AppSettings(BaseSettings):
     almost every question without any of that leaving the machine.
     """
 
+    # ── Trade offers ────────────────────────────────────────────────────
+    offer_watch_minutes: Annotated[
+        int, ADVANCED, Hint("Trade offers waiting on you are looked at this often while the app runs. 0 turns it off.")
+    ] = Field(default=120, ge=0)
+    """How often the server looks at the trade offers waiting on your team in each league whose platform lists them
+    only while they wait (`OfferWatchProvider`), so one gone is read for what became of it without the app being
+    opened. Off cached reads, within each platform's own request budget."""
+
     # ── Logging ─────────────────────────────────────────────────────────
     log_level: Annotated[Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], ADVANCED] = "INFO"
 

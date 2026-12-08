@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 
 from support.espn import FakeESPN
-from support.stores import FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeRankLog, FakeUntouchable
+from support.stores import FakeBuilds, FakeDayLog, FakeGameProjectionLog, FakeOfferLog, FakeRankLog, FakeUntouchable
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex
 from thefrontoffice.adapters.outbound.competitions.nba.form import BoxScores, FormSource
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATEGORIES, TURNOVERS
@@ -185,6 +185,8 @@ class FakeYahoo:
         self.best_game = False
         self.played: dict[str, list[YahooPlayer]] = {}
         """Each team's roster as it ended a week played, by team key, each player with his line."""
+        self.played_by_week: dict[int, dict[str, list[YahooPlayer]]] = {}
+        """Each team's roster as it ended one week, where it differs from `played`."""
         self.played_weeks: list[int] = []
         self.today_lines: dict[str, list[YahooPlayer]] = {}
         """Each team's roster on a day, by team key, each player with his line from that day's game."""
@@ -251,10 +253,12 @@ class FakeYahoo:
         return self.roster_players
 
     def played_rosters(self, team_keys: list[str], week: int) -> dict[str, list[YahooPlayer]]:
-        """Each team as it ended `week`, from `played`; one player with no games for a team it does not name."""
+        """Each team as it ended `week`, from `played_by_week` or else `played`; one player with no games for a team
+        neither names."""
         self.played_weeks.append(week)
+        played = self.played_by_week.get(week, self.played)
         return {
-            key: self.played.get(key, [make_player(f"{key} One", selected_position="PF", stats={"12": "-"})])
+            key: played.get(key, [make_player(f"{key} One", selected_position="PF", stats={"12": "-"})])
             for key in team_keys
         }
 
@@ -663,6 +667,7 @@ def nba_provider(
     projected: FakeGameProjectionLog | None = None,
     freshness: Callable[[str], Freshness] | None = None,
     ranks: FakeRankLog | None = None,
+    offers: FakeOfferLog | None = None,
     auth: FakeYahooAuth | None = None,
 ) -> YahooNBAProvider:
     """The NBA provider over these stand-ins, as bootstrap would wire it over the real clients.
@@ -685,6 +690,7 @@ def nba_provider(
         projected=projected if projected is not None else FakeGameProjectionLog(),
         freshness=freshness or (lambda key: Freshness(session="capture")),
         ranks=ranks if ranks is not None else FakeRankLog(),
+        offers=offers if offers is not None else FakeOfferLog(),
     )
 
 
