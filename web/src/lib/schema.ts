@@ -5092,6 +5092,11 @@ export interface components {
             modes: {
                 [key: string]: string;
             };
+            /**
+             * Writable
+             * @default true
+             */
+            writable: boolean;
             /** Settings */
             settings: components["schemas"]["Setting"][];
         };

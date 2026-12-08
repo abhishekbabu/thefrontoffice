@@ -151,6 +151,8 @@ const SettingsPanelNoDeps = Html.component({
     const settings = h.queries.settings;
     const capture = h.queries.capture;
     const groups = AsyncResult.isSuccess(settings) ? settings.value : null;
+    // Read-only where .env cannot be written — a container fed by its environment — so no save is offered to fail.
+    const writable = groups?.every((group) => group.writable) ?? true;
 
     const section = (id: SettingsGroup["section"]) =>
       (groups ?? [])
@@ -160,7 +162,7 @@ const SettingsPanelNoDeps = Html.component({
     return h.div(
       PageHeader(h, {
         title: "Settings",
-        meta: "Saved to .env, applied at once",
+        meta: writable ? "Saved to .env, applied at once" : "Read-only: .env can't be written here",
         leading: [
           IconButton(h, {
             key: "back",
@@ -181,16 +183,17 @@ const SettingsPanelNoDeps = Html.component({
                 props: { label: "Discard changes", icon: "undo-2", disabled: saving },
                 onEmit: { Clicked: () => SettingsMessage.ClickedDiscard() },
               }),
-            IconButton(h, {
-              key: "save",
-              props: {
-                label: saving ? "Saving" : pending ? `Save ${pending} change${pending === 1 ? "" : "s"}` : "Nothing to save",
-                variant: pending ? "primary" : "ghost",
-                icon: pending ? "save" : "check",
-                disabled: !pending || saving,
-              },
-              onEmit: { Clicked: () => SettingsMessage.ClickedSave() },
-            }),
+            writable &&
+              IconButton(h, {
+                key: "save",
+                props: {
+                  label: saving ? "Saving" : pending ? `Save ${pending} change${pending === 1 ? "" : "s"}` : "Nothing to save",
+                  variant: pending ? "primary" : "ghost",
+                  icon: pending ? "save" : "check",
+                  disabled: !pending || saving,
+                },
+                onEmit: { Clicked: () => SettingsMessage.ClickedSave() },
+              }),
           ),
         ],
       }),

@@ -1,0 +1,57 @@
+# The app on an always-on box. `just container` runs it on this machine's
+# 127.0.0.1 only; `just container-tailnet` adds a Tailscale sidecar that serves it
+# to your tailnet over HTTPS (https://front-office.<tailnet>.ts.net) and nowhere else.
+name: thefrontoffice
+
+services:
+  app:
+    build: .
+    image: thefrontoffice:latest
+    restart: unless-stopped
+    # Settings and secrets: from .env beside this file when there is one, else
+    # from the Settings page, which saves to the volume. A key set here wins.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data
+    ports:
+      # Loopback only: an open port on a cloud VM is an open URL.
+      - "127.0.0.1:${FO_PORT:-8000}:8000"
+
+  tailscale:
+    profiles: [tailscale]
+    image: tailscale/tailscale:stable
+    hostname: front-office
+    restart: unless-stopped
+    environment:
+      # Needed only until this node first logs in; its state then lives in the volume.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale:/var/lib/tailscale
+    configs:
+      - source: serve
+        target: /config/serve.json
+    depends_on:
+      app:
+        condition: service_healthy
+
+configs:
+  serve:
+    # `tailscale serve`: HTTPS on the tailnet name, proxied to the app. No Funnel,
+    # so nothing outside the tailnet reaches it. `$$` keeps the name for Tailscale to fill.
+    content: |
+      {
+        "TCP": { "443": { "HTTPS": true } },
+        "Web": {
+          "$${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://app:8000" } } }
+        },
+        "AllowFunnel": { "$${TS_CERT_DOMAIN}:443": false }
+      }
+
+volumes:
+  data:
+  tailscale:

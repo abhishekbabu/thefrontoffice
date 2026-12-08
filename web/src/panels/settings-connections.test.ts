@@ -21,7 +21,7 @@ function key(name: string, unlocks: string, present: boolean): Setting {
 }
 
 function group(title: string, section: SettingsGroup["section"], platform: string, settings: Setting[] = [], syncs = false): SettingsGroup {
-  return { title, note: "", section, platform, syncs, switch: "", modes: {}, settings };
+  return { title, note: "", section, platform, syncs, switch: "", modes: {}, writable: true, settings };
 }
 
 const SESSION: CaptureStatus = {

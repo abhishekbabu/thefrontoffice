@@ -120,6 +120,18 @@ run:
 ui: web-build
     uv run python -m thefrontoffice.adapters.inbound.web.api
 
+# Build the image and run it in the background on 127.0.0.1:8000 (FO_PORT moves it), keeping its data in a volume
+container:
+    docker compose up -d --build
+
+# The same, served to your tailnet over HTTPS by a Tailscale sidecar (TS_AUTHKEY in the shell for its first login)
+container-tailnet:
+    docker compose --profile tailscale up -d --build
+
+# Stop the container and its sidecar; the volumes, and so the data and the tailnet login, stay
+container-down:
+    docker compose --profile tailscale down
+
 # API only, reloading on change, on PORT exactly. Pair with `just web` in a second terminal.
 api:
     uv run python -m thefrontoffice.adapters.inbound.web.api --reload
