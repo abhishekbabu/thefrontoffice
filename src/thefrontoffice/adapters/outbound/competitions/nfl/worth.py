@@ -19,7 +19,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.evidence import (
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.model import Projection
 from thefrontoffice.adapters.outbound.competitions.nfl.roles import heading, window
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import ruled_out, season_end
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import ruled_out
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import Split
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
 
@@ -135,20 +135,21 @@ def rest_of_season(state: Week, player: Projection) -> float | None:
 
 
 def playoff_worth(state: Week, player: Projection) -> float:
-    """What he adds a week over the league's weeks left, this one through its final: the figure a drop is weighed
-    by once the playoffs start, when no season is left to keep him for.
+    """What he adds a week over the weeks your season still counts for, this one through `Week.last_week` — the final
+    while you are alive in the bracket: the figure a drop is weighed by once the playoffs start, when no season is
+    left to keep him for.
 
     His `worth` this week, nought in a week he does not play, and his projection ahead (`projected_ahead`) times
-    his `usage` in each later week he is projected in (`Week.games_ahead`) — a bye there is a week he adds
+    his `usage` in each later week he is projected in up to then (`Week.projected_weeks`) — a bye there is a week he adds
     nothing — over the weeks left. Not his season average: a slump in October scores nothing in December, and
     a player projected in none of the weeks left adds nought.
     """
     now = (worth(state, player) or 0.0) if plays(state, player) else 0.0
     ahead = projected_ahead(state, player)
-    later = (
-        0.0 if ahead is None else ahead * usage(state, player.player_id) * state.games_ahead.get(player.player_id, 0)
-    )
-    return (now + later) / max(1, season_end(state.league) - state.week + 1)
+    last = state.last_week
+    games = sum(1 for week in state.projected_weeks.get(player.player_id, ()) if week <= last)
+    later = 0.0 if ahead is None else ahead * usage(state, player.player_id) * games
+    return (now + later) / max(1, last - state.week + 1)
 
 
 CALIBRATION_MOST = 0.25

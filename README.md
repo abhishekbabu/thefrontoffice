@@ -35,7 +35,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   player who would fill a questionable or doubtful starter's slot from a game that day or later, or
   a starter you set unless he trails the bench's pick by 3+ points
   a game on a role no better. In the playoffs the drop is instead the one adding least a week
-  from this one through the final, role unranked and nobody held as a stash. A handcuff
+  from this one through the final (or the end of this round once the bracket has you out), role unranked and nobody held as a stash. A handcuff
   (the back next on the depth chart behind a running back you start) goes only
   once nobody ordinary is left, and the drop says whose he is. So does a stash,
   dropped before a handcuff: the back next behind any club's first back, whoever
@@ -66,7 +66,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   text truncates, so slot N on your side sits beside slot N on theirs.
 - **Inbox**: the landing page is one card per league: its week, opponent, record,
   win chance and moves left, then its best add this week (streamer or keeper, who
-  goes, the gain; never an untouchable dropped), then its first 3 items due this week, soonest lock first
+  goes, the gain; never an untouchable dropped while his mark binds), then its first 3 items due this week, soonest lock first
   (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
   gained. Pinned leagues come first, then private ones; public leagues fold into one
   card. The next lock counts down at the top, and a lock under a day away counts down
@@ -271,7 +271,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   last, "unsure" where the source leaves the day open), with whose work shrinks or grows when he is back; on your roster each
   return that costs one of yours work offers to plan his drop for that day. The Planned card, and the drawer of one of yours or of a player to be had,
   plan any move (a day, an add found by name, a drop from your roster) and change or forget one. A planned move (kept per
-  league, never a drop of an untouchable) joins the to-do list the day before its day, as the league's own move
+  league, never a drop of an untouchable whose mark binds) joins the to-do list the day before its day, as the league's own move
   (an add or claim; a transfer in FPL). One its player's leaving your roster, or its add's signing elsewhere, has
   overtaken stays listed as void, with why, and off the to-do list; one carried out reads "done 12 Dec" (the day
   the move log saw it, or its own day where the rosters show it made). NBA counts each of

@@ -17,7 +17,9 @@ from thefrontoffice.adapters.outbound.competitions.nfl.worth import (
     rest_of_season,
 )
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
+    BracketMatch,
     PlayerMeta,
+    SleeperBracket,
     SleeperLeague,
     SleeperRoster,
     WeeklyProjection,
@@ -88,7 +90,7 @@ def _playoffs(player: WeeklyProjection = BACK, *, ahead: float = 6.0, games: int
     roster = SleeperRoster(roster_id=1, owner_id=SLEEPER_USER_ID, player_ids=["rb"], starter_ids=[])
     meta = {"rb": PlayerMeta(player_id="rb", name=player.name, position="RB", team="WAS")}
     state = week_of(PLAYOFFS, roster, [player], meta)
-    return replace(state, ahead={"rb": ahead}, games_ahead={"rb": games})
+    return replace(state, ahead={"rb": ahead}, projected_weeks={"rb": (10,) * games})
 
 
 def test_in_the_playoffs_he_is_worth_this_week_and_each_week_left_he_plays_over_the_weeks_left() -> None:
@@ -99,6 +101,13 @@ def test_in_the_playoffs_he_is_worth_this_week_and_each_week_left_he_plays_over_
 def test_a_week_left_he_is_projected_in_none_of_adds_nothing() -> None:
     """A bye in the final is a week he scores nothing, not a week to leave out of the count."""
     assert playoff_worth(_playoffs(games=0), BACK) == pytest.approx(7.0 / 2)
+
+
+def test_knocked_out_of_the_bracket_only_this_week_counts() -> None:
+    """Out of the semifinal, the final is nobody's to play for: 7 this week, over this week."""
+    out = SleeperBracket(winners=[BracketMatch(match=1, round=1, first=2, second=3)])
+
+    assert playoff_worth(replace(_playoffs(), bracket=out), BACK) == pytest.approx(7.0)
 
 
 def test_a_week_he_is_ruled_out_of_adds_nothing_this_week() -> None:

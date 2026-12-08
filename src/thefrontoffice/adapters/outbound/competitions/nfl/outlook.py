@@ -168,14 +168,14 @@ def rates(ahead: Mapping[int, Mapping[str, Projection]]) -> dict[str, float]:
     return {pid: sum(points) / len(points) for pid, points in projected.items()}
 
 
-def games(ahead: Mapping[int, Mapping[str, Projection]]) -> dict[str, int]:
-    """How many of the weeks `ahead` (`weeks_left`) each player is projected in: the weeks `rates` counts."""
-    counted: dict[str, int] = {}
-    for projections in ahead.values():
-        for pid, p in projections.items():
+def projected_weeks(ahead: Mapping[int, Mapping[str, Projection]]) -> dict[str, tuple[int, ...]]:
+    """The weeks `ahead` (`weeks_left`) each player is projected in, in order: the weeks `rates` counts."""
+    found: dict[str, list[int]] = {}
+    for week in sorted(ahead):
+        for pid, p in ahead[week].items():
             if p.points > 0:
-                counted[pid] = counted.get(pid, 0) + 1
-    return counted
+                found.setdefault(pid, []).append(week)
+    return {pid: tuple(weeks) for pid, weeks in found.items()}
 
 
 def rest_of_season(client: NFLSource, state: Week) -> dict[str, float] | None:

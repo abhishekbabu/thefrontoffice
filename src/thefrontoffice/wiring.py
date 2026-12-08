@@ -29,7 +29,7 @@ from thefrontoffice.application.season import MarketEngine, SeasonEngine
 from thefrontoffice.application.shopping import ShopEngine
 from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
 from thefrontoffice.application.trading import TradeEngine
-from thefrontoffice.application.untouchables import UntouchableMarks
+from thefrontoffice.application.untouchables import BindingMarks, UntouchableMarks
 from thefrontoffice.application.watching import WatchedLeagues
 from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.application.week import WeekEngine
@@ -372,14 +372,18 @@ class Wiring:
         """One competition's untouchables, per league, as the page marks them."""
         return UntouchableMarks(self.untouchables, entry.key, entry.squad)
 
+    def binding(self, entry: CompetitionEntry, provider: object) -> BindingMarks:
+        """One competition's untouchables that bind a drop this week, per league (`BindingMarks`)."""
+        return BindingMarks(self.untouchable(entry), provider)
+
     def plan(self, entry: CompetitionEntry, provider: CompetitionProvider) -> RosterPlans:
-        """One competition's planned moves, per league, refusing a drop of any of its untouchables, each filed as
+        """One competition's planned moves, per league, refusing a drop of any untouchable that binds, each filed as
         the provider's own move, read against its rosters for being void and against the decision log for done."""
         log = self.log
         return RosterPlans(
             self.plans,
             entry.key,
-            self.untouchable(entry),
+            self.binding(entry, provider),
             move=provider.roster_move(),
             rosters=provider,
             made=(lambda league_id: log.made(entry.key, league_id)) if log is not None else None,
@@ -521,7 +525,7 @@ class Wiring:
             key=entry.key,
             leagues=lambda: provider().list_leagues(),
             to_do=lambda league_id: self.week(entry, provider()).to_do(league_id),
-            untouchable=self.untouchable(entry).of,
+            untouchable=lambda league_id: self.binding(entry, provider()).of(league_id),
         )
 
 
