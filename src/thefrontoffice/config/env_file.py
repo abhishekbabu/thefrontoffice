@@ -141,6 +141,10 @@ class SettingsGroup(BaseModel):
     modes: dict[str, str] = {}
     """What to know about each value of `switch`, for whichever is chosen."""
 
+    writable: bool = True
+    """Whether a save here reaches `.env`. Not where the file or its folder is read-only — a container whose
+    settings all arrive as environment variables — so the page reads them and offers no save."""
+
     settings: list[Setting]
 
 
@@ -187,11 +191,26 @@ class EnvFile:
         self.settings = settings
 
     def read_values(self) -> dict[str, str]:
-        """The keys present in the file and their raw values, in file order."""
+        """The keys present in the file and their raw values, in file order: none where it is absent or unreadable,
+        since the environment may be carrying every setting and the page still has them to show."""
         if not self.path.exists():
             return {}
-        lines = self.path.read_text(encoding="utf-8").splitlines()
+        try:
+            lines = self.path.read_text(encoding="utf-8").splitlines()
+        except OSError as e:
+            logger.warning(f"Could not read {self.path}: {e}")
+            return {}
         return {key: _unquote(value) for key, value in filter(None, map(_assignment, lines))}
+
+    def writable(self) -> bool:
+        """Whether a save could write the file: it, or the folder that would hold it, is writable.
+
+        Followed through a link, so a `.env` linked onto a mounted volume answers for the volume.
+        """
+        target = self.path.resolve()
+        if target.exists():
+            return target.is_file() and os.access(target, os.W_OK)
+        return os.access(target.parent, os.W_OK)
 
     def unknown(self) -> list[str]:
         """Keys in the file that no setting reads: a typo here is silent, since the setting keeps its default."""
@@ -281,6 +300,7 @@ class EnvFile:
     def groups(self) -> list[SettingsGroup]:
         """Every setting, described, under what it unlocks, in the order someone sets them up."""
         stored = self.read_values()
+        writable = self.writable()
         described = [self.describe(field, stored.get(key, "")) for key, field in declared().items()]
         return [
             SettingsGroup(
@@ -290,6 +310,7 @@ class EnvFile:
                 platform=each.platform,
                 switch=env_var(each.switch) if each.switch else "",
                 modes=dict(each.modes),
+                writable=writable,
                 settings=[setting for setting in described if group(setting.field) == each],
             )
             for each in GROUPS

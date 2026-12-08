@@ -1,0 +1,36 @@
+# Secrets and what the app keeps on disk: none of it belongs in an image.
+.env
+.env.*
+!.env.template
+.yahoofantasy
+oauth2.json
+token.json
+.*_cache/
+**/.*_cache/
+.item_state/
+.coverage
+
+# Built or installed here, rebuilt inside.
+.venv/
+venv/
+**/__pycache__/
+*.egg-info/
+web/node_modules/
+web/dist/
+web/.shots/
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo
+
+# Worktrees, history and tooling the image never reads.
+.git/
+.claude/
+.agent/
+.agents/
+.github/
+.idea/
+.vscode/
+docs/
+plans/
+tests/
+scripts/

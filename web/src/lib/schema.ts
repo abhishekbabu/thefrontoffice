@@ -3100,6 +3100,8 @@ export interface components {
              * @description What is left of the moves the league rations; empty where it rations none.
              */
             budget: components["schemas"]["MoveBudget"][];
+            /** @description The week's best add, as its to-do list ranks them: who comes in, who goes, what he adds and whether he streams or is kept. None where the league offers no add this week. */
+            stream: components["schemas"]["Action"] | null;
         };
         /**
          * Limits
@@ -5151,6 +5153,11 @@ export interface components {
             modes: {
                 [key: string]: string;
             };
+            /**
+             * Writable
+             * @default true
+             */
+            writable: boolean;
             /** Settings */
             settings: components["schemas"]["Setting"][];
         };

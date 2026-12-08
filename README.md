@@ -62,7 +62,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   kickoff, a score, a line of category figures) keeps its room blank, and long
   text truncates, so slot N on your side sits beside slot N on theirs.
 - **Inbox**: the landing page is one card per league: its week, opponent, record,
-  win chance and moves left, then its first 3 items due this week, soonest lock first
+  win chance and moves left, then its best add this week (streamer or keeper, who
+  goes, the gain; never an untouchable dropped), then its first 3 items due this week, soonest lock first
   (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
   gained. Pinned leagues come first, then private ones; public leagues fold into one
   card. The next lock counts down at the top, and a lock under a day away counts down
@@ -566,6 +567,15 @@ fields and how-to, with the other ways' fields under **Other methods**.
 `just doctor` checks your setup: what each competition needs, what's set and
 what's missing. It never prints a secret.
 
+To host it on an always-on box (a VM, or a home PC), with Docker:
+`just container` serves it on that box's `127.0.0.1:8000` only, and
+`just container-tailnet` also serves it to your tailnet at
+`https://front-office.<tailnet>.ts.net` (set `TS_AUTHKEY` in the shell the
+first time, and turn on HTTPS in the Tailscale admin). Settings come from the
+environment, or `.env` beside `compose.yaml`, which wins over what the Settings
+page saves. Everything the app keeps, `.env` included, is on the `data` volume.
+`just container-down` stops it. Never publish its port.
+
 ## Usage
 
 | Command | What it does |
@@ -751,6 +761,10 @@ just web-icons      # re-render the home-screen icons after changing web/public/
 just api-types      # regenerate the client's types after changing the API
 just test-integration   # tests that call the live platforms (need credentials)
 ```
+
+A commit checks only what it stages: ruff and oxlint on those files, pyrefly, and the
+tests related to them without coverage (`scripts/related_checks.py`). The two `check`
+recipes and CI run everything.
 
 The backend is Python with FastAPI, organised as ports and adapters:
 

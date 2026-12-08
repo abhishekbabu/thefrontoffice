@@ -2,7 +2,17 @@
 
 from datetime import UTC, datetime
 
-from thefrontoffice.domain.models import Action, Deadline, InboxItem, ItemMark, Urgency, inbox_order, pressing
+from thefrontoffice.domain.models import (
+    Action,
+    Deadline,
+    InboxItem,
+    ItemMark,
+    Urgency,
+    adds,
+    inbox_order,
+    pressing,
+    stream,
+)
 
 EARLY = Deadline(at=datetime(2026, 12, 6, 18, tzinfo=UTC), locks="kickoff")
 LATE = Deadline(at=datetime(2026, 12, 7, 1, tzinfo=UTC), locks="kickoff")
@@ -42,3 +52,49 @@ def test_only_this_weeks_items_left_showing_are_pressing() -> None:
     assert pressing(soon)
     assert not pressing(_item("later", urgency="later").action)
     assert not pressing(hidden)
+
+
+def _add(key: str, *, drop: str = "", urgency: Urgency = "soon", pickup: bool = True) -> Action:
+    return Action(
+        kind="waiver",
+        urgency=urgency,
+        title=key,
+        reason="",
+        key=key,
+        player_id=key,
+        drop=drop,
+        pickup="streamer" if pickup else None,
+    )
+
+
+def _never() -> frozenset[str]:
+    raise AssertionError("nothing to drop, so nothing to check")
+
+
+def test_the_adds_are_the_pickups_in_their_order() -> None:
+    unlabelled = _add("unlabelled", pickup=False)
+    nobody = _add("nobody").model_copy(update={"player_id": ""})
+
+    assert [a.key for a in adds([_add("b"), unlabelled, nobody, _add("a")])] == ["b", "a"]
+
+
+def test_a_leagues_stream_is_its_first_pressing_add() -> None:
+    hidden = _add("hidden").model_copy(update={"mark": ItemMark(hidden="dismissed")})
+    later = _add("later", urgency="later")
+    start = Action(kind="lineup", urgency="now", title="start", reason="", key="start")
+
+    found = stream([start, hidden, later, _add("first"), _add("second")], _never)
+
+    assert found is not None and found.key == "first"
+
+
+def test_a_stream_never_drops_an_untouchable() -> None:
+    actions = [_add("cuts-star", drop="star"), _add("cuts-bench", drop="bench")]
+
+    found = stream(actions, lambda: frozenset({"star"}))
+
+    assert found is not None and (found.key, found.drop) == ("cuts-bench", "bench")
+
+
+def test_a_league_offering_no_add_has_no_stream() -> None:
+    assert stream([_add("cuts-star", drop="star"), _add("later", urgency="later")], lambda: frozenset({"star"})) is None

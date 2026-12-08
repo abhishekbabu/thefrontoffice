@@ -25,6 +25,7 @@ def _source(
     *,
     unlisted: FrontOfficeError | None = None,
     public: Sequence[str] = (),
+    untouchable: frozenset[str] | FrontOfficeError = frozenset(),
 ) -> InboxSource:
     """A competition whose leagues are `to_do`'s keys, each answering its list (or its whole week) or failing with its error."""
 
@@ -42,7 +43,12 @@ def _source(
             raise found
         return found if isinstance(found, WeekGlance) else WeekGlance(actions=list(found))
 
-    return InboxSource(key=key, leagues=leagues, to_do=read)
+    def marks(league_id: str) -> frozenset[str]:
+        if isinstance(untouchable, FrontOfficeError):
+            raise untouchable
+        return untouchable
+
+    return InboxSource(key=key, leagues=leagues, to_do=read, untouchable=marks)
 
 
 def _engine(*sources: InboxSource, pins: LeaguePins | None = None) -> InboxEngine:
@@ -139,3 +145,32 @@ def test_pinned_leagues_lead_then_private_then_public() -> None:
         ("5", False, False),
         ("1", False, True),
     ]
+
+
+def _add(key: str, *, drop: str) -> Action:
+    return Action(
+        kind="waiver", urgency="soon", title=key, reason="", key=key, player_id=key, drop=drop, pickup="keeper"
+    )
+
+
+def test_each_league_carries_its_best_add_that_drops_nobody_untouchable() -> None:
+    engine = _engine(
+        _source(
+            "nba-yahoo",
+            {"1": [_add("cuts-star", drop="star"), _add("cuts-bench", drop="bench")]},
+            untouchable=frozenset({"star"}),
+        ),
+        _source("premier-league-fpl", {"2": [_action("lineup")]}),
+    )
+
+    streams = {s.league_id: s.stream.key if s.stream else None for s in engine.inbox().leagues}
+
+    assert streams == {"1": "cuts-bench", "2": None}
+
+
+def test_a_league_whose_untouchables_will_not_read_has_no_stream_but_is_still_listed() -> None:
+    engine = _engine(_source("nba-yahoo", {"1": [_add("cuts", drop="x")]}, untouchable=PlatformUnavailableError("FPL")))
+
+    [status] = engine.inbox().leagues
+
+    assert (status.league_id, status.stream) == ("1", None)

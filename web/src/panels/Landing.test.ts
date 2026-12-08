@@ -28,6 +28,7 @@ const brief = (over: Partial<LeagueBrief> = {}): LeagueBrief => ({
   record: "7-5",
   win: 0.12,
   budget: [],
+  stream: null,
   ...over,
 });
 
@@ -125,6 +126,40 @@ describe("the landing page", () => {
         const text = play.root.text();
 
         assert.isTrue(text.includes("2 public leagues · 1 now"));
+      }),
+    );
+
+    it.effect("leads a card with its best add, said once, opening the league", () =>
+      Effect.gen(function* () {
+        const add = actionOf({
+          key: "add-x",
+          title: "Pick up X, drop Y",
+          pickup: "streamer",
+          gain: { value: 3.2, unit: "fpts", over: "" },
+        });
+
+        const { play } = yield* landingWith({
+          leagues: [brief({ stream: add })],
+          items: [item("add-x", { action: add }), item("a")],
+        });
+
+        const row = HtmlLocator.role("button", { name: /Pick up X, drop Y/ });
+
+        yield* play.expect(row).toHaveText(/Streamer.*\+3\.2 fpts/);
+
+        assert.lengthOf(play.root.text().split("Pick up X, drop Y"), 2);
+
+        yield* play.click(row);
+
+        assert.deepStrictEqual(play.root.emitted, [LandingEvents.Picked({ competition: NFL, league: LEAGUE })]);
+      }),
+    );
+
+    it.effect("shows no add where the league offers none", () =>
+      Effect.gen(function* () {
+        const { play } = yield* landingWith({});
+
+        assert.notMatch(play.root.text(), /Streamer|Keeper/);
       }),
     );
 

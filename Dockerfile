@@ -1,0 +1,63 @@
+# The app on one always-on box: the built UI and the API in one process on :8000,
+# everything it keeps (caches, answers, item state, Yahoo token, a saved .env) on
+# the volume at /data. Reach it privately (compose.yaml's Tailscale sidecar), never
+# on an open port. `just container` builds and runs it.
+
+# ── the UI ──────────────────────────────────────────────────────────────────
+FROM node:24-slim AS web
+WORKDIR /web
+# pnpm at the version web/package.json pins, through corepack.
+RUN corepack enable
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+COPY web/ ./
+RUN pnpm build
+
+# ── the Python environment ──────────────────────────────────────────────────
+FROM python:3.15-slim AS python
+COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PYTHON=/usr/local/bin/python3
+WORKDIR /app
+# Dependencies first, so a source change reuses this layer.
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
+# Editable, as in development: settings resolve the repo root (web/dist, .env) from the source's own path.
+COPY README.md ./
+COPY src/ src/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
+
+# ── what runs ───────────────────────────────────────────────────────────────
+FROM python:3.15-slim
+RUN useradd --create-home --uid 10001 app \
+    && mkdir /data \
+    && chown app:app /data
+WORKDIR /app
+COPY --from=python /app /app
+COPY --from=web /web/dist web/dist
+# Every path the app keeps sits on the volume. `.env` is linked there too, so the
+# Settings page saves to it and a restart keeps it; a variable set in the
+# environment (a platform secret) still wins over it.
+RUN ln -s /data/.env /app/.env
+ENV PATH=/app/.venv/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    YAHOO_TOKEN_FILE=/data/.yahoofantasy \
+    YAHOO_CACHE_DIR=/data/.yahoo_cache \
+    SLEEPER_CACHE_DIR=/data/.sleeper_cache \
+    FPL_CACHE_DIR=/data/.fpl_cache \
+    ESPN_CACHE_DIR=/data/.espn_cache \
+    ANSWER_CACHE_DIR=/data/.answer_cache \
+    ITEM_STATE_DIR=/data/.item_state \
+    LOGFIRE_ENVIRONMENT=container
+USER app
+VOLUME ["/data"]
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+# Every interface inside the container; what can reach it is the publisher's choice (compose.yaml: localhost and the tailnet).
+CMD ["uvicorn", "thefrontoffice.adapters.inbound.web.api:serve", "--factory", "--host", "0.0.0.0", "--port", "8000"]

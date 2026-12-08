@@ -506,4 +506,5 @@ class Wiring:
             key=entry.key,
             leagues=lambda: provider().list_leagues(),
             to_do=lambda league_id: self.week(entry, provider()).to_do(league_id),
+            untouchable=self.untouchable(entry).of,
         )

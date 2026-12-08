@@ -1,11 +1,12 @@
 """What needs the manager now, across every league: each league's pressing to-do items in one list."""
 
+from collections.abc import Callable, Iterable
 from datetime import datetime
 
 from pydantic import BaseModel, Field
 
 from thefrontoffice.domain.models.moves import MoveBudget
-from thefrontoffice.domain.models.week import Action, urgency_rank
+from thefrontoffice.domain.models.week import Action, adds, urgency_rank
 
 
 class InboxItem(BaseModel):
@@ -55,6 +56,13 @@ class LeagueStatus(BaseModel):
     budget: list[MoveBudget] = Field(
         default_factory=list, description="What is left of the moves the league rations; empty where it rations none."
     )
+    stream: Action | None = Field(
+        default=None,
+        description=(
+            "The week's best add, as its to-do list ranks them: who comes in, who goes, what he adds and whether he "
+            "streams or is kept. None where the league offers no add this week."
+        ),
+    )
 
 
 class PinnedLeague(BaseModel):
@@ -84,6 +92,17 @@ def league_order(status: LeagueStatus) -> tuple[bool, bool]:
 def pressing(action: Action) -> bool:
     """Whether `action` belongs in the inbox: due this week, and not hidden by the manager's own decision."""
     return action.urgency != "later" and action.mark.hidden is None
+
+
+def stream(actions: Iterable[Action], untouchable: Callable[[], frozenset[str]]) -> Action | None:
+    """The first add in `actions` that is `pressing` and drops nobody `untouchable` names; None where there is none.
+
+    `untouchable` is read only once an add would drop somebody: most leagues ask nothing more of it.
+    """
+    for action in adds(actions):
+        if pressing(action) and not (action.drop and action.drop in untouchable()):
+            return action
+    return None
 
 
 def inbox_order(item: InboxItem) -> tuple[bool, datetime | None, float, int]:
