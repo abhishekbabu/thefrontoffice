@@ -1,0 +1,12 @@
+{
+  "name": "@fo/domain",
+  "private": true,
+  "type": "module",
+  "description": "Schemas, tagged errors and ports. Depends on effect only.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}

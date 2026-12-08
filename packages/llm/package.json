@@ -1,0 +1,13 @@
+{
+  "name": "@fo/llm",
+  "private": true,
+  "type": "module",
+  "description": "Language-model adapters and routing. Depends on domain.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fo/domain": "workspace:*",
+    "effect": "catalog:"
+  }
+}

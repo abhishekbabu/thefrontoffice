@@ -5,14 +5,18 @@
 
 # ── the UI ──────────────────────────────────────────────────────────────────
 FROM node:24-slim AS web
-WORKDIR /web
-# pnpm at the version web/package.json pins, through corepack.
+WORKDIR /repo
+# pnpm at the version package.json pins, through corepack.
 RUN corepack enable
-COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+# The whole workspace's manifests, which the lockfile describes; only the UI is installed.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY web/package.json web/
+COPY packages/ packages/
+COPY apps/ apps/
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
-COPY web/ ./
-RUN pnpm build
+    pnpm install --frozen-lockfile --filter front-office-web
+COPY web/ web/
+RUN pnpm --dir web build
 
 # ── the Python environment ──────────────────────────────────────────────────
 FROM python:3.15-slim AS python
@@ -39,7 +43,7 @@ RUN useradd --create-home --uid 10001 app \
     && chown app:app /data
 WORKDIR /app
 COPY --from=python /app /app
-COPY --from=web /web/dist web/dist
+COPY --from=web /repo/web/dist web/dist
 # Every path the app keeps sits on the volume. `.env` is linked there too, so the
 # Settings page saves to it and a restart keeps it; a variable set in the
 # environment (a platform secret) still wins over it.

@@ -32,9 +32,11 @@ PYTHON_EVERYTHING = frozenset({"pyproject.toml", "uv.lock", "tests/conftest.py"}
 ARCHITECTURE_TEST = "tests/test_architecture.py"
 
 # Staged, these change what every web file is linted against.
-WEB_WHOLE_LINT = frozenset({".oxlintrc.json", "tsconfig.json", "package.json", "pnpm-lock.yaml"})
+WEB_WHOLE_LINT = frozenset({".oxlintrc.json", "tsconfig.json", "package.json"})
 # Staged, these change how every web test runs.
-WEB_EVERY_TEST = frozenset({"vite.config.ts", "tsconfig.json", "package.json", "pnpm-lock.yaml"})
+WEB_EVERY_TEST = frozenset({"vite.config.ts", "tsconfig.json", "package.json"})
+# The pnpm workspace's own files, at the repo root: they can move any dependency of the UI.
+WORKSPACE = frozenset({"pnpm-lock.yaml", "pnpm-workspace.yaml"})
 
 PYTEST_NO_TESTS = 5
 
@@ -167,10 +169,11 @@ def plan_web(paths: Sequence[str]) -> WebPlan:
     scripts = tuple(sorted(str(p) for p in inside if p.suffix in (".ts", ".tsx")))
     # A changed lint rule can fail any file, not just itself.
     rules = any(p.parts[0] == "lint" for p in inside)
+    workspace = any(str(_posix(p)) in WORKSPACE for p in paths)
     return WebPlan(
-        whole_lint=rules or bool(names & WEB_WHOLE_LINT),
+        whole_lint=rules or workspace or bool(names & WEB_WHOLE_LINT),
         lint=scripts,
-        every_test=bool(names & WEB_EVERY_TEST),
+        every_test=workspace or bool(names & WEB_EVERY_TEST),
         related=tuple(s for s in scripts if s != "vite.config.ts"),
     )
 

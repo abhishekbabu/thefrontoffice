@@ -1,0 +1,13 @@
+{
+  "name": "@fo/platforms",
+  "private": true,
+  "type": "module",
+  "description": "Cache, HTTP and each platform's client. Depends on domain.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fo/domain": "workspace:*",
+    "effect": "catalog:"
+  }
+}

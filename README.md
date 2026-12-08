@@ -543,7 +543,7 @@ no chance.
 
 You need [`uv`](https://docs.astral.sh/uv/) 0.13.5 or newer (it fetches Python
 3.15), [`just`](https://just.systems), and Node with
-[`pnpm`](https://pnpm.io) (`corepack enable` gives you the version `web/` pins).
+[`pnpm`](https://pnpm.io) (`corepack enable` gives you the version `package.json` pins).
 `brew bundle` installs uv and just; on Windows, use
 `winget install --id=astral-sh.uv --id=Casey.Just -e`.
 
@@ -766,6 +766,8 @@ removes the platform caches whole.
 ```sh
 just check          # Python: lint, format, types, tests, coverage (what CI runs)
 just check-web      # front end: API types, lint, types, tests, bundle budget
+just check-server   # TypeScript gateway: oxlint, tsc, vitest with 95% coverage (needs Bun too)
+just gateway        # the gateway on Bun at :8100, proxying unported /api routes to :8000
 just test-web-browser   # the built UI in Chromium, and as an iPhone in WebKit; API from fixtures (web/browser/)
 just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly, by workflow)
 just api            # API on PORT, reloading
@@ -795,6 +797,12 @@ the promise and `any` checks, landmines' and anti-slop's rules (the latter vendo
 in `web/lint/anti-slop/`), and the app's own in `web/lint/` (semantic colors
 only, no native `title` tooltips). Tests run components on Effect UI's `TestHost` and answer the app's requests with MSW
 (`web/src/test/server.ts`); a request no handler answers fails the test.
+
+The backend is moving to TypeScript on Effect and Bun, one route at a time. `packages/`
+(domain, application, api, platforms, competitions, llm, storage) and `apps/server` share one
+pnpm workspace and one `effect` (the catalog in `pnpm-workspace.yaml`) with `web/`. The gateway
+answers what it has ported and proxies every other `/api/*` request to the Python app
+(`FO_PYTHON_URL`, default `http://127.0.0.1:8000`); it listens on `FO_GATEWAY_PORT` (8100).
 
 Architecture rules and conventions for contributors and coding agents are in
 [`AGENTS.md`](AGENTS.md).

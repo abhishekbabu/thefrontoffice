@@ -191,6 +191,14 @@ def test_test_config_runs_every_web_test() -> None:
     assert plan.related == ()
 
 
+def test_the_workspace_lockfile_or_manifest_lints_and_tests_the_whole_ui() -> None:
+    for staged in ("pnpm-lock.yaml", "pnpm-workspace.yaml"):
+        plan = checks.plan_web([staged])
+
+        assert plan.whole_lint
+        assert plan.every_test
+
+
 def test_web_commands_run_inside_web_with_two_workers(tmp_path: Path) -> None:
     run = Recorder()
 

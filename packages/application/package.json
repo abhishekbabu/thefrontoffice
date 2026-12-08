@@ -1,0 +1,13 @@
+{
+  "name": "@fo/application",
+  "private": true,
+  "type": "module",
+  "description": "Engines and pure math. Depends on domain.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fo/domain": "workspace:*",
+    "effect": "catalog:"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@fo/storage",
+  "private": true,
+  "type": "module",
+  "description": "Kept answers over the disk cache. Depends on domain, platforms.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fo/domain": "workspace:*",
+    "@fo/platforms": "workspace:*",
+    "effect": "catalog:"
+  }
+}

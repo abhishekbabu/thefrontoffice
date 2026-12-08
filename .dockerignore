@@ -15,7 +15,7 @@ token.json
 venv/
 **/__pycache__/
 *.egg-info/
-web/node_modules/
+**/node_modules/
 web/dist/
 web/.shots/
 web/test-results/

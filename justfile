@@ -177,6 +177,26 @@ test-web-browser: web-build
     cd web && pnpm exec playwright test -c browser/playwright.config.ts
 
 # ============================================================================
+# The TypeScript gateway (packages/, apps/): Bun serves it, Node tests it
+# ============================================================================
+
+# Install the whole pnpm workspace: the UI and the TypeScript server
+server-install:
+    pnpm install
+
+# Lint, type check, test and hold the 95% coverage floor — what CI runs
+check-server: server-install
+    pnpm run check:server
+
+# The gateway on Bun (:8100, FO_GATEWAY_PORT moves it), proxying what it has not ported to FO_PYTHON_URL (:8000)
+gateway:
+    bun apps/server/src/Main.ts
+
+# Boot the gateway, ask /api/health and stop it
+gateway-smoke:
+    bun scripts/gateway_smoke.ts
+
+# ============================================================================
 # Housekeeping
 # ============================================================================
 

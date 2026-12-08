@@ -1,0 +1,13 @@
+{
+  "name": "@fo/api",
+  "private": true,
+  "type": "module",
+  "description": "The HTTP contract (HttpApi groups), shared with web/. Depends on domain.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fo/domain": "workspace:*",
+    "effect": "catalog:"
+  }
+}
