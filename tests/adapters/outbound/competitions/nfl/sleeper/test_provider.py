@@ -85,6 +85,18 @@ def test_leagues_are_listed_with_format_and_size() -> None:
     assert refs[0].detail.split(" · ") == ["12-team", "PPR"]
 
 
+@pytest.mark.parametrize(
+    ("week", "keeps", "bound"),
+    [(13, False, {"black"}), (14, False, set()), (14, True, {"black"})],
+    ids=["regular season", "redraft playoffs", "keeper playoffs"],
+)
+def test_the_marks_bind_a_drop_but_in_a_redraft_leagues_playoffs(week: int, keeps: bool, bound: set[str]) -> None:
+    client = at_week(week)
+    client.league = replace(client.league, playoff_week_start=14, playoff_teams=6, keeps=keeps)
+
+    assert nfl_provider(client).binding("L1", frozenset({"black"})) == bound
+
+
 def test_a_league_you_are_not_in_raises() -> None:
     with pytest.raises(LeagueNotFoundError):
         nfl_provider(FakeSleeper()).build_context("nope")

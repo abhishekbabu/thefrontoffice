@@ -369,9 +369,10 @@ def settled(state: Week, over: bool = False) -> WeekResult | None:
 
 
 def untouchable(state: Week) -> frozenset[str]:
-    """Your players the manager marked untouchable, by name as the prompt writes them."""
+    """Your players the manager marked untouchable whose marks bind this week (`Week.binding`), by name as the
+    prompt writes them."""
     held = set(state.roster.player_ids)
-    return frozenset(meta.name for pid in state.untouchable if pid in held and (meta := state.players.get(pid)))
+    return frozenset(meta.name for pid in state.binding if pid in held and (meta := state.players.get(pid)))
 
 
 def lineup_slots(state: Week, *notes: str) -> str:

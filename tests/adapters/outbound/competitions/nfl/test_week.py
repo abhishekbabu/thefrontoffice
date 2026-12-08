@@ -17,6 +17,7 @@ from support.nfl import (
     league_client,
     nfl_provider,
     proj,
+    week_of,
 )
 from support.stores import FakeProjectionLog, FakeReserveLog, FakeStarterLog, FakeUntouchable
 from support.summary import mine
@@ -27,8 +28,10 @@ from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame
 from thefrontoffice.adapters.outbound.platforms.sleeper.errors import SleeperAPIError
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
+    BracketMatch,
     PlayerMeta,
     ScheduledGame,
+    SleeperBracket,
     SleeperLeague,
     SleeperMatchup,
     SleeperRoster,
@@ -566,3 +569,50 @@ def test_where_the_scoreboard_will_not_load_the_schedule_file_settles_the_week()
     espn = FakeESPN(scoreboard_error=ESPNAPIError("down"))
 
     assert Scoreboard(client, espn).over("2026", 3)
+
+
+# ── the weeks your season still counts for ──────────────────────────────
+
+# Week 9 opens four-team playoffs with a two-week final: the semifinals in week 9, the final in weeks 10 and 11.
+BRACKETED = SleeperLeague(
+    league_id="L1",
+    name="Small",
+    season="2026",
+    total_rosters=4,
+    scoring_format="pts_ppr",
+    roster_positions=["BN"],
+    playoff_week_start=9,
+    playoff_teams=4,
+    playoff_round_type=1,
+)
+
+
+def _last_week(drawn: SleeperBracket | None) -> int:
+    roster = SleeperRoster(roster_id=1, owner_id=SLEEPER_USER_ID, player_ids=[], starter_ids=[])
+    return replace(week_of(BRACKETED, roster, [], {}, week=9), bracket=drawn).last_week
+
+
+def test_alive_in_the_championship_bracket_the_season_counts_through_the_final() -> None:
+    semis = SleeperBracket(winners=[BracketMatch(match=1, round=1, first=1, second=4)])
+
+    assert _last_week(semis) == 11
+
+
+def test_without_a_bracket_drawn_the_season_counts_through_the_final() -> None:
+    assert _last_week(None) == 11
+    assert _last_week(SleeperBracket(winners=[], losers=[])) == 11
+
+
+def test_in_the_consolation_bracket_only_this_round_counts() -> None:
+    drawn = SleeperBracket(
+        winners=[BracketMatch(match=1, round=1, first=2, second=3)],
+        losers=[BracketMatch(match=1, round=1, first=1, second=4)],
+    )
+
+    assert _last_week(drawn) == 9
+
+
+def test_out_of_the_bracket_only_this_round_counts() -> None:
+    drawn = SleeperBracket(winners=[BracketMatch(match=1, round=1, first=2, second=3)])
+
+    assert _last_week(drawn) == 9

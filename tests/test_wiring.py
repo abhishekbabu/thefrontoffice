@@ -8,7 +8,14 @@ from support.wiring import FakeCompetition, entry, wiring
 from thefrontoffice.application.capabilities import CAPABILITIES
 from thefrontoffice.application.pricing import PriceCurves
 from thefrontoffice.domain.errors import PlatformUnavailableError, UnsupportedError
-from thefrontoffice.domain.models import Action, CompetitionContext, PerceivedMarket, Summary, TradeProposal
+from thefrontoffice.domain.models import (
+    Action,
+    CompetitionContext,
+    PerceivedMarket,
+    Summary,
+    TradeProposal,
+    UntouchableMark,
+)
 from thefrontoffice.domain.ports import OutlookProvider, TradeProvider, WireProvider
 from thefrontoffice.wiring import Registry, priced_leagues, watched_leagues
 
@@ -73,6 +80,43 @@ def test_the_inbox_reads_each_ready_competition_once_and_leaves_a_blocked_one_al
 
     assert [(item.key, item.action.key) for item in view.items] == [("nfl-sleeper", "a")]
     assert (len(built), blocked) == (1, [])
+
+
+class _Playoffs(FakeCompetition):
+    """A league in its playoffs, whose one add drops a marked player the marks no longer protect."""
+
+    def __init__(self, waives: bool) -> None:
+        self.waives = waives
+
+    def summary(self, league_id: str) -> Summary:
+        add = Action(
+            kind="waiver",
+            urgency="soon",
+            title="Add",
+            reason="",
+            key="add",
+            player_id="fa",
+            drop="black",
+            pickup="keeper",
+        )
+        return Summary(actions=[add])
+
+    def binding(self, league_id: str, marks: frozenset[str]) -> frozenset[str]:
+        return frozenset() if self.waives else marks
+
+
+@pytest.mark.parametrize("waives", [True, False])
+def test_the_inbox_and_the_planner_read_only_the_marks_that_bind(waives: bool) -> None:
+    """The to-do list drops a marked player where his mark no longer binds; the best add and a plan agree."""
+    provider = _Playoffs(waives)
+    competition = entry(provider)
+    wired = wiring(competition)
+    wired.untouchable(competition).mark("L1", UntouchableMark(player_id="black", untouchable=True))
+
+    [league] = wired.inbox().inbox().leagues
+
+    assert (league.stream is not None) == waives
+    assert wired.binding(competition, provider).of("L1") == (frozenset() if waives else {"black"})
 
 
 class _Priced(FakeCompetition):

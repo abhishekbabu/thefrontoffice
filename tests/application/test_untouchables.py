@@ -2,9 +2,9 @@
 
 import pytest
 from pydantic import ValidationError
-from support.stores import FakePlayerListStore
+from support.stores import FakePlayerListStore, FakeUntouchable
 
-from thefrontoffice.application.untouchables import UntouchableMarks
+from thefrontoffice.application.untouchables import BindingMarks, UntouchableMarks
 from thefrontoffice.domain.errors import PlatformError
 from thefrontoffice.domain.models import UntouchableMark, Untouchables
 
@@ -116,3 +116,32 @@ def test_with_nobody_marked_the_roster_is_not_read() -> None:
         raise AssertionError("read")
 
     assert _marks().listed("L1", unread).player_ids == []
+
+
+class _Playoffs:
+    """A provider whose marks bind in no league this week, and each league it was asked about."""
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+
+    def binding(self, league_id: str, marks: frozenset[str]) -> frozenset[str]:
+        self.asked.append(league_id)
+        return frozenset()
+
+
+def test_every_mark_binds_where_the_provider_says_nothing_about_them() -> None:
+    assert BindingMarks(FakeUntouchable("black"), object()).of("L1") == {"black"}
+
+
+def test_the_marks_bind_as_the_provider_says_while_they_stay_kept() -> None:
+    marks = FakeUntouchable("black")
+
+    assert BindingMarks(marks, _Playoffs()).of("L1") == frozenset()
+    assert marks.of("L1") == {"black"}
+
+
+def test_a_league_with_nobody_marked_asks_the_provider_nothing() -> None:
+    provider = _Playoffs()
+
+    assert BindingMarks(FakeUntouchable(), provider).of("L1") == frozenset()
+    assert provider.asked == []

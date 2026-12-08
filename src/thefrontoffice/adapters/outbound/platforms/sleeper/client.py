@@ -326,6 +326,7 @@ class SleeperClient:
             if (data.get("settings") or {}).get("type") in (KEEPER_LEAGUE, DYNASTY_LEAGUE)
             else "",
             dynasty=(data.get("settings") or {}).get("type") == DYNASTY_LEAGUE,
+            keeps=(data.get("settings") or {}).get("type") in (KEEPER_LEAGUE, DYNASTY_LEAGUE),
             renews=str(data.get("previous_league_id") or ""),
             waiver_budget=SleeperClient.faab(data.get("settings") or {}),
             daily_waivers=bool((data.get("settings") or {}).get("daily_waivers")),

@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.competitions import (
     paging,
     pickups,
     scored,
+    untouchables,
 )
 from thefrontoffice.adapters.outbound.competitions.accuracy import ProjectionLog
 from thefrontoffice.adapters.outbound.competitions.dates import parse_day
@@ -69,6 +70,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     Projection,
     Team,
     active,
+    by_club,
     fielded,
     kicked_off,
     open_spots,
@@ -78,6 +80,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
     EASTERN,
     FANTASY_POSITIONS,
     SEASON_WEEKS,
+    playoff_round,
     scoring_name,
     season_end,
 )
@@ -243,6 +246,16 @@ class SleeperNFLProvider:
         appearances = self._week(league_id).evidence.appearances
         played = {pid: [(game.week, game.points) for game in appearances.get(pid, ())] for pid in player_ids}
         return scored.since(played, week, "game")
+
+    def binding(self, league_id: str, marks: frozenset[str]) -> frozenset[str]:
+        """Which of `marks` bind a drop in the week being played (`Week.binding`): none in a redraft league's
+        playoffs. Read off the league and the week alone, not the week's whole gathering."""
+        phase = self.client.get_nfl_state()
+        week = gather.current_week(phase)
+        if self._played_out(phase, week):
+            week += 1
+        league = self._league(league_id, phase.season)
+        return untouchables.binding(marks, playoffs=bool(playoff_round(league, week)), keeps=league.keeps)
 
     def freshness(self, league_id: str) -> Freshness:
         """Current: every page asks the platform, keeping a copy only as long as it holds."""
@@ -632,9 +645,12 @@ class SleeperNFLProvider:
         # Your slots, as each player locks: Sleeper keeps only today's, and a week judged later needs that week's.
         reserves.record(self.reserves, league_id, week, roster, players, started)
         ahead = outlook.weeks_left(self.client, week_state) or {}
+        games = self.scoreboard.schedule(season).get(week, ())
         return replace(
             week_state,
             ahead=outlook.rates(ahead),
+            projected_weeks=outlook.projected_weeks(ahead),
+            game_days={club: game.date for club, game in by_club(games).items() if game.date},
             upcoming=ahead.get(week + 1, {}),
             past=past,
             pregame=pregame.kept(self.pregame, season, weeks_played(week, phase.is_regular_season)),

@@ -288,6 +288,11 @@ class LeagueRules(Protocol):
         ...
 
     @property
+    def keeps(self) -> bool:
+        """Whether a manager keeps any of his players into next season: a keeper or dynasty league."""
+        ...
+
+    @property
     def ir_allows(self) -> frozenset[str]:
         """The designations the injured-reserve slot takes, upper-cased."""
         ...
