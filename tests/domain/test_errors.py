@@ -14,6 +14,24 @@ def test_team_not_found_names_the_league() -> None:
     assert e.league_name == "Dunder Mifflin"
 
 
+def test_team_not_found_by_id_names_the_team_not_a_league() -> None:
+    e = TeamNotFoundError(team_id="7")
+    assert "7" in str(e) and "of yours" not in str(e)
+    assert e.team_id == "7"
+
+
+def test_every_error_a_request_can_raise_names_its_condition() -> None:
+    """`"error"` names only a failure that never reached the server; every class a request raises has its own."""
+    from thefrontoffice.domain import errors
+
+    def subclasses(cls: type[errors.FrontOfficeError]) -> list[type[errors.FrontOfficeError]]:
+        return [cls, *(sub for direct in cls.__subclasses__() for sub in subclasses(direct))]
+
+    served = [cls for cls in subclasses(errors.FrontOfficeError) if cls.__module__.startswith("thefrontoffice.")]
+    bare = {cls.__name__ for cls in served if cls.code == "error"}
+    assert bare == {"FrontOfficeError", "PortInUseError", "AccountError"}
+
+
 def test_player_not_found_lists_every_unresolved_name() -> None:
     e = PlayerNotFoundError(["Lebron Jamez", "Jayson Taytum"])
     assert "Lebron Jamez" in str(e)

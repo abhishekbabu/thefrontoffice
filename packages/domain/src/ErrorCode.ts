@@ -27,6 +27,8 @@ export const ErrorCode = Schema.Literals([
   "unknown_setting",
   "settings_unwritable",
   "trading_closed",
+  "cache_unwritable",
+  "platform_error",
 ])
 
 export type ErrorCode = typeof ErrorCode.Type

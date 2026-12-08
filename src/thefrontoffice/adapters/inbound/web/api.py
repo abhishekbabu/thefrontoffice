@@ -56,13 +56,31 @@ STATUS: dict[ErrorCode, int] = {
     "unknown_competition": 404,
     "not_found": 404,
     "chat_expired": 404,
+    "unsupported": 404,
+    "trading_closed": 409,
+    "subject_gone": 409,
+    "item_decision": 409,
+    "not_configured": 409,
+    "login_required": 409,
+    "session_expired": 409,
+    "capture_required": 409,
+    "access_not_approved": 409,
+    "ai_unavailable": 409,
+    "ai_key_invalid": 409,
     "invalid_request": 422,
+    "unknown_setting": 422,
+    "ai_quota": 429,
     "settings_unwritable": 500,
+    "cache_unwritable": 500,
     "ai_failed": 502,
+    "platform_error": 502,
     "platform_unavailable": 503,
 }
-"""Each condition's status where it is not 400: a name nothing answers to, a request
-refused unread, a fault of this server's, the model's, or a platform that is down."""
+"""Each condition's status: a name nothing answers to (or a capability the competition lacks), a precondition
+the user must fix first, a request refused unread, a quota spent, a fault of this server's, of the model's or of a
+platform's, or a platform that is down. Only `"error"`, which no request raises, falls back to 400.
+
+The client keys on the body's `code`, never on the status."""
 
 
 def _error_response(error: FrontOfficeError, renewable: Collection[str] = ()) -> JSONResponse:
@@ -100,9 +118,9 @@ def create_app(wiring: Wiring, *, dist: Path = DIST, max_chats: int = MAX_CHATS,
     async def _domain_error(request: Request, exc: FrontOfficeError) -> JSONResponse:
         """Every expected failure reaches the client as a readable message, with its code and remedy.
 
-        400 rather than 500 for most: a credential that is not set, a league
-        they do not own, a misspelled player — conditions the user can act
-        on, not faults in the server. `STATUS` names the exceptions.
+        A 4xx for most: a credential that is not set, a league they do not
+        own, a misspelled player — conditions the user can act on, not faults
+        in the server. `STATUS` gives each code its status.
         """
         logger.info(f"Domain error: {exc}")
         return _error_response(exc, renewable=request.app.state.wiring.renewals.keys())

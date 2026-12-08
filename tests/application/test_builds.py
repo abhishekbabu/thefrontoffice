@@ -398,7 +398,7 @@ def test_a_move_on_the_partners_roster_searches_the_buy_again_the_same_day() -> 
 
 class _Unread(_League):
     def roster_of(self, league_id: str, team_id: str) -> list[PlayerCard]:
-        raise TeamNotFoundError(team_id)
+        raise TeamNotFoundError(team_id=team_id)
 
 
 def test_a_buy_whose_rosters_will_not_load_is_not_kept() -> None:

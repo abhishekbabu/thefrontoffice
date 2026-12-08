@@ -4,6 +4,10 @@ The provider prices the players the other manager chose (`OfferProvider`), and
 this plays the season out with and without them, as `MarketEngine` does a trade
 it found — one seed, the same draws — so the two read alike. What is offered is
 not searched, so nothing is filtered: a bad offer is priced, and called bad.
+
+Pricing an offer keeps nothing (`evaluate`): a what-if is not history. Only an
+offer weighed as received (`record`) keeps its call, for the trade log to read
+the trade it becomes against.
 """
 
 import logging
@@ -42,7 +46,7 @@ class EvaluateOfferEngine:
         """
         Args:
             marks: the manager's untouchables, which an offer asking for one is flagged on, never refused.
-            verdicts: where each call is kept, for the trade log to read the trade it becomes against.
+            verdicts: where each call on an offer received is kept (`record`), for the trade log to read.
             builds: each league's build, which your weeks are measured under; None measures every category.
             curve: how names are priced, fit across every league (`pricing.PriceCurves`); None keeps the hand-set curve.
         """
@@ -86,6 +90,16 @@ class EvaluateOfferEngine:
             untouchable=given,
             punted=build.punted,
         )
+        return verdict
+
+    def record(self, league_id: str, offer: Offer) -> OfferVerdict:
+        """The offer priced, as `evaluate` prices it, and its call kept as one received, replacing any earlier call on
+        the same players.
+
+        Raises:
+            as `evaluate` does, keeping nothing.
+        """
+        verdict = self.evaluate(league_id, offer)
         self.verdicts.keep(league_id, offer, verdict)
         return verdict
 

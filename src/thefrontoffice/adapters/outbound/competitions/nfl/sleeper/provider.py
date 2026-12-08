@@ -377,7 +377,7 @@ class SleeperNFLProvider:
         """
         roster = next((r for r in state.rosters if str(r.roster_id) == team_id), None)
         if roster is None:
-            raise TeamNotFoundError(f"roster {team_id}")
+            raise TeamNotFoundError(team_id=team_id)
         return roster
 
     def free_agents(self, league_id: str, query: PlayerQuery) -> PlayerPage:

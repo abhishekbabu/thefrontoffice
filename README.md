@@ -146,7 +146,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   trade window (`/trades/window`: open, or closed and why, with the deadline from the league's settings; NFL dates
   Sleeper's deadline week by its last game) gates the page: closed, it opens on one line and offers no shop or
   offer, the drawer no "Shop him", the to-do list no trade item, the build no buy; a price call reads as form
-  (Peaking, Steady, Slumping, in a Form column) and a build's sell as a drop candidate only where the best free
+  (Peaking, Steady, Slumping, in a Form column) on every roster, drawer tab, comparison and wire page alike and a build's sell as a drop candidate only where the best free
   agent under it outranks him; the needs map and Trades made stay. A
   player on an IL slot neither moves nor is moved for; a full roster taking two
   for one drops its least valuable player. Leagues counting every category in the
@@ -171,7 +171,7 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   trades this season, newest first: each side's scoring since (NFL: fantasy points
   in the weeks after the trade's; NBA: games after its Pacific day, in fantasy
   points or the league's category value a game), and the call it got if it was
-  evaluated as an offer first (calls kept a year, 40 a league).
+  weighed in Got an offer? first (`POST /trades/offer`; a `GET` prices a what-if and keeps nothing; calls kept a year, 40 a league).
 - **Build** (category leagues): the categories punted, kept per league (`PUT /build`). `GET /build` ranks the 3 builds
   your roster fits best — up to 2 punted, each one you take under half the weeks — by the share of kept categories you
   take a week (NBA: the regular weeks left as the week simulation plays them, past the trade deadline too; else the

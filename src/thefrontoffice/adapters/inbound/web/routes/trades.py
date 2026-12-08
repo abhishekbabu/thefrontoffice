@@ -51,12 +51,23 @@ def offer(
     entry: Entry,
     provider: Annotated[OfferProvider, Capability(OfferProvider)],
 ) -> OfferVerdict:
-    """An offer received, priced as a trade worth offering is, with the call on it.
+    """Any offer, priced as a trade worth offering is, with the call on it: a what-if, kept nowhere.
 
-    A read, not a write: nothing is sent to the league, so it is a GET the
-    page can ask again.
+    A read: nothing is sent to the league and nothing kept, so the trade log never reads a look as an offer.
     """
     return wiring.offers(entry, provider).evaluate(league_id, offered)
+
+
+@router.post("/trades/offer", response_model=OfferVerdict)
+def record_offer(key: str, league_id: str, offered: Offer, wiring: CurrentWiring) -> OfferVerdict:
+    """An offer you received, priced as the GET prices it, its call kept for the trade log to read the trade it
+    becomes against; asked again, the call on the same players is replaced.
+
+    Nothing is sent to the league.
+    """
+    # Found here rather than by `Entry`: a dependency runs before the body is read, and a malformed one is a 422.
+    entry = wiring.registry.by_key(key)
+    return wiring.offers(entry, entry.open_as(OfferProvider)).record(league_id, offered)
 
 
 @router.get("/trades/offer/counters", response_model=Counters)

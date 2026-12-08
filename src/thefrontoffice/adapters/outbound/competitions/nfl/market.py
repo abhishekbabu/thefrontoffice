@@ -198,7 +198,7 @@ def shop(
     others = [r for r in market.model.rosters if r.roster_id != market.mine.roster_id]
     partners = others if team_id is None else [r for r in others if str(r.roster_id) == team_id]
     if not partners:
-        raise TeamNotFoundError(f"roster {team_id}")
+        raise TeamNotFoundError(team_id=team_id or "other than yours")
     if player_id not in _tradeable(market.mine, state):
         raise PlayerNotFoundError([player_id])
     worth = _over_the_wire(market.model, market.weeks.every)
@@ -228,7 +228,7 @@ def _partner(market: _Market, offered: Offer) -> Team:
         None,
     )
     if theirs is None:
-        raise TeamNotFoundError(f"roster {offered.team_id}")
+        raise TeamNotFoundError(team_id=offered.team_id)
     missing = [pid for pid in offered.giving_ids if pid not in active(market.mine)]
     missing += [pid for pid in offered.receiving_ids if pid not in active(theirs)]
     if missing:

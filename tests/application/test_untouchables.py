@@ -75,29 +75,46 @@ def test_a_mark_on_a_squad_holds_in_every_league_it_plays() -> None:
     assert _squad(store).of("L1") == frozenset()
 
 
-def test_marks_kept_per_league_move_onto_the_squad_when_their_league_is_read() -> None:
+def test_marks_kept_per_league_read_with_the_squads_and_move_onto_it_on_the_next_mark() -> None:
     store = FakePlayerListStore()
     _marks(store, "premier-league-fpl").mark("L1", UntouchableMark(player_id="7", untouchable=True))
     _marks(store, "premier-league-fpl").mark("L2", UntouchableMark(player_id="9", untouchable=True))
     _squad(store).mark("L3", UntouchableMark(player_id="3", untouchable=True))
 
     assert _squad(store).listed("L1").player_ids == ["3", "7"]
-    assert _squad(store).listed("L2").player_ids == ["3", "7", "9"]
+    assert _squad(store).of("L2") == {"3", "9"}
+    _squad(store).mark("L1", UntouchableMark(player_id="5", untouchable=True))
+    assert _squad(store).of("L2") == {"3", "7", "5", "9"}
     # Moved, not copied: clearing one on the squad does not bring the league's copy back.
-    _squad(store).mark("L1", UntouchableMark(player_id="7", untouchable=False))
-    assert _squad(store).of("L1") == {"3", "9"}
+    _squad(store).mark("L2", UntouchableMark(player_id="7", untouchable=False))
+    assert _squad(store).of("L1") == {"3", "5", "9"}
+
+
+def test_reading_marks_writes_nothing() -> None:
+    store = FakePlayerListStore()
+    _marks(store, "premier-league-fpl").mark("L1", UntouchableMark(player_id="7", untouchable=True))
+    _marks(store).mark("L1", UntouchableMark(player_id="a", untouchable=True))
+    writes = store.writes
+
+    _squad(store).listed("L1", lambda: ["8"])
+    _squad(store).of("L1")
+    _marks(store).listed("L1", lambda: ["b"])
+
+    assert store.writes == writes
 
 
 # ── players who have left ───────────────────────────────────────────────
 
 
-def test_a_mark_on_a_player_no_longer_held_is_dropped_when_listed_against_the_roster() -> None:
+def test_a_mark_on_a_player_no_longer_held_is_hidden_from_the_list_and_kept() -> None:
+    """A roster read short loses no mark: he shows again once it reads him, and every chooser still reads it."""
     marks = _marks()
     for pid in ("a", "b"):
         marks.mark("L1", UntouchableMark(player_id=pid, untouchable=True))
 
     assert marks.listed("L1", lambda: ["b", "c"]).player_ids == ["b"]
-    assert marks.of("L1") == {"b"}
+    assert marks.of("L1") == {"a", "b"}
+    assert marks.listed("L1", lambda: ["a", "b"]).player_ids == ["a", "b"]
 
 
 def test_a_roster_that_fails_or_reads_empty_drops_nothing() -> None:

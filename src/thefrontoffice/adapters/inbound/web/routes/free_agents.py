@@ -35,7 +35,7 @@ def free_agents(
     is four thousand players: a client holding fifty of them can only
     reorder those fifty, which is a worse answer than none.
     """
-    return presenting.wire(wiring.week(entry, provider), league_id, query)
+    return wiring.calls(provider, league_id).page(presenting.wire(wiring.week(entry, provider), league_id, query))
 
 
 @router.get("/free-agents/calls", response_model=list[PlayerCall])

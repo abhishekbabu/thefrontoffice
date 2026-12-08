@@ -18,7 +18,7 @@ from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.inbox import InboxEngine, InboxSource
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.luck import LuckEngine
-from thefrontoffice.application.market_calls import MarketLog
+from thefrontoffice.application.market_calls import CallsSaid, MarketLog
 from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.application.plans import RosterPlans
@@ -445,9 +445,13 @@ class Wiring:
         needs = provider.team_needs if isinstance(provider, TeamNeedsProvider) else lambda league_id: []
         return CounterOfferEngine(provider, needs=needs, builds=self.build_choices(entry), curve=self.curve())
 
-    def trading(self, provider: CompetitionProvider, league_id: str) -> bool:
+    def trading(self, provider: object, league_id: str) -> bool:
         """Whether a league takes trades now: always, for a competition that reads no trade window."""
         return not isinstance(provider, TradeMarketProvider) or provider.trade_window(league_id).open
+
+    def calls(self, provider: object, league_id: str) -> CallsSaid:
+        """How every answer carrying a call on a player's price says it in `league_id`, by its trade window."""
+        return CallsSaid(lambda: self.trading(provider, league_id))
 
     def shop(self, entry: CompetitionEntry, provider: ShopProvider) -> ShopEngine:
         """One of your players shopped, each target pitched on its team's needs where the competition reads them."""

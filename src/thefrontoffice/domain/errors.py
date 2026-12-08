@@ -30,6 +30,8 @@ ErrorCode = Literal[
     "unknown_setting",
     "settings_unwritable",
     "trading_closed",
+    "cache_unwritable",
+    "platform_error",
 ]
 """Every condition an inbound adapter can tell apart, and so offer a remedy for.
 
@@ -54,9 +56,13 @@ class FrontOfficeError(Exception):
 class TeamNotFoundError(FrontOfficeError):
     """The configured account does not own a team in this league, or no team has that identifier."""
 
-    def __init__(self, league_name: str) -> None:
-        super().__init__(f"No team of yours in {league_name}.")
+    code = "not_found"
+
+    def __init__(self, league_name: str = "", *, team_id: str = "") -> None:
+        """Name `league_name` where you own no team in it, or `team_id` where no team has that identifier."""
+        super().__init__(f"No team {team_id} in this league." if team_id else f"No team of yours in {league_name}.")
         self.league_name = league_name
+        self.team_id = team_id
 
 
 class PlatformError(FrontOfficeError):
@@ -68,6 +74,8 @@ class PlatformError(FrontOfficeError):
     carries on without a platform catches that adapter's class, and one that
     only renders an error catches this.
     """
+
+    code = "platform_error"
 
     platform: str = "the platform"
     """The platform's name as people say it: 'Yahoo'. Each platform's subclass sets it once."""
@@ -144,12 +152,16 @@ class UnsupportedError(FrontOfficeError):
 class LeagueNotFoundError(FrontOfficeError):
     """The configured account has no matching league on its platform."""
 
+    code = "not_found"
+
     def __init__(self, detail: str) -> None:
         super().__init__(f"Could not find your league: {detail}")
 
 
 class PlayerNotFoundError(FrontOfficeError):
-    """One or more player names in a trade could not be resolved."""
+    """One or more players asked for — by name in a trade, or by identifier — could not be found in the league."""
+
+    code = "not_found"
 
     def __init__(self, names: list[str]) -> None:
         joined = ", ".join(names)
@@ -159,6 +171,8 @@ class PlayerNotFoundError(FrontOfficeError):
 
 class TradeParseError(FrontOfficeError):
     """The trade description could not be parsed into two sides."""
+
+    code = "invalid_request"
 
     def __init__(self, text: str) -> None:
         super().__init__(f"Could not parse {text!r}. Use 'Give <players>, Get <players>'.")
@@ -277,7 +291,11 @@ class ChatExpiredError(FrontOfficeError):
 
 
 class PortInUseError(FrontOfficeError):
-    """Every port the server would try is taken by something else on this machine."""
+    """Every port the server would try is taken by something else on this machine.
+
+    Raised before the server serves and read only by the terminal: the one error left on the bare `"error"` code,
+    which otherwise names only a failure that never reached the server.
+    """
 
     def __init__(self, first: int, last: int) -> None:
         super().__init__(f"Ports {first}–{last} are all in use. Set PORT to a free one.")
@@ -324,6 +342,8 @@ class SettingsUnwritableError(FrontOfficeError):
 
 class CacheUnwritableError(FrontOfficeError):
     """What the cache holds could not be dropped, so the next read would serve it again."""
+
+    code = "cache_unwritable"
 
     def __init__(self, path: str, detail: str) -> None:
         super().__init__(f"Could not drop cached reads from {path}: {detail}")
