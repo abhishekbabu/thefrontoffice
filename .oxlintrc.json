@@ -19,7 +19,9 @@
     ],
     // No `Any`, no `type: ignore`: fix the type instead.
     "typescript/no-explicit-any": "error",
-    "typescript/ban-ts-comment": ["error", { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true }]
+    "typescript/ban-ts-comment": ["error", { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true }],
+    // @effect/vitest's `assert`, and a test's own `assert…` helpers, are assertions.
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["assert", "assert.*", "assert*"] }]
   },
   "overrides": [
     {
