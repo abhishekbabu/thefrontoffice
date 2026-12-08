@@ -6,14 +6,16 @@ against the curve that made them.
 """
 
 import math
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from thefrontoffice.application import pricing
 from thefrontoffice.application.pricing import PriceCurves, PricedLeagues, fit_curve, priced_with
+from thefrontoffice.application.weighting import fit_weights
 from thefrontoffice.domain.errors import PlatformError
-from thefrontoffice.domain.models import DEFAULT_CURVE, PerceivedMarket, PriceCurve, SeasonInput, TradeMarket
+from thefrontoffice.domain.models import DEFAULT_CURVE, PastTrade, PerceivedMarket, PriceCurve, SeasonInput, TradeMarket
 from thefrontoffice.domain.models.acceptance import Moves
 from thefrontoffice.domain.ports import LeagueRef
 
@@ -159,3 +161,35 @@ def test_a_league_or_competition_that_will_not_load_is_left_out_of_the_fit() -> 
 
 def test_no_league_to_read_keeps_the_hand_set_curve() -> None:
     assert PriceCurves(lambda: []).curve() == DEFAULT_CURVE
+
+
+def test_a_leagues_earlier_seasons_are_fit_on_with_it_as_one_league() -> None:
+    current = PerceivedMarket(ranks={}, rostered=130, earlier=(CATEGORY,))
+
+    curve = fit_curve([current])
+
+    assert (curve.trades, curve.leagues) == (fit_curve([CATEGORY]).trades, 1)
+
+
+def test_the_fit_carries_the_weights_fit_under_it() -> None:
+    world = _weighed(CATEGORY)
+    source = PricedLeagues(key="nba-yahoo", leagues=lambda: [LeagueRef("cat", "Cats")], perceived=lambda _: world)
+
+    curve = PriceCurves(lambda: [source]).curve()
+
+    assert curve.weights == fit_weights([world], fit_curve([world]))
+    assert curve.weights.trades == len(world.history)
+
+
+def _weighed(league: PerceivedMarket) -> PerceivedMarket:
+    """`league` with each completed trade as it stood that day, every player in the league on both rosters."""
+    history = tuple(
+        PastTrade(
+            sides=sides,
+            teams=("x", "y"),
+            ranks=league.ranks,
+            rosters=(tuple(league.ranks), tuple(league.ranks)),
+        )
+        for sides in league.completed
+    )
+    return replace(league, history=history)

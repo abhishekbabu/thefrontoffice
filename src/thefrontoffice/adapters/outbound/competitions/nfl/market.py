@@ -40,6 +40,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import Game, NFLSou
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, STREAMED
 from thefrontoffice.adapters.outbound.competitions.nfl.slump import slump
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Scoreboard, Week, lineup_for
+from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog
 from thefrontoffice.adapters.outbound.competitions.trades import FAIR_SHARE, counters, offers
 from thefrontoffice.domain.errors import PlayerNotFoundError, TeamNotFoundError
 from thefrontoffice.domain.models import (
@@ -80,13 +81,15 @@ class _Market:
     """How the league's managers see its players (`perceived.py`): what the other side would take."""
 
 
-def build(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None = None) -> TradeMarket | None:
+def build(
+    client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None = None, ranks: RankLog = FORGETFUL
+) -> TradeMarket | None:
     """The season, and every trade near even in worth that improves your lineup; None once trading is over.
 
     A trade lands after the league's review, so it changes the weeks after
     this one: this week's lineups are already set.
     """
-    market = _open(client, state, seed, scoreboard)
+    market = _open(client, state, seed, scoreboard, ranks)
     if market is None:
         return None
     model, weeks = market.model, market.weeks
@@ -100,7 +103,12 @@ def build(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | No
 
 
 def offer(
-    client: NFLSource, state: Week, seed: int, offered: Offer, scoreboard: Scoreboard | None = None
+    client: NFLSource,
+    state: Week,
+    seed: int,
+    offered: Offer,
+    scoreboard: Scoreboard | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The season, with the trade `offered` priced as its only option; None once trading is over.
 
@@ -108,7 +116,7 @@ def offer(
         TeamNotFoundError: no other roster in the league has the offer's team id.
         PlayerNotFoundError: a player is not on the roster the offer names him on.
     """
-    market = _open(client, state, seed, scoreboard)
+    market = _open(client, state, seed, scoreboard, ranks)
     if market is None:
         return None
     theirs = _partner(market, offered)
@@ -122,7 +130,12 @@ COUNTERS_KEPT = 12
 
 
 def counter(
-    client: NFLSource, state: Week, seed: int, offered: Offer, scoreboard: Scoreboard | None = None
+    client: NFLSource,
+    state: Week,
+    seed: int,
+    offered: Offer,
+    scoreboard: Scoreboard | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The season, with the counters to `offered` that help your lineup as its options (`trades.counters`), none
     giving an untouchable, each saying how it moves the other side's lineup at each position; None once trading is
@@ -131,7 +144,7 @@ def counter(
     Raises:
         TeamNotFoundError, PlayerNotFoundError: as `offer` raises them.
     """
-    market = _open(client, state, seed, scoreboard)
+    market = _open(client, state, seed, scoreboard, ranks)
     if market is None:
         return None
     theirs = _partner(market, offered)
@@ -169,6 +182,7 @@ def shop(
     player_id: str,
     team_id: str | None = None,
     scoreboard: Scoreboard | None = None,
+    ranks: RankLog = FORGETFUL,
 ) -> TradeMarket | None:
     """The season, with the trades giving `player_id` that help your lineup as its options — with every other
     roster, or `team_id` alone — each saying how it moves the other side's lineup at each position; None once
@@ -178,7 +192,7 @@ def shop(
         TeamNotFoundError: `team_id` names no other roster in the league.
         PlayerNotFoundError: `player_id` is not on your roster's active players.
     """
-    market = _open(client, state, seed, scoreboard)
+    market = _open(client, state, seed, scoreboard, ranks)
     if market is None:
         return None
     others = [r for r in market.model.rosters if r.roster_id != market.mine.roster_id]
@@ -250,7 +264,7 @@ def window(state: Week, schedule: Mapping[int, Sequence[Game]]) -> TradeWindow:
     )
 
 
-def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None) -> _Market | None:
+def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None, ranks: RankLog) -> _Market | None:
     """The season a trade made now is priced against; None past the deadline or with no regular week left."""
     if not window(state, {}).open:
         return None
@@ -264,7 +278,7 @@ def _open(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | No
 
     model, weeks = _with_playoffs(client, state, model, regular)
     # The platform's own projections, before form bends them: the ranking a manager is shown.
-    seen = perceived.perceived(client, state, model.projections, weeks.every)
+    seen = perceived.perceived(client, state, model.projections, weeks.every, log=ranks)
     found = form.forms(state.evidence, model.projections, weeks.every)
     model = _formed(model, state, found)
     return _Market(

@@ -276,6 +276,12 @@ class LeagueRules(Protocol):
         ...
 
     @property
+    def renews(self) -> str:
+        """Last season's league this one was renewed from, whatever kind of league; empty for a first season: the
+        trades its managers made then."""
+        ...
+
+    @property
     def dynasty(self) -> bool:
         """Whether every player stays on his roster season to season."""
         ...

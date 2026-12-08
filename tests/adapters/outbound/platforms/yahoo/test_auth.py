@@ -1,6 +1,7 @@
 """Tests for YahooAuth: this machine's Yahoo login, and finding the leagues it plays in."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.errors import (
     YahooLoginRequiredError,
     YahooUnavailableError,
 )
+from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
 
 REDIRECT = "https://localhost:8080"
 
@@ -235,3 +237,16 @@ def test_an_unrecognized_league_list_raises(tmp_path: Path) -> None:
 
     with pytest.raises(YahooAPIError):
         _auth(tmp_path, context=context).find_leagues("nba", 2026)
+
+
+def test_a_renewed_league_names_the_one_it_renews_and_a_first_season_none(tmp_path: Path) -> None:
+    leagues = _league("478.l.1", "Renewed", "<renew>466_166561</renew>") + _league("478.l.2", "New", "<renew/>")
+    context = FakeContext(_games(f"<games><game><leagues>{leagues}</leagues></game></games>"))
+
+    renewed, new = _auth(tmp_path, context=context).find_leagues("nba", 2026)
+
+    earlier = YahooLeague(league_key="466.l.166561", name="Last season")
+    assert renewed.renews(earlier) and not renewed.renews(YahooLeague(league_key="466.l.1", name="Other"))
+    assert not new.renews(earlier) and new.renew == ""
+    # Yahoo's parser reads '466_166561' as a number and drops the underscore: still the same league.
+    assert replace(renewed, renew="466166561").renews(earlier)

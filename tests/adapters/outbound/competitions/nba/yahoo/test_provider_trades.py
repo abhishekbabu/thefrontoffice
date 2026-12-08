@@ -8,13 +8,15 @@ from typing import Any
 import pytest
 from support.espn import FakeESPN
 from support.logs import capture_logs
-from support.nba import FakeNBA, FakeYahoo, make_player, nba_provider, yahoo_team
+from support.nba import FakeNBA, FakeYahoo, FakeYahooAuth, make_player, nba_provider, yahoo_team
 from support.stores import FakeRankLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba.form import PlayerStats, RecentForm, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS, TURNOVERS
 from thefrontoffice.adapters.outbound.competitions.nba.worth import Reading
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, perceived, reads, trading
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo import provider as provider_module
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo.provider import YahooNBAProvider
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUBT_DELAY, doubted
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
@@ -679,3 +681,62 @@ def test_names_are_priced_without_needs_or_ages_that_will_not_load() -> None:
 
     assert market is not None and market.needs == {} and market.factors["m1"].age is None
     assert len(logs.at(logging.WARNING)) == 1
+
+
+def _traded(day: date) -> YahooTransaction:
+    at = int(datetime(day.year, day.month, day.day, 12, tzinfo=PACIFIC).astimezone(UTC).timestamp())
+    moved = (
+        MovedPlayer("m1", "Mine One", "PF", "LAL", "trade", "My Team", "Their Team", source_key="t.1"),
+        MovedPlayer("b1", "Bo One", "PF", "LAL", "trade", "Their Team", "My Team", source_key="t.2"),
+    )
+    return YahooTransaction(kind="trade", timestamp=at, players=moved)
+
+
+def test_a_renewed_leagues_earlier_seasons_come_with_its_market_each_found_in_its_seasons_leagues() -> None:
+    yahoo = _market_yahoo()
+    yahoo.ranked = {"m1": YahooSignals("m1", original_rank=6)}
+    yahoo.moves = [_traded(date(2026, 2, 20))]
+    season = YahooNBAProvider.season_year()
+    current = replace(_market_league(), renew="4657")  # as Yahoo's '465_7' reads, a number
+    last = YahooLeague(league_key="465.l.7", name="One", current_week=20, start_week=1, end_week=20, renew="454_3")
+    auth = FakeYahooAuth(
+        [current],
+        seasons={season - 1: [last, _market_league()], season - 2: YahooUnavailableError("down")},
+    )
+
+    with capture_logs(provider_module.__name__, logging.WARNING) as logs:
+        market = nba_provider(yahoo, nba=_market_nba(), auth=auth).perceived_market("")
+
+    assert market is not None and [found.completed for found in market.earlier] == [((("m1",), ("b1",)),)]
+    assert [searched for _, searched in auth.searches] == [season, season - 1, season - 2]
+    assert logs.at(logging.WARNING)
+
+
+def test_a_league_renewing_none_reads_no_earlier_season() -> None:
+    yahoo = _market_yahoo()
+    yahoo.ranked = {"m1": YahooSignals("m1", original_rank=6)}
+    auth = FakeYahooAuth([_market_league()])
+
+    market = nba_provider(yahoo, nba=_market_nba(), auth=auth).perceived_market("")
+
+    assert market is not None and market.earlier == ()
+    assert len(auth.searches) == 1
+
+
+def test_a_renewed_league_its_last_season_does_not_list_reads_no_earlier_season() -> None:
+    yahoo = _market_yahoo()
+    yahoo.ranked = {"m1": YahooSignals("m1", original_rank=6)}
+    current = replace(_market_league(), renew="465_7")
+    auth = FakeYahooAuth([current], seasons={YahooNBAProvider.season_year() - 1: [_market_league()]})
+
+    market = nba_provider(yahoo, nba=_market_nba(), auth=auth).perceived_market("")
+
+    assert market is not None and market.earlier == ()
+
+
+def test_a_leagues_market_without_yahoos_ranks_reads_no_earlier_season() -> None:
+    yahoo = _market_yahoo()
+    yahoo.signals_error = YahooUnavailableError("down")
+    auth = FakeYahooAuth([replace(_market_league(), renew="465_7")])
+
+    assert nba_provider(yahoo, nba=_market_nba(), auth=auth).perceived_market("") is None

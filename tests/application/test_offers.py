@@ -200,4 +200,4 @@ def test_an_offer_is_judged_on_the_curve_fit_across_every_league() -> None:
     verdict = engine.evaluate("L1", OFFER)
 
     assert verdict.idea.acceptance is not None and verdict.idea.acceptance.likelihood != "long_shot"
-    assert verdict.idea.acceptance.reasons[-1] == flat.reason
+    assert verdict.idea.acceptance.reasons[-2:] == [flat.reason, flat.weights.reason]

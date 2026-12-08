@@ -9,7 +9,7 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from support.espn import FakeESPN
-from support.stores import FakeProjectionLog, FakeReserveLog, FakeStarterLog, FakeUntouchable
+from support.stores import FakeProjectionLog, FakeRankLog, FakeReserveLog, FakeStarterLog, FakeUntouchable
 from thefrontoffice.adapters.outbound.competitions.nfl import evidence
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import current_lineup
 from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import SleeperNFLProvider
@@ -277,6 +277,7 @@ def nfl_provider(
     starters: FakeStarterLog | None = None,
     pregame: FakeProjectionLog | None = None,
     reserves: FakeReserveLog | None = None,
+    ranks: FakeRankLog | None = None,
 ) -> SleeperNFLProvider:
     """The NFL provider over these stand-ins, as bootstrap would wire it over the real clients."""
     return SleeperNFLProvider(
@@ -287,6 +288,7 @@ def nfl_provider(
         starters=starters if starters is not None else FakeStarterLog(),
         pregame=pregame if pregame is not None else FakeProjectionLog(),
         reserves=reserves if reserves is not None else FakeReserveLog(),
+        ranks=ranks if ranks is not None else FakeRankLog(),
     )
 
 

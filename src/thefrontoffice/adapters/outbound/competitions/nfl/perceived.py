@@ -21,18 +21,23 @@ completed trades are each side as one team gave it, priced on the ranks of the w
 import logging
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime
 
-from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueRules, NFLSource, Pick, Projection
-from thefrontoffice.adapters.outbound.competitions.nfl.rules import FANTASY_POSITIONS, season_end
+from thefrontoffice.adapters.outbound.competitions.nfl.model import LeagueRules, NFLSource, Pick, PlayerInfo, Projection
+from thefrontoffice.adapters.outbound.competitions.nfl.rules import EASTERN, FANTASY_POSITIONS, season_end
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week, weeks_played
+from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog, kept_on
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import PerceivedMarket, blended
+from thefrontoffice.domain.models import NameFactors, PastTrade, PerceivedMarket, blended
 
 logger = logging.getLogger(__name__)
 
 SEASONS_BACK = 3
 """How many seasons a keeper or dynasty league is read back through for the draft that took a kept player."""
+
+FORM_WEEKS = 4
+"""The weeks before a trade its players' form is read over: the month a manager has in mind."""
 
 SUPERFLEX = ("QB", "SUPER_FLEX")
 """The slots a quarterback starts in: two or more make a league whose drafts take quarterbacks early."""
@@ -106,16 +111,33 @@ def _previous(client: NFLSource, league: LeagueRules) -> LeagueRules | None:
         return None
 
 
-def adp(client: NFLSource, league: LeagueRules) -> dict[str, float]:
+def adp(
+    client: NFLSource, league: LeagueRules, log: RankLog = FORGETFUL, today: date | None = None
+) -> dict[str, float]:
     """Where drafts across the platform take each player in this kind of league (`adp_kind`); none where it will
-    not load."""
+    not load. Kept in `log` once a day where `today` is given, so a trade made since is priced on its own day's."""
     kind = adp_kind(league)
     try:
         found = client.get_adp(league.season)
     except FrontOfficeError as e:
         logger.warning(f"Reading names without the platform's ADP, which would not load: {e}")
         return {}
-    return {pid: kinds[kind] for pid, kinds in found.items() if kind in kinds}
+    average = {pid: kinds[kind] for pid, kinds in found.items() if kind in kinds}
+    if average and today is not None and not log.signals(adp_key(league), today):
+        log.keep(adp_key(league), today, {pid: [place] for pid, place in average.items()})
+    return average
+
+
+def adp_key(league: LeagueRules) -> str:
+    """What a day's ADP is kept under: the season and the kind of league, which every league of that kind shares."""
+    return f"adp:{league.season}:{adp_kind(league)}"
+
+
+def adp_on(log: RankLog, league: LeagueRules, day: date | None, average: Mapping[str, float]) -> Mapping[str, float]:
+    """The ADP kept on `day` (or within `perceived.LOOKBACK` before it); `average`, today's, where none was kept —
+    drafts are over by the first week, so it has barely moved since."""
+    kept = kept_on(log, adp_key(league), day) if day is not None else {}
+    return {pid: signals[0] for pid, signals in kept.items() if signals} or average
 
 
 def slotted(
@@ -147,17 +169,25 @@ def slotted(
 
 @dataclass(frozen=True)
 class Traded:
-    """One of the league's completed trades: each side as one team gave it, and the week it went through — what
-    the season's ranks are read up to (`through`) to price it as its managers saw it."""
+    """One of the league's completed trades: each side as one team gave it, the week it went through — what the
+    season's ranks are read up to (`through`) to price it as its managers saw it — the day, and the two teams."""
 
     sides: tuple[tuple[str, ...], tuple[str, ...]]
     week: int
+    day: date | None = None
+    teams: tuple[str, str] = ("", "")
+    """The roster giving each side, by id."""
 
 
 def completed(client: NFLSource, state: Week) -> list[Traded]:
     """The league's completed trades this season with a player on each side, oldest first; a week that will not
     load is left out. A trade of draft picks alone, or among three teams, prices no two sides against each other."""
-    batch = client.get_transactions_bulk(state.league.league_id, list(range(1, state.week + 1)))
+    return trades(client, state.league.league_id, list(range(1, state.week + 1)))
+
+
+def trades(client: NFLSource, league_id: str, weeks: list[int]) -> list[Traded]:
+    """The trades `completed` reads, over `weeks` of any season's league."""
+    batch = client.get_transactions_bulk(league_id, weeks)
     for week, error in batch.failures.items():
         logger.warning(f"Reading what managers accept without week {week}'s trades: {error}")
     found = []
@@ -169,20 +199,33 @@ def completed(client: NFLSource, state: Week) -> list[Traded]:
             for pid, roster in move.adds.items():
                 got[roster].append(pid)
             if len(got) == 2:
-                first, second = got.values()
-                found.append(Traded(sides=(tuple(first), tuple(second)), week=week))
+                (first_got, first), (second_got, second) = got.items()
+                # Each side is what one roster gave: what the other got.
+                found.append(
+                    Traded(
+                        sides=(tuple(first), tuple(second)),
+                        week=week,
+                        day=datetime.fromtimestamp(move.when / 1000, UTC).astimezone(EASTERN).date()
+                        if move.when
+                        else None,
+                        teams=(str(second_got), str(first_got)),
+                    )
+                )
     return found
 
 
 def season_points(client: NFLSource, state: Week) -> dict[int, dict[str, float]]:
     """Each player's points in the league's scoring in each week played, by week; a week that will not load is
     left out."""
-    league = state.league
     played = weeks_played(state.week, state.is_regular_season)
-    if not played:
-        return {}
+    return points(client, state.league, played) if played else {}
+
+
+def points(client: NFLSource, league: LeagueRules, weeks: list[int]) -> dict[int, dict[str, float]]:
+    """Each player's points in `league`'s scoring in each of `weeks` of its season, by week; a week that will not
+    load is left out."""
     batch = client.get_nfl_game_lines(
-        state.season, played, FANTASY_POSITIONS, league.scoring_format, league.scoring_rules
+        league.season, weeks, FANTASY_POSITIONS, league.scoring_format, league.scoring_rules
     )
     for week, error in batch.failures.items():
         logger.warning(f"Ranking seasons without week {week}, which would not load: {error}")
@@ -192,11 +235,11 @@ def season_points(client: NFLSource, state: Week) -> dict[int, dict[str, float]]
     }
 
 
-def through(by_week: Mapping[int, Mapping[str, float]], before: int | None = None) -> dict[str, float]:
-    """Each player's points summed over the weeks played, or only those before `before`."""
+def through(by_week: Mapping[int, Mapping[str, float]], before: int | None = None, since: int = 0) -> dict[str, float]:
+    """Each player's points summed over the weeks played, or only those before `before` and from `since`."""
     total: dict[str, float] = defaultdict(float)
     for week, scored in by_week.items():
-        if before is None or week < before:
+        if (before is None or week < before) and week >= since:
             for pid, pts in scored.items():
                 total[pid] += pts
     return dict(total)
@@ -218,42 +261,122 @@ def ranked(ids: Collection[str], *signals: Mapping[str, float]) -> dict[str, flo
     return {pid: rank for pid, rank in found.items() if rank is not None}
 
 
+@dataclass(frozen=True)
+class Season:
+    """What a season's names are read from: the league's drafts, the platform's ADP and the points scored, each
+    player's place at his position read as the overall place drafts take that place at (`slotted`)."""
+
+    league: LeagueRules
+    draft: Drafted
+    average: Mapping[str, float]
+    by_week: Mapping[int, Mapping[str, float]]
+    players: Mapping[str, PlayerInfo]
+    years_back: int = 0
+    """How many seasons before the catalog's this one is: what a player's age then is less by."""
+
+    @property
+    def positions(self) -> dict[str, str]:
+        return {pid: meta.position for pid, meta in self.players.items()}
+
+    def slot(self, scored: Mapping[str, float]) -> dict[str, float]:
+        return slotted(scored, self.positions, self.average or self.draft.places)
+
+    def season(self, before: int | None = None) -> dict[str, float]:
+        """Each player's season up to `before`, slotted."""
+        return self.slot(through(self.by_week, before))
+
+    def dated(self, ids: Collection[str], week: int, average: Mapping[str, float]) -> dict[str, float]:
+        """Each of `ids`' rank as the trade made in `week` saw it: the drafts, the ADP of its day and the season up to
+        it, since nobody kept what was projected then."""
+        return ranked(ids, self.draft.places, average, self.season(week))
+
+    def history(
+        self, client: NFLSource, made: Sequence[Traded], ranks: Sequence[Mapping[str, float]], log: RankLog
+    ) -> list[PastTrade]:
+        """Each trade made after the first week as it stood that day: both rosters as the week before it ended
+        (`Matchup.players_points`), every player on them ranked on that day, and his form over the `FORM_WEEKS` before
+        it and his age then beside his name. Injuries are left out: nothing of a past week's report is kept."""
+        weeks = sorted({trade.week - 1 for trade in made if trade.week > 1})
+        if not weeks:
+            return []
+        batch = client.get_matchups_bulk(self.league.league_id, weeks)
+        for week, error in batch.failures.items():
+            logger.warning(f"Fitting without the trades after week {week}, whose rosters would not load: {error}")
+        held = {
+            week: {str(side.roster_id): tuple(side.players_points) for side in sides}
+            for week, sides in batch.values.items()
+        }
+        end = season_end(self.league)
+        found = []
+        for trade, dated in zip(made, ranks, strict=True):
+            on = held.get(trade.week - 1, {})
+            rosters = (on.get(trade.teams[0], ()), on.get(trade.teams[1], ()))
+            if not all(rosters):
+                continue
+            everyone = {*rosters[0], *rosters[1]}
+            day = self.dated(everyone, trade.week, adp_on(log, self.league, trade.day, self.average))
+            form = self.slot(through(self.by_week, trade.week, since=trade.week - FORM_WEEKS))
+            found.append(
+                PastTrade(
+                    sides=trade.sides,
+                    teams=trade.teams,
+                    ranks=day | dict(dated),
+                    factors={pid: self._factors(pid, form) for pid in everyone},
+                    rosters=rosters,
+                    weeks_left=max(end - trade.week + 1, 0),
+                )
+            )
+        return found
+
+    def _factors(self, pid: str, form: Mapping[str, float]) -> NameFactors:
+        meta = self.players.get(pid)
+        return NameFactors(
+            name=meta.name.split()[-1] if meta is not None and meta.name else "",
+            form_rank=form.get(pid),
+            age=meta.age - self.years_back if meta is not None and meta.age else None,
+        )
+
+
 def perceived(
-    client: NFLSource, state: Week, projections: Mapping[int, Mapping[str, Projection]], weeks: Sequence[int]
+    client: NFLSource,
+    state: Week,
+    projections: Mapping[int, Mapping[str, Projection]],
+    weeks: Sequence[int],
+    *,
+    log: RankLog = FORGETFUL,
+    today: date | None = None,
 ) -> PerceivedMarket:
     """How the league's managers see every rostered or lately traded player (see the module), and the trades they
-    have completed, each with the ranks of its own week: the drafts and the season up to it, since nobody kept
-    what was projected then; `projections` are the platform's own for `weeks`, the weeks left."""
+    have completed, each with the ranks of its own week: the drafts, the ADP kept on its day (`adp_on`) and the season
+    up to it, since nobody kept what was projected then; `projections` are the platform's own for `weeks`, the weeks
+    left. Today's ADP is kept in `log` where `today` is given."""
     league = state.league
-    draft, average = drafted(client, league), adp(client, league)
-    positions = {pid: meta.position for pid, meta in state.players.items()}
-    reference = average or draft.places
-    by_week = season_points(client, state)
-
-    def season(before: int | None = None) -> dict[str, float]:
-        return slotted(through(by_week, before), positions, reference)
-
-    ahead = slotted(rest_of_season(projections, weeks), positions, reference)
-    trades = completed(client, state)
+    draft, average = drafted(client, league), adp(client, league, log, today)
+    season = Season(league, draft, average, season_points(client, state), state.players)
+    ahead = season.slot(rest_of_season(projections, weeks))
+    made = completed(client, state)
     ids = {pid for team in state.rosters for pid in team.player_ids}
-    ids |= {pid for trade in trades for side in trade.sides for pid in side}
+    ids |= {pid for trade in made for side in trade.sides for pid in side}
     held = sum(len(team.player_ids) for team in state.rosters)
+    dated = [
+        season.dated({pid for side in trade.sides for pid in side}, trade.week, adp_on(log, league, trade.day, average))
+        for trade in made
+    ]
     return PerceivedMarket(
-        ranks=ranked(ids, draft.places, average, season(), ahead),
+        ranks=ranked(ids, draft.places, average, season.season(), ahead),
         rostered=league.roster_spots * league.total_rosters or held,
-        completed=tuple(trade.sides for trade in trades),
-        completed_ranks=tuple(
-            ranked({pid for side in trade.sides for pid in side}, draft.places, average, season(trade.week))
-            for trade in trades
-        ),
+        completed=tuple(trade.sides for trade in made),
+        completed_ranks=tuple(dated),
         draft_prices=draft.prices,
         weeks_left=len(weeks),
+        history=tuple(season.history(client, made, dated, log)),
     )
 
 
-def today(client: NFLSource, state: Week) -> PerceivedMarket:
+def today(client: NFLSource, state: Week, *, log: RankLog = FORGETFUL, day: date | None = None) -> PerceivedMarket:
     """The league's perceived market read on its own, outside a trade search (`perceived`): the platform's
-    projections for every week after this one to the league's last, a week that will not load left out."""
+    projections for every week after this one to the league's last, a week that will not load left out; with the
+    seasons the league renews (`earlier`)."""
     league = state.league
     weeks = list(range(state.week + 1, season_end(league) + 1))
     batch = client.get_projections_bulk(
@@ -261,4 +384,45 @@ def today(client: NFLSource, state: Week) -> PerceivedMarket:
     )
     for week, error in batch.failures.items():
         logger.warning(f"Ranking the rest of seasons without week {week}'s projections, which would not load: {error}")
-    return perceived(client, state, batch.values, weeks)
+    found = perceived(client, state, batch.values, weeks, log=log, today=day)
+    return replace(found, earlier=tuple(earlier(client, league, state.players)))
+
+
+def earlier(client: NFLSource, league: LeagueRules, players: Mapping[str, PlayerInfo]) -> list[PerceivedMarket]:
+    """Each season the league renews (`renews`), newest first, up to `SEASONS_BACK`, as its managers saw it: its
+    completed trades, each priced on its own week (`past_season`). A season that will not load ends the chain."""
+    found: list[PerceivedMarket] = []
+    current, back = league, 0
+    while current.renews and back < SEASONS_BACK:
+        back += 1
+        try:
+            current = client.get_league(current.renews)
+        except FrontOfficeError as e:
+            logger.warning(f"Fitting without the seasons before {league.season}, which would not load: {e}")
+            break
+        if (season := past_season(client, current, players, back)) is not None:
+            found.append(season)
+    return found
+
+
+def past_season(
+    client: NFLSource, league: LeagueRules, players: Mapping[str, PlayerInfo], years_back: int
+) -> PerceivedMarket | None:
+    """A finished season's league as its managers saw it: its completed trades, each priced on the drafts, the
+    season's ADP and the season up to its week, with both rosters that day for the weights' fit. None where it
+    completed no trade."""
+    weeks = list(range(1, season_end(league) + 1))
+    made = trades(client, league.league_id, weeks)
+    if not made:
+        return None
+    draft = drafted(client, league)
+    season = Season(league, draft, adp(client, league), points(client, league, weeks), players, years_back)
+    dated = [season.dated({pid for side in trade.sides for pid in side}, trade.week, season.average) for trade in made]
+    return PerceivedMarket(
+        ranks={},
+        rostered=league.roster_spots * league.total_rosters,
+        completed=tuple(trade.sides for trade in made),
+        completed_ranks=tuple(dated),
+        draft_prices=draft.prices,
+        history=tuple(season.history(client, made, dated, FORGETFUL)),
+    )

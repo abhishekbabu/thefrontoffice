@@ -115,6 +115,16 @@ class YahooLeague:
     """How Yahoo scores the league: 'head' or 'headone' by categories, 'headpoint' by fantasy points,
     'roto' by season-long category ranks."""
 
+    renew: str = ""
+    """The league it renews, as Yahoo prints it — '466_166561', the game then the league, though the reader takes it
+    for a number and drops the underscore; empty for a first season."""
+
+    def renews(self, earlier: YahooLeague) -> bool:
+        """Whether this is `earlier` renewed for a new season: its `renew` names that league, with the underscore or
+        without."""
+        game, _, league = earlier.league_key.partition(".l.")
+        return bool(self.renew) and self.renew in (f"{game}_{league}", f"{game}{league}")
+
     @property
     def by_points(self) -> bool:
         """Whether a week is won on fantasy points, summed from the league's weights, rather than on categories."""
@@ -307,6 +317,24 @@ class YahooTransaction:
 
     clears: date | None = None
     """For a waiver claim still waiting, the day it processes; None for anything else."""
+
+    key: str = ""
+    """Yahoo's key for it ('466.l.1.pt.3'): what tells one offer waiting from another."""
+
+    proposer: str = ""
+    """For a trade offered, the team that offered it, by key; empty for anything else."""
+
+    @property
+    def offered(self) -> tuple[tuple[str, tuple[str, ...]], tuple[str, tuple[str, ...]]] | None:
+        """A trade offered and waiting on an answer, as the team offering it gives and is asked to take, each side the
+        team giving it and its players by key; None for any other move."""
+        found: dict[str, list[str]] = {}
+        for moved in self.players:
+            found.setdefault(moved.source_key, []).append(moved.player_key)
+        if self.kind != "pending_trade" or len(found) != 2 or self.proposer not in found:
+            return None
+        other = next(team for team in found if team != self.proposer)
+        return (self.proposer, tuple(found[self.proposer])), (other, tuple(found[other]))
 
     @property
     def traded(self) -> tuple[tuple[str, tuple[str, ...]], tuple[str, tuple[str, ...]]] | None:

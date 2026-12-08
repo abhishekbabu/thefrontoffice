@@ -21,7 +21,6 @@ import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime
-from zoneinfo import ZoneInfo
 
 from thefrontoffice.adapters.outbound.competitions import (
     budget,
@@ -75,6 +74,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.reserves import ReserveLog
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
+    EASTERN,
     FANTASY_POSITIONS,
     SEASON_WEEKS,
     scoring_name,
@@ -95,6 +95,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.week import (
     zero_projection,
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.worth import lineup_value
+from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
@@ -180,10 +181,6 @@ ADDS_COLUMN = "Adds"
 """How many leagues added a trending player in the window."""
 
 
-EASTERN = ZoneInfo("America/New_York")
-"""The clock the NFL's game days are dated on, and so a claim's day beside them."""
-
-
 class SleeperNFLProvider:
     """CompetitionProvider for Sleeper points-league football."""
 
@@ -197,11 +194,13 @@ class SleeperNFLProvider:
         starters: StarterLog,
         pregame: ProjectionLog,
         reserves: ReserveLog,
+        ranks: RankLog = FORGETFUL,
     ):
         """Every collaborator from bootstrap, which is the one place a real client is built.
 
         The username is required: whether one is set, and what to set when it
-        is not, is the registry entry's to say before this is ever built.
+        is not, is the registry entry's to say before this is ever built. `ranks` keeps each day's ADP, which a trade
+        made that day is priced on once it is past.
         """
         self.username = username
         self.client = client
@@ -210,6 +209,7 @@ class SleeperNFLProvider:
         self.starters = starters
         self.pregame = pregame
         self.reserves = reserves
+        self.ranks = ranks
         self.scoreboard = Scoreboard(client, espn)
         self.forecasts = Forecasts(client)
         self._user_id: str | None = None
@@ -884,12 +884,14 @@ class SleeperNFLProvider:
         """The rest of the season, with the one-for-one trades that would help both lineups. A points league has no
         categories, so a `build` punts nothing."""
         state = self._week(league_id)
-        return market.build(self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard)
+        return market.build(
+            self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard, ranks=self.ranks
+        )
 
     def perceived_market(self, league_id: str) -> PerceivedMarket | None:
         """How the league's managers see its players today, and saw them in each completed trade's week
         (`perceived.today`): what the curve pricing names is fit on, read whether or not trading is still open."""
-        return perceived.today(self.client, self._week(league_id))
+        return perceived.today(self.client, self._week(league_id), log=self.ranks, day=datetime.now(EASTERN).date())
 
     def trade_window(self, league_id: str) -> TradeWindow:
         """Whether the league takes trades this week (`market.window`), its deadline week dated from the schedule."""
@@ -913,7 +915,7 @@ class SleeperNFLProvider:
         """
         state = self._week(league_id)
         seed = self._season_seed(league_id, state)
-        return market.counter(self.client, state, seed, offer, scoreboard=self.scoreboard)
+        return market.counter(self.client, state, seed, offer, scoreboard=self.scoreboard, ranks=self.ranks)
 
     def offer_market(self, league_id: str, offer: Offer, build: Build | None = None) -> TradeMarket | None:
         """The rest of the season with one trade offered priced (`market.offer`), by Sleeper ids.
@@ -923,7 +925,7 @@ class SleeperNFLProvider:
         """
         state = self._week(league_id)
         seed = self._season_seed(league_id, state)
-        return market.offer(self.client, state, seed, offer, scoreboard=self.scoreboard)
+        return market.offer(self.client, state, seed, offer, scoreboard=self.scoreboard, ranks=self.ranks)
 
     def shop_market(
         self, league_id: str, player_id: str, team_id: str | None = None, build: Build | None = None
@@ -935,7 +937,7 @@ class SleeperNFLProvider:
         """
         state = self._week(league_id)
         seed = self._season_seed(league_id, state)
-        return market.shop(self.client, state, seed, player_id, team_id, scoreboard=self.scoreboard)
+        return market.shop(self.client, state, seed, player_id, team_id, scoreboard=self.scoreboard, ranks=self.ranks)
 
     def move_log(self, league_id: str) -> MoveLog:
         """Every completed move in the league this season, a request a week, each cached."""

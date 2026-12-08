@@ -619,8 +619,10 @@ def test_your_waiting_claims_and_offers_are_read_and_anything_settled_since_left
             "pending_trade",
             0,
             _moved_xml("478.p.3", "RJ Barrett", "pending_trade", "Mine", "Theirs"),
+            _moved_xml("478.p.4", "Ja Morant", "pending_trade", "Theirs", "Mine"),
             status="proposed",
-            extra="<trade_proposed_time>1795079686</trade_proposed_time>",
+            extra="<trade_proposed_time>1795079686</trade_proposed_time>"
+            "<transaction_key>466.l.123.pt.1</transaction_key><trader_team_key>k.Theirs</trader_team_key>",
         )
         + "</transactions></league></fantasy_content>"
     )
@@ -635,6 +637,10 @@ def test_your_waiting_claims_and_offers_are_read_and_anything_settled_since_left
         ["Brook Lopez"],
     )
     assert (offer.kind, offer.timestamp, offer.clears) == ("pending_trade", 1795079686, None)
+    # The team offering it first: what it gives, then what it asks of you.
+    assert (offer.key, offer.proposer) == ("466.l.123.pt.1", "k.Theirs")
+    assert offer.offered == (("k.Theirs", ("478.p.4",)), ("k.Mine", ("478.p.3",)))
+    assert claim.offered is None and offer.traded is None
 
 
 # ── the matchup ─────────────────────────────────────────────────────────

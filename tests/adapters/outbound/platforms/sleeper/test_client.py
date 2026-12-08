@@ -847,6 +847,7 @@ def test_only_a_keeper_or_dynasty_league_continues_last_seasons(
     league = client.get_league("L1")
 
     assert (league.previous_league_id == "L0", league.dynasty) == (follows, dynasty)
+    assert league.renews == "L0"  # whatever kind: the trades its managers made last season
 
 
 def test_a_league_that_is_not_there_raises(tmp_path: Path) -> None:

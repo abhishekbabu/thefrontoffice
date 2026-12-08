@@ -231,6 +231,9 @@ def leagues_xml(*leagues: str) -> str:
     return f"<fantasy_content><users><user><games><game><leagues>{''.join(leagues)}</leagues></game></games></user></users></fantasy_content>"
 
 
-def league_xml(key: str, name: str, *, current: int | None = None, start: int = 1, end: int = 20) -> str:
+def league_xml(
+    key: str, name: str, *, current: int | None = None, start: int = 1, end: int = 20, renew: str = ""
+) -> str:
     weeks = f"<current_week>{current}</current_week><start_week>{start}</start_week><end_week>{end}</end_week>"
-    return f"<league><league_key>{key}</league_key><name>{name}</name>{weeks if current else ''}</league>"
+    renewed = f"<renew>{renew}</renew>" if renew else ""
+    return f"<league><league_key>{key}</league_key><name>{name}</name>{weeks if current else ''}{renewed}</league>"

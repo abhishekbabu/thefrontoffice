@@ -10,6 +10,7 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
 from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
+from thefrontoffice.adapters.outbound.competitions.perceived import Offered
 from thefrontoffice.domain.models import (
     Build,
     ItemState,
@@ -209,6 +210,21 @@ class FakeRankLog:
 
     def keep(self, league_id: str, day: date, signals: Mapping[str, Sequence[float]]) -> None:
         self.kept[(league_id, day)] = {key: list(found) for key, found in signals.items()}
+
+
+class FakeOfferLog:
+    """Stands in for the trade offers seen waiting in each league (`competitions/perceived.OfferLog`), in memory."""
+
+    def __init__(self, kept: dict[str, list[Offered]] | None = None) -> None:
+        self.kept = dict(kept or {})
+        self.writes = 0
+
+    def offers(self, league_id: str) -> list[Offered]:
+        return list(self.kept.get(league_id, []))
+
+    def keep(self, league_id: str, offers: Sequence[Offered]) -> None:
+        self.writes += 1
+        self.kept[league_id] = list(offers)
 
 
 class FakeDayLog:

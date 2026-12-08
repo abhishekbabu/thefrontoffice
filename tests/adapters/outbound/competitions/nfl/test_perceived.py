@@ -2,10 +2,12 @@
 
 import logging
 from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from support.logs import capture_logs
 from support.nfl import FakeSleeper, game_line, proj, week_of
+from support.stores import FakeRankLog
 
 from thefrontoffice.adapters.outbound.competitions.nfl import perceived
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
@@ -15,6 +17,7 @@ from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     PlayerMeta,
     ScoringFormat,
     SleeperLeague,
+    SleeperMatchup,
     SleeperRoster,
     Transaction,
 )
@@ -268,3 +271,125 @@ def test_read_on_its_own_the_market_is_ranked_on_the_projections_of_every_week_l
     assert seen.ranks["wr3"] == 1.0  # the only receiver projected, ranked overall with no draft to slot him by
     assert seen.weeks_left == len(range(15, perceived.season_end(LEAGUE) + 1))
     assert logs.at(logging.WARNING)
+
+
+# ── each day's ADP, and the evidence the weights are fit on ───────────────
+
+TRADED_ON = date(2026, 9, 24)
+TRADED_AT = int(datetime(2026, 9, 24, 20, tzinfo=UTC).timestamp() * 1000)
+
+
+def test_todays_adp_is_kept_once_a_day_for_the_trades_still_to_come() -> None:
+    client = FakeSleeper(league=LEAGUE)
+    client.adp = {"rb1": {"ppr": 3.5}}
+    log = FakeRankLog()
+
+    perceived.adp(client, LEAGUE, log, TRADED_ON)
+    client.adp = {"rb1": {"ppr": 9.0}}
+    perceived.adp(client, LEAGUE, log, TRADED_ON)
+
+    assert log.kept == {(perceived.adp_key(LEAGUE), TRADED_ON): {"rb1": [3.5]}}
+    assert perceived.adp_key(LEAGUE) == "adp:2026:ppr"
+
+
+def test_a_trades_adp_is_the_one_kept_on_its_day_else_todays() -> None:
+    log = FakeRankLog({(perceived.adp_key(LEAGUE), TRADED_ON - timedelta(days=1)): {"rb1": [3.5]}})
+    today = {"rb1": 9.0}
+
+    assert perceived.adp_on(log, LEAGUE, TRADED_ON, today) == {"rb1": 3.5}
+    assert perceived.adp_on(log, LEAGUE, TRADED_ON + timedelta(days=10), today) == today
+    assert perceived.adp_on(log, LEAGUE, None, today) == today
+
+
+def _trading_week(week: int = 4) -> tuple[FakeSleeper, Week]:
+    """Roster 1 gives wr1 for roster 2's rb2 on TRADED_ON, in week 3; each roster as it ended week 2."""
+    client = FakeSleeper(league=LEAGUE)
+    client.transactions = {
+        3: [Transaction(kind="trade", roster_ids=[1, 2], adds={"wr1": 2, "rb2": 1}, drops={}, when=TRADED_AT)]
+    }
+    client.weekly_matchups = {
+        2: [
+            SleeperMatchup(roster_id=1, matchup_id=1, players_points={"qb1": 20.0, "rb1": 10.0, "wr1": 14.0}),
+            SleeperMatchup(roster_id=2, matchup_id=1, players_points={"qb2": 18.0, "rb2": 12.0, "wr2": 9.0}),
+        ]
+    }
+    client.adp = {"wr1": {"ppr": 30.0}, "rb2": {"ppr": 20.0}, "wr2": {"ppr": 60.0}}
+    client.game_lines = [
+        game_line("wr1", 1, position="WR", pts_ppr=20.0),
+        game_line("wr1", 2, position="WR", pts_ppr=4.0),
+        game_line("wr2", 2, position="WR", pts_ppr=30.0),
+        game_line("rb2", 2, position="RB", pts_ppr=12.0),
+    ]
+    state = replace(_week(week=week), players={**PLAYERS, "wr1": replace(PLAYERS["wr1"], name="Al Wide", age=23)})
+    return client, state
+
+
+def test_a_completed_trade_carries_its_day_and_the_rosters_giving_each_side() -> None:
+    client, state = _trading_week()
+
+    [trade] = perceived.completed(client, state)
+
+    assert trade.sides == (("wr1",), ("rb2",)) and trade.week == 3
+    assert trade.day == TRADED_ON and trade.teams == ("1", "2")
+
+
+def test_a_trade_is_priced_on_the_adp_kept_on_its_day() -> None:
+    client, state = _trading_week()
+    log = FakeRankLog({(perceived.adp_key(LEAGUE), TRADED_ON): {"wr1": [80.0], "rb2": [20.0]}})
+
+    seen = perceived.perceived(client, state, {}, [], log=log, today=TRADED_ON + timedelta(days=30))
+
+    assert seen.completed_ranks[0]["wr1"] == 70.0  # its day's ADP of 80, not today's 30, and the second receiver's 60
+    assert (perceived.adp_key(LEAGUE), TRADED_ON + timedelta(days=30)) in log.kept
+
+
+def test_a_past_trade_carries_both_rosters_as_the_week_before_it_ended_each_player_ranked_and_weighed() -> None:
+    client, state = _trading_week()
+
+    seen = perceived.perceived(client, state, {}, [])
+
+    [past] = seen.history
+    assert past.sides == (("wr1",), ("rb2",)) and past.teams == ("1", "2") and past.accepted
+    assert past.rosters == (("qb1", "rb1", "wr1"), ("qb2", "rb2", "wr2"))
+    assert past.ranks["wr2"] == 45.0  # the first receiver's slot by week 2, 30, and his ADP of 60
+    assert past.factors["wr1"].age == 23 and past.factors["wr1"].name == "Wide"
+    assert past.factors["wr2"].form_rank == 30.0 and past.factors["wr1"].form_rank == 60.0
+    assert past.weeks_left == perceived.season_end(LEAGUE) - 2
+
+
+def test_a_trade_in_the_first_week_or_whose_rosters_will_not_load_is_no_evidence() -> None:
+    client, state = _trading_week()
+    client.unloaded_weeks = {2}
+    with capture_logs(perceived.__name__, logging.WARNING) as logs:
+        assert perceived.perceived(client, state, {}, []).history == ()
+    assert logs.at(logging.WARNING)
+
+    client, state = _trading_week()
+    client.transactions = {1: client.transactions[3]}
+    assert perceived.perceived(client, state, {}, []).history == ()
+
+
+def test_a_renewed_league_reads_each_earlier_season_its_trades_priced_on_their_weeks() -> None:
+    client, state = _trading_week(week=2)  # this season's trade is still to come
+    last = replace(LEAGUE, league_id="L25", season="2025", draft_id="D25", renews="L24")
+    client.past_leagues = {"L25": last}
+    client.drafts = {"D25": [_pick("rb2", 1), _pick("wr1", 40)]}
+    client.last_season_lines = [game_line("wr1", 2, position="WR", pts_ppr=4.0)]
+
+    with capture_logs(perceived.__name__, logging.WARNING) as logs:
+        seen = perceived.today(client, replace(state, league=replace(LEAGUE, renews="L25")))
+
+    [season] = seen.earlier
+    assert season.ranks == {} and season.rostered == last.roster_spots * last.total_rosters
+    assert season.completed == ((("wr1",), ("rb2",)),)
+    assert season.completed_ranks[0]["rb2"] == (1.0 + 20.0) / 2  # its draft and the ADP
+    assert [past.rosters for past in season.history] == [(("qb1", "rb1", "wr1"), ("qb2", "rb2", "wr2"))]
+    assert seen.history == ()  # nothing traded this season yet
+    assert logs.at(logging.WARNING)  # the season before it, L24, would not load
+
+
+def test_an_earlier_season_with_no_trade_is_left_out() -> None:
+    client = FakeSleeper(league=LEAGUE)
+    client.past_leagues = {"L25": replace(LEAGUE, league_id="L25", season="2025")}
+
+    assert perceived.earlier(client, replace(LEAGUE, renews="L25"), PLAYERS) == []

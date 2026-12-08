@@ -9,10 +9,11 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from support.nba import FakeYahoo, make_player, yahoo_league
-from support.stores import FakeRankLog
+from support.stores import FakeOfferLog, FakeRankLog
 
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import perceived
+from thefrontoffice.adapters.outbound.competitions.perceived import Offered
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Average,
@@ -244,3 +245,124 @@ def test_a_month_that_will_not_load_leaves_form_out() -> None:
     beside = _weighed(yahoo)
 
     assert all(found.form_rank is None and not found.fills for found in beside.factors.values())
+
+
+# ── the evidence the weights are fit on ──────────────────────────────────
+
+
+def _with_teammates(yahoo: FakeYahoo) -> FakeYahoo:
+    """Each trading team as it ended each week: t.1 with a and p1, b sitting hurt on t.2 beside p2."""
+    yahoo.played = {
+        "t.1": [
+            make_player("Al A", key="a", stats={PTS: "140"}),
+            make_player("P One", key="p1", stats={PTS: "100"}),
+        ],
+        "t.2": [
+            make_player("Bo B", key="b", stats={PTS: "35"}, selected_position="IL"),
+            make_player("P Two", key="p2", stats={PTS: "70"}),
+        ],
+    }
+    return yahoo
+
+
+@pytest.mark.parametrize("weights", [None, {PTS: 1.0}], ids=["category", "points"])
+def test_a_past_trade_carries_both_rosters_that_day_each_player_ranked_and_weighed_beside_his_name(
+    weights: dict[str, float] | None,
+) -> None:
+    yahoo = _with_teammates(_yahoo())
+    beside = perceived.Beside(needs={"t.1": frozenset({"BLK"}), "t.3": frozenset({"PTS"})})
+
+    market = perceived.perceived(
+        yahoo,
+        LEAGUE,
+        _rosters(yahoo),
+        13,
+        log=FakeRankLog(),
+        weights=weights,
+        today=TODAY,
+        beside=beside,
+        ages={"Al A": 25, "Bo B": 33}.get,
+    )
+
+    assert market is not None
+    [past] = market.history
+    assert past.sides == (("a",), ("b",)) and past.teams == ("t.1", "t.2") and past.accepted
+    assert past.rosters == (("a", "p1"), ("b", "p2"))
+    assert set(past.ranks) == {"a", "p1", "b", "p2"}
+    assert past.ranks["p2"] == 2.0  # 10 a day beats all the pool but p1's 14.6; no pick of his known
+    assert past.factors["a"].age == 25 and past.factors["a"].name == "A"
+    assert past.factors["b"].out_weeks == perceived.OUT_UNSAID and past.factors["a"].out_weeks == 0
+    assert past.factors["a"].form_rank is not None
+    assert past.weeks_left == 3  # weeks 3 to 5 still to play after the two over
+    assert past.needs == {"t.1": frozenset({"BLK"})}
+
+
+def test_a_trade_before_any_week_was_over_is_no_evidence_for_the_weights() -> None:
+    yahoo = _with_teammates(_yahoo())
+    yahoo.moves = [_trade(OPENED + timedelta(days=3))]
+
+    assert _perceived(yahoo).history == ()
+
+
+def test_an_offer_your_team_saw_go_without_a_trade_is_evidence_priced_on_the_day_it_was_seen() -> None:
+    yahoo = _yahoo()
+    seen = TODAY - timedelta(days=4)
+    offers = FakeOfferLog({"466.l.1": [Offered("pt.1", (("p1",), ("p3",)), ("t.1", "t.2"), seen)]})
+    log = FakeRankLog({("466.l.1", seen): {"p1": [4.0], "p3": [90.0, 110.0]}})
+    yahoo.waiting = [
+        YahooTransaction(
+            kind="pending_trade",
+            timestamp=0,
+            key="pt.2",
+            proposer="t.2",
+            players=(
+                MovedPlayer("p2", "P Two", "PF", "LAL", "pending_trade", "Their Team", "My Team", source_key="t.2"),
+                MovedPlayer("a", "Al A", "PF", "LAL", "pending_trade", "My Team", "Their Team", source_key="t.1"),
+            ),
+        )
+    ]
+
+    market = perceived.perceived(yahoo, LEAGUE, _rosters(yahoo), 13, log=log, weights=None, today=TODAY, offers=offers)
+
+    assert market is not None
+    [refused] = [past for past in market.history if not past.accepted]
+    assert refused.sides == (("p1",), ("p3",)) and refused.teams == ("t.1", "t.2")
+    assert refused.ranks == {"p1": 4.0, "p3": 100.0}
+    assert [offer.key for offer in offers.offers("466.l.1")] == ["pt.1", "pt.2"]
+    assert offers.offers("466.l.1")[1].sides == (("p2",), ("a",))
+
+
+def test_offers_that_will_not_load_turn_nothing_down() -> None:
+    yahoo = _yahoo()
+    yahoo.waiting_error = YahooUnavailableError("down")
+    offers = FakeOfferLog({"466.l.1": [Offered("pt.1", (("p1",), ("p3",)), ("t.1", "t.2"), TODAY)]})
+
+    market = perceived.perceived(
+        yahoo, LEAGUE, _rosters(yahoo), 13, log=FakeRankLog(), weights=None, today=TODAY, offers=offers
+    )
+
+    assert market is not None and all(past.accepted for past in market.history)
+
+
+def test_an_earlier_season_is_its_trades_priced_on_their_days_without_yahoos_ranks() -> None:
+    yahoo = _with_teammates(_yahoo())
+    yahoo.slots = {"PG": 1, "UTIL": 2, "BN": 3, "IL": 1}
+    yahoo.picks = [YahooPick(pick=12, player_key="a")]
+
+    season = perceived.earlier(yahoo, LEAGUE, ages=lambda _: None, today=TODAY)
+
+    assert season is not None and season.ranks == {} and season.rostered == 6 * 2
+    assert season.completed == ((("a",), ("b",)),)
+    assert season.completed_ranks[0]["a"] == (1.0 + 12.0) / 2
+    assert [past.rosters for past in season.history] == [(("a", "p1"), ("b", "p2"))]
+    assert yahoo.signalled == []
+
+
+def test_an_earlier_season_with_no_trade_or_whose_league_will_not_load_is_left_out() -> None:
+    quiet = _yahoo()
+    quiet.moves = []
+    assert perceived.earlier(quiet, LEAGUE, ages=lambda _: None, today=TODAY) is None
+
+    broken = _yahoo()
+    broken.teams_error = YahooUnavailableError("down")
+    assert perceived.earlier(broken, LEAGUE, ages=lambda _: None, today=TODAY) is None
