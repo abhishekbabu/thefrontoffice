@@ -86,6 +86,16 @@ TRANSACTIONS_TTL = timedelta(minutes=15)
 FAAB_WAIVERS = 2
 """Sleeper's `waiver_type` for claims bid for from a budget: 0 is rolling waivers, 1 reverse standings."""
 DRAFT_TTL = timedelta(days=1)  # a finished draft never changes
+ADP_TTL = timedelta(days=1)  # where drafts take a player moves with each day's drafts, slowly
+
+KEEPER_LEAGUE = 1
+DYNASTY_LEAGUE = 2
+"""Sleeper's league `type`s that carry players from one season to the next; 0 is a redraft league."""
+
+NO_ADP = 999.0
+"""What Sleeper files as a player's ADP where no draft took him."""
+
+ADP_PREFIX = "adp_"
 
 
 class SleeperNFLSource(Protocol):
@@ -157,6 +167,10 @@ class SleeperNFLSource(Protocol):
     def get_transactions_bulk(self, league_id: str, weeks: list[int]) -> Batch[int, list[Transaction]]: ...
 
     def get_draft_picks(self, draft_id: str) -> list[DraftPick]: ...
+
+    def get_league(self, league_id: str) -> SleeperLeague: ...
+
+    def get_adp(self, season: str) -> dict[str, dict[str, float]]: ...
 
     def get_trending(self, kind: str = "add", lookback_hours: int = 24, limit: int = 25) -> list[TrendingPlayer]: ...
 
@@ -271,6 +285,13 @@ class SleeperClient:
         )
         return [self._to_league(item) for item in data or []]
 
+    def get_league(self, league_id: str) -> SleeperLeague:
+        """One league by its id, whoever is in it: what a keeper league's last season is read through."""
+        data = self._api.cached(f"league_{league_id}", f"{BASE_URL}/league/{league_id}", LEAGUE_TTL)
+        if not isinstance(data, dict):
+            raise SleeperAPIError(f"league {league_id} not found")
+        return self._to_league(data)
+
     @staticmethod
     def _to_league(data: dict[str, Any]) -> SleeperLeague:
         settings_blob = data.get("scoring_settings") or {}
@@ -289,6 +310,10 @@ class SleeperClient:
             ir_allows=SleeperClient.ir_allows(data.get("settings") or {}),
             ir_slots=int((data.get("settings") or {}).get("reserve_slots") or 0),
             draft_id=str(data.get("draft_id") or ""),
+            previous_league_id=str(data.get("previous_league_id") or "")
+            if (data.get("settings") or {}).get("type") in (KEEPER_LEAGUE, DYNASTY_LEAGUE)
+            else "",
+            dynasty=(data.get("settings") or {}).get("type") == DYNASTY_LEAGUE,
             waiver_budget=SleeperClient.faab(data.get("settings") or {}),
             daily_waivers=bool((data.get("settings") or {}).get("daily_waivers")),
             waiver_day=_count((data.get("settings") or {}).get("waiver_day_of_week")),
@@ -637,10 +662,26 @@ class SleeperClient:
                 roster_id=int(p.get("roster_id") or 0),
                 round=int(p.get("round") or 0),
                 pick_no=int(p.get("pick_no") or 0),
+                keeper=bool(p.get("is_keeper")),
+                amount=_millis((p.get("metadata") or {}).get("amount")),
+                rookie=str((p.get("metadata") or {}).get("years_exp") or "") == "0",
             )
             for p in (data or [])
             if isinstance(p, dict) and p.get("player_id")
         ]
+
+    def get_adp(self, season: str) -> dict[str, dict[str, float]]:
+        """Where drafts across Sleeper take each player this season, by player id: his average pick under each
+        kind of league Sleeper keys it by — `ppr`, `half_ppr`, `std`, `2qb`, `dynasty_ppr` and so on.
+
+        Sleeper's own season projections carry it; nothing else public does. A kind no draft took him in is
+        left out, rather than read as Sleeper's 999.
+        """
+        url = f"{PROJECTIONS_URL}/{NFL}/{season}?season_type=regular" + "".join(
+            f"&position[]={p}" for p in ADP_POSITIONS
+        )
+        stored = self._api.cached(f"adp_{NFL}_{season}", url, ADP_TTL, keep=_trim_adp)
+        return {str(pid): {str(k): float(v) for k, v in kinds.items()} for pid, kinds in (stored or {}).items()}
 
     def get_projections(
         self,
@@ -778,12 +819,34 @@ def _projections(data: Any, scoring: ScoringFormat, rules: Mapping[str, float]) 
 
 
 def _millis(value: object) -> int:
-    """An epoch-milliseconds stamp as Sleeper sends it, a number or its digits; 0 for anything else."""
+    """A whole number as Sleeper sends it — an epoch-milliseconds stamp, an auction price — a number or its digits;
+    0 for anything else."""
     if isinstance(value, bool):
         return 0
     if isinstance(value, int | float):
         return max(int(value), 0)
     return int(value) if isinstance(value, str) and value.isdigit() else 0
+
+
+ADP_POSITIONS = ("DEF", "K", "QB", "RB", "TE", "WR")
+"""The positions a league drafts, whose ADP is read."""
+
+
+def _trim_adp(raw: Any) -> dict[str, dict[str, float]]:
+    """Season projection rows cut to each drafted player's ADP by kind of league, 'adp_' dropped."""
+    found: dict[str, dict[str, float]] = {}
+    for row in raw or []:
+        if not isinstance(row, dict) or not row.get("player_id"):
+            continue
+        stats = row.get("stats") or {}
+        kinds = {
+            k.removeprefix(ADP_PREFIX): float(v)
+            for k, v in stats.items()
+            if k.startswith(ADP_PREFIX) and isinstance(v, int | float) and 0 < v < NO_ADP
+        }
+        if kinds:
+            found[str(row["player_id"])] = kinds
+    return found
 
 
 def _trim_catalog(raw: Any) -> dict[str, dict[str, Any]]:

@@ -271,6 +271,16 @@ class LeagueRules(Protocol):
         ...
 
     @property
+    def previous_league_id(self) -> str:
+        """Last season's league a keeper or dynasty league continues; empty for a redraft league or a first season."""
+        ...
+
+    @property
+    def dynasty(self) -> bool:
+        """Whether every player stays on his roster season to season."""
+        ...
+
+    @property
     def ir_allows(self) -> frozenset[str]:
         """The designations the injured-reserve slot takes, upper-cased."""
         ...
@@ -411,6 +421,21 @@ class Pick(Protocol):
         """Overall, counted from 1."""
         ...
 
+    @property
+    def keeper(self) -> bool:
+        """A player kept from last season, slotted at the pick he cost rather than taken with it."""
+        ...
+
+    @property
+    def amount(self) -> int:
+        """What an auction draft paid for him; nought in a draft taken in turn."""
+        ...
+
+    @property
+    def rookie(self) -> bool:
+        """Whether he was in his first season when taken."""
+        ...
+
 
 class Matchup(Protocol):
     """One team's side of a week's head-to-head: who it plays, what it has scored, and the lineup it set."""
@@ -549,6 +574,15 @@ class NFLSource(Protocol):
 
     def get_draft_picks(self, draft_id: str) -> Sequence[Pick]:
         """Every pick of a draft, in the order made; none for a draft not yet held."""
+        ...
+
+    def get_league(self, league_id: str) -> LeagueRules:
+        """One league by its id: what a keeper league's last season is read through."""
+        ...
+
+    def get_adp(self, season: str) -> Mapping[str, Mapping[str, float]]:
+        """Where drafts across the platform take each player this season, by player id: his average pick under
+        each kind of league it keys (`nfl/perceived.adp_kind`); a kind no draft took him in left out."""
         ...
 
     def get_trending(self, kind: str = "add", lookback_hours: int = 24, limit: int = 25) -> Sequence[Trending]: ...

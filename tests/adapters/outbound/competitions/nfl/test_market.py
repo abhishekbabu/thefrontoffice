@@ -450,6 +450,28 @@ def test_past_the_deadline_no_player_is_shopped() -> None:
     assert nfl_provider(_client(week=12)).shop_market("L1", "qb2") is None
 
 
+def _priced(client: FakeSleeper) -> FakeSleeper:
+    """Drafts take their receivers in the first round, and your spare quarterback in the tenth."""
+    client.adp = {"wr1": {"ppr": 1.0}, "wr2": {"ppr": 2.0}, "wr3": {"ppr": 3.0}, "qb2": {"ppr": 120.0}}
+    return client
+
+
+def test_the_market_carries_how_the_leagues_managers_see_its_players() -> None:
+    seen = _market(_priced(_client())).perceived
+
+    assert seen is not None
+    assert seen.ranks["wr1"] < seen.ranks["qb2"]
+    assert seen.rostered == 11 * 12  # the league's roster spots, every team's
+
+
+def test_a_shopped_player_is_never_pitched_for_a_name_they_would_not_give_him_for() -> None:
+    """Your tenth-rounder for their first-round receiver gains their lineup nothing they would see."""
+    gets = {o.receiving_ids for o in _shopped(_client(), "qb2").options}
+    priced = {o.receiving_ids for o in _shopped(_priced(_client()), "qb2").options}
+
+    assert ("wr1",) in gets and ("wr1",) not in priced
+
+
 # ── the trade window ────────────────────────────────────────────────────
 
 
