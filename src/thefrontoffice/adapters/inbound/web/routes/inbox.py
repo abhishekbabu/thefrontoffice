@@ -39,7 +39,10 @@ def inbox(wiring: CurrentWiring) -> Inbox:
     renewable = wiring.renewals.keys()
     return Inbox(
         items=[item.model_copy(update={"action": presenting.priced(item.action)}) for item in view.items],
-        leagues=view.leagues,
+        leagues=[
+            status.model_copy(update={"stream": presenting.priced(status.stream)}) if status.stream else status
+            for status in view.leagues
+        ],
         failures=[
             InboxFailure(
                 key=failure.key,

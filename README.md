@@ -62,7 +62,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   kickoff, a score, a line of category figures) keeps its room blank, and long
   text truncates, so slot N on your side sits beside slot N on theirs.
 - **Inbox**: the landing page is one card per league: its week, opponent, record,
-  win chance and moves left, then its first 3 items due this week, soonest lock first
+  win chance and moves left, then its best add this week (streamer or keeper, who
+  goes, the gain; never an untouchable dropped), then its first 3 items due this week, soonest lock first
   (a player's kickoff or tip-off, or the FPL gameweek deadline), then by win chance
   gained. Pinned leagues come first, then private ones; public leagues fold into one
   card. The next lock counts down at the top, and a lock under a day away counts down

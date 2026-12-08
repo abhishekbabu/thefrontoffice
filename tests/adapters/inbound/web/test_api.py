@@ -1057,6 +1057,35 @@ def test_a_league_that_fails_is_reported_beside_the_inbox_as_any_failure_is() ->
     assert all(f["league_id"] == "" for f in body["failures"])
 
 
+def test_each_league_carries_its_stream_priced_and_never_dropping_an_untouchable() -> None:
+    add = Action(
+        kind="waiver",
+        urgency="soon",
+        title="Add A, drop B",
+        reason="",
+        key="stream:a:b",
+        player_id="a",
+        drop="b",
+        pickup="streamer",
+        win_change=0.03,
+    )
+    client = _client(_SummaryProvider(Summary(actions=[add])))
+    league = next(s for s in client.get("/api/inbox").json()["leagues"] if s["key"] == "nfl-sleeper")
+
+    client.post(
+        f"/api/competitions/nfl-sleeper/leagues/{league['league_id']}/untouchables",
+        json={"player_id": "b", "untouchable": True},
+    )
+    after = next(s for s in client.get("/api/inbox").json()["leagues"] if s["key"] == "nfl-sleeper")
+
+    assert (league["stream"]["key"], league["stream"]["pickup"], league["stream"]["chance"]["tone"]) == (
+        "stream:a:b",
+        "streamer",
+        "good",
+    )
+    assert after["stream"] is None
+
+
 # ── untouchables ────────────────────────────────────────────────────────
 
 UNTOUCHABLES = "/api/competitions/nfl-sleeper/leagues/L1/untouchables"

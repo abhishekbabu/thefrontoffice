@@ -1,4 +1,4 @@
-"""What needs the manager now, across every league: one list, soonest lock first.
+"""What needs the manager now, across every league: one list, soonest lock first, and each league's best add.
 
 Each league's to-do list is read as its own week page reads it — ranked by
 the forecast, carrying the last verdict, marked with the manager's decisions
@@ -12,10 +12,20 @@ import logging
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import cache
 
 from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import InboxItem, LeagueStatus, WeekGlance, inbox_order, league_order, pressing
+from thefrontoffice.domain.models import (
+    Action,
+    InboxItem,
+    LeagueStatus,
+    WeekGlance,
+    inbox_order,
+    league_order,
+    pressing,
+    stream,
+)
 from thefrontoffice.domain.ports import LeagueRef
 
 logger = logging.getLogger(__name__)
@@ -33,6 +43,8 @@ class InboxSource:
     leagues: Callable[[], Sequence[LeagueRef]]
     to_do: Callable[[str], WeekGlance]
     """One league's to-do list, by league id, as its week page marks it, and where the manager stands in it."""
+    untouchable: Callable[[str], frozenset[str]]
+    """The players the manager will not let go in a league, by league id: never the drop of a league's stream."""
 
 
 @dataclass(frozen=True)
@@ -127,5 +139,15 @@ def _items(found: _League) -> tuple[list[InboxItem], LeagueStatus] | LeagueFailu
         window=glance.window,
         opponent=glance.opponent,
         budget=glance.budget,
+        stream=_stream(source, league, glance.actions),
     )
     return items, status
+
+
+def _stream(source: InboxSource, league: LeagueRef, actions: Sequence[Action]) -> Action | None:
+    """The league's best add (`stream`), none where its untouchables cannot be read: a drop unchecked is no advice."""
+    try:
+        return stream(actions, cache(lambda: source.untouchable(league.league_id)))
+    except FrontOfficeError as e:
+        logger.warning(f"Leaving {league.name}'s stream out of the inbox: its untouchables would not read: {e}")
+        return None
