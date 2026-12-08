@@ -31,12 +31,13 @@ from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.market_calls import MarketLog
 from thefrontoffice.application.pricing import PriceCurves
 from thefrontoffice.application.untouchables import UntouchableMarks
+from thefrontoffice.application.watching import OfferWatch
 from thefrontoffice.config.env_file import EnvFile
 from thefrontoffice.config.settings import PROJECT_ROOT, AppSettings
 from thefrontoffice.config.settings import settings as process_settings
 from thefrontoffice.domain.errors import NotConfiguredError
 from thefrontoffice.domain.ports import OddsTuning, PlatformSync, SessionRenewal
-from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring, is_set, priced_leagues
+from thefrontoffice.wiring import CompetitionEntry, Registry, Wiring, is_set, priced_leagues, watched_leagues
 
 if TYPE_CHECKING:
     from thefrontoffice.adapters.outbound.cache import DiskCache
@@ -431,6 +432,17 @@ def _offer_log(settings: AppSettings) -> DiskOfferLog:
     return DiskOfferLog(_disk_cache(settings.item_state_dir))
 
 
+WATCH = "offers"
+"""What the background offer watch runs under beside each platform's own sync: no platform is named so."""
+
+
+def _offer_watch(settings: AppSettings, competitions: Registry) -> PlatformSync | None:
+    """The trade offers waiting on you looked at in the background, every `OFFER_WATCH_MINUTES`; None where it is 0."""
+    if not settings.offer_watch_minutes:
+        return None
+    return OfferWatch(lambda: watched_leagues(competitions), every=timedelta(minutes=settings.offer_watch_minutes))
+
+
 def _untouchable(entry: CompetitionEntry) -> UntouchableMarks:
     """What `entry`'s provider reads before choosing any drop, trade or transfer out."""
     return UntouchableMarks(_player_lists(entry.settings), entry.key, entry.squad)
@@ -712,7 +724,7 @@ def wiring(
         logins=competitions.logins(),
         captures=competitions.captures(),
         renewals=competitions.renewals(),
-        syncs=competitions.syncs(),
+        syncs={**competitions.syncs(), WATCH: lambda: _offer_watch(settings, competitions)},
         env=env_file(settings, env),
         log=_decision_log(settings),
         forecasts=_forecast_log(settings),

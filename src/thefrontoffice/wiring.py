@@ -30,6 +30,7 @@ from thefrontoffice.application.shopping import ShopEngine
 from thefrontoffice.application.trade_log import KeptVerdicts, ReviewTradesEngine
 from thefrontoffice.application.trading import TradeEngine
 from thefrontoffice.application.untouchables import UntouchableMarks
+from thefrontoffice.application.watching import WatchedLeagues
 from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.application.week import WeekEngine
 from thefrontoffice.application.wire import WireEngine
@@ -52,6 +53,7 @@ from thefrontoffice.domain.ports import (
     LeaguePinStore,
     MoveBudgetProvider,
     OfferProvider,
+    OfferWatchProvider,
     PerceivedMarketProvider,
     PlatformSync,
     PlayerListStore,
@@ -539,3 +541,19 @@ def _priced(entry: CompetitionEntry) -> PricedLeagues:
         return opened.perceived_market(league_id) if isinstance(opened, PerceivedMarketProvider) else None
 
     return PricedLeagues(key=entry.key, leagues=lambda: provider().list_leagues(), perceived=perceived)
+
+
+def watched_leagues(registry: Registry) -> list[WatchedLeagues]:
+    """Every competition ready to open whose platform lists offers only while they wait (`OfferWatchProvider`), as
+    the background watch reads its leagues: each opened once per round."""
+    return [_watched(entry) for entry in registry.entries if entry.can(OfferWatchProvider) and entry.blocker() is None]
+
+
+def _watched(entry: CompetitionEntry) -> WatchedLeagues:
+    provider = cache(entry.open)
+
+    def watch(league_id: str) -> int:
+        opened = provider()
+        return opened.watch_offers(league_id) if isinstance(opened, OfferWatchProvider) else 0
+
+    return WatchedLeagues(key=entry.key, leagues=lambda: provider().list_leagues(), watch=watch)

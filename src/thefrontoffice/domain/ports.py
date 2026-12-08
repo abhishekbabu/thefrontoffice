@@ -825,6 +825,21 @@ class PerceivedMarketProvider(Protocol):
 
 
 @runtime_checkable
+class OfferWatchProvider(Protocol):
+    """A competition whose platform lists the trade offers waiting on your team only while they wait: looked at in the
+    background (`application.watching.OfferWatch`), so an offer is seen before it goes and what became of it — a
+    counter, a lapse — is read whether or not the app was opened meanwhile."""
+
+    def watch_offers(self, league_id: str) -> int:
+        """Record the offers waiting on your team in the league now, settling any gone since; how many still wait.
+
+        Raises:
+            PlatformError: the league's offers or moves would not load.
+        """
+        ...
+
+
+@runtime_checkable
 class OfferProvider(Protocol):
     """A competition whose trades can be priced as offered: an offer received is weighed as a trade found would be.
 

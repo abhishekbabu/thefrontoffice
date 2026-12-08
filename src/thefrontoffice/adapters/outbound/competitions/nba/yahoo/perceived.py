@@ -9,7 +9,10 @@ A completed trade is priced on the ranks of its own day: those kept that day
 (`perceived.RankLog`) where any were, else what can still be read of it — his
 season's line up to the last week over before it, placed among the rosters'
 lines now at the same pace, and the draft, which never moves. Yahoo publishes no
-O-rank of a past day, so that trade's median goes without one.
+O-rank of a past day, so that trade's median goes without one. A player's weeks
+out that day are ESPN's report as kept that day (`perceived.reported_on`); ESPN
+keeps no past report, so a trade from before the app began keeping it has no
+ESPN read, and an injured slot that week stands for an IL stint instead.
 
 Beside each name today (`Beside`): the weeks he is out by ESPN's return, where
 his last month places him, his age by Sleeper's catalog, and the categories or
@@ -38,13 +41,17 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import (
 )
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import reads
 from thefrontoffice.adapters.outbound.competitions.perceived import (
+    FORGETFUL,
     UNRECORDED,
     Offered,
     OfferLog,
     RankLog,
+    Reported,
     kept_on,
     ranked_against,
+    reported_on,
     settle,
+    weeks_out,
 )
 from thefrontoffice.adapters.outbound.platforms.yahoo import paths
 from thefrontoffice.adapters.outbound.platforms.yahoo.client import YahooSource
@@ -133,7 +140,15 @@ def perceived(
     held = sum(len(roster) for roster in rosters.values())
     kept = [kept_on(log, league.league_key, trade.day) for trade in trades]
     days = trade_days(
-        yahoo, league, trades, weights=weights, teams=list(rosters), today=today, ages=ages, wanted=not all(kept)
+        yahoo,
+        league,
+        trades,
+        weights=weights,
+        teams=list(rosters),
+        today=today,
+        ages=ages,
+        wanted=not all(kept),
+        log=log,
     )
     drawn = {key: pick for key, standing in found.items() if (pick := standing.average_pick)} | picks
     dated = [_dated(trade.keys, signals, day, drawn) for trade, signals, day in zip(trades, kept, days, strict=True)]
@@ -193,18 +208,37 @@ def refused(
     ranks: Mapping[str, float],
     today: date,
 ) -> list[PastTrade]:
-    """The offers your team made or was made that went without going through (`perceived.settle`), each with how it
-    went — countered, lapsed (the deadline, or a player moved elsewhere since), vetoed, or unknown, Yahoo saying
-    nothing of a declined or withdrawn one — and priced on the ranks kept on the day it was first seen, else today's:
-    none where the offers waiting or the league's moves would not load."""
+    """The offers your team made or was made that went without going through (`observe`), each priced on the ranks
+    kept on the day it was first seen, else today's: none where the offers waiting or the league's moves would not
+    load."""
     try:
-        mine = yahoo.get_user_team().team_key
-        waiting = yahoo.pending(mine)
-        moves = yahoo.transactions()
-        deadline = yahoo.settings().trade_end
+        gone = observe(yahoo, league, trades, offers=offers, today=today)
     except FrontOfficeError as e:
         logger.warning(f"Reading no offer as turned down, your offers or the league's moves would not load: {e}")
         return []
+    found = []
+    for offer in gone:
+        kept = kept_on(log, league.league_key, offer.day)
+        day = {key: rank for key, signals in kept.items() if (rank := blended(signals)) is not None} or ranks
+        found.append(PastTrade(sides=offer.sides, teams=offer.teams, ranks=day, accepted=False, refusal=offer.refusal))
+    return found
+
+
+def observe(
+    yahoo: YahooSource, league: YahooLeague, trades: Sequence[Traded], *, offers: OfferLog, today: date
+) -> list[Offered]:
+    """Record the offers waiting on your team now and settle each kept that no longer waits (`perceived.settle`):
+    every offer gone without going through so far, each with how it went — countered, lapsed (the deadline, or a
+    player moved elsewhere since), vetoed, or unknown, Yahoo saying nothing of a declined or withdrawn one. Read in the
+    background too (`OfferWatchProvider`), so an offer is seen while it waits whether or not the app is opened.
+
+    Raises:
+        PlatformError: your team, its offers or the league's moves would not load.
+    """
+    mine = yahoo.get_user_team().team_key
+    waiting = yahoo.pending(mine)
+    moves = yahoo.transactions()
+    deadline = yahoo.settings().trade_end
     seen = [
         Offered(move.key, (gives, asks), (offering, offered), today, stage=move.stage)
         for move in waiting
@@ -215,15 +249,9 @@ def refused(
     for move in sorted(moves, key=lambda move: move.timestamp):
         for player in move.players:
             moved[player.player_key] = datetime.fromtimestamp(move.timestamp, PACIFIC).date()
-    found = []
-    gone = settle(
+    return settle(
         offers, league.league_key, seen, [trade.sides for trade in trades], today=today, moved=moved, deadline=deadline
     )
-    for offer in gone:
-        kept = kept_on(log, league.league_key, offer.day)
-        day = {key: rank for key, signals in kept.items() if (rank := blended(signals)) is not None} or ranks
-        found.append(PastTrade(sides=offer.sides, teams=offer.teams, ranks=day, accepted=False, refusal=offer.refusal))
-    return found
 
 
 def _dated(
@@ -389,12 +417,13 @@ def trade_days(
     today: date,
     ages: Callable[[str], int | None],
     wanted: bool = True,
+    log: RankLog = FORGETFUL,
 ) -> list[TradeDay]:
     """Each trade's day as the weeks over before it read (`TradeDay`), in the order of `trades`: each player's line
     over them on the team that traded him or kept him (`paths.played_roster`) — his season, and his last
     `FORM_WEEKS` for his form — a day at a time, placed among the rosters' season lines now at the same pace, in the
-    league's own scoring. An empty day where the weeks or lines would not load, no week was over before it, or
-    nothing is `wanted` of it."""
+    league's own scoring; the weeks he was out as ESPN's report kept in `log` that day said, where one was kept. An
+    empty day where the weeks or lines would not load, no week was over before it, or nothing is `wanted` of it."""
     empty = [TradeDay() for _ in trades]
     if not trades or not wanted:
         return empty
@@ -408,8 +437,10 @@ def trade_days(
             for week in over:
                 held.setdefault(week, set()).update(team for team in trade.teams if team)
             if over and weights:
-                # A points league's needs are its positions that day, read off every roster as the week ended.
-                held[over[-1]].update(teams)
+                # A points league's needs are its positions that day: every roster as the last week ended, each
+                # player on his season to then, read off every roster each week.
+                for week in over:
+                    held[week].update(teams)
         categories = yahoo.settings().categories
         if not held:
             return empty
@@ -429,8 +460,18 @@ def trade_days(
     end = league.end_week or max(weeks)
     return [
         replace(
-            _day(trade, over, weeks, played, reading, ages=ages, today=today, end=end),
-            needs=needs_then(trade.teams, over, drawn, played, reading, categories),
+            _day(
+                trade,
+                over,
+                weeks,
+                played,
+                reading,
+                ages=ages,
+                today=today,
+                end=end,
+                espn=reported_on(log, league.league_key, trade.day),
+            ),
+            needs=needs_then(trade.teams, over, drawn, played, reading, categories, weeks),
         )
         if over
         else TradeDay()
@@ -445,19 +486,26 @@ def needs_then(
     played: Mapping[int, Mapping[str, Sequence[YahooPlayer]]],
     pool: _Pool,
     categories: Sequence[StatCategory],
+    weeks: Mapping[int, tuple[date, date]],
 ) -> dict[str, frozenset[str]]:
     """`teams`' weakest margins as the weeks `over` left them, read as the live needs are (`competitions.needs`):
     in a category league each team's rate a game in each category over those weeks, summed off every week's
     scoreboard (`worth.team_rates`); in a points league each roster as the last of them ended, its players outside an
-    injured slot at what that week was worth a day, at each position they play (`needs.by_position`)."""
+    injured slot on their season to then a day — every week of it on whichever roster he ended it on — at each
+    position they play (`needs.by_position`)."""
     if pool.points:
+        lines: dict[str, list[tuple[int, YahooPlayer]]] = {}
+        for week in over:
+            for roster in played.get(week, {}).values():
+                for p in roster:
+                    lines.setdefault(p.player_key, []).append((week, p))
         figures = {
             team: shared_needs.by_position(
                 (positions, worth)
                 for p in roster
                 if p.slot not in INJURED_SLOTS
                 and (positions := [pos for pos in POSITIONS if pos in eligible(p.position)])
-                and (line := _line([(over[-1], p)], {over[-1]: (date.min, date.min + timedelta(days=6))}))
+                and (line := _line(lines.get(p.player_key, []), weeks))
                 and (worth := pool.value(line)) is not None
             )
             for team, roster in played.get(over[-1], {}).items()
@@ -535,8 +583,10 @@ def _day(
     ages: Callable[[str], int | None],
     today: date,
     end: int,
+    espn: Mapping[str, Reported] | None = None,
 ) -> TradeDay:
     last = over[-1]
+    reported = espn or {}
     rosters = (
         tuple(p.player_key for p in played[last].get(trade.teams[0], [])),
         tuple(p.player_key for p in played[last].get(trade.teams[1], [])),
@@ -556,9 +606,11 @@ def _day(
         form = pool.value(recent) if recent is not None else None
         latest_week, latest = lines[-1]
         age = ages(latest.name)
+        said = weeks_out(reported.get(key), trade.day, OUT_UNSAID)
+        slotted = OUT_UNSAID if latest_week == last and latest.slot in INJURED_SLOTS else 0.0
         factors[key] = NameFactors(
             name=surname(latest.name),
-            out_weeks=min(OUT_UNSAID, float(weeks_left)) if latest_week == last and latest.slot in INJURED_SLOTS else 0,
+            out_weeks=min(said if said is not None else slotted, float(weeks_left)),
             form_rank=ranked_against(form, pool.values) if form is not None else None,
             age=age - (today - trade.day).days // 365 if age else None,
             fills=pool.fills(recent, form, latest.position),

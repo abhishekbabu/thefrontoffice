@@ -26,6 +26,7 @@ from datetime import UTC, date, datetime
 
 from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
 from thefrontoffice.adapters.outbound.competitions.names import surname
+from thefrontoffice.adapters.outbound.competitions.nfl.evidence import REGULAR, snap_share, took_the_field
 from thefrontoffice.adapters.outbound.competitions.nfl.model import (
     LeagueRules,
     Matchup,
@@ -42,7 +43,15 @@ from thefrontoffice.adapters.outbound.competitions.nfl.rules import (
     season_end,
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week, weeks_played
-from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog, kept_on
+from thefrontoffice.adapters.outbound.competitions.perceived import (
+    FORGETFUL,
+    RankLog,
+    Reported,
+    keep_reports,
+    kept_on,
+    reported_on,
+    weeks_out,
+)
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import NameFactors, PastTrade, PerceivedMarket, blended
 
@@ -56,6 +65,10 @@ FORM_WEEKS = 4
 
 MOST_INFERRED = 3
 """The most weeks an injury inferred from games missed is read as lasting: a manager expects one so long to end."""
+
+REGULAR_GAMES = 3
+"""The games he played before a run of games missed that say whether he was a regular going into it: one partial game
+before an injury does not make a starter a backup."""
 
 NEEDS = 3
 """A team's weakest positions read as its needs: its three worst, as the live needs name."""
@@ -251,6 +264,12 @@ class Scored:
     club_of: Mapping[str, str] = field(default_factory=dict)
     """Each player's club as his latest line had it."""
 
+    took: Mapping[int, frozenset[str]] = field(default_factory=dict)
+    """Who took the field each week (`evidence.took_the_field`): a line with no snaps is a game he sat out."""
+
+    snaps: Mapping[int, Mapping[str, float]] = field(default_factory=dict)
+    """Each player's share of his offense's snaps each week, where they were counted (`evidence.snap_share`)."""
+
 
 def season_points(client: NFLSource, state: Week) -> Scored:
     """Each player's points in the league's scoring in each week played, by week; a week that will not load is
@@ -275,6 +294,14 @@ def points(client: NFLSource, league: LeagueRules, weeks: list[int]) -> Scored:
         },
         clubs={week: frozenset(line.team for line in lines if line.team) for week, lines in batch.values.items()},
         club_of=club_of,
+        took={
+            week: frozenset(line.player_id for line in lines if took_the_field(line))
+            for week, lines in batch.values.items()
+        },
+        snaps={
+            week: {line.player_id: share for line in lines if (share := snap_share(line)) is not None}
+            for week, lines in batch.values.items()
+        },
     )
 
 
@@ -342,9 +369,10 @@ class Season:
     ) -> list[PastTrade]:
         """Each trade made after the first week as it stood that day: both rosters as the week before it ended
         (`Matchup.players_points`), every player on them ranked on that day, and beside his name his form over the
-        `FORM_WEEKS` before it, his age then and the weeks he was out — as the statuses kept that day said
-        (`OUT_KEY`), else inferred from the games he missed while his club played (`out_then`) — and both teams'
-        needs that week (`needs_then`)."""
+        `FORM_WEEKS` before it, his age then and the weeks he was out — as ESPN's report kept that day said
+        (`perceived.reported_on`), else the statuses kept that day (`OUT_KEY`), else inferred from the games he
+        missed while his club played (`out_then`) — and both teams' needs that week (`needs_then`). ESPN keeps no
+        past report: a day before the app began keeping it has no ESPN read."""
         weeks = sorted({trade.week - 1 for trade in made if trade.week > 1})
         if not weeks:
             return []
@@ -366,13 +394,14 @@ class Season:
             day = self.dated(everyone, trade.week, adp_on(log, self.league, trade.day, self.average))
             form = self.slot(through(self.by_week, trade.week, since=trade.week - FORM_WEEKS))
             said = kept_on(log, out_key(self.league), trade.day) if trade.day is not None else {}
+            espn = reported_on(log, self.league.league_id, trade.day) if trade.day is not None else {}
             weeks_left = max(end - trade.week + 1, 0)
             found.append(
                 PastTrade(
                     sides=trade.sides,
                     teams=trade.teams,
                     ranks=day | dict(dated),
-                    factors={pid: self._factors(pid, form, trade.week, said, weeks_left) for pid in everyone},
+                    factors={pid: self._factors(pid, form, trade, said, espn.get(pid), weeks_left) for pid in everyone},
                     rosters=rosters,
                     weeks_left=weeks_left,
                     needs=self.needs_then(trade, batch.values.get(trade.week - 1, [])),
@@ -381,11 +410,23 @@ class Season:
         return found
 
     def _factors(
-        self, pid: str, form: Mapping[str, float], week: int, said: Mapping[str, Sequence[float]], weeks_left: int
+        self,
+        pid: str,
+        form: Mapping[str, float],
+        trade: Traded,
+        said: Mapping[str, Sequence[float]],
+        espn: Reported | None,
+        weeks_left: int,
     ) -> NameFactors:
         meta = self.players.get(pid)
         kept = said.get(pid)
-        out, inferred = (kept[0], False) if kept else (self.out_then(pid, week), True)
+        reported = weeks_out(espn, trade.day, OUT_WEEKS["OUT"]) if trade.day is not None else None
+        if reported is not None:
+            out, inferred = reported, False
+        elif kept:
+            out, inferred = kept[0], False
+        else:
+            out, inferred = self.out_then(pid, trade.week), True
         return NameFactors(
             name=surname(meta.name) if meta is not None else "",
             out_weeks=min(out, float(weeks_left)),
@@ -395,19 +436,33 @@ class Season:
         )
 
     def out_then(self, pid: str, week: int) -> float:
-        """The weeks he was out going into `week`, inferred: the weeks just before it his club played and he scored
-        nothing, at most `MOST_INFERRED`. A week his club did not play (its bye, or a week that would not load) is
-        passed over; a player who scored in no week before them was never in the lineup to miss it, and reads as
+        """The weeks he was out going into `week`, inferred: the weeks just before it his club played and he did not
+        (`played`), at most `MOST_INFERRED`, where he was a regular before them (`regular`). A week his club did not
+        play (its bye, or a week that would not load) is passed over. A backup who sat — no snaps behind a starter —
+        was never in the lineup to miss, and a player who took the field without scoring was healthy: both read as
         fit."""
         club = self.scored.club_of.get(pid) or (meta.team if (meta := self.players.get(pid)) else "")
         missed = 0
         for back in range(week - 1, 0, -1):
             if club not in self.scored.clubs.get(back, frozenset()):
                 continue
-            if self.by_week.get(back, {}).get(pid, 0.0) > 0:
-                return float(min(missed, MOST_INFERRED))
+            if self.played(pid, back):
+                return float(min(missed, MOST_INFERRED)) if missed and self.regular(pid, back) else 0.0
             missed += 1
         return 0.0
+
+    def played(self, pid: str, week: int) -> bool:
+        """Whether he played `week`: took the field by its snaps (`Scored.took`), or scored where nobody counted them."""
+        return pid in self.scored.took.get(week, frozenset()) or self.by_week.get(week, {}).get(pid, 0.0) > 0
+
+    def regular(self, pid: str, week: int) -> bool:
+        """Whether he was a regular as of `week`, a game he played: a `REGULAR` share of the snaps in one of his last
+        `REGULAR_GAMES` games to it; where none of them had snaps counted (a kicker, a defense), points in one."""
+        games = [back for back in range(week, 0, -1) if self.played(pid, back)][:REGULAR_GAMES]
+        shares = [share for back in games if (share := self.scored.snaps.get(back, {}).get(pid)) is not None]
+        if shares:
+            return max(shares) >= REGULAR
+        return any(self.by_week.get(back, {}).get(pid, 0.0) > 0 for back in games)
 
     def needs_then(self, trade: Traded, sides: Sequence[Matchup]) -> dict[str, frozenset[str]]:
         """Both teams' weakest positions as the week before the trade left them, read as the live needs are
@@ -444,6 +499,13 @@ def perceived(
     season = Season(league, draft, average, season_points(client, state), state.players)
     if today is not None:
         keep_statuses(log, league, state, today)
+        rostered = {pid for team in state.rosters for pid in team.player_ids}
+        keep_reports(
+            log,
+            league.league_id,
+            today,
+            {pid: report for pid, report in state.injuries.by_player.items() if pid in rostered},
+        )
     ahead = season.slot(rest_of_season(projections, weeks))
     made = completed(client, state)
     ids = {pid for team in state.rosters for pid in team.player_ids}

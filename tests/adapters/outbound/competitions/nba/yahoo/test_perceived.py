@@ -13,7 +13,7 @@ from support.stores import FakeOfferLog, FakeRankLog
 
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import perceived
-from thefrontoffice.adapters.outbound.competitions.perceived import Offered
+from thefrontoffice.adapters.outbound.competitions.perceived import Offered, Reported
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import (
     Average,
@@ -405,6 +405,51 @@ def test_a_points_leagues_needs_that_day_are_its_positions_as_every_roster_ended
     )
 
     assert day.needs["t.1"] == frozenset({"C"}) and "C" not in day.needs["t.2"]
+
+
+def test_a_points_leagues_needs_that_day_value_each_player_on_his_season_to_then_not_the_week_before() -> None:
+    """t.1's center scored twice the others' in week 1 and a tenth of theirs in week 2: over both, the most."""
+    yahoo = _yahoo()
+
+    def rosters(t1_center: str) -> dict[str, list]:
+        return {
+            team: [
+                make_player(
+                    f"{team} C", position="C", key=f"{team}c", stats={PTS: t1_center if team == "t.1" else "70"}
+                ),
+                make_player(f"{team} G", position="PG", key=f"{team}g", stats={PTS: str(63 - i)}),
+            ]
+            for i, team in enumerate(TEAMS)
+        }
+
+    yahoo.played_by_week = {1: rosters("140"), 2: rosters("7")}
+    yahoo.moves = [_traded_between("t.1c", "t.2c")]
+
+    [day] = perceived.trade_days(
+        yahoo, LEAGUE, perceived.completed(yahoo), weights={PTS: 1.0}, teams=TEAMS, today=TODAY, ages=lambda _: None
+    )
+
+    assert "C" not in day.needs["t.1"]
+    assert sorted(set(yahoo.played_weeks)) == [1, 2]
+
+
+def test_a_past_trades_injuries_are_espns_report_kept_that_day_where_one_was() -> None:
+    """a was out two weeks by the report kept the day before the trade; b sat in an IL slot the report cleared."""
+    yahoo = _with_teammates(_yahoo())
+    kept = {"a": Reported("Out", TRADED + timedelta(days=14)), "b": Reported("Active")}
+    log = FakeRankLog(reported={("espn:466.l.1", TRADED - timedelta(days=1)): kept})
+
+    [day] = perceived.trade_days(
+        yahoo, LEAGUE, perceived.completed(yahoo), weights=None, teams=TEAMS, today=TODAY, ages=lambda _: None, log=log
+    )
+
+    assert day.factors["a"].out_weeks == 2.0 and day.factors["b"].out_weeks == 0.0
+
+    # Before the app kept any report: the IL slot alone.
+    [unkept] = perceived.trade_days(
+        yahoo, LEAGUE, perceived.completed(yahoo), weights=None, teams=TEAMS, today=TODAY, ages=lambda _: None
+    )
+    assert unkept.factors["b"].out_weeks == perceived.OUT_UNSAID and unkept.factors["a"].out_weeks == 0.0
 
 
 def _traded_between(first: str, second: str) -> YahooTransaction:

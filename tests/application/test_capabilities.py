@@ -21,6 +21,7 @@ from thefrontoffice.domain.ports import (
     CompetitionProvider,
     DayForecastProvider,
     MoveBudgetProvider,
+    OfferWatchProvider,
     OutcomeProvider,
     PerceivedMarketProvider,
     PlayoffScheduleProvider,
@@ -38,6 +39,7 @@ ENRICHMENTS: dict[type[object], str] = {
     CategoryOddsProvider: "fits `BuildPlan.fits` on the weeks left; without it they are read off the season so far",
     ProjectionHistoryProvider: "fills `Accuracy.projections`, which the accuracy page shows only where present",
     PerceivedMarketProvider: "adds its leagues' trades to the fit of `PriceCurve`; without it the curve is fit on the rest",
+    OfferWatchProvider: "has its offers looked at in the background; without it an offer is seen only when a page asks",
 }
 """Optional ports nothing offers or refuses: a provider lacking one leaves a field empty, and the page shows less."""
 

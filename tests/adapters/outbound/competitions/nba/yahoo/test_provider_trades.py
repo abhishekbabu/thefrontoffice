@@ -9,7 +9,7 @@ import pytest
 from support.espn import FakeESPN
 from support.logs import capture_logs
 from support.nba import FakeNBA, FakeYahoo, FakeYahooAuth, make_player, nba_provider, yahoo_team
-from support.stores import FakeRankLog, FakeUntouchable
+from support.stores import FakeOfferLog, FakeRankLog, FakeUntouchable
 
 from thefrontoffice.adapters.outbound.competitions.nba.form import PlayerStats, RecentForm, nine_cat
 from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, PACIFIC, POINTS, TURNOVERS
@@ -18,6 +18,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.yahoo import ONE_WIN, per
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import provider as provider_module
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.provider import YahooNBAProvider
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo.trading import DOUBT_DELAY, doubted
+from thefrontoffice.adapters.outbound.competitions.perceived import Offered, Reported
 from thefrontoffice.adapters.outbound.platforms.espn.types import InjuryReport
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import NBAGameLog, ScheduledGame
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooUnavailableError
@@ -666,6 +667,45 @@ def test_a_leagues_perceived_market_carries_each_names_age_and_return_and_each_t
     assert market.factors["m1"].age == 22 and market.factors["b1"].age is None
     assert set(market.needs) == {"t.1", "t.2"} and market.weeks_left > 0
     assert ranks.kept  # today's ranks kept for the trades to come
+
+
+def test_espns_report_on_every_rostered_player_is_kept_for_today() -> None:
+    today = datetime.now(PACIFIC).date()
+    back = today + timedelta(days=10)
+    hurt = InjuryReport(name="Mine One", club="LAL", status="Out", updated=datetime.now(UTC), returns=back)
+    unrostered = InjuryReport(name="Nobody Here", club="LAL", status="Out", updated=datetime.now(UTC))
+    yahoo = _market_yahoo()
+    yahoo.ranked = {"m1": YahooSignals("m1", original_rank=6)}
+    ranks = FakeRankLog()
+
+    nba_provider(
+        yahoo, espn=FakeESPN(injuries=[hurt, unrostered]), league=_market_league(), ranks=ranks
+    ).perceived_market("")
+
+    assert ranks.reported[("espn:466.l.1", today)] == {"m1": Reported("Out", back)}
+
+
+def test_the_offers_waiting_on_you_are_watched_and_one_answered_the_other_way_reads_as_countered() -> None:
+    today = datetime.now(PACIFIC).date()
+    offers = FakeOfferLog({"466.l.1": [Offered("pt.1", (("m1",), ("b1",)), ("t.1", "t.2"), today)]})
+    yahoo = _market_yahoo()
+    yahoo.waiting = [
+        YahooTransaction(
+            kind="pending_trade",
+            timestamp=0,
+            key="pt.2",
+            proposer="t.2",
+            players=(
+                MovedPlayer("b1", "Their One", "PF", "BOS", "pending_trade", "Their Team", "My Team", source_key="t.2"),
+                MovedPlayer("m2", "Mine Two", "C", "LAL", "pending_trade", "My Team", "Their Team", source_key="t.1"),
+            ),
+        )
+    ]
+
+    waiting = nba_provider(yahoo, league=_market_league(), offers=offers).watch_offers("")
+
+    assert waiting == 1
+    assert {offer.key: offer.status for offer in offers.offers("466.l.1")} == {"pt.1": "countered", "pt.2": "pending"}
 
 
 def test_names_are_priced_without_needs_or_ages_that_will_not_load() -> None:

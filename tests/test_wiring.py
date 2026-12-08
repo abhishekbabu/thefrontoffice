@@ -10,7 +10,7 @@ from thefrontoffice.application.pricing import PriceCurves
 from thefrontoffice.domain.errors import PlatformUnavailableError, UnsupportedError
 from thefrontoffice.domain.models import Action, CompetitionContext, PerceivedMarket, Summary, TradeProposal
 from thefrontoffice.domain.ports import OutlookProvider, TradeProvider, WireProvider
-from thefrontoffice.wiring import Registry, priced_leagues
+from thefrontoffice.wiring import Registry, priced_leagues, watched_leagues
 
 
 class _Trades(FakeCompetition):
@@ -89,6 +89,22 @@ def test_the_curve_is_fit_on_every_ready_competition_that_prices_names_and_on_no
     assert [source.key for source in sources] == [priced.key]
     [league] = sources[0].leagues()
     assert sources[0].perceived(league.league_id) == _Priced().perceived_market("")
+
+
+class _Watched(FakeCompetition):
+    def watch_offers(self, league_id: str) -> int:
+        return 2
+
+
+def test_offers_are_watched_in_every_ready_competition_listing_them_only_while_they_wait_and_no_other() -> None:
+    watched, plain = entry(_Watched(), label="Watched"), entry(FakeCompetition(), label="Plain", platform="espn")
+    blocked = entry(_Watched(), label="Blocked", platform="yahoo", check_ready=_refuse)
+
+    sources = watched_leagues(Registry((watched, plain, blocked)))
+
+    assert [source.key for source in sources] == [watched.key]
+    [league] = sources[0].leagues()
+    assert sources[0].watch(league.league_id) == 2
 
 
 def _refuse() -> None:

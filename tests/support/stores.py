@@ -10,7 +10,7 @@ from datetime import date
 
 from thefrontoffice.adapters.outbound.competitions.nba.day import Hurt
 from thefrontoffice.adapters.outbound.competitions.nba.pregame import Kept
-from thefrontoffice.adapters.outbound.competitions.perceived import Offered
+from thefrontoffice.adapters.outbound.competitions.perceived import Offered, Reported
 from thefrontoffice.domain.models import (
     Build,
     ItemState,
@@ -202,14 +202,25 @@ class FakeGameProjectionLog:
 class FakeRankLog:
     """Stands in for each day's public ranks of a league's players (`competitions/perceived.RankLog`), in memory."""
 
-    def __init__(self, kept: dict[tuple[str, date], dict[str, list[float]]] | None = None) -> None:
+    def __init__(
+        self,
+        kept: dict[tuple[str, date], dict[str, list[float]]] | None = None,
+        reported: dict[tuple[str, date], dict[str, Reported]] | None = None,
+    ) -> None:
         self.kept = dict(kept or {})
+        self.reported = dict(reported or {})
 
     def signals(self, league_id: str, day: date) -> dict[str, list[float]]:
         return self.kept.get((league_id, day), {})
 
     def keep(self, league_id: str, day: date, signals: Mapping[str, Sequence[float]]) -> None:
         self.kept[(league_id, day)] = {key: list(found) for key, found in signals.items()}
+
+    def reports(self, league_id: str, day: date) -> dict[str, Reported]:
+        return dict(self.reported.get((league_id, day), {}))
+
+    def keep_reports(self, league_id: str, day: date, reports: Mapping[str, Reported]) -> None:
+        self.reported[(league_id, day)] = dict(reports)
 
 
 class FakeOfferLog:

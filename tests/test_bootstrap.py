@@ -350,6 +350,14 @@ def test_a_refused_cookie_is_renewed_from_the_browser_before_the_competition_is_
     assert renewal.calls == 1
 
 
+def test_the_offers_waiting_are_watched_in_the_background_unless_turned_off(tmp_path: Path) -> None:
+    on = bootstrap.wiring(isolated_settings(tmp_path)).syncs[bootstrap.WATCH]()
+    off = bootstrap.wiring(isolated_settings(tmp_path, offer_watch_minutes=0)).syncs[bootstrap.WATCH]()
+
+    assert on is not None and on.every == timedelta(minutes=120) and off is None
+    assert on.sync() == 0  # nothing configured lists offers
+
+
 def test_only_an_entry_point_that_found_ardia_offers_renewing_from_it(tmp_path: Path) -> None:
     settings = isolated_settings(tmp_path)
 

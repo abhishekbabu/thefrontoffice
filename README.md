@@ -116,9 +116,10 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   each priced on its own day's ranks and Sleeper ADP (kept daily) (0.15–0.45, 0.3 with none). Spread and depth are fit
   on every league's completed trades, up to two renewed seasons back, and any auction draft (4 and ½ with fewer than 6
   trades); the form, age, injury and need weights on each trade against the one-player swaps its rosters allowed that
-  day (its needs and injuries as of that day; a Sleeper injury inferred from games missed) and on offers seen to go
-  (countered or unknown half, lapsed or vetoed not at all), kept only where they beat the hand-set ones held out (hover
-  says which); and, for a
+  day (its needs and injuries as of that day: ESPN's report where kept, daily, none before it began; else a Sleeper
+  regular's snaps missed) and on offers watched in the background (countered, an offer back sharing a player, or
+  unknown half, lapsed or vetoed not at all), kept only where they beat the hand-set ones held out (hover says which,
+  both scores' 90% bootstrap ranges and how many trades); and, for a
   manager still in the race (5%+ odds), his lineup's gain over every week left.
   An NFL player is priced at his projection pulled halfway toward his recent
   scoring (at most 30% either way); after a role change, the games since count
@@ -723,6 +724,7 @@ Settings come from the environment or `.env`, and each is validated at startup.
 | `YAHOO_REDIRECT_URI` | `https://localhost:8080` | Must match the Yahoo app |
 | `YAHOO_MAX_WEEKLY_ADDS` | `3` | The NBA add budget for a league whose Yahoo settings name none |
 | `YAHOO_SYNC_MINUTES` | `30` | `session`: Yahoo refreshed in the background on start and this often, and the banner's **Sync now** runs it for the league at once; `browser`: a sync this old shows "Sync needed". `0` turns both off |
+| `OFFER_WATCH_MINUTES` | `120` | How often the server looks at trade offers waiting on you (Yahoo), off cached reads. `0` turns it off |
 | `GOOGLE_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | none | Model keys, tried in that order |
 | `GROQ_ANALYSIS_MODEL` / `GROQ_PARSING_MODEL` | `openai/gpt-oss-120b` / `-20b` | |
 | `OPENROUTER_ANALYSIS_MODEL` / `OPENROUTER_PARSING_MODEL` | `nvidia/nemotron-3.5-super-vl:free` | Any `:free` model with structured outputs |

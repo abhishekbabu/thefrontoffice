@@ -242,6 +242,14 @@ def test_the_weights_reason_says_whether_the_fit_stood_and_how_both_scored(
     assert ("71%" in weights.reason or "60%" in weights.reason) is scored
 
 
+def test_the_weights_reason_gives_each_scores_range_and_the_trades_and_offers_it_rests_on() -> None:
+    weights = FactorWeights(
+        trades=14, refused=3, held_out=0.55, by_hand=0.56, held_out_range=(0.41, 0.68), by_hand_range=(0.47, 0.66)
+    )
+
+    assert all(figure in weights.reason for figure in ("41%", "68%", "47%", "66%", "14", "3"))
+
+
 def test_a_weight_at_nought_moves_no_name_and_is_not_said() -> None:
     off = FactorWeights(form_pull=0.0, age_pull=0.0, injury=0.0, need_credit=0.0)
     factors = {"coward": NameFactors(name="Coward", out_weeks=4.0, form_rank=20.0, age=22, fills=frozenset({"BLK"}))}
