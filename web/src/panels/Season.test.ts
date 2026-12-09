@@ -7,6 +7,7 @@ import { AppRoute } from "@/lib/route";
 import { SeasonPanel } from "@/panels/Season";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
+import { race, raceTeam } from "@/test/race";
 import { injuries, luck } from "@/test/season";
 import { server } from "@/test/server";
 
@@ -146,6 +147,51 @@ describe("Season", () => {
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
 
         yield* play.expect(Locator.text("No week settled yet")).toExist();
+      }),
+    );
+
+    it.effect("where the league has a race, opens on your place in it, then the teams it can settle, before the luck", () =>
+      Effect.gen(function* () {
+        const rival = raceTeam({ team_id: "t.2", name: "Lizzo", mine: false, status: "live", line: "Out with a loss" });
+        const open = raceTeam({ team_id: "t.3", name: "Hoops", mine: false, status: "open", line: "Open", scenarios: [] });
+
+        server.use(
+          ...POINTS,
+          http.get("*/luck", () => HttpResponse.json(luck())),
+          http.get("*/race", () => HttpResponse.json(race({ teams: [raceTeam(), rival, open] }))),
+        );
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const racing = competitionOf({ key: "nba-yahoo", reads_luck: true, reads_race: true });
+        const play = yield* HtmlPlay.make(SeasonPanel, { competition: racing, league, route });
+
+        yield* play.expect(Locator.text("You clinch with a win · 72%")).toExist();
+
+        yield* play.expect(Locator.text("2-4 with a .500 all-play")).toExist();
+
+        const text = play.root.text();
+
+        assert.include(text, "91% with a win · 48% with a loss");
+
+        assert.include(text, "2 other teams · 1 live");
+
+        assert.isTrue(text.indexOf("You clinch with a win") < text.indexOf("Lizzo"));
+
+        assert.isTrue(text.indexOf("Lizzo") < text.indexOf("2-4 with a .500 all-play"));
+      }),
+    );
+
+    it.effect("shows no race where the league has none, and nothing once its regular season is over", () =>
+      Effect.gen(function* () {
+        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck())), http.get("*/race", () => HttpResponse.json(null)));
+
+        const route = Option.getOrThrow(AppRoute.parse(AT));
+        const racing = competitionOf({ key: "nba-yahoo", reads_luck: true, reads_race: true });
+        const play = yield* HtmlPlay.make(SeasonPanel, { competition: racing, league, route });
+
+        yield* play.expect(Locator.text("2-4 with a .500 all-play")).toExist();
+
+        assert.notInclude(play.root.text(), "Playoff race");
       }),
     );
 

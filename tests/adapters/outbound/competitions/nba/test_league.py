@@ -6,6 +6,7 @@ from datetime import date, datetime
 import pytest
 
 from thefrontoffice.adapters.outbound.competitions.nba.league import (
+    race,
     records_through,
     season,
     season_year,
@@ -253,3 +254,20 @@ def test_a_record_through_a_week_counts_categories_where_every_one_does() -> Non
     }
 
     assert records_through(weeks, by_category=True) == {"t.1": "10-7-1", "t.2": "7-10-1"}
+
+
+# ── the playoff race ────────────────────────────────────────────────────
+
+
+def test_the_race_counts_only_regular_season_weeks_from_this_one() -> None:
+    drawn = {4: [_week()], 5: [_week()], 18: [_week()], 19: [_week(playoffs=True)]}
+
+    found = race([_team("t.1", 1), _team("t.2", 2)], drawn, RULES, 5, "t.1", by_points=False)
+
+    assert found is not None
+    assert [f.week for f in found.fixtures] == [5, 18]
+    assert {t.points_for for t in found.teams} == {61.0}
+
+
+def test_a_league_without_playoffs_has_no_race() -> None:
+    assert race([_team("t.1", 1)], {}, LeagueSettings(), 5, "t.1", by_points=True) is None

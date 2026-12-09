@@ -30,6 +30,7 @@ const status = (over: Partial<Status> & Pick<Status, "league_id" | "league">): S
   pinned: false,
   window: "",
   opponent: "",
+  race: "",
   budget: [],
   stream: null,
   ...over,

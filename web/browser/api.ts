@@ -109,6 +109,7 @@ export const DAILY = competitionOf({
   plans_moves: true,
   reads_trends: true,
   reads_luck: true,
+  reads_race: true,
   reads_needs: true,
 });
 

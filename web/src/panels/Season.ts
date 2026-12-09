@@ -8,6 +8,7 @@ import { BenchCard } from "@/components/league/season/benched";
 import { CostCard } from "@/components/league/season/costs";
 import { LeagueLuck } from "@/components/league/season/league-luck";
 import { LuckSummary } from "@/components/league/season/luck";
+import { RaceCard } from "@/components/league/season/race";
 import { Empty, Loading, QueryState } from "@/components/ui/state";
 import { GetBuild, GetProfile } from "@/lib/queries/builds";
 import { GetLuck } from "@/lib/queries/luck";
@@ -16,10 +17,10 @@ import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
 /**
- * The season played: was it you, the schedule, or your lineup?
+ * The season: where your playoff place stands, and was the season played you, the schedule, or your lineup?
  *
- * The answer first — lucky or unlucky, your record beside your all-play — with
- * the strip it rests on, then what your lineups left on the bench, then every
+ * The race first, where the league has one (`reads_race`): what this week's results clinch or end, yours in a line.
+ * Then the luck — lucky or unlucky, your record beside your all-play — with the strip it rests on, then what your lineups left on the bench, then every
  * team's luck behind an expand. In a category league, the build the roster
  * fits and each category's season follow. Offered only where the season can be read for
  * luck (`reads_luck`); each card shows only what the league fills.
@@ -49,6 +50,8 @@ export const SeasonPanel = Html.component({
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league, tab: "season" }),
+      competition.reads_race &&
+        RaceCard(h, { key: "race", props: { competition: competition.key, league: league.league_id } }),
       settled ? QueryState(h, h.queries.luck, { lines: 4 }) : Loading(h, { lines: 4 }),
       settled && luck !== undefined && luck.weeks === 0 && Empty(h, { title: "No week settled yet" }),
       settled &&

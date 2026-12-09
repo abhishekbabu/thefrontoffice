@@ -25,11 +25,12 @@ from thefrontoffice.application.decisions import DecisionLog
 from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.items import ItemDecisions, item_scope
 from thefrontoffice.application.plans import RosterPlans, plan_scope
+from thefrontoffice.application.race import RaceEngine
 from thefrontoffice.application.scouting import scout_scope
 from thefrontoffice.application.season import SeasonEngine
 from thefrontoffice.application.watchlist import WatchedPlayers
 from thefrontoffice.application.week import WeekEngine
-from thefrontoffice.domain.errors import FrontOfficeError
+from thefrontoffice.domain.errors import FrontOfficeError, PlatformError
 from thefrontoffice.domain.models import (
     NEEDS_SORT,
     Action,
@@ -38,6 +39,7 @@ from thefrontoffice.domain.models import (
     CategoryMatchup,
     ClaimWindow,
     DayRange,
+    Fixture,
     ItemState,
     LeagueSchedule,
     LineupMove,
@@ -47,6 +49,7 @@ from thefrontoffice.domain.models import (
     PlayerCard,
     PlayerPage,
     PlayerQuery,
+    Race,
     Remembered,
     ScoredCategory,
     ScoutReport,
@@ -151,6 +154,7 @@ def _engine(
     log: DecisionLog | None = None,
     forecasts: ForecastLog | None = None,
     trading: _Window | None = None,
+    race: RaceEngine | None = None,
 ) -> WeekEngine:
     return WeekEngine(
         provider,
@@ -166,6 +170,7 @@ def _engine(
         log=log,
         forecasts=forecasts,
         trading=trading,
+        race=race,
     )
 
 
@@ -205,6 +210,31 @@ def test_the_to_do_list_says_where_you_stand_your_record_and_chance_of_the_week(
 
     assert glance.record == "7-5"
     assert glance.win is not None and 0 < glance.win < 1
+
+
+class _Race:
+    """A `RaceProvider` whose race this week is a winner-take-all for the one place, or fails to read."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+
+    def race(self, league_id: str) -> Race | None:
+        if self.error is not None:
+            raise self.error
+        teams = (TeamRecord("1", "Mine", 7, 5, 0, 900.0), TeamRecord("2", "Theirs", 7, 5, 0, 800.0))
+        return Race(teams=teams, fixtures=(Fixture(14, "1", "2"),), spots=1, mine="1", week=14)
+
+
+def test_the_to_do_list_carries_your_race_while_this_week_settles_it() -> None:
+    glance = _engine(_Provider(), race=RaceEngine(_Race())).to_do("L1")
+
+    assert glance.race
+
+
+def test_a_race_that_will_not_read_leaves_the_to_do_list_without_it() -> None:
+    glance = _engine(_Provider(), race=RaceEngine(_Race(PlatformError("down")))).to_do("L1")
+
+    assert glance.race == ""
 
 
 def test_an_unforecast_week_has_no_chance_and_no_side_no_record() -> None:

@@ -2,12 +2,16 @@
 
 from dataclasses import replace
 
-from thefrontoffice.adapters.outbound.competitions.brackets import Spot, lengths, round_at, round_name, spot
+from thefrontoffice.adapters.outbound.competitions.brackets import Spot, byes, lengths, round_at, round_name, spot
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import BracketFeed, BracketMatch, SleeperBracket
 
 
 def test_a_bracket_takes_enough_rounds_for_its_teams_byes_filling_the_first() -> None:
     assert [len(lengths(teams)) for teams in (2, 4, 6, 8, 12)] == [1, 2, 3, 3, 4]
+
+
+def test_the_top_seeds_skip_the_first_round_where_the_bracket_is_not_a_power_of_two() -> None:
+    assert [byes(teams) for teams in (2, 4, 6, 7, 8, 10, 12)] == [0, 0, 2, 1, 0, 6, 4]
 
 
 def test_no_bracket_without_two_teams_to_play_it() -> None:

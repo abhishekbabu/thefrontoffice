@@ -7,6 +7,7 @@
 import type { paths } from "@/lib/schema";
 import type { MovePlan } from "@/lib/queries/planner";
 import { moveOf, stepOf } from "@/test/plans";
+import { race, raceTeam, scenario } from "@/test/race";
 import { absence, bench, injuries, luck, team } from "@/test/season";
 import { share, trendOf } from "@/test/trends";
 import { role } from "@/test/players";
@@ -53,6 +54,33 @@ const TEAM_NAMES = [
 const CATEGORIES = ["FG%", "FT%", "3PTM", "PTS", "REB", "AST", "ST", "BLK", "TO"];
 
 const WEEKS = Array.from({ length: 14 }, (_, i) => i + 1);
+
+/** Each team's place in the last week of the race for six: two in, four live (yours among them), the rest out or open. */
+const STATUSES = ["clinched", "clinched", "live", "live", "open", "open", "live", "eliminated", "eliminated", "eliminated", "eliminated", "live"] as const;
+
+const LINES = { clinched: "Can't miss", eliminated: "Can't make it", open: "Open" } as const;
+
+/** The last week of a twelve-team race, the live lines long enough to be cut. */
+const RACE: Answer<`${Route}/race`> = race({
+  final: true,
+  teams: TEAM_NAMES.map((name, i) => {
+    const status = STATUSES[i]!;
+    const rival = TEAM_NAMES[(i + 1) % 12]!;
+    const said = `Clinches with a win, or a loss and ${rival} losing`;
+
+    return raceTeam({
+      team_id: `t.${i + 1}`,
+      name,
+      mine: name === "GM 3",
+      record: `${11 - Math.floor(i / 2)}-${2 + Math.floor(i / 2)}`,
+      status,
+      live: status === "live",
+      line: status === "live" ? said : LINES[status],
+      playoffs: Math.max(0, 1 - i * 0.09),
+      scenarios: status === "live" ? [scenario({ said: `${said} · ${rival} on points` })] : [],
+    });
+  }),
+});
 
 /** A season of fourteen weeks in a twelve-team league, every manager's luck, ten benched starts and their cost. */
 const LUCK: Answer<`${Route}/luck`> = luck({
@@ -184,6 +212,7 @@ const TRENDS: Answer<`${Route}/players/trends`> = {
 /** The optional pages' answers, by path. */
 export const OPTIONAL_ANSWERS = {
   [`${AT}/luck`]: LUCK,
+  [`${AT}/race`]: RACE,
   [`${AT}/build`]: BUILD,
   [`${AT}/build/buy`]: { buys: [] },
   [`${AT}/season/profile`]: PROFILE,

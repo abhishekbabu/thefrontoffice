@@ -86,6 +86,8 @@ function LeagueSection<M>(h: Html.H<M>, { section, now, opens }: { section: Sect
         .children(
           h.div.class("truncate font-display text-[15px] font-semibold tracking-tight").children(brief.league),
           Meta(h, { as: "div", class: "mt-0.5 truncate" }).children(standing(brief)),
+          // Only while this week's results can settle your playoff place: the Season tab says the rest.
+          brief.race && h.div.class("mt-0.5 truncate text-[12.5px] font-medium text-foreground").children(brief.race),
         ),
       PinToggle(h, {
         key: `pin/${id}`,

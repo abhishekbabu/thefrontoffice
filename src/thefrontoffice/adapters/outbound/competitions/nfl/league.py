@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Literal
 
+from thefrontoffice.adapters.outbound.competitions import brackets, places
 from thefrontoffice.adapters.outbound.competitions import needs as shared_needs
-from thefrontoffice.adapters.outbound.competitions import places
 from thefrontoffice.adapters.outbound.competitions.nfl import bracket
 from thefrontoffice.adapters.outbound.competitions.nfl.evidence import SNAP_POSITIONS, misses, season_lines
 from thefrontoffice.adapters.outbound.competitions.nfl.lineup import lineup_points
@@ -59,6 +59,7 @@ from thefrontoffice.domain.models import (
     Match,
     Outcome,
     PlayerRef,
+    Race,
     ScheduleRow,
     SeasonInput,
     StandingRow,
@@ -433,6 +434,62 @@ class SeasonModel:
         return _expected_lineup(state, player_ids, self.projections[week], self.miss_rate) * self.scale
 
 
+def race(client: NFLSource, state: Week) -> Race | None:
+    """The playoff race this week: the table, the head-to-heads left and the places, a level record settled on
+    points for as Sleeper seeds it. None in the playoffs, where the league says nothing about them, or where a week
+    also plays the median, which is a second result no head-to-head decides.
+
+    Raises:
+        PlatformError: a week's matchups would not load.
+    """
+    league = state.league
+    if (
+        not league.playoff_teams
+        or not league.playoff_week_start
+        or state.week >= league.playoff_week_start
+        or league.median_game
+    ):
+        return None
+    return Race(
+        teams=_records(state),
+        fixtures=tuple(_fixtures(client, league.league_id, range(state.week, league.playoff_week_start))),
+        spots=league.playoff_teams,
+        mine=str(state.roster.roster_id),
+        week=state.week,
+        byes=brackets.byes(league.playoff_teams),
+        tiebreak="points",
+    )
+
+
+def _records(state: Week) -> tuple[TeamRecord, ...]:
+    return tuple(
+        TeamRecord(
+            team_id=str(r.roster_id),
+            name=state.team_name(r),
+            wins=r.wins,
+            losses=r.losses,
+            ties=r.ties,
+            points_for=r.points_for,
+        )
+        for r in state.rosters
+    )
+
+
+def _fixtures(client: NFLSource, league_id: str, weeks: Iterable[int]) -> list[Fixture]:
+    """Each of `weeks`' head-to-heads, by roster id.
+
+    Raises:
+        PlatformError: a week would not load: a season without one week's games is a table nobody will finish in.
+    """
+    remaining = list(weeks)
+    by_week = client.get_matchups_bulk(league_id, remaining)
+    return [
+        Fixture(week=week, home=str(home.roster_id), away=str(away.roster_id))
+        for week in remaining
+        for home, away in pairings(by_week.value(week))
+    ]
+
+
 def season_input(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboard | None = None) -> SeasonInput | None:
     """The regular season from this week to its last, ready to simulate.
 
@@ -464,14 +521,7 @@ def season_model(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboa
     remaining = list(range(state.week, league.playoff_week_start))
     rosters = state.rosters
 
-    by_week = client.get_matchups_bulk(league.league_id, remaining)
-    # A week that would not load raises why: a season simulated without one
-    # week's games is a table nobody will finish in.
-    fixtures = [
-        Fixture(week=week, home=str(home.roster_id), away=str(away.roster_id))
-        for week in remaining
-        for home, away in pairings(by_week.value(week))
-    ]
+    fixtures = _fixtures(client, league.league_id, remaining)
 
     projections = {
         week: client.get_projections(state.season, week, league.scoring_format, FANTASY_POSITIONS, league.scoring_rules)
@@ -488,17 +538,7 @@ def season_model(client: NFLSource, state: Week, seed: int, scoreboard: Scoreboa
     strength_error = _strength_error(rosters, projected, scale, spread, state.week)
     so_far = _so_far(state, scoreboard) if scoreboard else {}
     season = SeasonInput(
-        teams=tuple(
-            TeamRecord(
-                team_id=str(r.roster_id),
-                name=state.team_name(r),
-                wins=r.wins,
-                losses=r.losses,
-                ties=r.ties,
-                points_for=r.points_for,
-            )
-            for r in rosters
-        ),
+        teams=_records(state),
         fixtures=tuple(fixtures),
         scoring=tuple(
             _going(team, so_far[team], scale, spread)

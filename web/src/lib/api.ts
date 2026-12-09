@@ -158,6 +158,8 @@ export function leagueApi(key: string, league: string) {
       settle(client.GET("/api/competitions/{key}/leagues/{league_id}/accuracy", { params: { path: at } })),
     /** The season played read for luck: record against all-play, every team's luck, your lineups against the best. */
     luck: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/luck", { params: { path: at } })),
+    /** Every team's playoff race this week: what this week's results clinch or end; null once the regular season is over. */
+    race: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/race", { params: { path: at } })),
     /** A team's next few weeks: your own unless another team is named. */
     outlook: (team = "") =>
       settle(

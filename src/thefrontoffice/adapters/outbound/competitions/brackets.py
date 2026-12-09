@@ -35,6 +35,14 @@ def lengths(teams: int, *, two_week_rounds: bool = False, two_week_final: bool =
     return rounds
 
 
+def byes(teams: int) -> int:
+    """The seeds a bracket of `teams` sends straight to its second round: those a power of two leaves over, the
+    top ones; none for a bracket of a power of two, or of fewer than three."""
+    if teams < 3:
+        return 0
+    return 2 ** math.ceil(math.log2(teams)) - teams
+
+
 def round_at(rounds: list[int], start: int, week: int) -> tuple[int, int] | None:
     """Which round `week` falls in, counted from 1, and which of that round's weeks it is; None outside the bracket."""
     if week < start:

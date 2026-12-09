@@ -25,6 +25,7 @@ const brief = (over: Partial<LeagueBrief> = {}): LeagueBrief => ({
   pinned: false,
   window: "Week 13",
   opponent: "Lizzo",
+  race: "",
   record: "7-5",
   win: 0.12,
   budget: [],
@@ -88,6 +89,14 @@ describe("the landing page", () => {
         const { play } = yield* landingWith({});
 
         yield* play.expect(HtmlLocator.role("button", { name: /^Work League/ })).toHaveText(/vs Lizzo.*12%/);
+      }),
+    );
+
+    it.effect("says your playoff race under the week where this week can settle it, and nothing where it cannot", () =>
+      Effect.gen(function* () {
+        const { play } = yield* landingWith({ leagues: [brief({ race: "You clinch with a win" })] });
+
+        yield* play.expect(HtmlLocator.role("button", { name: /^Work League/ })).toHaveText(/12%.*You clinch with a win/);
       }),
     );
 

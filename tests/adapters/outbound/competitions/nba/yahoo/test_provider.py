@@ -48,7 +48,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.rules import BLOCKS, CATE
 from thefrontoffice.adapters.outbound.competitions.nba.week import SleeperNBASchedule
 from thefrontoffice.adapters.outbound.competitions.nba.worth import HOT_MINUTES
 from thefrontoffice.adapters.outbound.competitions.nba.yahoo import YahooNBAProvider
-from thefrontoffice.adapters.outbound.competitions.nba.yahoo.reads import MISSED, WIRE_DEPTH
+from thefrontoffice.adapters.outbound.competitions.nba.yahoo.reads import MISSED, ONE_WIN, WIRE_DEPTH
 from thefrontoffice.adapters.outbound.competitions.playoffs import PLAYOFFS_COLUMN
 from thefrontoffice.adapters.outbound.competitions.tasks import task_lines
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
@@ -509,6 +509,46 @@ def test_the_season_runs_every_week_from_the_scoreboards_with_the_bracket_named(
     assert season[0].detail == "5-1"
     assert [row.detail for row in season[18:]] == ["Quarterfinals", "Semifinals", "Final"]
     assert [row.label for row in season if row.is_current] == ["Week 5"]
+
+
+# ── the playoff race ────────────────────────────────────────────────────
+
+
+def test_the_race_is_the_table_and_every_head_to_head_from_the_scoreboards_up_to_the_playoffs() -> None:
+    league = replace(yahoo_league(scoring_type=ONE_WIN), start_week=1, end_week=21)
+
+    race = nba_provider(FakeYahoo(), league=league).race(league.league_key)
+
+    assert race is not None
+    assert [f.week for f in race.fixtures] == list(range(5, 19))
+    assert {(f.home, f.away) for f in race.fixtures} == {("t.1", "t.2")}
+    assert {t.team_id: (t.wins, t.ties, t.points_for) for t in race.teams} == {
+        "t.2": (5, 0, 812.0),
+        "t.1": (4, 1, 790.0),
+    }
+    assert (race.spots, race.byes, race.per_fixture, race.draws, race.mine) == (6, 2, 1, True, "t.1")
+
+
+def test_a_league_counting_every_category_hands_out_one_result_a_category() -> None:
+    league = replace(yahoo_league(scoring_type="head"), start_week=1, end_week=21)
+
+    race = nba_provider(FakeYahoo(), league=league).race(league.league_key)
+
+    assert race is not None and race.per_fixture == len(CATEGORIES)
+
+
+def test_a_points_league_settles_a_level_record_on_points() -> None:
+    league = replace(yahoo_league(scoring_type="headpoint"), start_week=1, end_week=21)
+
+    race = nba_provider(FakeYahoo(), league=league).race(league.league_key)
+
+    assert race is not None and (race.draws, race.tiebreak) == (False, "points")
+
+
+def test_there_is_no_race_once_the_playoffs_start() -> None:
+    league = replace(yahoo_league(), current_week=19, start_week=1, end_week=21)
+
+    assert nba_provider(FakeYahoo(), league=league).race(league.league_key) is None
 
 
 def test_the_schedule_carries_the_leagues_moves_lately_yours_marked() -> None:

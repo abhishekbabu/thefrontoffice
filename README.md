@@ -308,7 +308,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   scoreboard: categories won-lost-tied, or points in a points league, with the
   playoff rounds named from the league's bracket. NFL pairs its playoff weeks from Sleeper's bracket, not its
   matchups: a bye, or the winner of a match still to play, in place of an opponent; a two-week round scored on its total.
-- **Season**: luck and lineups over the weeks settled. A verdict (lucky, unlucky, even), then your record (with
+- **Season**: first the playoff race (Yahoo NBA, Sleeper NFL; none in the playoffs or a median league): what this
+  week's results clinch or end for each team — a playoff place, a bye, the 1 seed — settled mathematically over every
+  way the rest of the season can go, "on points" where a level record decides it, with your chance from the season
+  simulation; your line also shows on the landing card while this week can settle it. Then luck and lineups over the
+  weeks settled. A verdict (lucky, unlucky, even), then your record (with
   Sleeper's median game where the league plays it), all-play record (against every team every week), luck (wins over
   the all-play rate) and lineup % (your lineups against the best from the same players: starts in a category league,
   points otherwise; FPL's eleven after auto-subs, captaincy included; nobody in an NFL reserve or taxi slot that week, "est." where the slot was inferred).

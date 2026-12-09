@@ -324,6 +324,29 @@ def test_a_player_in_a_reserve_slot_adds_nothing_to_his_teams_expected_score() -
     assert reserved != means(["qb1", "rb1"], [])
 
 
+# ── the playoff race ────────────────────────────────────────────────────
+
+
+def test_the_race_is_the_table_and_every_head_to_head_up_to_the_playoffs() -> None:
+    race = nfl_provider(_with_playoffs(7, spots=6)).race("L1")
+
+    assert race is not None
+    assert [(f.week, f.home, f.away) for f in race.fixtures] == [(7, "1", "2"), (8, "1", "2")]
+    assert {t.team_id: t.wins for t in race.teams} == {"1": 2, "2": 3}
+    assert (race.spots, race.byes, race.mine, race.week, race.tiebreak) == (6, 2, "1", 7, "points")
+
+
+def test_there_is_no_race_in_the_playoffs() -> None:
+    assert nfl_provider(_with_playoffs(9)).race("L1") is None
+
+
+def test_a_league_playing_the_median_has_no_race_its_head_to_heads_settle() -> None:
+    client = _with_playoffs(7)
+    client.league = replace(client.league, median_game=True)
+
+    assert nfl_provider(client).race("L1") is None
+
+
 def _under_way(espn_game: ScoreboardGame, second_club: str = "BUF") -> tuple[FakeSleeper, FakeESPN]:
     """Week 7 being played: my QB's game is `espn_game`, and their back plays for `second_club`."""
     client = _with_playoffs(7)

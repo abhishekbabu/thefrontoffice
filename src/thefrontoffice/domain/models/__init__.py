@@ -244,6 +244,17 @@ from thefrontoffice.domain.models.players import (
     UntouchableMark,
     Untouchables,
 )
+from thefrontoffice.domain.models.race import (
+    PlayoffRace,
+    Race,
+    RaceCondition,
+    RaceResult,
+    RaceScenario,
+    RaceStatus,
+    RaceTarget,
+    RaceTeam,
+    RaceWay,
+)
 from thefrontoffice.domain.models.ranges import EVEN, RangeCall, ScoreRange, Stance, preferred, stance, turned
 from thefrontoffice.domain.models.roles import ExpectedReturn, RoleDependence, RoleDirection, RoleTeammate
 from thefrontoffice.domain.models.season import (
@@ -526,6 +537,15 @@ __all__ = [
     "PlayerRef",
     "ProjectionRecord",
     "PlayoffOdds",
+    "PlayoffRace",
+    "Race",
+    "RaceCondition",
+    "RaceResult",
+    "RaceScenario",
+    "RaceStatus",
+    "RaceTarget",
+    "RaceTeam",
+    "RaceWay",
     "PlayoffPeriod",
     "PlayoffRun",
     "RangeScore",

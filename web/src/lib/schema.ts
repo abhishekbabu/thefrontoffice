@@ -846,6 +846,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions/{key}/leagues/{league_id}/race": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Race
+         * @description Every team's playoff race this week: what this week's results clinch or end, with the season's chances. Null
+         *     once the regular season is over. Its own route: it plays the season out, which no other page waits on.
+         */
+        get: operations["race"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competitions/{key}/leagues/{league_id}/outlook": {
         parameters: {
             query?: never;
@@ -2145,6 +2166,8 @@ export interface components {
             grades_calls: boolean;
             /** Reads Luck */
             reads_luck: boolean;
+            /** Reads Race */
+            reads_race: boolean;
             /** Reads Needs */
             reads_needs: boolean;
             /** Profiles Managers */
@@ -3158,6 +3181,12 @@ export interface components {
              * @default
              */
             opponent: string;
+            /**
+             * Race
+             * @description Your playoff race in a line, where this week's results can settle it: 'You clinch with a win'.
+             * @default
+             */
+            race: string;
             /**
              * Budget
              * @description What is left of the moves the league rations; empty where it rations none.
@@ -4549,6 +4578,43 @@ export interface components {
             detail: string;
         };
         /**
+         * PlayoffRace
+         * @description Every team's playoff race this week, in table order.
+         */
+        PlayoffRace: {
+            /** Week */
+            week: number;
+            /** Spots */
+            spots: number;
+            /**
+             * Byes
+             * @default 0
+             */
+            byes: number;
+            /**
+             * Tiebreak
+             * @description What settles a level record, as the league names it: 'points'.
+             */
+            tiebreak: string;
+            /**
+             * Final
+             * @description Whether this is the regular season's last week.
+             */
+            final: boolean;
+            /**
+             * With Win
+             * @description Your playoff chance if you win this week, from the simulation; None without one.
+             */
+            with_win: number | null;
+            /**
+             * With Loss
+             * @description The same if you lose.
+             */
+            with_loss: number | null;
+            /** Teams */
+            teams: components["schemas"]["RaceTeam"][];
+        };
+        /**
          * PlayoffRun
          * @description One player's schedule over the league's playoff periods still to play: what a stash or a trade is for.
          */
@@ -4720,6 +4786,121 @@ export interface components {
              * @description His points over those games against what was projected, less one: +0.12 ran 12% over.
              */
             lean: number;
+        };
+        /**
+         * RaceCondition
+         * @description This week's results that settle it, all of them together; none where nothing this week can stop it.
+         */
+        RaceCondition: {
+            /** Results */
+            results: components["schemas"]["RaceResult"][];
+            /**
+             * Tiebreak
+             * @description Whether it then holds only on the tiebreak: level on record with a rival, settled by `tiebreak`.
+             * @default false
+             */
+            tiebreak: boolean;
+            /**
+             * Chance
+             * @description How often the season's simulation has this week go this way; None where none ran.
+             */
+            chance: number | null;
+        };
+        /**
+         * RaceResult
+         * @description One head-to-head this week going one way, said from one side: 'Hoops losing'.
+         */
+        RaceResult: {
+            /** Team Id */
+            team_id: string;
+            /** Team */
+            team: string;
+            /**
+             * Wins
+             * @description Whether the side named wins it; false where it loses.
+             */
+            wins: boolean;
+            /**
+             * Mine
+             * @description Whether the side named is the team the scenario is for.
+             * @default false
+             */
+            mine: boolean;
+        };
+        /**
+         * RaceScenario
+         * @description One way one team's race can be settled this week: any of its conditions does it.
+         */
+        RaceScenario: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "playoffs" | "bye" | "first";
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "clinches" | "eliminated";
+            /**
+             * Conditions
+             * @description Any one settles it; a condition with no results already has.
+             */
+            conditions: components["schemas"]["RaceCondition"][];
+            /**
+             * Said
+             * @description It in words, every condition: 'Clinches a bye with a win, or ...'.
+             * @default
+             */
+            said: string;
+            /**
+             * Chance
+             * @description How often the season's simulation settles it this week; None where none ran.
+             */
+            chance: number | null;
+        };
+        /**
+         * RaceTeam
+         * @description One team's race: where it stands for each place, and the line that says it.
+         */
+        RaceTeam: {
+            /** Team Id */
+            team_id: string;
+            /** Name */
+            name: string;
+            /** Record */
+            record: string;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+            /**
+             * Line
+             * @description The race in a line: 'Clinches with a win, or a loss and Hoops losing'.
+             */
+            line: string;
+            /**
+             * Live
+             * @description Whether this week's results can settle anything for it not settled already.
+             */
+            live: boolean;
+            /**
+             * Status
+             * @description Where its playoff place stands: clinched, out, live this week, or open.
+             * @enum {string}
+             */
+            status: "clinched" | "eliminated" | "live" | "open";
+            /**
+             * Playoffs
+             * @description Its chance of a playoff place, from the season's simulation; None where none ran.
+             */
+            playoffs: number | null;
+            /**
+             * Scenarios
+             * @description Every place it can clinch or lose this week, or already has: playoffs first.
+             */
+            scenarios: components["schemas"]["RaceScenario"][];
         };
         /**
          * RangeCall
@@ -10818,6 +10999,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeagueSchedule"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    race: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                league_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayoffRace"] | null;
                 };
             };
             /** @description Bad Request */
