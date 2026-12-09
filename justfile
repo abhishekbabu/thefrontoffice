@@ -158,6 +158,14 @@ lint-web:
 api-types:
     cd web && node scripts/api-types.mjs
 
+# Write the Python models' shapes the contract (@fo/api) is held to, after changing a model
+contract-shapes:
+    uv run python scripts/openapi.py --shapes
+
+# Record the Python app's answer to every GET for @fo/api to decode (--source: the checkout whose caches to read)
+record-goldens *args:
+    uv run python scripts/record_goldens.py {{ args }}
+
 # Lint and typecheck (one Oxlint pass), test and build the front end — this is what CI runs
 check-web: web-install lint-web
     # The generated API types must match the server: a model changed in

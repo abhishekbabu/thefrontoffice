@@ -187,7 +187,8 @@ def run_web(paths: Sequence[str], web: Path, run: Runner, pnpm: str | None) -> i
     if plan.whole_lint:
         codes.append(run([pnpm, "lint"], web))
     elif plan.lint:
-        codes.append(run([pnpm, "exec", "oxlint", *plan.lint], web))
+        # A staged file the config ignores (the generated schema.ts) leaves nothing to lint, which is no failure.
+        codes.append(run([pnpm, "exec", "oxlint", "--no-error-on-unmatched-pattern", *plan.lint], web))
     vitest = [pnpm, "exec", "vitest"]
     if plan.every_test:
         codes.append(run([*vitest, "run", "--maxWorkers=2"], web))

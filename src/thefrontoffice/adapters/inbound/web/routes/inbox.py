@@ -55,6 +55,12 @@ def inbox(wiring: CurrentWiring) -> Inbox:
     )
 
 
+@router.get("/api/pins", response_model=PinnedLeagues)
+def pins(wiring: CurrentWiring) -> PinnedLeagues:
+    """Every pinned league, in the order pinned: read without reading any league."""
+    return wiring.pins().pinned()
+
+
 @router.post("/api/pins", response_model=PinnedLeagues)
 def pin(change: LeaguePin, wiring: CurrentWiring) -> PinnedLeagues:
     """Pin one league to head the landing page, or take its pin off; every pinned league after it."""

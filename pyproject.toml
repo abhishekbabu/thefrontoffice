@@ -47,6 +47,8 @@ dev = [
     "pre-commit>=4.7.0,<5",
     # starlette's TestClient deprecated the httpx 0.x backend; httpx2 is what it wants now.
     "httpx2>=2.16.0,<3",
+    # Freezes the clock while scripts/record_goldens.py records the API's answers.
+    "time-machine>=3.6.0,<4",
 ]
 
 [tool.uv]

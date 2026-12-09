@@ -1,13 +1,29 @@
 import { Api } from "@fo/api"
-import { PremierLeague } from "@fo/competitions"
-import { NotConfiguredError } from "@fo/domain"
 import { FplClient } from "@fo/platforms"
-import { Config, Effect, Layer, Option } from "effect"
-import { FetchHttpClient } from "effect/http"
-import { HttpApiBuilder } from "effect/http-api"
-import { failure } from "./Failures"
+import { Config, Effect, FileSystem, Layer, Path } from "effect"
+import { FetchHttpClient, HttpPlatform, HttpRouter, HttpStaticServer } from "effect/http"
+import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
+import {
+  ChatLive,
+  FreeAgentsLive,
+  JudgmentLive,
+  LeagueLive,
+  LeaguesLive,
+  MarksLive,
+  MovesLive,
+  PlatformsLive,
+  PlayersLive,
+  SeasonLive,
+  SettingsLive,
+  SystemLive,
+  TradesLive,
+  WeekLive,
+} from "./Handlers"
+import { MiddlewareLive } from "./Middleware"
 import { PortMatrix } from "./PortMatrix"
 import { Proxy, ProxyLive } from "./Proxy"
+import { Relay } from "./Relay"
+import { V1 } from "./V1"
 
 /** The port the gateway listens on: `FO_GATEWAY_PORT`, 8100 by default, so it never takes the Python app's 8000. */
 export const GatewayPort = Config.Port("FO_GATEWAY_PORT").pipe(Config.withDefault(8100))
@@ -15,54 +31,72 @@ export const GatewayPort = Config.Port("FO_GATEWAY_PORT").pipe(Config.withDefaul
 /** The interface it listens on: `FO_GATEWAY_HOST`, this machine only by default. */
 export const GatewayHost = Config.String("FO_GATEWAY_HOST").pipe(Config.withDefault("127.0.0.1"))
 
-export const HealthLive = HttpApiBuilder.group(Api, "health", (handlers) =>
-  handlers.handle("health", () => Effect.succeed({ status: "ok" as const })),
-)
+/** The built UI: `FO_WEB_DIST`, `web/dist` from where the server starts by default. */
+const WebDist = Config.String("FO_WEB_DIST").pipe(Config.withDefault("web/dist"))
 
 /**
- * The FPL manager whose leagues these are: `FPL_ENTRY_ID`, read per request
- * because the Python app's Settings page can change it while both run.
+ * The built UI, every path not under `/api` answered with its file or, failing
+ * that, `index.html` (the client owns routing). A path is resolved within the
+ * directory, so `..%2F` cannot climb out of it to `.env`. Without a build
+ * (development, and the API under test) nothing is served, as in the Python app.
  */
-const fplEntry = Config.option(Config.Int("FPL_ENTRY_ID")).pipe(
-  Effect.orElseSucceed(() => Option.none<number>()),
-  Effect.flatMap(
-    Option.match({
-      onNone: () =>
-        Effect.fail(new NotConfiguredError({ what: "FPL (Fantasy Premier League)", requires: "FPL_ENTRY_ID" })),
-      onSome: Effect.succeed,
-    }),
-  ),
+export const StaticLive = Layer.unwrap(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const root = path.resolve(yield* WebDist)
+    const built = yield* fs.exists(path.join(root, "index.html")).pipe(Effect.orElseSucceed(() => false))
+    if (!built) {
+      yield* Effect.logInfo(`${root} not built; serving the API only. \`just web-build\` builds it.`)
+      return Layer.empty
+    }
+    const files = yield* HttpStaticServer.make({ root })
+    const platform = yield* HttpPlatform.HttpPlatform
+    const index = platform.fileResponse(path.join(root, "index.html"))
+    // Not the static server's own `spa`: it falls back only for a path with no
+    // extension, and a league's address has dots in it (`/nba-yahoo/478.l.1/week`).
+    return HttpRouter.use((router) => router.add("GET", "/*", files.pipe(Effect.catch(() => index))))
+  }),
 )
 
-export const TeamsLive = HttpApiBuilder.group(
-  Api,
-  "teams",
-  Effect.fnUntraced(function* (handlers) {
-    const matrix = yield* PortMatrix
-    const proxy = yield* Proxy
-    const fpl = yield* FplClient
-    return handlers.handle("teams", ({ params, request }) =>
-      matrix.serves("teams", params.key)
-        ? Effect.flatMap(fplEntry, (entryId) => PremierLeague.teams(entryId, params.league_id)).pipe(
-            Effect.provideService(FplClient, fpl),
-            Effect.catch((error) => Effect.succeed(failure(error))),
-          )
-        : proxy.forward(request),
-    )
-  }),
+const HandlersLive = Layer.mergeAll(
+  SystemLive,
+  SettingsLive,
+  PlatformsLive,
+  LeaguesLive,
+  MarksLive,
+  LeagueLive,
+  PlayersLive,
+  WeekLive,
+  FreeAgentsLive,
+  SeasonLive,
+  MovesLive,
+  TradesLive,
+  JudgmentLive,
+  ChatLive,
 )
 
 /**
  * Every route the server answers, with nothing tied to a runtime: `Main.ts`
- * serves it on Bun, and the tests hand it requests directly. It needs the FPL
- * cache's database, which is the runtime's to open.
+ * serves it on Bun, and the tests hand it requests directly. The contract
+ * (`@fo/api`) first, its OpenAPI at `/api/openapi.json` and its reference at
+ * `/api/docs`; any other `/api/*` request (the v1 routes the web and saved
+ * bookmarks still call) goes to the Python app as it is; anything else is the UI.
+ * It needs the FPL cache's database, which is the runtime's to open.
  */
 export const AppLive = Layer.mergeAll(
-  HttpApiBuilder.layer(Api).pipe(Layer.provide([HealthLive, TeamsLive])),
+  HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
+    Layer.provide(HandlersLive),
+    Layer.provide(MiddlewareLive),
+  ),
+  HttpApiScalar.layer(Api, { path: "/api/docs" }),
   ProxyLive,
+  StaticLive,
 ).pipe(
   Layer.provide(PortMatrix.layer),
   Layer.provide(Proxy.layer),
+  Layer.provide(Relay.layer),
+  Layer.provide(V1.layer),
   Layer.provide(FplClient.layer),
   Layer.provide(FetchHttpClient.layer),
 )

@@ -1,0 +1,7456 @@
+{
+ "recorded_at": "2026-12-09T08:50:15.367539+00:00",
+ "cases": [
+  {
+   "endpoint": "leagues.list",
+   "status": 200,
+   "body": [
+    {
+     "league_id": "t7b711fba57",
+     "name": "t87edfdf57a",
+     "detail": "tec83907849",
+     "url": "tfd67fe8a98",
+     "public": false
+    }
+   ]
+  },
+  {
+   "endpoint": "league.freshness",
+   "status": 200,
+   "body": {
+    "session": "live",
+    "as_of": "2026-12-09T08:50:15.367539Z",
+    "synced_at": null,
+    "stale": 0,
+    "stale_reads": [],
+    "sync_due": false,
+    "renews": false,
+    "syncs": false
+   }
+  },
+  {
+   "endpoint": "league.teams",
+   "status": 200,
+   "body": [
+    {
+     "team_id": "t9040ae851f",
+     "name": "t0f77fdb6ff",
+     "detail": "tf42a459b99",
+     "url": "",
+     "is_mine": true
+    },
+    {
+     "team_id": "td9f8f56921",
+     "name": "te0679ce597",
+     "detail": "t03109ae13e",
+     "url": "",
+     "is_mine": false
+    },
+    {
+     "team_id": "td38fd47898",
+     "name": "tf61ac44a1a",
+     "detail": "t52bf788392",
+     "url": "",
+     "is_mine": false
+    },
+    {
+     "team_id": "t6c490aa477",
+     "name": "tf493f502d9",
+     "detail": "t6fa95d0d4f",
+     "url": "",
+     "is_mine": false
+    },
+    {
+     "team_id": "t4f13f261dd",
+     "name": "t9891563a5b",
+     "detail": "teb0b6bedfc",
+     "url": "",
+     "is_mine": false
+    },
+    {
+     "team_id": "td39121610a",
+     "name": "taaefa853fb",
+     "detail": "tad88868ed6",
+     "url": "",
+     "is_mine": false
+    }
+   ]
+  },
+  {
+   "endpoint": "league.needs",
+   "status": 200,
+   "body": [
+    {
+     "team_id": "t9040ae851f",
+     "team": "t0f77fdb6ff",
+     "is_mine": true,
+     "format": "points",
+     "weak": [],
+     "spare": [
+      "t89ca36dbd8",
+      "t21c4421ca0",
+      "t114d9e033f"
+     ],
+     "fewer_wins": [],
+     "crunch": [
+      {
+       "player_id": "t5ef4832cf5",
+       "name": "t7757a71540",
+       "detail": "t90de106541"
+      }
+     ]
+    },
+    {
+     "team_id": "t2c375314e6",
+     "team": "tb0d039e211",
+     "is_mine": false,
+     "format": "points",
+     "weak": [],
+     "spare": [
+      "t89ca36dbd8",
+      "t3a7c2a19e3"
+     ],
+     "fewer_wins": [],
+     "crunch": []
+    },
+    {
+     "team_id": "t703869e7fb",
+     "team": "t7d0b6f31d4",
+     "is_mine": false,
+     "format": "points",
+     "weak": [
+      "t114d9e033f",
+      "te3c3a9a824",
+      "t21c4421ca0"
+     ],
+     "spare": [
+      "t89ca36dbd8"
+     ],
+     "fewer_wins": [],
+     "crunch": []
+    },
+    {
+     "team_id": "td39121610a",
+     "team": "taaefa853fb",
+     "is_mine": false,
+     "format": "points",
+     "weak": [
+      "t89ca36dbd8",
+      "t3a7c2a19e3"
+     ],
+     "spare": [
+      "te3c3a9a824"
+     ],
+     "fewer_wins": [],
+     "crunch": []
+    },
+    {
+     "team_id": "t906ef5c736",
+     "team": "tb354aabd78",
+     "is_mine": false,
+     "format": "points",
+     "weak": [
+      "t114d9e033f",
+      "t1f455ca6ae",
+      "t89ca36dbd8"
+     ],
+     "spare": [
+      "te3c3a9a824"
+     ],
+     "fewer_wins": [],
+     "crunch": [
+      {
+       "player_id": "tc1741b096e",
+       "name": "ta251c7dcb2",
+       "detail": "t90de106541"
+      }
+     ]
+    },
+    {
+     "team_id": "t1d26f722ce",
+     "team": "t1d5430360a",
+     "is_mine": false,
+     "format": "points",
+     "weak": [
+      "t3a7c2a19e3",
+      "t1f455ca6ae"
+     ],
+     "spare": [
+      "t89ca36dbd8"
+     ],
+     "fewer_wins": [],
+     "crunch": []
+    }
+   ]
+  },
+  {
+   "endpoint": "league.managers",
+   "status": 200,
+   "body": {
+    "profiles": [
+     {
+      "team": "tb0d039e211",
+      "team_id": "t2c375314e6",
+      "is_mine": false,
+      "trades": 4,
+      "adds": 43,
+      "adds_per_week": 3.07,
+      "days_between_adds": 3.6,
+      "style": "dealer",
+      "partners": [
+       {
+        "team": "t9891563a5b",
+        "trades": 1
+       },
+       {
+        "team": "t0f77fdb6ff",
+        "trades": 1
+       },
+       {
+        "team": "tb354aabd78",
+        "trades": 1
+       },
+       {
+        "team": "tf61ac44a1a",
+        "trades": 1
+       }
+      ]
+     },
+     {
+      "team": "t0f77fdb6ff",
+      "team_id": "t9040ae851f",
+      "is_mine": true,
+      "trades": 3,
+      "adds": 36,
+      "adds_per_week": 2.57,
+      "days_between_adds": 3.5,
+      "style": "dealer",
+      "partners": [
+       {
+        "team": "t9891563a5b",
+        "trades": 2
+       },
+       {
+        "team": "tb0d039e211",
+        "trades": 1
+       }
+      ]
+     },
+     {
+      "team": "t9891563a5b",
+      "team_id": "t4f13f261dd",
+      "is_mine": false,
+      "trades": 3,
+      "adds": 24,
+      "adds_per_week": 1.71,
+      "days_between_adds": 3.5,
+      "style": "dealer",
+      "partners": [
+       {
+        "team": "t0f77fdb6ff",
+        "trades": 2
+       },
+       {
+        "team": "tb0d039e211",
+        "trades": 1
+       }
+      ]
+     },
+     {
+      "team": "tf61ac44a1a",
+      "team_id": "td38fd47898",
+      "is_mine": false,
+      "trades": 1,
+      "adds": 23,
+      "adds_per_week": 1.64,
+      "days_between_adds": 5.5,
+      "style": "streamer",
+      "partners": [
+       {
+        "team": "tb0d039e211",
+        "trades": 1
+       }
+      ]
+     },
+     {
+      "team": "tb354aabd78",
+      "team_id": "t906ef5c736",
+      "is_mine": false,
+      "trades": 1,
+      "adds": 3,
+      "adds_per_week": 0.21,
+      "days_between_adds": 14.1,
+      "style": "holder",
+      "partners": [
+       {
+        "team": "tb0d039e211",
+        "trades": 1
+       }
+      ]
+     },
+     {
+      "team": "t22759f2e80",
+      "team_id": "taa02575fa8",
+      "is_mine": false,
+      "trades": 0,
+      "adds": 21,
+      "adds_per_week": 1.5,
+      "days_between_adds": 5.1,
+      "style": "streamer",
+      "partners": []
+     }
+    ],
+    "weeks": 14,
+    "dealer_trades": 2,
+    "streamer_adds": 1.14,
+    "beat_share": 0.7,
+    "bids": [
+     {
+      "position": "te3c3a9a824",
+      "bids": 33,
+      "median": 3.0,
+      "top": 14,
+      "suggested": 7,
+      "beats": 0.76,
+      "pooled": false
+     },
+     {
+      "position": "t89ca36dbd8",
+      "bids": 21,
+      "median": 4.0,
+      "top": 40,
+      "suggested": 9,
+      "beats": 0.71,
+      "pooled": false
+     },
+     {
+      "position": "t3a7c2a19e3",
+      "bids": 17,
+      "median": 1.0,
+      "top": 7,
+      "suggested": 2,
+      "beats": 0.71,
+      "pooled": false
+     },
+     {
+      "position": "t1f455ca6ae",
+      "bids": 10,
+      "median": 2.5,
+      "top": 15,
+      "suggested": 6,
+      "beats": 0.8,
+      "pooled": false
+     },
+     {
+      "position": "t114d9e033f",
+      "bids": 9,
+      "median": 7.0,
+      "top": 13,
+      "suggested": 11,
+      "beats": 0.89,
+      "pooled": false
+     },
+     {
+      "position": "t21c4421ca0",
+      "bids": 5,
+      "median": 1.0,
+      "top": 5,
+      "suggested": 6,
+      "beats": 1.0,
+      "pooled": false
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "league.outlook",
+   "status": 200,
+   "body": {
+    "usual": 133.86,
+    "measure": "proj",
+    "weeks": [
+     {
+      "week": 15,
+      "points": 132.0,
+      "missing": [],
+      "short_by": 1.8600000000000136,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     },
+     {
+      "week": 16,
+      "points": 134.62,
+      "missing": [],
+      "short_by": -0.7599999999999909,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     },
+     {
+      "week": 17,
+      "points": 133.55,
+      "missing": [],
+      "short_by": 0.3100000000000023,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     },
+     {
+      "week": 18,
+      "points": 134.17,
+      "missing": [],
+      "short_by": -0.30999999999997385,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     }
+    ],
+    "run_weeks": [],
+    "runs": [],
+    "clear": 0,
+    "warnings": []
+   }
+  },
+  {
+   "endpoint": "players.trends",
+   "status": 200,
+   "body": {
+    "recent": "tf01a34afe6",
+    "season": "t6903e8454a",
+    "trends": [
+     {
+      "player_id": "t9f3ca12831",
+      "name": "t9d8edd8957",
+      "position": "te3c3a9a824",
+      "team": "tec64b92263",
+      "status": "",
+      "held": "free",
+      "games": 3,
+      "measures": [
+       {
+        "label": "t9064a15ff3",
+        "recent": 0.880246913580247,
+        "season": 0.43444000533257016,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.08333333333333333,
+         0.08641975308641975,
+         0.49382716049382713,
+         0.49056603773584906,
+         0.7428571428571429,
+         0.9629629629629629
+        ]
+       },
+       {
+        "label": "t9cb10d0896",
+        "recent": 0.15407208283552368,
+        "season": 0.05806693725938447,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.0,
+         0.0,
+         0.024390243902439025,
+         0.034482758620689655,
+         0.11764705882352941,
+         0.16129032258064516
+        ]
+       },
+       {
+        "label": "tb87b5432ea",
+        "recent": 3.0,
+        "season": 1.0,
+        "way": "flat",
+        "percent": false,
+        "run": [
+         0.0,
+         0.0,
+         1.0,
+         0.0,
+         1.0,
+         4.0
+        ]
+       }
+      ],
+      "rising": true,
+      "breakout": true,
+      "lift": 1.55983916844289,
+      "reason": {
+       "direction": "boosted",
+       "teammates": [
+        {
+         "name": "t3360a8b5fd",
+         "player_id": "t942c9ff2bb",
+         "position": "te3c3a9a824",
+         "status": "t27554189cd",
+         "expected_return": {
+          "day": "2027-02-15",
+          "firm": true,
+          "source": "tb6c14321c8",
+          "status": "tbff1ebdb8b",
+          "word": "t46ff407be2",
+          "as_of": "2026-11-10",
+          "url": "t08f92187fb"
+         }
+        }
+       ],
+       "back": false,
+       "measure": "t17d5b79af2",
+       "without": 5.375,
+       "games": 4,
+       "alongside": 0.5285714285714286,
+       "alongside_games": 7,
+       "label": "t497641de9a",
+       "figures": "t153d95a996",
+       "tone": "good"
+      },
+      "new_starter": true,
+      "start_source": "inferred"
+     },
+     {
+      "player_id": "tdf141bbfca",
+      "name": "te7c7d9d066",
+      "position": "te3c3a9a824",
+      "team": "tec64b92263",
+      "status": "t27554189cd",
+      "held": "free",
+      "games": 3,
+      "measures": [
+       {
+        "label": "t9064a15ff3",
+        "recent": 0.5679998872540729,
+        "season": 0.26982350743490724,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.05333333333333334,
+         0.04,
+         0.04597701149425287,
+         0.045454545454545456,
+         0.5342465753424658,
+         0.5277777777777778
+        ]
+       },
+       {
+        "label": "t9cb10d0896",
+        "recent": 0.12559094784158722,
+        "season": 0.056681834789251664,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.0,
+         0.0,
+         0.02,
+         0.0,
+         0.15217391304347827,
+         0.08823529411764706
+        ]
+       },
+       {
+        "label": "tb87b5432ea",
+        "recent": 1.6666666666666667,
+        "season": 0.7142857142857143,
+        "way": "flat",
+        "percent": false,
+        "run": [
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         2.0,
+         2.0
+        ]
+       }
+      ],
+      "rising": true,
+      "breakout": true,
+      "lift": 1.2180434722131823,
+      "reason": null,
+      "new_starter": true,
+      "start_source": "inferred"
+     },
+     {
+      "player_id": "t2393307229",
+      "name": "t168bb4467e",
+      "position": "te3c3a9a824",
+      "team": "t1392422f92",
+      "status": "t27554189cd",
+      "held": "rival",
+      "games": 3,
+      "measures": [
+       {
+        "label": "t9064a15ff3",
+        "recent": 0.8909447531873161,
+        "season": 0.3989652137482738,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.125,
+         0.1746031746031746,
+         0.17391304347826086,
+         0.20634920634920634,
+         0.8181818181818182,
+         0.9473684210526315
+        ]
+       },
+       {
+        "label": "t9cb10d0896",
+        "recent": 0.18655083655083657,
+        "season": 0.08727658566368245,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.03571428571428571,
+         0.11428571428571428,
+         0.0,
+         0.03225806451612903,
+         0.15384615384615385,
+         0.08108108108108109
+        ]
+       },
+       {
+        "label": "tb87b5432ea",
+        "recent": 5.666666666666667,
+        "season": 2.5454545454545454,
+        "way": "flat",
+        "percent": false,
+        "run": [
+         1.0,
+         3.0,
+         0.0,
+         0.0,
+         5.0,
+         3.0
+        ]
+       }
+      ],
+      "rising": true,
+      "breakout": true,
+      "lift": 1.1989321942205802,
+      "reason": {
+       "direction": "boosted",
+       "teammates": [
+        {
+         "name": "t068aa71d65",
+         "player_id": "tba1c40c2f1",
+         "position": "te3c3a9a824",
+         "status": "t27554189cd",
+         "expected_return": {
+          "day": "2027-02-15",
+          "firm": true,
+          "source": "tb6c14321c8",
+          "status": "tbff1ebdb8b",
+          "word": "t588914759a",
+          "as_of": "2026-11-18",
+          "url": "t307738a3be"
+         }
+        }
+       ],
+       "back": false,
+       "measure": "t17d5b79af2",
+       "without": 11.100000000000001,
+       "games": 2,
+       "alongside": 3.2777777777777777,
+       "alongside_games": 9,
+       "label": "t1ecf83ae93",
+       "figures": "tb7acb7c184",
+       "tone": "good"
+      },
+      "new_starter": true,
+      "start_source": "inferred"
+     },
+     {
+      "player_id": "t13d1732710",
+      "name": "t58e3cc446b",
+      "position": "te3c3a9a824",
+      "team": "tf82c309e77",
+      "status": "",
+      "held": "free",
+      "games": 3,
+      "measures": [
+       {
+        "label": "t9064a15ff3",
+        "recent": 0.5521283385703063,
+        "season": 0.41656655335858306,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.6619718309859155,
+         0.06779661016949153,
+         0.03773584905660377,
+         0.125,
+         0.855072463768116,
+         0.7164179104477612
+        ]
+       },
+       {
+        "label": "t9cb10d0896",
+        "recent": 0.13056904335974104,
+        "season": 0.07398106996160506,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.10344827586206896,
+         0.041666666666666664,
+         0.0,
+         0.0,
+         0.16666666666666666,
+         0.27906976744186046
+        ]
+       },
+       {
+        "label": "tb87b5432ea",
+        "recent": 3.6666666666666665,
+        "season": 1.5454545454545454,
+        "way": "flat",
+        "percent": false,
+        "run": [
+         2.0,
+         0.0,
+         0.0,
+         0.0,
+         3.0,
+         6.0
+        ]
+       }
+      ],
+      "rising": true,
+      "breakout": true,
+      "lift": 0.8209578359207027,
+      "reason": null,
+      "new_starter": false,
+      "start_source": "inferred"
+     },
+     {
+      "player_id": "t83064fe940",
+      "name": "taebae95c12",
+      "position": "t89ca36dbd8",
+      "team": "t6346a2e3cd",
+      "status": "",
+      "held": "rival",
+      "games": 3,
+      "measures": [
+       {
+        "label": "t9064a15ff3",
+        "recent": 0.6956454391906229,
+        "season": 0.40641091732092516,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.2682926829268293,
+         0.27586206896551724,
+         0.4444444444444444,
+         0.3148148148148148,
+         0.36,
+         0.5131578947368421
+        ]
+       },
+       {
+        "label": "t9cb10d0896",
+        "recent": 0.13064713064713065,
+        "season": 0.06722872490296596,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.07407407407407407,
+         0.0625,
+         0.034482758620689655,
+         0.04,
+         0.04878048780487805,
+         0.15384615384615385
+        ]
+       },
+       {
+        "label": "tb87b5432ea",
+        "recent": 25.0,
+        "season": 14.25,
+        "way": "up",
+        "percent": false,
+        "run": [
+         8.0,
+         11.0,
+         18.0,
+         11.0,
+         11.0,
+         20.0
+        ]
+       }
+      ],
+      "rising": true,
+      "breakout": true,
+      "lift": 0.8031296714354167,
+      "reason": null,
+      "new_starter": true,
+      "start_source": "inferred"
+     },
+     {
+      "player_id": "tea6d5bd86d",
+      "name": "ta2b6836972",
+      "position": "te3c3a9a824",
+      "team": "t6346a2e3cd",
+      "status": "",
+      "held": "mine",
+      "games": 3,
+      "measures": [
+       {
+        "label": "t9064a15ff3",
+        "recent": 0.8178477155637037,
+        "season": 0.5270831506451407,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.07317073170731707,
+         0.46551724137931033,
+         0.4305555555555556,
+         0.5,
+         0.44,
+         0.631578947368421
+        ]
+       },
+       {
+        "label": "t9cb10d0896",
+        "recent": 0.19413919413919412,
+        "season": 0.10007354977416603,
+        "way": "up",
+        "percent": true,
+        "run": [
+         0.0,
+         0.09375,
+         0.06896551724137931,
+         0.08,
+         0.04878048780487805,
+         0.15384615384615385
+        ]
+       },
+       {
+        "label": "tb87b5432ea",
+        "recent": 3.3333333333333335,
+        "season": 1.75,
+        "way": "flat",
+        "percent": false,
+        "run": [
+         0.0,
+         2.0,
+         1.0,
+         0.0,
+         2.0,
+         3.0
+        ]
+       }
+      ],
+      "rising": true,
+      "breakout": true,
+      "lift": 0.7987917946040284,
+      "reason": {
+       "direction": "boosted",
+       "teammates": [
+        {
+         "name": "t1b455f188e",
+         "player_id": "t9f119bdf9d",
+         "position": "te3c3a9a824",
+         "status": "t27554189cd",
+         "expected_return": {
+          "day": "2026-12-20",
+          "firm": true,
+          "source": "tb6c14321c8",
+          "status": "tbff1ebdb8b",
+          "word": "t39fbfb5112",
+          "as_of": "2026-12-07",
+          "url": "tefc81f1576"
+         }
+        }
+       ],
+       "back": false,
+       "measure": "t17d5b79af2",
+       "without": 5.8,
+       "games": 6,
+       "alongside": 4.45,
+       "alongside_games": 6,
+       "label": "t524a6d67a8",
+       "figures": "t7648346adf",
+       "tone": "good"
+      },
+      "new_starter": true,
+      "start_source": "inferred"
+     }
+    ],
+    "wire_rising": 24,
+    "wire_breakouts": 6,
+    "watchable": true
+   }
+  },
+  {
+   "endpoint": "week.current",
+   "status": 200,
+   "body": {
+    "headline": [
+     {
+      "label": "tad616c24a6",
+      "value": "t1c2b696131",
+      "tone": "good",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ],
+    "mine": {
+     "name": "tb0b7bbdaee",
+     "record": "t4f7e0257e6",
+     "detail": "",
+     "points": "t0410fd049a",
+     "lineup": [
+      {
+       "player_id": "t293b4e882f",
+       "slot": "t114d9e033f",
+       "player": "tb9e9d1ac45",
+       "mark": "",
+       "detail": "t4471432207",
+       "value": "t4334109754",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T01:20:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tf41a5c89f7",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 6.8,
+        "median": 18.5,
+        "ceiling": 35.8,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "taf19815d49",
+       "slot": "t89ca36dbd8",
+       "player": "tc6461813dc",
+       "mark": "",
+       "detail": "tc44c305796",
+       "value": "tead8840dc8",
+       "tone": "warning",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tfba2c01cda",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 19.5,
+        "ceiling": 44.9,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "te1531c674f",
+       "slot": "t89ca36dbd8",
+       "player": "td161d98a08",
+       "mark": "",
+       "detail": "t38ff9020a1",
+       "value": "teb506cb902",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "ta7b082dbe1",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 2.6,
+        "median": 12.4,
+        "ceiling": 25.8,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t10400d4024",
+       "slot": "te3c3a9a824",
+       "player": "t3fdc1934fa",
+       "mark": "",
+       "detail": "t2fa5e6521e",
+       "value": "t514dc41a3c",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T01:20:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t021e450dc5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 4.9,
+        "median": 13.7,
+        "ceiling": 28.2,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t091a956c98",
+       "slot": "te3c3a9a824",
+       "player": "t1434cca10a",
+       "mark": "",
+       "detail": "t650bca5433",
+       "value": "t43fce8442c",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t0068b385fa",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 3.0,
+        "median": 11.6,
+        "ceiling": 23.2,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t95b53c6532",
+       "slot": "t1f455ca6ae",
+       "player": "t310694a255",
+       "mark": "",
+       "detail": "t73ba93f428",
+       "value": "t8de894d20f",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t74ab424162",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 2.5,
+        "median": 9.1,
+        "ceiling": 20.3,
+        "games": 1,
+        "unit": ""
+       }
+      }
+     ],
+     "bench": [
+      {
+       "player_id": "tf032cbc0b4",
+       "slot": "",
+       "player": "t9f1f522cb9",
+       "mark": "",
+       "detail": "tfbeb16043f",
+       "value": "t06a4613c6d",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t6e68d59d81",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 3.1,
+        "median": 8.3,
+        "ceiling": 16.3,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "tea6d5bd86d",
+       "slot": "",
+       "player": "ta2b6836972",
+       "mark": "",
+       "detail": "t690281432f",
+       "value": "ta73f14db8c",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T21:25:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "td0ed3f14dc",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 2.0,
+        "median": 7.8,
+        "ceiling": 18.0,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "tc0c1e82bda",
+       "slot": "",
+       "player": "t8032a4bb8a",
+       "mark": "",
+       "detail": "t8ba04bc184",
+       "value": "t34fb6ede7e",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tc6e44ba0d6",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.8,
+        "median": 5.9,
+        "ceiling": 15.6,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "tc2305aa29c",
+       "slot": "",
+       "player": "t1b5ea88a14",
+       "mark": "",
+       "detail": "t6f20629b73",
+       "value": "tea9c160114",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tf5c1547d54",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.3,
+        "median": 4.4,
+        "ceiling": 10.1,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t1ec807c059",
+       "slot": "",
+       "player": "t21a4e7f1ad",
+       "mark": "",
+       "detail": "te65ab09ee5",
+       "value": "tf6e069c249",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T21:25:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t48208d536b",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.0,
+        "median": 3.6,
+        "ceiling": 8.0,
+        "games": 1,
+        "unit": ""
+       }
+      }
+     ],
+     "open_spots": 0,
+     "reserve": [
+      {
+       "player_id": "t5ef4832cf5",
+       "slot": "",
+       "player": "t7757a71540",
+       "mark": "",
+       "detail": "t6f20629b73",
+       "value": "t1e93c2e210",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tc3bb6643f2",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      }
+     ],
+     "starts_left": null
+    },
+    "opponent": {
+     "name": "t9891563a5b",
+     "record": "tb571f8d463",
+     "detail": "",
+     "points": "t77d3bfc014",
+     "lineup": [
+      {
+       "player_id": "ted0df2a042",
+       "slot": "t114d9e033f",
+       "player": "teea70bb0c7",
+       "mark": "",
+       "detail": "tc44c305796",
+       "value": "tf915cb9746",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tf68d7fb787",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 7.4,
+        "median": 18.4,
+        "ceiling": 32.7,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "taab2fa5600",
+       "slot": "t89ca36dbd8",
+       "player": "t43fd8252c6",
+       "mark": "",
+       "detail": "t4a5521d240",
+       "value": "t575255f045",
+       "tone": "warning",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "te249e5993e",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 6.9,
+        "ceiling": 18.5,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t7e7abf624a",
+       "slot": "t89ca36dbd8",
+       "player": "t874098af4d",
+       "mark": "",
+       "detail": "t650bca5433",
+       "value": "t143829bd35",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t0186083c17",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 3.7,
+        "median": 8.9,
+        "ceiling": 17.9,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t41b75f0f87",
+       "slot": "te3c3a9a824",
+       "player": "t9c80d92b3e",
+       "mark": "",
+       "detail": "t9b5e3ff21e",
+       "value": "t1e93c2e210",
+       "tone": "warning",
+       "today": "",
+       "idle": false,
+       "kickoff": null,
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tc3bb6643f2",
+       "games_left": 0,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 0.0,
+        "ceiling": 0.0,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "tb9ecd1d0fb",
+       "slot": "te3c3a9a824",
+       "player": "td6fd3a6bde",
+       "mark": "",
+       "detail": "tc43c570089",
+       "value": "t6642c9d4c7",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T21:25:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tc3e70a646c",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 4.9,
+        "median": 12.5,
+        "ceiling": 27.7,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "t708f938996",
+       "slot": "t1f455ca6ae",
+       "player": "t5085da835a",
+       "mark": "",
+       "detail": "t1787ff3a87",
+       "value": "tc21dba6623",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t077c489a73",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 3.8,
+        "median": 10.7,
+        "ceiling": 25.5,
+        "games": 1,
+        "unit": ""
+       }
+      }
+     ],
+     "bench": [
+      {
+       "player_id": "t93642af0d1",
+       "slot": "",
+       "player": "td4e30681a3",
+       "mark": "",
+       "detail": "t60528b510d",
+       "value": "t45d11a630b",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t1a4c3a745a",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "td3547de4fb",
+       "slot": "",
+       "player": "tb30450ab6e",
+       "mark": "",
+       "detail": "t6fc2692066",
+       "value": "t4e724d0792",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-11T01:15:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "t788e3f2ed9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "t46805333e0",
+       "slot": "",
+       "player": "td0d9f6bc06",
+       "mark": "",
+       "detail": "t37262fe956",
+       "value": "t35ddc2475e",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-15T01:15:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "ta72a3bc7b8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "tc3ddeae0e9",
+       "slot": "",
+       "player": "t3d3b7bf9d5",
+       "mark": "",
+       "detail": "tfd2aa49c13",
+       "value": "tdc82249e16",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T01:20:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "te352a210b1",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "t884c695842",
+       "slot": "",
+       "player": "td754ba807e",
+       "mark": "",
+       "detail": "ta3403bf850",
+       "value": "t8d46dd978d",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T18:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "tdcb059553d",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      }
+     ],
+     "open_spots": 0,
+     "reserve": [],
+     "starts_left": null
+    },
+    "actions": [],
+    "budget": [
+     {
+      "kind": "faab",
+      "amount": 4,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [],
+      "label": "t0526e5d68d",
+      "tone": "neutral"
+     },
+     {
+      "kind": "priority",
+      "amount": 14,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [],
+      "label": "t39e13ef1e4",
+      "tone": "neutral"
+     }
+    ],
+    "fixtures": [],
+    "boosts": null,
+    "window": "t7d59e4f83a",
+    "categories": [],
+    "contest": {
+     "format": "points",
+     "win": 0.7631,
+     "margin": {
+      "low": -20.1,
+      "median": 25.6,
+      "high": 73.7
+     },
+     "lines": [],
+     "moves": [],
+     "games_mine": 9,
+     "games_theirs": 8
+    },
+    "weeks": {
+     "week": 14,
+     "current": 14,
+     "first": 1,
+     "last": 17
+    },
+    "result": null,
+    "bracket": {
+     "round": "t18536d0443",
+     "standing": "playing",
+     "consolation": false,
+     "note": ""
+    },
+    "days": null
+   }
+  },
+  {
+   "endpoint": "week.schedule",
+   "status": 200,
+   "body": {
+    "period": "t79a7f9a7b6",
+    "periods": [
+     {
+      "key": "td9f8f56921",
+      "label": "tb82d0436c1",
+      "title": "te8eab5d741",
+      "mark": "t5d6417973b",
+      "off": false,
+      "yours": null,
+      "theirs": null,
+      "open": null,
+      "fits": [],
+      "facing": "t9891563a5b",
+      "against": {
+       "t21f096d409": 1,
+       "t62e0ce866c": 1,
+       "ta6ebdea722": 2,
+       "t676b35040c": 1,
+       "t481c6bf262": 1,
+       "tf82c309e77": 1
+      }
+     },
+     {
+      "key": "tcc79b59b46",
+      "label": "t74aed54dcf",
+      "title": "t60d96e94c1",
+      "mark": "t5d6417973b",
+      "off": false,
+      "yours": null,
+      "theirs": null,
+      "open": null,
+      "fits": [],
+      "facing": "",
+      "against": {}
+     },
+     {
+      "key": "t208b476b8a",
+      "label": "t54041e0df3",
+      "title": "t0d8bd90f59",
+      "mark": "t5d6417973b",
+      "off": false,
+      "yours": null,
+      "theirs": null,
+      "open": null,
+      "fits": [],
+      "facing": "",
+      "against": {}
+     },
+     {
+      "key": "t99cc2baed5",
+      "label": "te8922f5cf8",
+      "title": "tf7965ba23a",
+      "mark": "t5d6417973b",
+      "off": false,
+      "yours": null,
+      "theirs": null,
+      "open": null,
+      "fits": [],
+      "facing": "",
+      "against": {}
+     }
+    ],
+    "rows": [
+     {
+      "club": "tec64b92263",
+      "yours": 0,
+      "theirs": 0,
+      "games": [
+       [],
+       [
+        {
+         "opponent": "t4d944a7efb",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 12,
+           "scale": 32,
+           "detail": "t5a02104833",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 14,
+           "scale": 32,
+           "detail": "t6358a35194",
+           "tone": "good"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 8,
+           "scale": 32,
+           "detail": "tda4f788176",
+           "tone": "good"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 29,
+           "scale": 32,
+           "detail": "t1deea7aa66",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 9,
+           "scale": 32,
+           "detail": "t7e20ea6e21",
+           "tone": "good"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tcdd8c54232",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 15,
+           "scale": 32,
+           "detail": "td4ade2bcde",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t252d7298ef",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 4,
+           "scale": 32,
+           "detail": "t575cfa05c5",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 21,
+           "scale": 32,
+           "detail": "t7d9a8ca67c",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 19,
+           "scale": 32,
+           "detail": "tb4044b119b",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "t6f7ab5829d",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 5,
+           "scale": 32,
+           "detail": "t923548a049",
+           "tone": "good"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 4,
+           "scale": 32,
+           "detail": "t71513d33fc",
+           "tone": "good"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 6,
+           "scale": 32,
+           "detail": "tfa5245bd3e",
+           "tone": "good"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 6,
+           "scale": 32,
+           "detail": "ted33b6377f",
+           "tone": "good"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 4,
+           "scale": 32,
+           "detail": "tb6e380f5a6",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ]
+      ],
+      "figures": {
+       "t071895427b": 1
+      },
+      "run": {
+       "label": "t5053ad76f6",
+       "value": "t11ea4a8c00",
+       "tone": "good",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     },
+     {
+      "club": "t8c8e0e8c99",
+      "yours": 0,
+      "theirs": 0,
+      "games": [
+       [
+        {
+         "opponent": "tc50a1e21bc",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 23,
+           "scale": 32,
+           "detail": "t746c485550",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 26,
+           "scale": 32,
+           "detail": "t928ac6e59f",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 25,
+           "scale": 32,
+           "detail": "t44f42d7c76",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 23,
+           "scale": 32,
+           "detail": "tb49695afdd",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 17,
+           "scale": 32,
+           "detail": "t4f4927ac0f",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "t3bdf35115f",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 18,
+           "scale": 32,
+           "detail": "tff6cb196c6",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 7,
+           "scale": 32,
+           "detail": "t69b8f87c11",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 13,
+           "scale": 32,
+           "detail": "tc56da6b1f4",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 17,
+           "scale": 32,
+           "detail": "t09f62ab96e",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 2,
+           "scale": 32,
+           "detail": "t0a5faf6062",
+           "tone": "good"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tf4f339212d",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 17,
+           "scale": 32,
+           "detail": "t5fda435d23",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 29,
+           "scale": 32,
+           "detail": "tb3dd437cee",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 31,
+           "scale": 32,
+           "detail": "tfd93b192b6",
+           "tone": "warning"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 28,
+           "scale": 32,
+           "detail": "t60b045479e",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 11,
+           "scale": 32,
+           "detail": "t47e1315d2f",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tcdd8c54232",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 15,
+           "scale": 32,
+           "detail": "td4ade2bcde",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t252d7298ef",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 4,
+           "scale": 32,
+           "detail": "t575cfa05c5",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 21,
+           "scale": 32,
+           "detail": "t7d9a8ca67c",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 19,
+           "scale": 32,
+           "detail": "tb4044b119b",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ]
+      ],
+      "figures": {
+       "t071895427b": 0
+      },
+      "run": {
+       "label": "t5053ad76f6",
+       "value": "t2a8d1fbf4e",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     },
+     {
+      "club": "tc0e06b35a8",
+      "yours": 0,
+      "theirs": 0,
+      "games": [
+       [
+        {
+         "opponent": "tf4f339212d",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 17,
+           "scale": 32,
+           "detail": "t880e09f6b5",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 29,
+           "scale": 32,
+           "detail": "t459bddc4b8",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 31,
+           "scale": 32,
+           "detail": "ta8b62e8bc3",
+           "tone": "warning"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 28,
+           "scale": 32,
+           "detail": "t15ba3fc827",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 11,
+           "scale": 32,
+           "detail": "t6855000d00",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tc3da8db47d",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 22,
+           "scale": 32,
+           "detail": "t2fbf5a73d1",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 30,
+           "scale": 32,
+           "detail": "t044abbbf76",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 14,
+           "scale": 32,
+           "detail": "t219c258ade",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 25,
+           "scale": 32,
+           "detail": "t51f9d44f4c",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 20,
+           "scale": 32,
+           "detail": "ta8d529993e",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tc50a1e21bc",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 23,
+           "scale": 32,
+           "detail": "t0697131904",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 26,
+           "scale": 32,
+           "detail": "t6f711cfa8a",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 25,
+           "scale": 32,
+           "detail": "tc9f311f851",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 23,
+           "scale": 32,
+           "detail": "ted9e21268c",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 17,
+           "scale": 32,
+           "detail": "t0120969714",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "ta2a27e0794",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 20,
+           "scale": 32,
+           "detail": "t55f2833552",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 8,
+           "scale": 32,
+           "detail": "td94827cc06",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 18,
+           "scale": 32,
+           "detail": "tb9cfb23a77",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 13,
+           "scale": 32,
+           "detail": "t1a523338c2",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 6,
+           "scale": 32,
+           "detail": "t80125fdd9c",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ]
+      ],
+      "figures": {
+       "t071895427b": 0
+      },
+      "run": {
+       "label": "t5053ad76f6",
+       "value": "t2a8d1fbf4e",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     },
+     {
+      "club": "tc3ddeae0e9",
+      "yours": 1,
+      "theirs": 0,
+      "games": [
+       [
+        {
+         "opponent": "td14f6faf4c",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t57f81cae1e",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 25,
+           "scale": 32,
+           "detail": "t2a794a5d03",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 7,
+           "scale": 32,
+           "detail": "t3084eb94ec",
+           "tone": "good"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 14,
+           "scale": 32,
+           "detail": "t23eef16e55",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 30,
+           "scale": 32,
+           "detail": "te39741f487",
+           "tone": "warning"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "t0466445bfb",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 27,
+           "scale": 32,
+           "detail": "ta218bf7149",
+           "tone": "warning"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 12,
+           "scale": 32,
+           "detail": "t81cc769043",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 17,
+           "scale": 32,
+           "detail": "t22b21c828f",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 27,
+           "scale": 32,
+           "detail": "t05682270be",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 24,
+           "scale": 32,
+           "detail": "t3195e25ccf",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tc85090e271",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 21,
+           "scale": 32,
+           "detail": "t16d7cfd8ca",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 19,
+           "scale": 32,
+           "detail": "t17ee9c82b0",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 24,
+           "scale": 32,
+           "detail": "td03ed905c6",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 19,
+           "scale": 32,
+           "detail": "td7f568d4c1",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 13,
+           "scale": 32,
+           "detail": "t644dba87ca",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "t21f096d409",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 13,
+           "scale": 32,
+           "detail": "t4f6c6a217b",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 22,
+           "scale": 32,
+           "detail": "t01fa0bc5cf",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 11,
+           "scale": 32,
+           "detail": "ta137bbb326",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 22,
+           "scale": 32,
+           "detail": "t42b980476f",
+           "tone": "good"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t9b6851b259",
+           "tone": "warning"
+          }
+         ]
+        }
+       ]
+      ],
+      "figures": {
+       "t071895427b": 0
+      },
+      "run": {
+       "label": "t5053ad76f6",
+       "value": "t2a8d1fbf4e",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     },
+     {
+      "club": "te0059fe166",
+      "yours": 0,
+      "theirs": 0,
+      "games": [
+       [
+        {
+         "opponent": "tcdd8c54232",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 15,
+           "scale": 32,
+           "detail": "t57dd58798f",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t985e72c1e7",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 4,
+           "scale": 32,
+           "detail": "tb0edd51013",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 21,
+           "scale": 32,
+           "detail": "ted464b750e",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 19,
+           "scale": 32,
+           "detail": "ted288de6df",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "ta2a27e0794",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 20,
+           "scale": 32,
+           "detail": "t55f2833552",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 8,
+           "scale": 32,
+           "detail": "td94827cc06",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 18,
+           "scale": 32,
+           "detail": "tb9cfb23a77",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 13,
+           "scale": 32,
+           "detail": "t1a523338c2",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 6,
+           "scale": 32,
+           "detail": "t80125fdd9c",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tc3da8db47d",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 22,
+           "scale": 32,
+           "detail": "t2fbf5a73d1",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 30,
+           "scale": 32,
+           "detail": "t044abbbf76",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 14,
+           "scale": 32,
+           "detail": "t219c258ade",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 25,
+           "scale": 32,
+           "detail": "t51f9d44f4c",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 20,
+           "scale": 32,
+           "detail": "ta8d529993e",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "t4a0f791bdb",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 32,
+           "scale": 32,
+           "detail": "ta4117deeeb",
+           "tone": "warning"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 32,
+           "scale": 32,
+           "detail": "t4daca8f633",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 30,
+           "scale": 32,
+           "detail": "tbd0a58712b",
+           "tone": "warning"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 32,
+           "scale": 32,
+           "detail": "td3e909cf8d",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 31,
+           "scale": 32,
+           "detail": "te1087e7c2f",
+           "tone": "warning"
+          }
+         ]
+        }
+       ]
+      ],
+      "figures": {
+       "t071895427b": 0
+      },
+      "run": {
+       "label": "t5053ad76f6",
+       "value": "te40b8e59da",
+       "tone": "warning",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     },
+     {
+      "club": "t0466445bfb",
+      "yours": 0,
+      "theirs": 0,
+      "games": [
+       [
+        {
+         "opponent": "t21f096d409",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 13,
+           "scale": 32,
+           "detail": "tb88d7845c9",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 22,
+           "scale": 32,
+           "detail": "tcc5ce32e0a",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 11,
+           "scale": 32,
+           "detail": "t1c3bb25a17",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 22,
+           "scale": 32,
+           "detail": "te26d2751b3",
+           "tone": "good"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t252d6e8af5",
+           "tone": "warning"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "tc3ddeae0e9",
+         "home": false,
+         "strength": [
+          {
+           "position": "",
+           "rank": 26,
+           "scale": 32,
+           "detail": "tbbb5b8c7dc",
+           "tone": "warning"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 24,
+           "scale": 32,
+           "detail": "tdc8d646f01",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 22,
+           "scale": 32,
+           "detail": "ta053aa63dd",
+           "tone": "warning"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t69320f2867",
+           "tone": "warning"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 22,
+           "scale": 32,
+           "detail": "t7b6a733dab",
+           "tone": "neutral"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "td14f6faf4c",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 16,
+           "scale": 32,
+           "detail": "td8398bef50",
+           "tone": "neutral"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 25,
+           "scale": 32,
+           "detail": "tb22ee473cd",
+           "tone": "warning"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 7,
+           "scale": 32,
+           "detail": "ta86e48fa52",
+           "tone": "good"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 14,
+           "scale": 32,
+           "detail": "t447a3e931b",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 30,
+           "scale": 32,
+           "detail": "tc220c43194",
+           "tone": "warning"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "opponent": "t481c6bf262",
+         "home": true,
+         "strength": [
+          {
+           "position": "",
+           "rank": 28,
+           "scale": 32,
+           "detail": "t16420d560f",
+           "tone": "warning"
+          },
+          {
+           "position": "t114d9e033f",
+           "rank": 1,
+           "scale": 32,
+           "detail": "t9bc6481385",
+           "tone": "neutral"
+          },
+          {
+           "position": "t89ca36dbd8",
+           "rank": 16,
+           "scale": 32,
+           "detail": "t84bce353b1",
+           "tone": "neutral"
+          },
+          {
+           "position": "te3c3a9a824",
+           "rank": 7,
+           "scale": 32,
+           "detail": "tc9a1aef0b3",
+           "tone": "neutral"
+          },
+          {
+           "position": "t1f455ca6ae",
+           "rank": 1,
+           "scale": 32,
+           "detail": "te9816a145c",
+           "tone": "warning"
+          }
+         ]
+        }
+       ]
+      ],
+      "figures": {
+       "t071895427b": 0
+      },
+      "run": {
+       "label": "t5053ad76f6",
+       "value": "t2a8d1fbf4e",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     }
+    ],
+    "figures": [
+     {
+      "label": "t071895427b",
+      "hint": "t6c7a43758e",
+      "lower_is_better": true
+     }
+    ],
+    "positions": [
+     "t114d9e033f",
+     "t89ca36dbd8",
+     "te3c3a9a824",
+     "t1f455ca6ae"
+    ],
+    "groups": [],
+    "numbered": true,
+    "idle": "t8cc554894b",
+    "note": "t474e123ccf"
+   }
+  },
+  {
+   "endpoint": "freeAgents.page",
+   "status": 200,
+   "body": {
+    "players": [
+     {
+      "player_id": "tc3c7d775d0",
+      "club": "tf26b8de002",
+      "columns": {
+       "t36a6784dbd": "t0419de58e6",
+       "t176f1f6ea3": "t114d9e033f",
+       "tde84fc2e26": "tf26b8de002",
+       "t9f63aeeab4": "tab4703903c",
+       "t6f0ca7c394": "tf8c50a57e5",
+       "td63702eb19": "t86c86ceb47"
+      },
+      "values": {
+       "t9f63aeeab4": 0.95,
+       "t900012de85": 1.0,
+       "t7e5c7ec2d3": 43.75,
+       "td63702eb19": 16.43,
+       "tcb3e523ca6": 1.0,
+       "t921785dcc0": 1.0548387096774194
+      },
+      "ruled_out": false,
+      "notes": {
+       "t9f63aeeab4": "t4b1c078493",
+       "t921785dcc0": "tb0ab98465c",
+       "tf314a8e9cf": "ta4d403f297"
+      },
+      "tones": {
+       "t921785dcc0": "good"
+      },
+      "lineup": null,
+      "folded": [],
+      "folded_over": "",
+      "expected_return": null,
+      "market": null,
+      "dependence": {
+       "direction": "behind",
+       "teammates": [
+        {
+         "name": "t844a335a05",
+         "player_id": "t325f97a23a",
+         "position": "t114d9e033f",
+         "status": "",
+         "expected_return": null
+        }
+       ],
+       "back": true,
+       "measure": "t17d5b79af2",
+       "without": 12.481818181818182,
+       "games": 11,
+       "alongside": null,
+       "alongside_games": 0,
+       "label": "tca8e2e430b",
+       "figures": "t6f3ee6ec13",
+       "tone": "neutral"
+      },
+      "dependences": [
+       {
+        "direction": "behind",
+        "teammates": [
+         {
+          "name": "t844a335a05",
+          "player_id": "t325f97a23a",
+          "position": "t114d9e033f",
+          "status": "",
+          "expected_return": null
+         }
+        ],
+        "back": true,
+        "measure": "t17d5b79af2",
+        "without": 12.481818181818182,
+        "games": 11,
+        "alongside": null,
+        "alongside_games": 0,
+        "label": "tca8e2e430b",
+        "figures": "t6f3ee6ec13",
+        "tone": "neutral"
+       }
+      ],
+      "pickup": "keeper",
+      "claim": null,
+      "this_week": {
+       "label": "t05d4c940c4",
+       "value": "t6845a61ca8",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      "standing": {},
+      "helps": [],
+      "as_of": null,
+      "range": {
+       "floor": 7.2,
+       "median": 15.2,
+       "ceiling": 27.6,
+       "games": 1,
+       "unit": ""
+      },
+      "roles": {
+       "t36a6784dbd": "player",
+       "t921785dcc0": "opponent",
+       "t09c5f9a281": "status"
+      }
+     },
+     {
+      "player_id": "tf1ab229f3b",
+      "club": "t4a0f791bdb",
+      "columns": {
+       "t36a6784dbd": "tb975eac42c",
+       "t176f1f6ea3": "t1f455ca6ae",
+       "tde84fc2e26": "t4a0f791bdb",
+       "t9f63aeeab4": "td2bb269c79",
+       "t6f0ca7c394": "tc3401149d2",
+       "td63702eb19": "t3e8c2509b8"
+      },
+      "values": {
+       "t9f63aeeab4": 0.85,
+       "t900012de85": 0.9197860962566845,
+       "tbe067a9dd7": 0.2037037037037037,
+       "t7e5c7ec2d3": 21.24,
+       "td63702eb19": 6.55,
+       "tcb3e523ca6": 1.0
+      },
+      "ruled_out": false,
+      "notes": {
+       "t9f63aeeab4": "t48e3209036",
+       "t921785dcc0": "tce5c89a71b",
+       "tf314a8e9cf": "t88ca409317"
+      },
+      "tones": {
+       "t921785dcc0": "good"
+      },
+      "lineup": null,
+      "folded": [],
+      "folded_over": "",
+      "expected_return": null,
+      "market": null,
+      "dependence": null,
+      "dependences": [],
+      "pickup": "keeper",
+      "claim": {
+       "player_id": "tf1ab229f3b",
+       "clears": "2026-12-11",
+       "missed": 0,
+       "plays_before": false,
+       "label": "t6a0ef90b86",
+       "tone": "neutral"
+      },
+      "this_week": {
+       "label": "t10ae3fdcf7",
+       "value": "t08109a985e",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      "standing": {},
+      "helps": [],
+      "as_of": null,
+      "range": {
+       "floor": 1.9,
+       "median": 5.2,
+       "ceiling": 13.5,
+       "games": 1,
+       "unit": ""
+      },
+      "roles": {
+       "t36a6784dbd": "player",
+       "t921785dcc0": "opponent",
+       "t09c5f9a281": "status"
+      }
+     },
+     {
+      "player_id": "t5620a06d5d",
+      "club": "tc0e06b35a8",
+      "columns": {
+       "t36a6784dbd": "t666bb90f78",
+       "t176f1f6ea3": "t1f455ca6ae",
+       "tde84fc2e26": "tc0e06b35a8",
+       "t9f63aeeab4": "t3d41958851",
+       "t6f0ca7c394": "tdd39cceda4",
+       "td63702eb19": "ta67d3cf40f"
+      },
+      "values": {
+       "t9f63aeeab4": 0.33,
+       "t900012de85": 0.5714285714285714,
+       "tbe067a9dd7": 0.1346153846153846,
+       "t7e5c7ec2d3": 22.57,
+       "td63702eb19": 7.33,
+       "tcb3e523ca6": 1.0
+      },
+      "ruled_out": false,
+      "notes": {
+       "t9f63aeeab4": "t48e3209036",
+       "t921785dcc0": "t6855000d00",
+       "tf314a8e9cf": "t93074a6f81"
+      },
+      "tones": {},
+      "lineup": null,
+      "folded": [],
+      "folded_over": "",
+      "expected_return": null,
+      "market": null,
+      "dependence": null,
+      "dependences": [],
+      "pickup": "keeper",
+      "claim": null,
+      "this_week": {
+       "label": "t60b4385b90",
+       "value": "tf809e9f503",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      "standing": {},
+      "helps": [],
+      "as_of": null,
+      "range": {
+       "floor": 1.9,
+       "median": 5.7,
+       "ceiling": 15.3,
+       "games": 1,
+       "unit": ""
+      },
+      "roles": {
+       "t36a6784dbd": "player",
+       "t921785dcc0": "opponent",
+       "t09c5f9a281": "status"
+      }
+     },
+     {
+      "player_id": "tba1e2aff87",
+      "club": "tf4f339212d",
+      "columns": {
+       "t36a6784dbd": "td4bb48aaac",
+       "t176f1f6ea3": "t1f455ca6ae",
+       "tde84fc2e26": "tf4f339212d",
+       "t9f63aeeab4": "td4478a39d1",
+       "t6f0ca7c394": "tc3401149d2",
+       "td63702eb19": "t7f9b6535d8"
+      },
+      "values": {
+       "t9f63aeeab4": 0.17,
+       "t900012de85": 0.9043062200956937,
+       "tbe067a9dd7": 0.1485148514851485,
+       "t7e5c7ec2d3": 19.58,
+       "td63702eb19": 6.84,
+       "tcb3e523ca6": 1.0
+      },
+      "ruled_out": false,
+      "notes": {
+       "t9f63aeeab4": "t48e3209036",
+       "t921785dcc0": "tdee5f1837c",
+       "tf314a8e9cf": "tcaba18b6b4"
+      },
+      "tones": {
+       "t921785dcc0": "good"
+      },
+      "lineup": null,
+      "folded": [],
+      "folded_over": "",
+      "expected_return": null,
+      "market": null,
+      "dependence": null,
+      "dependences": [],
+      "pickup": "keeper",
+      "claim": null,
+      "this_week": {
+       "label": "tab0fd6808b",
+       "value": "t1874f71836",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      "standing": {},
+      "helps": [],
+      "as_of": null,
+      "range": {
+       "floor": 1.4,
+       "median": 5.8,
+       "ceiling": 13.5,
+       "games": 1,
+       "unit": ""
+      },
+      "roles": {
+       "t36a6784dbd": "player",
+       "t921785dcc0": "opponent",
+       "t09c5f9a281": "status"
+      }
+     },
+     {
+      "player_id": "t3890d4abc1",
+      "club": "tb309d77807",
+      "columns": {
+       "t36a6784dbd": "te8a49b89d3",
+       "t176f1f6ea3": "t1f455ca6ae",
+       "tde84fc2e26": "tb309d77807",
+       "t9f63aeeab4": "t76ab549758",
+       "t6f0ca7c394": "tc42299e84a",
+       "td63702eb19": "ta0e63f6af0"
+      },
+      "values": {
+       "t9f63aeeab4": -0.2,
+       "t900012de85": 0.6166666666666667,
+       "tbe067a9dd7": 0.09859154929577464,
+       "t7e5c7ec2d3": 16.43,
+       "td63702eb19": 5.22,
+       "tcb3e523ca6": 2.0
+      },
+      "ruled_out": false,
+      "notes": {
+       "t9f63aeeab4": "t6932fb7a8b",
+       "t921785dcc0": "t8621089c4d",
+       "tf314a8e9cf": "tc6560e48d1"
+      },
+      "tones": {
+       "t921785dcc0": "good"
+      },
+      "lineup": null,
+      "folded": [],
+      "folded_over": "",
+      "expected_return": null,
+      "market": null,
+      "dependence": {
+       "direction": "boosted",
+       "teammates": [
+        {
+         "name": "tb9dd215abf",
+         "player_id": "t1ebb0fef7c",
+         "position": "te3c3a9a824",
+         "status": "t27554189cd",
+         "expected_return": {
+          "day": "2026-12-27",
+          "firm": true,
+          "source": "tb6c14321c8",
+          "status": "tbff1ebdb8b",
+          "word": "tac57dedbac",
+          "as_of": "2026-12-03",
+          "url": "t90b056fc0e"
+         }
+        }
+       ],
+       "back": false,
+       "measure": "t17d5b79af2",
+       "without": 7.228571428571429,
+       "games": 7,
+       "alongside": 6.375,
+       "alongside_games": 4,
+       "label": "te4e0024ffd",
+       "figures": "t7e45a61314",
+       "tone": "good"
+      },
+      "dependences": [
+       {
+        "direction": "boosted",
+        "teammates": [
+         {
+          "name": "tb9dd215abf",
+          "player_id": "t1ebb0fef7c",
+          "position": "te3c3a9a824",
+          "status": "t27554189cd",
+          "expected_return": {
+           "day": "2026-12-27",
+           "firm": true,
+           "source": "tb6c14321c8",
+           "status": "tbff1ebdb8b",
+           "word": "tac57dedbac",
+           "as_of": "2026-12-03",
+           "url": "t90b056fc0e"
+          }
+         }
+        ],
+        "back": false,
+        "measure": "t17d5b79af2",
+        "without": 7.228571428571429,
+        "games": 7,
+        "alongside": 6.375,
+        "alongside_games": 4,
+        "label": "te4e0024ffd",
+        "figures": "t7e45a61314",
+        "tone": "good"
+       }
+      ],
+      "pickup": "streamer",
+      "claim": null,
+      "this_week": {
+       "label": "t55909fd5d2",
+       "value": "t6a23e70f21",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      "standing": {},
+      "helps": [],
+      "as_of": null,
+      "range": {
+       "floor": 1.1,
+       "median": 4.4,
+       "ceiling": 10.8,
+       "games": 1,
+       "unit": ""
+      },
+      "roles": {
+       "t36a6784dbd": "player",
+       "t921785dcc0": "opponent",
+       "t09c5f9a281": "status"
+      }
+     },
+     {
+      "player_id": "tde1a61dacd",
+      "club": "tf4f339212d",
+      "columns": {
+       "t36a6784dbd": "t8d9ee0823c",
+       "t176f1f6ea3": "t114d9e033f",
+       "tde84fc2e26": "tf4f339212d",
+       "t9f63aeeab4": "t370f2ed8e0",
+       "t6f0ca7c394": "t24dbc1e60c",
+       "td63702eb19": "t118a6736d4"
+      },
+      "values": {
+       "t9f63aeeab4": -0.28,
+       "t900012de85": 1.0,
+       "t7e5c7ec2d3": 44.79,
+       "td63702eb19": 15.75,
+       "tcb3e523ca6": 1.0,
+       "t921785dcc0": 1.0225806451612902
+      },
+      "ruled_out": false,
+      "notes": {
+       "t9f63aeeab4": "t9800f26ca6",
+       "t921785dcc0": "tb514aa6fd0",
+       "tf314a8e9cf": "t4bbb627072"
+      },
+      "tones": {},
+      "lineup": null,
+      "folded": [],
+      "folded_over": "",
+      "expected_return": null,
+      "market": null,
+      "dependence": {
+       "direction": "behind",
+       "teammates": [
+        {
+         "name": "ta3bc040295",
+         "player_id": "t80015a2258",
+         "position": "t114d9e033f",
+         "status": "",
+         "expected_return": null
+        }
+       ],
+       "back": true,
+       "measure": "t17d5b79af2",
+       "without": 12.36,
+       "games": 9,
+       "alongside": null,
+       "alongside_games": 0,
+       "label": "tf27e3a7da3",
+       "figures": "t692df3b0f1",
+       "tone": "neutral"
+      },
+      "dependences": [
+       {
+        "direction": "behind",
+        "teammates": [
+         {
+          "name": "ta3bc040295",
+          "player_id": "t80015a2258",
+          "position": "t114d9e033f",
+          "status": "",
+          "expected_return": null
+         }
+        ],
+        "back": true,
+        "measure": "t17d5b79af2",
+        "without": 12.36,
+        "games": 9,
+        "alongside": null,
+        "alongside_games": 0,
+        "label": "tf27e3a7da3",
+        "figures": "t692df3b0f1",
+        "tone": "neutral"
+       }
+      ],
+      "pickup": "keeper",
+      "claim": null,
+      "this_week": {
+       "label": "tab0fd6808b",
+       "value": "t975f2da042",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      "standing": {},
+      "helps": [],
+      "as_of": null,
+      "range": {
+       "floor": 3.8,
+       "median": 15.1,
+       "ceiling": 28.0,
+       "games": 1,
+       "unit": ""
+      },
+      "roles": {
+       "t36a6784dbd": "player",
+       "t921785dcc0": "opponent",
+       "t09c5f9a281": "status"
+      }
+     }
+    ],
+    "total": 712,
+    "offset": 0,
+    "limit": 50,
+    "positions": [
+     "t3a7c2a19e3",
+     "t21c4421ca0",
+     "t114d9e033f",
+     "t89ca36dbd8",
+     "t1f455ca6ae",
+     "te3c3a9a824"
+    ],
+    "views": [
+     "td6e27bfa1e",
+     "t27554189cd"
+    ],
+    "hints": {},
+    "budget": [
+     {
+      "kind": "faab",
+      "amount": 4,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [],
+      "label": "t0526e5d68d",
+      "tone": "neutral"
+     },
+     {
+      "kind": "priority",
+      "amount": 14,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [],
+      "label": "t39e13ef1e4",
+      "tone": "neutral"
+     }
+    ],
+    "watchable": true,
+    "picks": [],
+    "punted": []
+   }
+  },
+  {
+   "endpoint": "season.season",
+   "status": 200,
+   "body": {
+    "headline": [
+     {
+      "label": "t15f34159f4",
+      "value": "t4f7e0257e6",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "t93ff6fb29f",
+      "value": "t23e3668157",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "tb0e0ed6e4d",
+      "value": "t54debb569e",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "td9e0c63169",
+      "value": "tc821830fda",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ],
+    "season": [
+     {
+      "label": "t643301c775",
+      "week": 1,
+      "date": "t01da7b9809",
+      "opponent": "t7d0b6f31d4",
+      "detail": "t810350dde3",
+      "result": "t16f11f501b",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "td5979727c5",
+      "week": 2,
+      "date": "t264b4ab252",
+      "opponent": "t9891563a5b",
+      "detail": "tb571f8d463",
+      "result": "tdb4c7bd7dc",
+      "outcome": "lost",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "t8442ca405c",
+      "week": 3,
+      "date": "t850caa769a",
+      "opponent": "tf493f502d9",
+      "detail": "tba15160388",
+      "result": "tfdb3f3a94c",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "t8cd27eaad6",
+      "week": 4,
+      "date": "t8778892262",
+      "opponent": "t22759f2e80",
+      "detail": "te796fe0227",
+      "result": "tb30664bfde",
+      "outcome": "lost",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "t906127d934",
+      "week": 5,
+      "date": "tfe125405ef",
+      "opponent": "t2438dcf804",
+      "detail": "t49c4a4f070",
+      "result": "ta5ba71ae5e",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "t11a0c62e11",
+      "week": 6,
+      "date": "t155487542b",
+      "opponent": "t0c1869d1f7",
+      "detail": "tb571f8d463",
+      "result": "t8d66e87a3d",
+      "outcome": "lost",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     }
+    ],
+    "standings": [
+     {
+      "rank": 1,
+      "name": "t22759f2e80",
+      "detail": "",
+      "record": "te796fe0227",
+      "points": "t59caf9b6b7",
+      "team_id": "taa02575fa8",
+      "playoffs": "",
+      "points_against": "te93bf31f25",
+      "waiver_budget": "t0a90d6ee2d",
+      "waiver_order": "te1ed27d9c7",
+      "is_mine": false
+     },
+     {
+      "rank": 2,
+      "name": "t1d5430360a",
+      "detail": "",
+      "record": "t36a3caf3f4",
+      "points": "te182eff279",
+      "team_id": "t1d26f722ce",
+      "playoffs": "",
+      "points_against": "tdc69f2db29",
+      "waiver_budget": "t8b10653b4f",
+      "waiver_order": "t1d26f722ce",
+      "is_mine": false
+     },
+     {
+      "rank": 3,
+      "name": "tb0d039e211",
+      "detail": "",
+      "record": "t06c3aa96b6",
+      "points": "t70a2cc8d57",
+      "team_id": "t2c375314e6",
+      "playoffs": "",
+      "points_against": "tfbba04dfc8",
+      "waiver_budget": "t0e87197497",
+      "waiver_order": "t4f13f261dd",
+      "is_mine": false
+     },
+     {
+      "rank": 4,
+      "name": "t0f77fdb6ff",
+      "detail": "",
+      "record": "t4f7e0257e6",
+      "points": "t54debb569e",
+      "team_id": "t9040ae851f",
+      "playoffs": "",
+      "points_against": "t375ee0bdb7",
+      "waiver_budget": "t9b6103cfa3",
+      "waiver_order": "td9f8f56921",
+      "is_mine": true
+     },
+     {
+      "rank": 5,
+      "name": "t9891563a5b",
+      "detail": "",
+      "record": "tb571f8d463",
+      "points": "tb361e3cce1",
+      "team_id": "t4f13f261dd",
+      "playoffs": "",
+      "points_against": "te28e60f534",
+      "waiver_budget": "t1a62cc01f4",
+      "waiver_order": "t6c490aa477",
+      "is_mine": false
+     },
+     {
+      "rank": 6,
+      "name": "t0c1869d1f7",
+      "detail": "",
+      "record": "tb571f8d463",
+      "points": "tdde4733b84",
+      "team_id": "te1ed27d9c7",
+      "playoffs": "",
+      "points_against": "tfee9a40c3b",
+      "waiver_budget": "t7aaf049412",
+      "waiver_order": "t9040ae851f",
+      "is_mine": false
+     }
+    ],
+    "matches": [
+     {
+      "label": "t8152b72d3c",
+      "home": "tc0e06b35a8",
+      "away": "tf4f339212d",
+      "detail": "",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": null,
+      "yours": [],
+      "theirs": [
+       {
+        "player_id": "tf4f339212d",
+        "name": "t4a1d9bb7a0",
+        "detail": "t1493e19e72"
+       }
+      ]
+     },
+     {
+      "label": "t8152b72d3c",
+      "home": "te0059fe166",
+      "away": "tcdd8c54232",
+      "detail": "",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": null,
+      "yours": [
+       {
+        "player_id": "t091a956c98",
+        "name": "t1434cca10a",
+        "detail": "t0f8f6aa5ff"
+       },
+       {
+        "player_id": "tc0c1e82bda",
+        "name": "t8032a4bb8a",
+        "detail": "t24d6e9dcb1"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "t7e7abf624a",
+        "name": "t874098af4d",
+        "detail": "tffb0f41e94"
+       }
+      ]
+     },
+     {
+      "label": "t8152b72d3c",
+      "home": "ta2a27e0794",
+      "away": "ta6ebdea722",
+      "detail": "",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": null,
+      "yours": [],
+      "theirs": [
+       {
+        "player_id": "t708f938996",
+        "name": "t5085da835a",
+        "detail": "td6ecf13db9"
+       },
+       {
+        "player_id": "t93642af0d1",
+        "name": "td4e30681a3",
+        "detail": "ta39664caec"
+       }
+      ]
+     },
+     {
+      "label": "t8152b72d3c",
+      "home": "tc50a1e21bc",
+      "away": "t8c8e0e8c99",
+      "detail": "",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": null,
+      "yours": [],
+      "theirs": []
+     },
+     {
+      "label": "t8152b72d3c",
+      "home": "t481c6bf262",
+      "away": "t1392422f92",
+      "detail": "",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": null,
+      "yours": [
+       {
+        "player_id": "taf19815d49",
+        "name": "tc6461813dc",
+        "detail": "tffb0f41e94"
+       },
+       {
+        "player_id": "tc2305aa29c",
+        "name": "t1b5ea88a14",
+        "detail": "ta39664caec"
+       },
+       {
+        "player_id": "t5ef4832cf5",
+        "name": "t7757a71540",
+        "detail": "tabffb27248"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "ted0df2a042",
+        "name": "teea70bb0c7",
+        "detail": "t895e774e1b"
+       }
+      ]
+     },
+     {
+      "label": "t8152b72d3c",
+      "home": "td14f6faf4c",
+      "away": "tc3ddeae0e9",
+      "detail": "",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": null,
+      "yours": [
+       {
+        "player_id": "t10400d4024",
+        "name": "t3fdc1934fa",
+        "detail": "t0f8f6aa5ff"
+       },
+       {
+        "player_id": "t293b4e882f",
+        "name": "tb9e9d1ac45",
+        "detail": "t895e774e1b"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "tc3ddeae0e9",
+        "name": "t3d3b7bf9d5",
+        "detail": "t9cdbf51bc9"
+       }
+      ]
+     }
+    ],
+    "activity": [
+     {
+      "when": "t0bbddebcd1",
+      "who": "t0f77fdb6ff",
+      "what": "tbcd4b834a3",
+      "detail": "ta8efb4fc9e",
+      "is_mine": true,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "tea6d5bd86d",
+        "player": "ta2b6836972",
+        "position": "te3c3a9a824",
+        "team": "t6346a2e3cd",
+        "change": "added",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       }
+      ],
+      "bid": "",
+      "bid_value": null,
+      "at": "2026-12-09T08:22:54.185000Z"
+     },
+     {
+      "when": "t0bbddebcd1",
+      "who": "tb0d039e211",
+      "what": "tfc5a7a1be5",
+      "detail": "t368fa2fdc6",
+      "is_mine": false,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "t2ac1c98c51",
+        "player": "t2e7456863e",
+        "position": "t114d9e033f",
+        "team": "tc50a1e21bc",
+        "change": "added",
+        "manager": "tb0d039e211",
+        "team_id": "t2c375314e6"
+       },
+       {
+        "player_id": "t8fe8c3ff73",
+        "player": "t086a9685bc",
+        "position": "t114d9e033f",
+        "team": "t4a0f791bdb",
+        "change": "dropped",
+        "manager": "tb0d039e211",
+        "team_id": "t2c375314e6"
+       }
+      ],
+      "bid": "t99c0a8df32",
+      "bid_value": 1,
+      "at": "2026-12-09T08:11:48.750000Z"
+     },
+     {
+      "when": "t0bbddebcd1",
+      "who": "tb0d039e211",
+      "what": "tfc5a7a1be5",
+      "detail": "te6e58f5813",
+      "is_mine": false,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "t9b75c68292",
+        "player": "t088282db8f",
+        "position": "te3c3a9a824",
+        "team": "t676b35040c",
+        "change": "added",
+        "manager": "tb0d039e211",
+        "team_id": "t2c375314e6"
+       },
+       {
+        "player_id": "t0e4144b06c",
+        "player": "tf510fe8e7f",
+        "position": "te3c3a9a824",
+        "team": "t62e0ce866c",
+        "change": "dropped",
+        "manager": "tb0d039e211",
+        "team_id": "t2c375314e6"
+       }
+      ],
+      "bid": "tf04500e987",
+      "bid_value": 6,
+      "at": "2026-12-09T08:11:48.750000Z"
+     },
+     {
+      "when": "t0bbddebcd1",
+      "who": "t0f77fdb6ff",
+      "what": "tfc5a7a1be5",
+      "detail": "t099a025d50",
+      "is_mine": true,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "t8e203e976a",
+        "player": "te5aa4b051c",
+        "position": "t3a7c2a19e3",
+        "team": "t8e203e976a",
+        "change": "added",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       },
+       {
+        "player_id": "t481c6bf262",
+        "player": "td2b86845f7",
+        "position": "t3a7c2a19e3",
+        "team": "t481c6bf262",
+        "change": "dropped",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       }
+      ],
+      "bid": "t99c0a8df32",
+      "bid_value": 1,
+      "at": "2026-12-09T08:11:48.750000Z"
+     },
+     {
+      "when": "t0bbddebcd1",
+      "who": "t0f77fdb6ff",
+      "what": "tfc5a7a1be5",
+      "detail": "tb0568f8dfd",
+      "is_mine": true,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "tc2305aa29c",
+        "player": "t1b5ea88a14",
+        "position": "t89ca36dbd8",
+        "team": "t481c6bf262",
+        "change": "added",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       },
+       {
+        "player_id": "tf1ab229f3b",
+        "player": "tb975eac42c",
+        "position": "t1f455ca6ae",
+        "team": "t4a0f791bdb",
+        "change": "dropped",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       }
+      ],
+      "bid": "tdb7cd666d1",
+      "bid_value": 10,
+      "at": "2026-12-09T08:11:48.750000Z"
+     },
+     {
+      "when": "t0bbddebcd1",
+      "who": "t0f77fdb6ff",
+      "what": "tfc5a7a1be5",
+      "detail": "t02c3501006",
+      "is_mine": true,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "t5ef4832cf5",
+        "player": "t7757a71540",
+        "position": "t89ca36dbd8",
+        "team": "t481c6bf262",
+        "change": "added",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       },
+       {
+        "player_id": "t10686b0fe2",
+        "player": "t799824b71c",
+        "position": "t21c4421ca0",
+        "team": "t6346a2e3cd",
+        "change": "dropped",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       }
+      ],
+      "bid": "td45eccb424",
+      "bid_value": 5,
+      "at": "2026-12-09T08:11:48.750000Z"
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "season.profile",
+   "status": 200,
+   "body": {
+    "weeks": [],
+    "totals": []
+   }
+  },
+  {
+   "endpoint": "season.luck",
+   "status": 200,
+   "body": {
+    "weeks": 13,
+    "through": 13,
+    "fortune": "unlucky",
+    "teams": [
+     {
+      "team_id": "tb9fa6d7de2",
+      "name": "t2438dcf804",
+      "mine": false,
+      "record": {
+       "wins": 5,
+       "losses": 8,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 28,
+       "losses": 141,
+       "ties": 0
+      },
+      "expected_wins": 2.15,
+      "luck": 2.85
+     },
+     {
+      "team_id": "t1d26f722ce",
+      "name": "t1d5430360a",
+      "mine": false,
+      "record": {
+       "wins": 10,
+       "losses": 3,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 95,
+       "losses": 74,
+       "ties": 0
+      },
+      "expected_wins": 7.31,
+      "luck": 2.69
+     },
+     {
+      "team_id": "taa02575fa8",
+      "name": "t22759f2e80",
+      "mine": false,
+      "record": {
+       "wins": 12,
+       "losses": 1,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 121,
+       "losses": 48,
+       "ties": 0
+      },
+      "expected_wins": 9.31,
+      "luck": 2.69
+     },
+     {
+      "team_id": "td9f8f56921",
+      "name": "te0679ce597",
+      "mine": false,
+      "record": {
+       "wins": 6,
+       "losses": 7,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 65,
+       "losses": 104,
+       "ties": 0
+      },
+      "expected_wins": 5.0,
+      "luck": 1.0
+     },
+     {
+      "team_id": "td39121610a",
+      "name": "taaefa853fb",
+      "mine": false,
+      "record": {
+       "wins": 7,
+       "losses": 6,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 78,
+       "losses": 91,
+       "ties": 0
+      },
+      "expected_wins": 6.0,
+      "luck": 1.0
+     },
+     {
+      "team_id": "t35fc200685",
+      "name": "tec1948efc1",
+      "mine": false,
+      "record": {
+       "wins": 5,
+       "losses": 8,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 59,
+       "losses": 110,
+       "ties": 0
+      },
+      "expected_wins": 4.54,
+      "luck": 0.46
+     }
+    ],
+    "lineup": {
+     "unit": "pts",
+     "scored": 1660.32,
+     "best": 1803.82,
+     "share": 0.9204,
+     "categories": null
+    },
+    "benched": [
+     {
+      "week": 11,
+      "player_id": "te90f8ffcd5",
+      "player": "tf2df868afe",
+      "lost": 19.2,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 10,
+      "player_id": "tee226c531e",
+      "player": "td6859804c1",
+      "lost": 18.1,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 12,
+      "player_id": "tf032cbc0b4",
+      "player": "t9f1f522cb9",
+      "lost": 13.4,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 10,
+      "player_id": "tc0c1e82bda",
+      "player": "t8032a4bb8a",
+      "lost": 13.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 2,
+      "player_id": "tc4454ee2aa",
+      "player": "t19c3c47a39",
+      "lost": 12.2,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 4,
+      "player_id": "t46805333e0",
+      "player": "td0d9f6bc06",
+      "lost": 11.9,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     }
+    ],
+    "costs": [
+     {
+      "week": 4,
+      "was": "loss",
+      "could": "win",
+      "categories": [],
+      "inferred": false
+     }
+    ],
+    "injuries": null
+   }
+  },
+  {
+   "endpoint": "season.race",
+   "status": 200,
+   "body": null
+  },
+  {
+   "endpoint": "season.accuracy",
+   "status": 200,
+   "body": {
+    "since": "2026-12-07T10:14:36.519772Z",
+    "weeks": {
+     "matchups": 12,
+     "brier": 0.171633375,
+     "buckets": [
+      {
+       "low": 0.3,
+       "high": 0.4,
+       "matchups": 1,
+       "predicted": 0.352,
+       "won": 0.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.4,
+       "high": 0.5,
+       "matchups": 1,
+       "predicted": 0.4615,
+       "won": 0.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.5,
+       "high": 0.6,
+       "matchups": 2,
+       "predicted": 0.56025,
+       "won": 0.5,
+       "drift": "right"
+      },
+      {
+       "low": 0.6,
+       "high": 0.7,
+       "matchups": 1,
+       "predicted": 0.6525,
+       "won": 1.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.7,
+       "high": 0.8,
+       "matchups": 2,
+       "predicted": 0.71575,
+       "won": 0.0,
+       "drift": "high"
+      },
+      {
+       "low": 0.8,
+       "high": 0.9,
+       "matchups": 2,
+       "predicted": 0.8107500000000001,
+       "won": 1.0,
+       "drift": "right"
+      }
+     ],
+     "drift": "high"
+    },
+    "categories": null,
+    "grades": [
+     {
+      "kind": "streamer",
+      "made": 2,
+      "graded": 0,
+      "hits": 0
+     },
+     {
+      "kind": "market",
+      "made": 14,
+      "graded": 0,
+      "hits": 0
+     },
+     {
+      "kind": "trade",
+      "made": 3,
+      "graded": 3,
+      "hits": 1
+     }
+    ],
+    "calls": [
+     {
+      "kind": "streamer",
+      "title": "t8acb95fe1c",
+      "week": 14,
+      "at": "2026-12-09T08:49:52.447122Z",
+      "hit": null,
+      "categories": [],
+      "since": null,
+      "measure": null
+     },
+     {
+      "kind": "market",
+      "title": "tf6048f7a32",
+      "week": null,
+      "at": "2026-12-09T08:49:48.610928Z",
+      "hit": null,
+      "categories": [],
+      "since": null,
+      "measure": "points"
+     },
+     {
+      "kind": "streamer",
+      "title": "tb6ae30fb7d",
+      "week": 14,
+      "at": "2026-12-09T08:24:18.616927Z",
+      "hit": null,
+      "categories": [],
+      "since": null,
+      "measure": null
+     },
+     {
+      "kind": "market",
+      "title": "tbf0a1a3437",
+      "week": null,
+      "at": "2026-12-09T08:22:26.863140Z",
+      "hit": null,
+      "categories": [],
+      "since": null,
+      "measure": "points"
+     },
+     {
+      "kind": "market",
+      "title": "tc6851d7fd1",
+      "week": null,
+      "at": "2026-12-09T08:22:24.464631Z",
+      "hit": null,
+      "categories": [],
+      "since": null,
+      "measure": "points"
+     },
+     {
+      "kind": "market",
+      "title": "ta8435326d7",
+      "week": null,
+      "at": "2026-12-09T08:22:23.068808Z",
+      "hit": null,
+      "categories": [],
+      "since": null,
+      "measure": "points"
+     }
+    ],
+    "projections": {
+     "source": "tbcd48a630c",
+     "games": 146,
+     "positions": [
+      {
+       "label": "t114d9e033f",
+       "player_id": "",
+       "games": 12,
+       "miss": 8.258333333333333,
+       "lean": -0.0062746242521524165
+      },
+      {
+       "label": "t21c4421ca0",
+       "player_id": "",
+       "games": 12,
+       "miss": 6.275833333333334,
+       "lean": 0.4070351758793971
+      },
+      {
+       "label": "te3c3a9a824",
+       "player_id": "",
+       "games": 41,
+       "miss": 5.492195121951219,
+       "lean": 0.07577601947656709
+      },
+      {
+       "label": "t1f455ca6ae",
+       "player_id": "",
+       "games": 10,
+       "miss": 5.491999999999999,
+       "lean": -0.12386187940216464
+      },
+      {
+       "label": "t89ca36dbd8",
+       "player_id": "",
+       "games": 59,
+       "miss": 5.285762711864407,
+       "lean": 0.14276740847092606
+      },
+      {
+       "label": "t3a7c2a19e3",
+       "player_id": "",
+       "games": 12,
+       "miss": 4.2575,
+       "lean": -0.21790398267356514
+      }
+     ],
+     "players": [
+      {
+       "label": "td161d98a08",
+       "player_id": "te1531c674f",
+       "games": 8,
+       "miss": 5.673749999999999,
+       "lean": 0.4480904916564006
+      },
+      {
+       "label": "t1a16a960a1",
+       "player_id": "t107d138371",
+       "games": 12,
+       "miss": 6.275833333333334,
+       "lean": 0.4070351758793971
+      },
+      {
+       "label": "t3fdc1934fa",
+       "player_id": "t10400d4024",
+       "games": 12,
+       "miss": 7.134999999999999,
+       "lean": 0.252883331309943
+      },
+      {
+       "label": "te5aa4b051c",
+       "player_id": "t8e203e976a",
+       "games": 12,
+       "miss": 4.2575,
+       "lean": -0.21790398267356514
+      },
+      {
+       "label": "ta2b6836972",
+       "player_id": "tea6d5bd86d",
+       "games": 12,
+       "miss": 3.435,
+       "lean": 0.18634259259259278
+      },
+      {
+       "label": "t8032a4bb8a",
+       "player_id": "tc0c1e82bda",
+       "games": 5,
+       "miss": 5.7459999999999996,
+       "lean": -0.18029305585049904
+      }
+     ]
+    },
+    "pooled": null,
+    "pooled_leagues": 0,
+    "replayed": {
+     "matchups": 84,
+     "brier": 0.20493225595238093,
+     "buckets": [
+      {
+       "low": 0.0,
+       "high": 0.1,
+       "matchups": 7,
+       "predicted": 0.07485714285714286,
+       "won": 0.2857142857142857,
+       "drift": "low"
+      },
+      {
+       "low": 0.1,
+       "high": 0.2,
+       "matchups": 5,
+       "predicted": 0.13279999999999997,
+       "won": 0.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.2,
+       "high": 0.3,
+       "matchups": 12,
+       "predicted": 0.25375,
+       "won": 0.25,
+       "drift": "right"
+      },
+      {
+       "low": 0.3,
+       "high": 0.4,
+       "matchups": 12,
+       "predicted": 0.3531666666666667,
+       "won": 0.4166666666666667,
+       "drift": "right"
+      },
+      {
+       "low": 0.4,
+       "high": 0.5,
+       "matchups": 8,
+       "predicted": 0.45825,
+       "won": 0.375,
+       "drift": "right"
+      },
+      {
+       "low": 0.5,
+       "high": 0.6,
+       "matchups": 12,
+       "predicted": 0.5425833333333333,
+       "won": 0.75,
+       "drift": "low"
+      }
+     ],
+     "drift": "right"
+    },
+    "history": [
+     {
+      "week": 14,
+      "win": 0.9269,
+      "categories": {},
+      "at": "2026-12-08T06:18:54.351363Z",
+      "result": null,
+      "category_results": {},
+      "begun": false,
+      "replayed": false
+     },
+     {
+      "week": 13,
+      "win": 1.0,
+      "categories": {},
+      "at": "2026-12-07T10:14:36.519772Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": null,
+      "replayed": false
+     },
+     {
+      "week": 12,
+      "win": 0.557,
+      "categories": {},
+      "at": "2026-12-07T20:14:53.906180Z",
+      "result": 0.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 11,
+      "win": 0.994,
+      "categories": {},
+      "at": "2026-12-07T20:14:53.744582Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 10,
+      "win": 0.8125,
+      "categories": {},
+      "at": "2026-12-07T20:14:53.574597Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 9,
+      "win": 0.9325,
+      "categories": {},
+      "at": "2026-12-07T20:14:53.411127Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "season.build",
+   "status": 200,
+   "body": {
+    "categories": [],
+    "build": {
+     "punted": []
+    },
+    "fits": [],
+    "source": "forecast",
+    "changes": []
+   }
+  },
+  {
+   "endpoint": "season.buys",
+   "status": 200,
+   "body": {
+    "buys": []
+   }
+  },
+  {
+   "endpoint": "moves.made",
+   "status": 200,
+   "body": [
+    {
+     "key": "tb6c1b21fe0",
+     "kind": "waiver",
+     "title": "t8acb95fe1c",
+     "reason": "tbd06d6f20d",
+     "verdict": null,
+     "win_change": null,
+     "pickup": "streamer",
+     "swings": [],
+     "into": [
+      {
+       "player_id": "tea6d5bd86d",
+       "name": "ta2b6836972"
+      }
+     ],
+     "out": [],
+     "suggested_at": "2026-12-09T08:24:18.616927Z",
+     "made_at": "2026-12-09T08:49:52.447122Z",
+     "week": 14,
+     "outcome": []
+    },
+    {
+     "key": "t03da9fc1a1",
+     "kind": "lineup",
+     "title": "t53a17909f6",
+     "reason": "tf6bfcb2b10",
+     "verdict": null,
+     "win_change": 0.03359999999999996,
+     "pickup": null,
+     "swings": [],
+     "into": [
+      {
+       "player_id": "t95b53c6532",
+       "name": "t310694a255"
+      }
+     ],
+     "out": [
+      {
+       "player_id": "tf1ab229f3b",
+       "name": "tb975eac42c"
+      }
+     ],
+     "suggested_at": "2026-12-08T06:18:54.335289Z",
+     "made_at": "2026-12-09T08:24:18.616927Z",
+     "week": 14,
+     "outcome": []
+    },
+    {
+     "key": "t91ea4eafde",
+     "kind": "waiver",
+     "title": "tb6ae30fb7d",
+     "reason": "t12835068c3",
+     "verdict": {
+      "task": "t8c4c398743",
+      "decision": "AGREE",
+      "reason": "tf913d62a0a"
+     },
+     "win_change": 0.006199999999999983,
+     "pickup": "streamer",
+     "swings": [],
+     "into": [
+      {
+       "player_id": "t8e203e976a",
+       "name": "te5aa4b051c"
+      }
+     ],
+     "out": [
+      {
+       "player_id": "t481c6bf262",
+       "name": "td2b86845f7"
+      }
+     ],
+     "suggested_at": "2026-12-08T19:43:40.926823Z",
+     "made_at": "2026-12-09T08:24:18.616927Z",
+     "week": 14,
+     "outcome": []
+    }
+   ]
+  },
+  {
+   "endpoint": "moves.suggested",
+   "status": 200,
+   "body": {
+    "span": "tca868f9104",
+    "best": {
+     "steps": [
+      {
+       "period": 15,
+       "label": "t60d96e94c1",
+       "moves": [
+        {
+         "move_id": "tafa36cb664",
+         "title": "tcecd22cd75",
+         "add_id": "td14f6faf4c",
+         "add_name": "t9d9f171c9d",
+         "drop_id": "tc0c1e82bda",
+         "drop_name": "t8032a4bb8a"
+        },
+        {
+         "move_id": "t668f1c1492",
+         "title": "te236760bce",
+         "add_id": "ta2a27e0794",
+         "add_name": "t054af912aa",
+         "drop_id": "t1ec807c059",
+         "drop_name": "t21a4e7f1ad"
+        }
+       ],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 136.5,
+       "rolled": false
+      },
+      {
+       "period": 16,
+       "label": "t0d8bd90f59",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 135.8,
+       "rolled": false
+      },
+      {
+       "period": 17,
+       "label": "tf7965ba23a",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 135.6,
+       "rolled": false
+      },
+      {
+       "period": 18,
+       "label": "t52526fbd40",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 134.6,
+       "rolled": false
+      }
+     ],
+     "gain": 8.2
+    },
+    "now": {
+     "steps": [
+      {
+       "period": 15,
+       "label": "t60d96e94c1",
+       "moves": [
+        {
+         "move_id": "tafa36cb664",
+         "title": "tcecd22cd75",
+         "add_id": "td14f6faf4c",
+         "add_name": "t9d9f171c9d",
+         "drop_id": "tc0c1e82bda",
+         "drop_name": "t8032a4bb8a"
+        },
+        {
+         "move_id": "t668f1c1492",
+         "title": "te236760bce",
+         "add_id": "ta2a27e0794",
+         "add_name": "t054af912aa",
+         "drop_id": "t1ec807c059",
+         "drop_name": "t21a4e7f1ad"
+        }
+       ],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 136.5,
+       "rolled": false
+      },
+      {
+       "period": 16,
+       "label": "t0d8bd90f59",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 135.8,
+       "rolled": false
+      },
+      {
+       "period": 17,
+       "label": "tf7965ba23a",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 135.6,
+       "rolled": false
+      },
+      {
+       "period": 18,
+       "label": "t52526fbd40",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 134.6,
+       "rolled": false
+      }
+     ],
+     "gain": 8.2
+    },
+    "alternatives": [
+     {
+      "steps": [
+       {
+        "period": 15,
+        "label": "t60d96e94c1",
+        "moves": [
+         {
+          "move_id": "t791c3856cb",
+          "title": "tf379ff027b",
+          "add_id": "td14f6faf4c",
+          "add_name": "t9d9f171c9d",
+          "drop_id": "t1ec807c059",
+          "drop_name": "t21a4e7f1ad"
+         },
+         {
+          "move_id": "t3b09581b28",
+          "title": "tdd09979cee",
+          "add_id": "ta2a27e0794",
+          "add_name": "t054af912aa",
+          "drop_id": "tc0c1e82bda",
+          "drop_name": "t8032a4bb8a"
+         }
+        ],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 136.5,
+        "rolled": false
+       },
+       {
+        "period": 16,
+        "label": "t0d8bd90f59",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 135.8,
+        "rolled": false
+       },
+       {
+        "period": 17,
+        "label": "tf7965ba23a",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 135.6,
+        "rolled": false
+       },
+       {
+        "period": 18,
+        "label": "t52526fbd40",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 134.6,
+        "rolled": false
+       }
+      ],
+      "gain": 8.2
+     },
+     {
+      "steps": [
+       {
+        "period": 15,
+        "label": "t60d96e94c1",
+        "moves": [
+         {
+          "move_id": "tafa36cb664",
+          "title": "tcecd22cd75",
+          "add_id": "td14f6faf4c",
+          "add_name": "t9d9f171c9d",
+          "drop_id": "tc0c1e82bda",
+          "drop_name": "t8032a4bb8a"
+         },
+         {
+          "move_id": "t06d6e05a71",
+          "title": "t2a2c5e0dd2",
+          "add_id": "tc50a1e21bc",
+          "add_name": "t1f698d46d5",
+          "drop_id": "t1ec807c059",
+          "drop_name": "t21a4e7f1ad"
+         }
+        ],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 136.5,
+        "rolled": false
+       },
+       {
+        "period": 16,
+        "label": "t0d8bd90f59",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 135.2,
+        "rolled": false
+       },
+       {
+        "period": 17,
+        "label": "tf7965ba23a",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 136.0,
+        "rolled": false
+       },
+       {
+        "period": 18,
+        "label": "t52526fbd40",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 134.2,
+        "rolled": false
+       }
+      ],
+      "gain": 7.6
+     }
+    ],
+    "budget": [
+     {
+      "kind": "faab",
+      "amount": 4,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [],
+      "label": "t0526e5d68d",
+      "tone": "neutral"
+     },
+     {
+      "kind": "priority",
+      "amount": 14,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [],
+      "label": "t39e13ef1e4",
+      "tone": "neutral"
+     }
+    ],
+    "allowance": {
+     "kind": "adds",
+     "amount": 2,
+     "limit": 2,
+     "hit": 0,
+     "chip": null,
+     "chips": [],
+     "label": "t010d8db6ed",
+     "tone": "neutral"
+    },
+    "unit": "t17d5b79af2",
+    "funds": ""
+   }
+  },
+  {
+   "endpoint": "moves.planned",
+   "status": 200,
+   "body": {
+    "moves": [],
+    "move": "waiver"
+   }
+  },
+  {
+   "endpoint": "trades.suggested",
+   "status": 200,
+   "body": {
+    "ideas": [],
+    "measure": "points",
+    "window": {
+     "open": false,
+     "closed_because": "deadline_passed",
+     "deadline": "2026-11-23"
+    },
+    "ranked_by": "playoffs_change",
+    "pickup": "",
+    "punted": []
+   }
+  },
+  {
+   "endpoint": "trades.window",
+   "status": 200,
+   "body": {
+    "open": false,
+    "closed_because": "deadline_passed",
+    "deadline": "2026-11-23"
+   }
+  },
+  {
+   "endpoint": "trades.made",
+   "status": 200,
+   "body": {
+    "trades": [
+     {
+      "when": "2026-11-16T06:38:28.226000Z",
+      "team_id": "t4f13f261dd",
+      "team": "t9891563a5b",
+      "gave": {
+       "players": [
+        "t43fd8252c6",
+        "td0d9f6bc06"
+       ],
+       "player_ids": [
+        "taab2fa5600",
+        "t46805333e0"
+       ],
+       "scored": 56.3,
+       "games": 8
+      },
+      "got": {
+       "players": [
+        "t3fdc1934fa"
+       ],
+       "player_ids": [
+        "t10400d4024"
+       ],
+       "scored": 30.5,
+       "games": 4
+      },
+      "verdict": null
+     },
+     {
+      "when": "2026-09-19T05:35:50.986000Z",
+      "team_id": "t4f13f261dd",
+      "team": "t9891563a5b",
+      "gave": {
+       "players": [
+        "t11a759eec1",
+        "teea70bb0c7"
+       ],
+       "player_ids": [
+        "ta4118fa633",
+        "ted0df2a042"
+       ],
+       "scored": 272.06,
+       "games": 23
+      },
+      "got": {
+       "players": [
+        "tb9e9d1ac45",
+        "t054af912aa"
+       ],
+       "player_ids": [
+        "t293b4e882f",
+        "ta2a27e0794"
+       ],
+       "scored": 219.92,
+       "games": 16
+      },
+      "verdict": null
+     },
+     {
+      "when": "2026-09-19T04:40:18.438000Z",
+      "team_id": "t2c375314e6",
+      "team": "tb0d039e211",
+      "gave": {
+       "players": [
+        "t2bc5d7efd5"
+       ],
+       "player_ids": [
+        "te73562afe6"
+       ],
+       "scored": 21.6,
+       "games": 4
+      },
+      "got": {
+       "players": [
+        "t50649cb00f",
+        "t19c3c47a39"
+       ],
+       "player_ids": [
+        "t45f353aee3",
+        "tc4454ee2aa"
+       ],
+       "scored": 160.10000000000002,
+       "games": 20
+      },
+      "verdict": null
+     }
+    ],
+    "measure": "points"
+   }
+  },
+  {
+   "endpoint": "marks.untouchables",
+   "status": 200,
+   "body": {
+    "player_ids": [
+     "tc0c1e82bda",
+     "t1ec807c059"
+    ]
+   }
+  },
+  {
+   "endpoint": "marks.watchlist",
+   "status": 200,
+   "body": {
+    "player_ids": []
+   }
+  },
+  {
+   "endpoint": "judgment.latest",
+   "status": 200,
+   "body": {
+    "answer": {
+     "situation": "t0b57bbd086",
+     "focus": [
+      "t6ef14b9909",
+      "t91c36f40b7",
+      "t1041792b15",
+      "t00d1384700"
+     ],
+     "moves": [
+      {
+       "action": "START",
+       "player": "t8d237974ea",
+       "position": "t1f455ca6ae",
+       "team": "t5e3a82c9bb",
+       "metric": "t2cb5fe6fce",
+       "rationale": "t7b6b3b8cb7",
+       "replaces": "",
+       "replaces_rationale": "",
+       "title": "t817a5388ab"
+      },
+      {
+       "action": "START",
+       "player": "t14773d7ec5",
+       "position": "t21c4421ca0",
+       "team": "t5e3a82c9bb",
+       "metric": "t867d4149bb",
+       "rationale": "t424a14d26f",
+       "replaces": "",
+       "replaces_rationale": "",
+       "title": "tb9b98f322d"
+      }
+     ],
+     "strategy": "ta92e06091e",
+     "tasks": [
+      {
+       "kind": "waiver",
+       "urgency": "soon",
+       "key": "t91ea4eafde",
+       "title": "tb6ae30fb7d",
+       "reason": "t58addeb151",
+       "when": "",
+       "deadline": null,
+       "player_id": "t8e203e976a",
+       "replaces": "t481c6bf262",
+       "drop": "t481c6bf262",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "t8e203e976a",
+         "name": "te5aa4b051c",
+         "position": "t3a7c2a19e3",
+         "team": "t8e203e976a",
+         "held": "free agent",
+         "figures": [
+          {
+           "label": "tb65bac6f55",
+           "value": "t03967509f1",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t9fbaa380af",
+           "value": "t5fd9b56cc5",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "td63702eb19",
+           "value": "te19a5a074c",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t8f08a2aca5",
+           "value": "tebc6bf2363",
+           "tone": "good",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "t481c6bf262",
+         "name": "td2b86845f7",
+         "position": "t3a7c2a19e3",
+         "team": "t481c6bf262",
+         "held": "starter",
+         "figures": [
+          {
+           "label": "tb65bac6f55",
+           "value": "tadb2e5180a",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t9fbaa380af",
+           "value": "t71f6e320dc",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "td63702eb19",
+           "value": "t07220c11c6",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t8f08a2aca5",
+           "value": "t3dc4142dcb",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": {
+        "task": "t8c4c398743",
+        "decision": "AGREE",
+        "reason": "tf913d62a0a"
+       },
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": {
+        "value": 3.0983548387096764,
+        "unit": "t17d5b79af2",
+        "over": ""
+       },
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "t7af3a11f76"
+      },
+      {
+       "kind": "waiver",
+       "urgency": "soon",
+       "key": "t7b41bbc5bc",
+       "title": "tc08280c910",
+       "reason": "t68e5e1ff5c",
+       "when": "",
+       "deadline": null,
+       "player_id": "t9b75c68292",
+       "replaces": "t091a956c98",
+       "drop": "t1ec807c059",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [
+        {
+         "label": "t1434cca10a",
+         "value": "t6254ad78d9",
+         "tone": "neutral",
+         "url": "tc782110a27",
+         "better": null,
+         "hint": ""
+        }
+       ],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "t9b75c68292",
+         "name": "t088282db8f",
+         "position": "te3c3a9a824",
+         "team": "t676b35040c",
+         "held": "free agent",
+         "figures": [
+          {
+           "label": "tf3165de348",
+           "value": "tfe1a2dab3f",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t47548e2b64",
+           "value": "t257ab15fe9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t99c6aa38e0",
+           "value": "tf9d478e9fc",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "tb65bac6f55",
+           "value": "t0f20d08cf8",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t9fbaa380af",
+           "value": "td19528399a",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "td63702eb19",
+           "value": "t6dad18d268",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "t091a956c98",
+         "name": "t1434cca10a",
+         "position": "te3c3a9a824",
+         "team": "tcdd8c54232",
+         "held": "starter",
+         "figures": [
+          {
+           "label": "tf3165de348",
+           "value": "t6f36fca6a5",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t47548e2b64",
+           "value": "tc8902619be",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t99c6aa38e0",
+           "value": "t566771741f",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "tb65bac6f55",
+           "value": "t0ab36a7d87",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t9fbaa380af",
+           "value": "t5b3794359d",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "td63702eb19",
+           "value": "tdbfabd42a7",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "t1ec807c059",
+         "name": "t21a4e7f1ad",
+         "position": "t89ca36dbd8",
+         "team": "t676b35040c",
+         "held": "bench",
+         "figures": [
+          {
+           "label": "tf3165de348",
+           "value": "t5fa3e513a9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t47548e2b64",
+           "value": "t9fa1e240b1",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t99c6aa38e0",
+           "value": "ta09e24c4cb",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "tb65bac6f55",
+           "value": "ta29d624483",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "t9fbaa380af",
+           "value": "t1b6d4af883",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "td63702eb19",
+           "value": "t48208d536b",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": {
+        "task": "t9347435110",
+        "decision": "AGREE",
+        "reason": "t9243503918"
+       },
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": null,
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "tc13fc6523c"
+      }
+     ],
+     "headline": []
+    },
+    "inputs": "ta80c838920",
+    "answered_at": "2026-12-09T01:23:09.956949Z",
+    "due": true,
+    "stale": true
+   }
+  },
+  {
+   "endpoint": "league.roster",
+   "status": 200,
+   "body": [
+    {
+     "player_id": "t293b4e882f",
+     "club": "tc3ddeae0e9",
+     "columns": {
+      "t36a6784dbd": "tb9e9d1ac45",
+      "t176f1f6ea3": "t114d9e033f",
+      "tde84fc2e26": "tc3ddeae0e9",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "tf41a5c89f7",
+      "t40b97c1d54": "t21edb2fdfc"
+     },
+     "values": {
+      "td63702eb19": 20.42,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 0.9483870967741935,
+      "tf314a8e9cf": 0.9790322580645161,
+      "t40b97c1d54": 14.126666666666667
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "t2a794a5d03",
+      "tf314a8e9cf": "t821eaf9a5a",
+      "t40b97c1d54": "te654c0f5e9"
+     },
+     "tones": {
+      "t921785dcc0": "warning",
+      "t40b97c1d54": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "buy_low",
+      "recent": 14.126666666666667,
+      "season": 22.7,
+      "prior": 23.41375,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "down",
+      "strong": false,
+      "trading": false,
+      "label": "t1a2c0f1581",
+      "reasons": "te654c0f5e9"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "taf19815d49",
+     "club": "t481c6bf262",
+     "columns": {
+      "t36a6784dbd": "tc6461813dc",
+      "t176f1f6ea3": "t89ca36dbd8",
+      "tde84fc2e26": "t481c6bf262",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "tfba2c01cda",
+      "t40b97c1d54": "t406b1b0c16"
+     },
+     "values": {
+      "td63702eb19": 26.82,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 1.0612903225806452,
+      "tf314a8e9cf": 0.9943548387096774,
+      "t40b97c1d54": 33.166666666666664
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "td3d2441818",
+      "tf314a8e9cf": "ta94a1b41e4",
+      "t40b97c1d54": "t98224b0188"
+     },
+     "tones": {
+      "t921785dcc0": "good"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": {
+      "day": "2026-12-13",
+      "firm": true,
+      "source": "tb6c14321c8",
+      "status": "t68cba7bbe5",
+      "word": "t9c8e212efd",
+      "as_of": "2026-12-07",
+      "url": "t435856c284"
+     },
+     "market": {
+      "call": "hold",
+      "recent": 33.166666666666664,
+      "season": 29.408333333333335,
+      "prior": 21.6625,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "flat",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "t98224b0188"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "te1531c674f",
+     "club": "tc85090e271",
+     "columns": {
+      "t36a6784dbd": "td161d98a08",
+      "t176f1f6ea3": "t89ca36dbd8",
+      "tde84fc2e26": "tc85090e271",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "ta7b082dbe1",
+      "t40b97c1d54": "t0774861e42"
+     },
+     "values": {
+      "td63702eb19": 13.7,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 1.067741935483871,
+      "tf314a8e9cf": 1.0258064516129033,
+      "t40b97c1d54": 22.133333333333336
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "t92c9e001e6",
+      "tf314a8e9cf": "t512d564e11",
+      "t40b97c1d54": "t0168c855e7"
+     },
+     "tones": {
+      "t921785dcc0": "good",
+      "t40b97c1d54": "good"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "sell_high",
+      "recent": 22.133333333333336,
+      "season": 16.1625,
+      "prior": null,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "up",
+      "strong": false,
+      "trading": false,
+      "label": "t8e0249b44a",
+      "reasons": "t0168c855e7"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t10400d4024",
+     "club": "td14f6faf4c",
+     "columns": {
+      "t36a6784dbd": "t3fdc1934fa",
+      "t176f1f6ea3": "te3c3a9a824",
+      "tde84fc2e26": "td14f6faf4c",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t021e450dc5",
+      "t40b97c1d54": "t7620f1264f"
+     },
+     "values": {
+      "td63702eb19": 15.56,
+      "tcb3e523ca6": 2.0,
+      "t921785dcc0": 0.9064516129032258,
+      "tf314a8e9cf": 0.9854838709677419,
+      "t40b97c1d54": 14.166666666666666
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "t2af445053e",
+      "tf314a8e9cf": "t4b2270987b",
+      "t40b97c1d54": "tc48d0a8da9"
+     },
+     "tones": {
+      "t921785dcc0": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 14.166666666666666,
+      "season": 17.2,
+      "prior": 5.246153846153846,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "flat",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "tc48d0a8da9"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t091a956c98",
+     "club": "tcdd8c54232",
+     "columns": {
+      "t36a6784dbd": "t1434cca10a",
+      "t176f1f6ea3": "te3c3a9a824",
+      "tde84fc2e26": "tcdd8c54232",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t0068b385fa",
+      "t40b97c1d54": "t506d6856d3"
+     },
+     "values": {
+      "td63702eb19": 12.66,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 1.0870967741935484,
+      "tf314a8e9cf": 1.028225806451613,
+      "t40b97c1d54": 13.666666666666666
+     },
+     "ruled_out": false,
+     "notes": {
+      "td63702eb19": "t6a300be9c5",
+      "t921785dcc0": "tbbada7daa5",
+      "tf314a8e9cf": "t7f6306effe",
+      "t40b97c1d54": "tada6f968bb"
+     },
+     "tones": {
+      "t921785dcc0": "good"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 13.666666666666666,
+      "season": 15.700000000000001,
+      "prior": 16.8125,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "flat",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "tada6f968bb"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t95b53c6532",
+     "club": "t5e3a82c9bb",
+     "columns": {
+      "t36a6784dbd": "t310694a255",
+      "t176f1f6ea3": "t1f455ca6ae",
+      "tde84fc2e26": "t5e3a82c9bb",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t74ab424162",
+      "t40b97c1d54": "tc2c32e3537"
+     },
+     "values": {
+      "td63702eb19": 10.45,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 0.9161290322580645,
+      "tf314a8e9cf": 0.989516129032258,
+      "t40b97c1d54": 5.966666666666668
+     },
+     "ruled_out": false,
+     "notes": {
+      "td63702eb19": "tb62f9abc48",
+      "t921785dcc0": "t60a96b0a8a",
+      "tf314a8e9cf": "t9be95a8531",
+      "t40b97c1d54": "tf387803b22",
+      "teff00b3550": "tf387803b22"
+     },
+     "tones": {
+      "t921785dcc0": "warning",
+      "t40b97c1d54": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "buy_low",
+      "recent": 5.966666666666668,
+      "season": 10.2,
+      "prior": 11.30625,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "down",
+      "strong": true,
+      "trading": false,
+      "label": "t1a2c0f1581",
+      "reasons": "tf387803b22"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    }
+   ]
+  },
+  {
+   "endpoint": "players.search",
+   "status": 200,
+   "body": [
+    {
+     "player_id": "taf19815d49",
+     "name": "tc6461813dc",
+     "detail": "t2b4c9bb22a"
+    },
+    {
+     "player_id": "t93642af0d1",
+     "name": "td4e30681a3",
+     "detail": "tdcd2d321d0"
+    },
+    {
+     "player_id": "te861d58910",
+     "name": "t4a0a09c76c",
+     "detail": "t6f45504fa1"
+    },
+    {
+     "player_id": "tc7d6f5b39f",
+     "name": "t9cd818225d",
+     "detail": "t4a8ac41841"
+    },
+    {
+     "player_id": "tf14fbafd61",
+     "name": "t8303c08304",
+     "detail": "t8c879ca232"
+    },
+    {
+     "player_id": "t293b4e882f",
+     "name": "tb9e9d1ac45",
+     "detail": "tc626fd8399"
+    }
+   ]
+  },
+  {
+   "endpoint": "league.roster",
+   "status": 200,
+   "body": [
+    {
+     "player_id": "tea858cf3b8",
+     "club": "td14f6faf4c",
+     "columns": {
+      "t36a6784dbd": "taac0b62ff1",
+      "t176f1f6ea3": "t114d9e033f",
+      "tde84fc2e26": "td14f6faf4c",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t9feaf63bfd",
+      "t40b97c1d54": "t452a4c675c"
+     },
+     "values": {
+      "td63702eb19": 18.12,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 0.932258064516129,
+      "tf314a8e9cf": 0.9612903225806452,
+      "t40b97c1d54": 15.726666666666667
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "t8dc6b2ffab",
+      "tf314a8e9cf": "tefc7b3a810",
+      "t40b97c1d54": "t1fbb3da45b"
+     },
+     "tones": {
+      "t921785dcc0": "warning",
+      "t40b97c1d54": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 15.726666666666667,
+      "season": 19.849999999999998,
+      "prior": 16.076,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "down",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "t1fbb3da45b"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t7bf6ebca81",
+     "club": "tc50a1e21bc",
+     "columns": {
+      "t36a6784dbd": "tb975e31f34",
+      "t176f1f6ea3": "t89ca36dbd8",
+      "tde84fc2e26": "tc50a1e21bc",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t7c316362b6",
+      "t40b97c1d54": "t197b04b7ad"
+     },
+     "values": {
+      "td63702eb19": 11.41,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 1.0419354838709678,
+      "tf314a8e9cf": 1.0258064516129033,
+      "t40b97c1d54": 11.700000000000001
+     },
+     "ruled_out": false,
+     "notes": {
+      "td63702eb19": "te69c901603",
+      "t921785dcc0": "te267deb92a",
+      "tf314a8e9cf": "ta62887c1c2",
+      "t40b97c1d54": "t38b70940a3"
+     },
+     "tones": {},
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 11.700000000000001,
+      "season": 11.563636363636364,
+      "prior": 12.12857142857143,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "flat",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "t38b70940a3"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t3a339feaeb",
+     "club": "t8e203e976a",
+     "columns": {
+      "t36a6784dbd": "t33a37484e0",
+      "t176f1f6ea3": "t89ca36dbd8",
+      "tde84fc2e26": "t8e203e976a",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "taf9338a9d5",
+      "t40b97c1d54": "tfc1dc72dde"
+     },
+     "values": {
+      "td63702eb19": 13.81,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 1.0870967741935484,
+      "tf314a8e9cf": 0.9733870967741935,
+      "t40b97c1d54": 12.666666666666666
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "t2f08f79cf7",
+      "tf314a8e9cf": "t1df88dba02",
+      "t40b97c1d54": "t16b0a9f5b6"
+     },
+     "tones": {
+      "t921785dcc0": "good",
+      "t40b97c1d54": "good"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 12.666666666666666,
+      "season": 9.67,
+      "prior": 14.518749999999999,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "up",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "t16b0a9f5b6"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t8426de8562",
+     "club": "te0059fe166",
+     "columns": {
+      "t36a6784dbd": "t2559819ba8",
+      "t176f1f6ea3": "te3c3a9a824",
+      "tde84fc2e26": "te0059fe166",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t15b2fc6904",
+      "t40b97c1d54": "te735f665dc"
+     },
+     "values": {
+      "td63702eb19": 14.92,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 0.9483870967741935,
+      "tf314a8e9cf": 0.9491935483870968,
+      "t40b97c1d54": 18.400000000000002
+     },
+     "ruled_out": false,
+     "notes": {
+      "t921785dcc0": "ted464b750e",
+      "tf314a8e9cf": "t6036bce2d8",
+      "t40b97c1d54": "t96dbc3e101"
+     },
+     "tones": {
+      "t921785dcc0": "warning",
+      "tf314a8e9cf": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 18.400000000000002,
+      "season": 15.516666666666666,
+      "prior": 12.435294117647059,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "flat",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "t96dbc3e101"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t25d088f910",
+     "club": "t3bdf35115f",
+     "columns": {
+      "t36a6784dbd": "t2977d16d7c",
+      "t176f1f6ea3": "te3c3a9a824",
+      "tde84fc2e26": "t3bdf35115f",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "t17fd6e65f0",
+      "t40b97c1d54": "t129e48ef30"
+     },
+     "values": {
+      "td63702eb19": 12.08,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 1.032258064516129,
+      "tf314a8e9cf": 1.0,
+      "t40b97c1d54": 9.366666666666667
+     },
+     "ruled_out": false,
+     "notes": {
+      "td63702eb19": "t85af32c9e6",
+      "t921785dcc0": "t23ba95d406",
+      "tf314a8e9cf": "t5feb1f8db0",
+      "t40b97c1d54": "t893ba96996"
+     },
+     "tones": {
+      "t40b97c1d54": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "buy_low",
+      "recent": 9.366666666666667,
+      "season": 12.609090909090908,
+      "prior": 12.6875,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "down",
+      "strong": false,
+      "trading": false,
+      "label": "t1a2c0f1581",
+      "reasons": "t893ba96996"
+     },
+     "dependence": {
+      "direction": "leans",
+      "teammates": [
+       {
+        "name": "tf2df868afe",
+        "player_id": "te90f8ffcd5",
+        "position": "te3c3a9a824",
+        "status": "t089a8ad54b",
+        "expected_return": {
+         "day": "2026-12-20",
+         "firm": true,
+         "source": "tb6c14321c8",
+         "status": "t78ec64df75",
+         "word": "t4f3bb293ff",
+         "as_of": "2026-12-07",
+         "url": "t26646447be"
+        }
+       }
+      ],
+      "back": false,
+      "measure": "t17d5b79af2",
+      "without": 6.0,
+      "games": 1,
+      "alongside": 13.27,
+      "alongside_games": 10,
+      "label": "t3e059fcdd2",
+      "figures": "t4e9411aea0",
+      "tone": "warning"
+     },
+     "dependences": [
+      {
+       "direction": "leans",
+       "teammates": [
+        {
+         "name": "tf2df868afe",
+         "player_id": "te90f8ffcd5",
+         "position": "te3c3a9a824",
+         "status": "t089a8ad54b",
+         "expected_return": {
+          "day": "2026-12-20",
+          "firm": true,
+          "source": "tb6c14321c8",
+          "status": "t78ec64df75",
+          "word": "t4f3bb293ff",
+          "as_of": "2026-12-07",
+          "url": "t26646447be"
+         }
+        }
+       ],
+       "back": false,
+       "measure": "t17d5b79af2",
+       "without": 6.0,
+       "games": 1,
+       "alongside": 13.27,
+       "alongside_games": 10,
+       "label": "t3e059fcdd2",
+       "figures": "t4e9411aea0",
+       "tone": "warning"
+      }
+     ],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    },
+    {
+     "player_id": "t6e328ccdf0",
+     "club": "tc3da8db47d",
+     "columns": {
+      "t36a6784dbd": "tee01fda02e",
+      "t176f1f6ea3": "t1f455ca6ae",
+      "tde84fc2e26": "tc3da8db47d",
+      "te498e7b237": "tf06de56caf",
+      "td63702eb19": "tcf175ac8f8",
+      "t40b97c1d54": "tc195e73d6a"
+     },
+     "values": {
+      "td63702eb19": 7.88,
+      "tcb3e523ca6": 1.0,
+      "t921785dcc0": 0.9419354838709677,
+      "tf314a8e9cf": 1.0330645161290324,
+      "t40b97c1d54": 7.633333333333334
+     },
+     "ruled_out": false,
+     "notes": {
+      "td63702eb19": "t19a583aa30",
+      "t921785dcc0": "t12aa6f4053",
+      "tf314a8e9cf": "tae35b95a09",
+      "t40b97c1d54": "t0bdc21b2a6"
+     },
+     "tones": {
+      "t921785dcc0": "warning"
+     },
+     "lineup": "starter",
+     "folded": [],
+     "folded_over": "",
+     "expected_return": null,
+     "market": {
+      "call": "hold",
+      "recent": 7.633333333333334,
+      "season": 9.450000000000001,
+      "prior": 6.59375,
+      "inflated": false,
+      "measure": "t17d5b79af2",
+      "trend": "flat",
+      "strong": false,
+      "trading": false,
+      "label": "tf360691e5b",
+      "reasons": "t0bdc21b2a6"
+     },
+     "dependence": null,
+     "dependences": [],
+     "pickup": null,
+     "claim": null,
+     "this_week": null,
+     "standing": {},
+     "helps": [],
+     "as_of": null,
+     "range": null,
+     "roles": {
+      "t36a6784dbd": "player",
+      "te498e7b237": "slot",
+      "t921785dcc0": "opponent",
+      "t09c5f9a281": "status",
+      "teff00b3550": "market"
+     }
+    }
+   ]
+  },
+  {
+   "endpoint": "league.outlook",
+   "status": 200,
+   "body": {
+    "usual": 108.89,
+    "measure": "proj",
+    "weeks": [
+     {
+      "week": 15,
+      "points": 109.9,
+      "missing": [],
+      "short_by": -1.0100000000000051,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     },
+     {
+      "week": 16,
+      "points": 107.64,
+      "missing": [],
+      "short_by": 1.25,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     },
+     {
+      "week": 17,
+      "points": 107.88,
+      "missing": [],
+      "short_by": 1.0100000000000051,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     },
+     {
+      "week": 18,
+      "points": 112.58,
+      "missing": [],
+      "short_by": -3.6899999999999977,
+      "short": false,
+      "light": [],
+      "heavy": false,
+      "provisional": false,
+      "fix": "",
+      "gain": 0.0
+     }
+    ],
+    "run_weeks": [],
+    "runs": [],
+    "clear": 0,
+    "warnings": []
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "status": 200,
+   "body": {
+    "player_id": "t293b4e882f",
+    "name": "tb9e9d1ac45",
+    "position": "t114d9e033f",
+    "team": "tc3ddeae0e9",
+    "team_name": "t3d3b7bf9d5",
+    "team_logo_url": "t4886f5e39b",
+    "headline": "tf41a5c89f7",
+    "headline_label": "t9dcbc3d06f",
+    "note": "",
+    "note_date": "",
+    "url": "tcac63b4ed7",
+    "image_url": "t25a3854084",
+    "expected_return": null,
+    "dependences": [],
+    "tone": "neutral",
+    "rank": "t22ef3eea48",
+    "track_record": [
+     {
+      "source": "tbcd48a630c",
+      "games": 6,
+      "miss": 6.55,
+      "lean": -0.22620251336125963
+     }
+    ],
+    "market": {
+     "call": "buy_low",
+     "recent": 14.126666666666667,
+     "season": 22.7,
+     "prior": 23.41375,
+     "inflated": false,
+     "measure": "t17d5b79af2",
+     "trend": "down",
+     "strong": false,
+     "trading": false,
+     "label": "t1a2c0f1581",
+     "reasons": "te654c0f5e9"
+    },
+    "available": false,
+    "owner": "t0f77fdb6ff",
+    "owner_id": "t9040ae851f",
+    "playoff_run": {
+     "periods": [
+      {
+       "label": "tb82d0436c1",
+       "games": 1,
+       "detail": "t47f0b37539"
+      },
+      {
+       "label": "t74aed54dcf",
+       "games": 1,
+       "detail": "t10b076629b"
+      },
+      {
+       "label": "t54041e0df3",
+       "games": 1,
+       "detail": "t46e968efb1"
+      },
+      {
+       "label": "te8922f5cf8",
+       "games": 1,
+       "detail": "te46822a315"
+      }
+     ],
+     "games": 4,
+     "strength": 0.9790322580645161,
+     "summary": "t1dd5c18f81"
+    },
+    "tabs": [
+     "t49fe9ec138",
+     "t0bba3609b2",
+     "t00004d069e",
+     "tf8707f4eb8",
+     "tf20eaa3d46",
+     "ta603aea975"
+    ],
+    "groups": [
+     {
+      "title": "te8eab5d741",
+      "stats": [
+       {
+        "label": "t921785dcc0",
+        "value": "t0ab80696c8",
+        "tone": "warning",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "t94f3bf151e",
+        "value": "tf952cde48d",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "t9711bb4e9e",
+        "value": "tcd0df89a1c",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "t1300a94fb8",
+        "value": "t62d47faa45",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "t3725125d5c",
+      "stats": [
+       {
+        "label": "t2143f6ec30",
+        "value": "tab07aaad59",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "td0232f445e",
+        "value": "t85e78c36c7",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "t217e99016c",
+        "value": "t15fde79a34",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "t0482ad5f40",
+        "value": "t74e3f5e279",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "t343f1f5567",
+        "value": "t87ccaec150",
+        "tone": "neutral",
+        "url": "",
+        "better": "lower",
+        "hint": ""
+       },
+       {
+        "label": "t463b0e050b",
+        "value": "t6c490aa477",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "t36a6784dbd",
+      "stats": [
+       {
+        "label": "t71ae3f25ba",
+        "value": "t2c375314e6",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "t2ed94816e7",
+        "value": "t4ec42be092",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "t8d29f3f7e1",
+      "stats": [
+       {
+        "label": "t8d29f3f7e1",
+        "value": "t38395f6472",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": "ta603aea975"
+     },
+     {
+      "title": "t0bba3609b2",
+      "stats": [
+       {
+        "label": "td51721f87b",
+        "value": "t750301e83b",
+        "tone": "neutral",
+        "url": "t7cfe17a520",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "td51721f87b",
+        "value": "te540ee5a57",
+        "tone": "neutral",
+        "url": "tbc14e411a6",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "t3f25cb355a",
+        "value": "t42c2f51de0",
+        "tone": "neutral",
+        "url": "t62e2bfa36a",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "t3f25cb355a",
+        "value": "te4c6c971d5",
+        "tone": "neutral",
+        "url": "t9b24429671",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "t4ccf832923",
+        "value": "td5192f5e49",
+        "tone": "neutral",
+        "url": "t8afc59bbcc",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "t9ca047d41e",
+        "value": "t2a457b21e5",
+        "tone": "neutral",
+        "url": "t6a9082fafb",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": "t0bba3609b2"
+     }
+    ],
+    "tables": [
+     {
+      "title": "t5f77d8efe2",
+      "tab": "t49fe9ec138",
+      "columns": [
+       "t6f37ea23e8",
+       "t5438d9aac8",
+       "t0332fcf243"
+      ],
+      "rows": [
+       {
+        "label": "t7fe8373028",
+        "values": [
+         "ta46112682f",
+         "t4dde635f24",
+         "t6c490aa477"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "tf9f704f33d",
+        "values": [
+         "te477b89805",
+         "t9a2483dbc1",
+         "t1d26f722ce"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t692a241873",
+        "values": [
+         "t875f66e68e",
+         "t417a73502d",
+         "t4063b6353f"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t27435c3025",
+        "values": [
+         "tff177189ef",
+         "tf952cde48d",
+         "t9040ae851f"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t8f50444229",
+        "values": [
+         "t6cde447db7",
+         "tf952cde48d",
+         "t35fc200685"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "t2e8cbbb7a2"
+     },
+     {
+      "title": "t00004d069e",
+      "tab": "t00004d069e",
+      "columns": [
+       "t8f08a2aca5",
+       "t2fbd3e7f39",
+       "t24e1496c45",
+       "t5b5ffeabea"
+      ],
+      "rows": [
+       {
+        "label": "taba985d638",
+        "values": [
+         "t53f9c2051a",
+         "t96efae3b7c",
+         "t8105287c45",
+         "t51316abe96"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t623ced0e40",
+        "values": [
+         "t6139d2b617",
+         "t66fabf4690",
+         "t233599b3b1",
+         "t095e43faab"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t1ed9d22689",
+        "values": [
+         "t920e3dcf26",
+         "t4384bed4d6",
+         "t02f5a18e68",
+         "taa6af0bb22"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t0f393c3577",
+        "values": [
+         "t61675ebacd",
+         "t1a06b34d85",
+         "t095e43faab",
+         "t8105287c45"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "t2e8cbbb7a2"
+     },
+     {
+      "title": "tf8707f4eb8",
+      "tab": "tf8707f4eb8",
+      "columns": [
+       "t6f37ea23e8",
+       "t5438d9aac8",
+       "t16869c92b8",
+       "td063001c89",
+       "t0482ad5f40",
+       "t41f8f675b7"
+      ],
+      "rows": [
+       {
+        "label": "t83b8f3230b",
+        "values": [
+         "t9d4516f043",
+         "tf952cde48d",
+         "t8ed3b28f31",
+         "ta7cda479f6",
+         "t703869e7fb",
+         "t4063b6353f"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t32b023a1a4",
+        "values": [
+         "t110c52233e",
+         "tf952cde48d",
+         "t269428d8c0",
+         "tc4f276a7c6",
+         "td39121610a",
+         "t4063b6353f"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t80b82f4af4",
+        "values": [
+         "tf31822aeb8",
+         "tf952cde48d",
+         "t35ba0ae49f",
+         "t77a47d1bdf",
+         "t4063b6353f",
+         "t703869e7fb"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t9601ef3eae",
+        "values": [
+         "t4ae1d7ed16",
+         "tf952cde48d",
+         "t02fb3a54ac",
+         "tddb02016ef",
+         "t2c375314e6",
+         "t2c375314e6"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t6ae965fcb5",
+        "values": [
+         "t110eb8ea3e",
+         "tf952cde48d",
+         "t597b0aa3d7",
+         "t071c169ccf",
+         "t2c375314e6",
+         "t2c375314e6"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "td3ea96b2d9",
+        "values": [
+         "t6496803340",
+         "tf952cde48d",
+         "t02fb3a54ac",
+         "tea149b48b3",
+         "t703869e7fb",
+         "t4063b6353f"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "t2e8cbbb7a2"
+     },
+     {
+      "title": "t219c9cd437",
+      "tab": "tf20eaa3d46",
+      "columns": [
+       "t7338e20bd7",
+       "t53fa59ed69",
+       "t3fbcf7daf9"
+      ],
+      "rows": [
+       {
+        "label": "t5d6a58c3ac",
+        "values": [
+         "t37d2fb666f",
+         "t954efc09c7",
+         "t98d5b180b9"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "t75af9b7d37",
+        "values": [
+         "tea30c02afc",
+         "te9eab6f04e",
+         "t606066ba83"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "t9c50863042",
+        "values": [
+         "te1ed27d9c7",
+         "t99cc2baed5",
+         "t99cc2baed5"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "ta125ffab50",
+        "values": [
+         "tb7167ff85b",
+         "t79a335ca08",
+         "t445001765a"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "tcf0762f79d",
+        "values": [
+         "t25ad8de5d0",
+         "tf3c62f3c41",
+         "te8ecf3e502"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "tfb9c803b15",
+        "values": [
+         "t208b476b8a",
+         "t7564a7231f",
+         "tcf9e0d8202"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       }
+      ],
+      "absent": "t2e8cbbb7a2"
+     }
+    ],
+    "moves": [
+     {
+      "when": "t7365bf00f3",
+      "who": "t9a55658c89",
+      "what": "td7a4bb3892",
+      "detail": "td96b812e60",
+      "is_mine": true,
+      "is_opponent": true,
+      "moves": [
+       {
+        "player_id": "ta4118fa633",
+        "player": "t11a759eec1",
+        "position": "t21c4421ca0",
+        "team": "t481c6bf262",
+        "change": "added",
+        "manager": "t9891563a5b",
+        "team_id": "t4f13f261dd"
+       },
+       {
+        "player_id": "ted0df2a042",
+        "player": "teea70bb0c7",
+        "position": "t114d9e033f",
+        "team": "t481c6bf262",
+        "change": "added",
+        "manager": "t9891563a5b",
+        "team_id": "t4f13f261dd"
+       },
+       {
+        "player_id": "t293b4e882f",
+        "player": "tb9e9d1ac45",
+        "position": "t114d9e033f",
+        "team": "tc3ddeae0e9",
+        "change": "added",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       },
+       {
+        "player_id": "ta2a27e0794",
+        "player": "t054af912aa",
+        "position": "t3a7c2a19e3",
+        "team": "ta2a27e0794",
+        "change": "added",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       },
+       {
+        "player_id": "ta4118fa633",
+        "player": "t11a759eec1",
+        "position": "t21c4421ca0",
+        "team": "t481c6bf262",
+        "change": "dropped",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       },
+       {
+        "player_id": "ted0df2a042",
+        "player": "teea70bb0c7",
+        "position": "t114d9e033f",
+        "team": "t481c6bf262",
+        "change": "dropped",
+        "manager": "t0f77fdb6ff",
+        "team_id": "t9040ae851f"
+       }
+      ],
+      "bid": "",
+      "bid_value": null,
+      "at": "2026-09-19T05:35:50.986000Z"
+     }
+    ],
+    "moves_tab": "ta603aea975",
+    "latest": {
+     "text": "t750301e83b",
+     "url": "t7cfe17a520",
+     "published": "2026-12-08T18:53:39Z"
+    },
+    "news_tab": "t0bba3609b2",
+    "deferred": []
+   }
+  },
+  {
+   "endpoint": "players.compare",
+   "status": 200,
+   "body": {
+    "players": [
+     {
+      "player_id": "t293b4e882f",
+      "name": "tb9e9d1ac45",
+      "position": "t114d9e033f",
+      "team": "tc3ddeae0e9",
+      "team_name": "t3d3b7bf9d5",
+      "team_logo_url": "t4886f5e39b",
+      "headline": "tf41a5c89f7",
+      "headline_label": "t9dcbc3d06f",
+      "note": "",
+      "note_date": "",
+      "url": "tcac63b4ed7",
+      "image_url": "t25a3854084",
+      "expected_return": null,
+      "dependences": [],
+      "tone": "neutral",
+      "rank": "t22ef3eea48",
+      "track_record": [
+       {
+        "source": "tbcd48a630c",
+        "games": 6,
+        "miss": 6.55,
+        "lean": -0.22620251336125963
+       }
+      ],
+      "market": {
+       "call": "buy_low",
+       "recent": 14.126666666666667,
+       "season": 22.7,
+       "prior": 23.41375,
+       "inflated": false,
+       "measure": "t17d5b79af2",
+       "trend": "down",
+       "strong": false,
+       "trading": false,
+       "label": "t1a2c0f1581",
+       "reasons": "te654c0f5e9"
+      },
+      "available": false,
+      "owner": "t0f77fdb6ff",
+      "owner_id": "t9040ae851f",
+      "playoff_run": {
+       "periods": [
+        {
+         "label": "tb82d0436c1",
+         "games": 1,
+         "detail": "t47f0b37539"
+        },
+        {
+         "label": "t74aed54dcf",
+         "games": 1,
+         "detail": "t10b076629b"
+        },
+        {
+         "label": "t54041e0df3",
+         "games": 1,
+         "detail": "t46e968efb1"
+        },
+        {
+         "label": "te8922f5cf8",
+         "games": 1,
+         "detail": "te46822a315"
+        }
+       ],
+       "games": 4,
+       "strength": 0.9790322580645161,
+       "summary": "t1dd5c18f81"
+      },
+      "tabs": [],
+      "groups": [],
+      "tables": [],
+      "moves": [
+       {
+        "when": "t7365bf00f3",
+        "who": "t9a55658c89",
+        "what": "td7a4bb3892",
+        "detail": "td96b812e60",
+        "is_mine": true,
+        "is_opponent": true,
+        "moves": [
+         {
+          "player_id": "ta4118fa633",
+          "player": "t11a759eec1",
+          "position": "t21c4421ca0",
+          "team": "t481c6bf262",
+          "change": "added",
+          "manager": "t9891563a5b",
+          "team_id": "t4f13f261dd"
+         },
+         {
+          "player_id": "ted0df2a042",
+          "player": "teea70bb0c7",
+          "position": "t114d9e033f",
+          "team": "t481c6bf262",
+          "change": "added",
+          "manager": "t9891563a5b",
+          "team_id": "t4f13f261dd"
+         },
+         {
+          "player_id": "t293b4e882f",
+          "player": "tb9e9d1ac45",
+          "position": "t114d9e033f",
+          "team": "tc3ddeae0e9",
+          "change": "added",
+          "manager": "t0f77fdb6ff",
+          "team_id": "t9040ae851f"
+         },
+         {
+          "player_id": "ta2a27e0794",
+          "player": "t054af912aa",
+          "position": "t3a7c2a19e3",
+          "team": "ta2a27e0794",
+          "change": "added",
+          "manager": "t0f77fdb6ff",
+          "team_id": "t9040ae851f"
+         },
+         {
+          "player_id": "ta4118fa633",
+          "player": "t11a759eec1",
+          "position": "t21c4421ca0",
+          "team": "t481c6bf262",
+          "change": "dropped",
+          "manager": "t0f77fdb6ff",
+          "team_id": "t9040ae851f"
+         },
+         {
+          "player_id": "ted0df2a042",
+          "player": "teea70bb0c7",
+          "position": "t114d9e033f",
+          "team": "t481c6bf262",
+          "change": "dropped",
+          "manager": "t0f77fdb6ff",
+          "team_id": "t9040ae851f"
+         }
+        ],
+        "bid": "",
+        "bid_value": null,
+        "at": "2026-09-19T05:35:50.986000Z"
+       }
+      ],
+      "moves_tab": "ta603aea975",
+      "latest": {
+       "text": "t750301e83b",
+       "url": "t7cfe17a520",
+       "published": "2026-12-08T18:53:39Z"
+      },
+      "news_tab": "t0bba3609b2",
+      "deferred": []
+     },
+     {
+      "player_id": "taf19815d49",
+      "name": "tc6461813dc",
+      "position": "t89ca36dbd8",
+      "team": "t481c6bf262",
+      "team_name": "td2b86845f7",
+      "team_logo_url": "t9a132add27",
+      "headline": "tfba2c01cda",
+      "headline_label": "t9dcbc3d06f",
+      "note": "t68cba7bbe5",
+      "note_date": "t8693a12da4",
+      "url": "t90612a0043",
+      "image_url": "te66620fdce",
+      "expected_return": {
+       "day": "2026-12-13",
+       "firm": true,
+       "source": "tb6c14321c8",
+       "status": "t68cba7bbe5",
+       "word": "t9c8e212efd",
+       "as_of": "2026-12-07",
+       "url": "t435856c284"
+      },
+      "dependences": [],
+      "tone": "warning",
+      "rank": "t1285932c66",
+      "track_record": [
+       {
+        "source": "tbcd48a630c",
+        "games": 6,
+        "miss": 10.660000000000002,
+        "lean": 0.21056834819645953
+       }
+      ],
+      "market": {
+       "call": "hold",
+       "recent": 33.166666666666664,
+       "season": 29.408333333333335,
+       "prior": 21.6625,
+       "inflated": false,
+       "measure": "t17d5b79af2",
+       "trend": "flat",
+       "strong": false,
+       "trading": false,
+       "label": "tf360691e5b",
+       "reasons": "t98224b0188"
+      },
+      "available": false,
+      "owner": "t0f77fdb6ff",
+      "owner_id": "t9040ae851f",
+      "playoff_run": {
+       "periods": [
+        {
+         "label": "tb82d0436c1",
+         "games": 1,
+         "detail": "tca38af6c81"
+        },
+        {
+         "label": "t74aed54dcf",
+         "games": 1,
+         "detail": "t9c7f4a3656"
+        },
+        {
+         "label": "t54041e0df3",
+         "games": 1,
+         "detail": "tcb87bcd839"
+        },
+        {
+         "label": "te8922f5cf8",
+         "games": 1,
+         "detail": "tc15a75c91a"
+        }
+       ],
+       "games": 4,
+       "strength": 0.9943548387096774,
+       "summary": "tc2e35525f2"
+      },
+      "tabs": [],
+      "groups": [],
+      "tables": [],
+      "moves": [],
+      "moves_tab": "ta603aea975",
+      "latest": {
+       "text": "t95dcb17b1c",
+       "url": "t7e2d967c26",
+       "published": "2026-12-07T20:06:05Z"
+      },
+      "news_tab": "t0bba3609b2",
+      "deferred": []
+     }
+    ],
+    "tables": [
+     {
+      "title": "te8eab5d741",
+      "tab": "",
+      "columns": [
+       "tb9e9d1ac45",
+       "tc6461813dc"
+      ],
+      "rows": [
+       {
+        "label": "t921785dcc0",
+        "values": [
+         "t0ab80696c8",
+         "t50e1705184"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t41c7bb4ad1",
+        "values": [
+         "t47111822d0",
+         "t62f4007043"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "t9711bb4e9e",
+        "values": [
+         "tcd0df89a1c",
+         "t5113092509"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "t5156d23e02",
+        "values": [
+         "t7a8cfd0c7e",
+         "t3da978a3f0"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "t355bbb3926",
+        "values": [
+         "t3dc4fdab2d",
+         "tcd0df89a1c"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "tbf19dfe522",
+        "values": [
+         "t3dc4fdab2d",
+         "t4814f861e4"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       }
+      ],
+      "absent": "t3dc4fdab2d"
+     },
+     {
+      "title": "t3725125d5c",
+      "tab": "",
+      "columns": [
+       "tb9e9d1ac45",
+       "tc6461813dc"
+      ],
+      "rows": [
+       {
+        "label": "t2143f6ec30",
+        "values": [
+         "tab07aaad59",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "td0232f445e",
+        "values": [
+         "t85e78c36c7",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "t217e99016c",
+        "values": [
+         "t15fde79a34",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "t0482ad5f40",
+        "values": [
+         "t74e3f5e279",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "t343f1f5567",
+        "values": [
+         "t87ccaec150",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "t463b0e050b",
+        "values": [
+         "t6c490aa477",
+         "t83b8038fc3"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       }
+      ],
+      "absent": "t3dc4fdab2d"
+     },
+     {
+      "title": "t36a6784dbd",
+      "tab": "",
+      "columns": [
+       "tb9e9d1ac45",
+       "tc6461813dc"
+      ],
+      "rows": [
+       {
+        "label": "t71ae3f25ba",
+        "values": [
+         "t2c375314e6",
+         "t2c375314e6"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t2ed94816e7",
+        "values": [
+         "t4ec42be092",
+         "t4659302446"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "t3dc4fdab2d"
+     },
+     {
+      "title": "tb9b7a0d0c5",
+      "tab": "",
+      "columns": [
+       "tb9e9d1ac45",
+       "tc6461813dc"
+      ],
+      "rows": [
+       {
+        "label": "t5d6a58c3ac",
+        "values": [
+         "t37d2fb666f",
+         "t80abebe8ee"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "t75af9b7d37",
+        "values": [
+         "tea30c02afc",
+         "t52f241127a"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "t9c50863042",
+        "values": [
+         "te1ed27d9c7",
+         "te1ed27d9c7"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "ta125ffab50",
+        "values": [
+         "tb7167ff85b",
+         "t79a335ca08"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "tcf0762f79d",
+        "values": [
+         "t25ad8de5d0",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "tfb9c803b15",
+        "values": [
+         "t208b476b8a",
+         "t3dc4fdab2d"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       }
+      ],
+      "absent": "t3dc4fdab2d"
+     },
+     {
+      "title": "tcbc3868228",
+      "tab": "",
+      "columns": [
+       "tb9e9d1ac45",
+       "tc6461813dc"
+      ],
+      "rows": [
+       {
+        "label": "t09c5f9a281",
+        "values": [
+         "t3dc4fdab2d",
+         "t68cba7bbe5"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t14edc6418a",
+        "values": [
+         "t3dc4fdab2d",
+         "te010ff7367"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "t2c65fd8c8d",
+        "values": [
+         "t3dc4fdab2d",
+         "t0637d99e6a"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "t3dc4fdab2d"
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "players.shop",
+   "status": 409,
+   "body": {
+    "detail": "t226f4559ff",
+    "code": "trading_closed",
+    "remedy": null
+   }
+  },
+  {
+   "endpoint": "trades.evaluateOffer",
+   "status": 409,
+   "body": {
+    "detail": "t226f4559ff",
+    "code": "trading_closed",
+    "remedy": null
+   }
+  },
+  {
+   "endpoint": "trades.counters",
+   "status": 409,
+   "body": {
+    "detail": "t226f4559ff",
+    "code": "trading_closed",
+    "remedy": null
+   }
+  },
+  {
+   "endpoint": "freeAgents.calls",
+   "status": 200,
+   "body": []
+  }
+ ]
+}

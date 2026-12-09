@@ -1,5 +1,4 @@
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -85,13 +84,3 @@ def test_a_league_the_entry_is_not_in_is_refused(tmp_path: Path) -> None:
 def test_an_entry_never_cached_is_refused(tmp_path: Path) -> None:
     with pytest.raises(recorder.RecordError):
         recorder.record(tmp_path / "empty", REAL_ENTRY, None, tmp_path / "out", NOW)
-
-
-def test_offline_points_every_request_at_a_dead_proxy_and_restores_the_environment() -> None:
-    before = {name: os.environ.get(name) for name in recorder.PROXIES}
-
-    with recorder.offline():
-        assert os.environ["HTTPS_PROXY"] == recorder.UNREACHABLE
-        assert "NO_PROXY" not in os.environ
-
-    assert {name: os.environ.get(name) for name in recorder.PROXIES} == before

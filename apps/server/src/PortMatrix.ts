@@ -9,9 +9,10 @@ export const PORTED = ["teams@premier-league-fpl"]
  * rather than per route, because routes are competition-generic and providers
  * are not: FPL can be wholly here while NBA still proxies.
  */
-export class PortMatrix extends Context.Service<PortMatrix, { readonly serves: (endpoint: string, key: string) => boolean }>()(
-  "@fo/server/PortMatrix",
-) {
+export class PortMatrix extends Context.Service<
+  PortMatrix,
+  { readonly serves: (endpoint: string, key: string) => boolean }
+>()("@fo/server/PortMatrix") {
   /**
    * `FO_PORTED`, as `endpoint@key` pairs separated by commas; by default every
    * pair ported so far. `none` (or any list naming no pair) sends everything to Python.
