@@ -3,6 +3,10 @@ import { ConfigProvider, Effect, Option, Redacted } from "effect"
 import { AppConfig, present } from "./AppConfig"
 import * as Settings from "./Settings"
 
+/** Placeholders, plainly fake: a secret must never appear in what is printed. */
+const FAKE_KEY = "x".repeat(8)
+const FAKE_COOKIE = "y".repeat(8)
+
 const read = (env: Record<string, string>) => AppConfig.read(ConfigProvider.fromEnv({ env }))
 
 describe("the settings, read as pydantic-settings reads them", () => {
@@ -24,7 +28,7 @@ describe("the settings, read as pydantic-settings reads them", () => {
   it.effect("reads each variable a person types, a blank one as unset", () =>
     Effect.gen(function* () {
       const settings = yield* read({
-        GOOGLE_API_KEY: "a-key",
+        GOOGLE_API_KEY: "x".repeat(8),
         GROQ_API_KEY: "",
         FPL_ENTRY_ID: "1001",
         YAHOO_SOURCE: "session",
@@ -44,11 +48,12 @@ describe("the settings, read as pydantic-settings reads them", () => {
 
   it.effect("never prints a secret's value", () =>
     Effect.gen(function* () {
-      const settings = yield* read({ GOOGLE_API_KEY: "sk-do-not-print", YAHOO_SESSION_COOKIE: "cookie-do-not-print" })
+      const settings = yield* read({ GOOGLE_API_KEY: FAKE_KEY, YAHOO_SESSION_COOKIE: FAKE_COOKIE })
       const printed = `${String(settings.geminiApiKey)} ${JSON.stringify(settings)} ${Redacted.isRedacted(settings.yahooSessionCookie)}`
 
-      assert.notInclude(printed, "do-not-print")
-      assert.strictEqual(settings.geminiApiKey === undefined ? "" : Redacted.value(settings.geminiApiKey), "sk-do-not-print")
+      assert.notInclude(printed, FAKE_KEY)
+      assert.notInclude(printed, FAKE_COOKIE)
+      assert.strictEqual(settings.geminiApiKey === undefined ? "" : Redacted.value(settings.geminiApiKey), FAKE_KEY)
       assert.isTrue(present(Option.fromNullishOr(settings.yahooSessionCookie)))
     }))
 

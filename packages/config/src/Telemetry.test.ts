@@ -19,6 +19,9 @@ const configured = (env: Record<string, string>) => {
   return { sent, layer }
 }
 
+/** A placeholder in the shape of a Logfire token, plainly fake. */
+const FAKE_LOGFIRE_TOKEN = `pylf_v1_eu_${"x".repeat(8)}`
+
 const traced = Effect.fn("Telemetry.test")(function* () {
   yield* Effect.logInfo("traced")
 })
@@ -35,7 +38,7 @@ describe("Telemetry", () => {
 
   it.live("exports spans to the token's Logfire region, authorised by the token", () =>
     Effect.gen(function* () {
-      const token = "pylf_v1_eu_not-a-real-token"
+      const token = FAKE_LOGFIRE_TOKEN
       const { sent, layer } = configured({ LOGFIRE_TOKEN: token })
       const capture = yield* Effect.scoped(Effect.andThen(traced(), Telemetry.CapturePrompts).pipe(Effect.provide(layer)))
 
@@ -46,6 +49,6 @@ describe("Telemetry", () => {
 
   it.effect("finds Logfire in the US for a token that names no region", () =>
     Effect.sync(() => {
-      assert.strictEqual(Telemetry.endpoint(Redacted.make("legacy-token")), "https://logfire-us.pydantic.dev")
+      assert.strictEqual(Telemetry.endpoint(Redacted.make("x".repeat(8))), "https://logfire-us.pydantic.dev")
     }))
 })
