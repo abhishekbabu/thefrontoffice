@@ -2,14 +2,14 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import { SeasonPanel } from "@/panels/Season";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { race, raceTeam } from "@/test/race";
 import { injuries, luck } from "@/test/season";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nba-yahoo", reads_luck: true });
 const league = leagueOf("L1");
@@ -21,7 +21,7 @@ const POINTS = [
     HttpResponse.json({ categories: [], build: { punted: [] }, fits: [], source: "forecast", changes: [] }),
   ),
   http.get("*/season/profile", () => HttpResponse.json({ weeks: [], totals: [] })),
-  http.get("*/build/buy", () => HttpResponse.json({ buys: [] })),
+  http.get("*/build/buys", () => HttpResponse.json({ buys: [] })),
 ];
 
 /** A category league's: the build its roster fits, and two weeks of categories. */
@@ -35,7 +35,7 @@ const CATEGORIES = [
       changes: [],
     }),
   ),
-  http.get("*/build/buy", () => HttpResponse.json({ buys: [] })),
+  http.get("*/build/buys", () => HttpResponse.json({ buys: [] })),
   http.get("*/season/profile", () =>
     HttpResponse.json({
       weeks: [{ week: 1, label: "Week 1", results: { "FG%": "lost", PTS: "won", AST: "won" } }],
@@ -52,7 +52,7 @@ describe("Season", () => {
   it.layer(page(AT), { buildPerTest: true })("the tab", (it) => {
     it.effect("opens on the verdict and the strip, then the bench, the league behind an expand", () =>
       Effect.gen(function* () {
-        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck())));
+        server.use(...POINTS, http.get("*/season/luck", () => HttpResponse.json(luck())));
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
@@ -87,7 +87,7 @@ describe("Season", () => {
 
     it.effect("says what injuries cost under the verdict, who was out behind its expand, and nothing where unread", () =>
       Effect.gen(function* () {
-        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck({ injuries: injuries() }))));
+        server.use(...POINTS, http.get("*/season/luck", () => HttpResponse.json(luck({ injuries: injuries() }))));
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
@@ -110,7 +110,7 @@ describe("Season", () => {
 
     it.effect("shows no injury line where who was out cannot be read", () =>
       Effect.gen(function* () {
-        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck())));
+        server.use(...POINTS, http.get("*/season/luck", () => HttpResponse.json(luck())));
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
@@ -123,7 +123,7 @@ describe("Season", () => {
 
     it.effect("shows no bench where lineups cannot be read", () =>
       Effect.gen(function* () {
-        server.use(...POINTS, http.get("*/luck", () => HttpResponse.json(luck({ lineup: null, benched: [], costs: [] }))));
+        server.use(...POINTS, http.get("*/season/luck", () => HttpResponse.json(luck({ lineup: null, benched: [], costs: [] }))));
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });
@@ -138,7 +138,7 @@ describe("Season", () => {
       Effect.gen(function* () {
         server.use(
           ...POINTS,
-          http.get("*/luck", () =>
+          http.get("*/season/luck", () =>
             HttpResponse.json(luck({ weeks: 0, through: null, fortune: null, teams: [], lineup: null, benched: [], costs: [] })),
           ),
         );
@@ -197,7 +197,7 @@ describe("Season", () => {
 
     it.effect("in a category league, follows the luck with the build the roster fits, then each category's season", () =>
       Effect.gen(function* () {
-        server.use(...CATEGORIES, http.get("*/luck", () => HttpResponse.json(luck())));
+        server.use(...CATEGORIES, http.get("*/season/luck", () => HttpResponse.json(luck())));
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
         const play = yield* HtmlPlay.make(SeasonPanel, { competition, league, route });

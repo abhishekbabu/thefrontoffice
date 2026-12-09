@@ -28,7 +28,7 @@ export function wireRow(
     bids = () => undefined,
   }: { folded: ReadonlySet<string>; marked: boolean; bids?: ((card: PlayerCard) => PositionBids | undefined) | undefined },
 ): PlayerCard {
-  const columns: PlayerCard["columns"] = {};
+  const columns: Record<string, string> = {};
   const notes = { ...card.notes };
   const values = { ...card.values };
 

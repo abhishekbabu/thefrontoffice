@@ -2,14 +2,14 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import { GridPanel } from "@/panels/Grid";
 import type { ScheduleGrid } from "@/panels/grid/counts";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { WEEK, WEEKS } from "@/test/slates";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const AT = "/nba-yahoo/L1/grid";
 
@@ -20,7 +20,7 @@ const DAILY = competitionOf({ key: "nba-yahoo", browses_weeks: true, browses_day
 const open = (grid: ScheduleGrid, at = AT) => {
   server.use(
     http.get("*/week", () => HttpResponse.json({ weeks: { week: 7, current: 7, first: 1, last: 20 } })),
-    http.get("*/grid", () => HttpResponse.json(grid)),
+    http.get("*/schedule", () => HttpResponse.json(grid)),
   );
 
   return HtmlPlay.make(GridPanel, { competition: DAILY, league: LEAGUE, route: Option.getOrThrow(AppRoute.parse(at)) });

@@ -11,10 +11,43 @@
  * which the app reads as a failed query and renders, so the test passes with
  * an error logged. Each one is noted here and the test fails when it ends,
  * naming every request nobody answered.
+ *
+ * Handlers are made with `http` from here rather than from MSW: each JSON
+ * answer is completed to its endpoint's schema (`test/contract.ts`), so a test
+ * names only the fields it is about.
  */
 import { afterAll, afterEach, beforeAll } from "vitest";
-import { http, HttpResponse } from "msw";
+import { http as msw, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
+import { Schema } from "effect";
+import { completed } from "@/test/contract";
+
+type Resolver = Parameters<typeof msw.get>[1];
+
+/** `resolver`, its JSON answer completed to what the endpoint the request reaches answers. */
+function completing(resolver: Resolver): Resolver {
+  return async (info) => {
+    const answer = await resolver(info);
+
+    if (!(answer instanceof Response) || !answer.ok || !answer.headers.get("content-type")?.includes("json")) return answer;
+
+    const body = Schema.decodeUnknownSync(Schema.Json)(await answer.json());
+
+    const { body: whole, status } = completed(info.request.method, info.request.url, body);
+
+    return HttpResponse.json(whole, { status });
+  };
+}
+
+/** MSW's handlers, each answer completed to the contract. */
+export const http = {
+  get: (path: string, resolver: Resolver) => msw.get(path, completing(resolver)),
+  post: (path: string, resolver: Resolver) => msw.post(path, completing(resolver)),
+  put: (path: string, resolver: Resolver) => msw.put(path, completing(resolver)),
+  patch: (path: string, resolver: Resolver) => msw.patch(path, completing(resolver)),
+  delete: (path: string, resolver: Resolver) => msw.delete(path, completing(resolver)),
+  all: (path: string, resolver: Resolver) => msw.all(path, completing(resolver)),
+};
 
 /**
  * Answered for every test unless it answers otherwise: the header's league

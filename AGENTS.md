@@ -182,7 +182,7 @@ adding a gate to the `justfile` extends CI too. The UI is a separate `web` job â
 
 ## TypeScript server (`packages/`, `apps/server`)
 
-The backend is being ported to Effect v4 on Bun, route by route; the gateway proxies the rest to Python.
+The backend is being ported to Effect v4 on Bun, route by route; the gateway (`scripts/serve.ts`) relays the rest to Python.
 The rules above hold in their Effect form: failures are `Schema.TaggedError`s in the error channel, never a
 return value; ports are `Context.Service`s; `apps/server` is the composition root and the only place that maps
 errors to an `ErrorBody`. Layering is each `package.json`'s dependencies (`packages/architecture.test.ts`).

@@ -1,7 +1,7 @@
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { CompareProvider } from "@/components/league/compare-provider";
 import { scopeOf } from "@/lib/compare";
 import { AppRoute } from "@/lib/route";
@@ -10,7 +10,7 @@ import { ComparePanel } from "@/panels/Compare";
 import { competitionOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
 import { playerDetail } from "@/test/players";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper", searches_players: false });
 const league: League = { league_id: "C1", name: "Sunday Money", detail: "", url: "", public: false };
@@ -57,7 +57,7 @@ describe("Compare", () => {
         const asked: string[][] = [];
 
         server.use(
-          http.get("*/compare", ({ request }) => {
+          http.get("*/players/compare", ({ request }) => {
             const ids = new URL(request.url).searchParams.getAll("ids");
 
             asked.push(ids);

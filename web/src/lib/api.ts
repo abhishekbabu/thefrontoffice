@@ -1,21 +1,22 @@
 /**
  * The API client.
  *
- * Its types are not written here: they are the server's response models,
- * generated into `schema.ts` and named in `lib/types.ts`. A field added to
- * `ScoutReport` arrives with the next `just api-types`, and `just check-web`
- * fails until it has.
+ * Its types are not written here: each call is an endpoint of the contract
+ * (`@fo/api`), whose schemas are the server's own models (`@fo/domain`). A
+ * call's parameters, body and answer are the endpoint's, encoded and decoded
+ * by its schemas, so a route the server does not serve, or one changed to
+ * answer something else, fails to compile here instead of handing a component
+ * the wrong shape.
  *
- * Each call names its route by the schema's own path, through `openapi-fetch`,
- * so its parameters, body and answer are the route's: a path the server does
- * not serve, or a route changed to return something else, fails to compile
- * here instead of handing a component the wrong shape.
+ * Every call is an Effect failing with `ApiError`: the condition the server
+ * named, whichever endpoint declared it, since a page renders them alike.
  */
-import createClient from "openapi-fetch";
-import { Schema } from "effect";
-import type { components, paths } from "@/lib/schema";
-import type { ErrorBody, ErrorCode, FreeAgentQuery, ItemDecision, PlayerOrder, Remedy, Subject } from "@/lib/types";
+import type { ItemDecisionBody } from "@fo/api";
+import type { Build, ErrorCode, FrontOfficeError, PlannedMoveDraft, Remedy, Subject } from "@fo/domain";
 import { wire } from "@/lib/wire";
+import { Effect, Schema } from "effect";
+import type { HttpClientError } from "effect/http";
+import type { ErrorBody, FreeAgentQuery, PlayerOrder } from "@/lib/types";
 
 /**
  * A failure the server described in its own words, ready to show as-is.
@@ -36,10 +37,6 @@ export function isExpired(error: Error | null): boolean {
   return error instanceof ApiError && error.code === "chat_expired";
 }
 
-function isErrorBody(body: unknown): body is ErrorBody {
-  return typeof body === "object" && body !== null && "detail" in body && "code" in body;
-}
-
 /**
  * The failure a response carries.
  *
@@ -47,24 +44,38 @@ function isErrorBody(body: unknown): body is ErrorBody {
  * never reached it — a proxy with the server down — and says so by its status.
  */
 export function failure(body: ErrorBody | null, status: string): ApiError {
-  const { detail, code, remedy } = body ?? { detail: `The server did not answer (${status}).`, code: "error", remedy: null };
+  const { detail, code, remedy } = body ?? { detail: `The server did not answer (${status}).`, code: "error" as const, remedy: null };
 
   return new ApiError({ message: detail, code, remedy });
 }
 
+/** What a call can fail with: a condition the endpoint declares, no answer, or an answer the contract does not read. */
+type CallError = FrontOfficeError | HttpClientError.HttpClientError | Schema.SchemaError;
+
+/** Any failure of a call as the one the page reads: the server's condition, or why there was none. */
+function asApiError(error: CallError): ApiError {
+  if (error._tag === "HttpClientError") return failure(null, error.response ? String(error.response.status) : "no response");
+
+  if (error._tag === "SchemaError") {
+    return new ApiError({ message: "The server answered in a shape this page does not read.", code: "error", remedy: null });
+  }
+
+  return failure({ detail: error.detail, code: error.code, remedy: error.remedy }, "");
+}
+
 /**
- * Looked up on each call rather than captured once: a test's interceptor
- * replaces `fetch` after this module has loaded.
+ * The contract's client, loaded and built once, on the first call: it carries
+ * every answer's schema, which the first paint does not need (`lib/client.ts`).
  */
-const client = createClient<paths>({ fetch: (request) => globalThis.fetch(request) });
+const client = Effect.runSync(
+  Effect.cached(Effect.flatMap(Effect.promise(() => import("@/lib/client")), (loaded) => loaded.client)),
+);
 
-/** The answer a call came back with, or the failure it carried, thrown. */
-async function settle<T>(pending: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await pending;
+type Client = Effect.Success<typeof client>;
 
-  if (!response.ok || data === undefined) throw failure(isErrorBody(error) ? error : null, `${response.status} ${response.statusText}`);
-
-  return data;
+/** One call of the client, its failure read as the page reads every one. */
+function call<A, E extends CallError>(ask: (api: Client) => Effect.Effect<A, E>): Effect.Effect<A, ApiError> {
+  return Effect.flatMap(client, ask).pipe(Effect.mapError(asApiError));
 }
 
 /** A query's parameters, any of them left out or `undefined`. */
@@ -76,265 +87,175 @@ function present<Query extends object>(query: Loose<Query>): Query {
   return Object.fromEntries(Object.entries(query).filter(([, value]) => value !== "" && value !== undefined)) as Query;
 }
 
+/** A registry entry as the contract's paths name it: a competition on one platform. */
+interface Entry {
+  readonly competition: string;
+  readonly platform: string;
+}
+
 /**
- * Everything asked of one league, addressed by the same two path parameters.
- *
- * `openapi-fetch` encodes each parameter, so an id with a slash in it stays
- * one segment rather than addressing a different route.
+ * The competition and platform an entry's key names: `premier-league-fpl` is
+ * `premier-league` on `fpl`. A platform's name never holds a dash, so the key
+ * splits at its last one, the inverse of how the registry joins them.
  */
+export function entryOf(key: string): Entry {
+  const at = key.lastIndexOf("-");
+
+  return { competition: key.slice(0, at), platform: key.slice(at + 1) };
+}
+
+/** `me`: your own team, wherever a route takes a team. */
+const MINE = "me";
+
+/** Everything asked of one league, addressed by its entry's key and its id. */
 export function leagueApi(key: string, league: string) {
-  const at = { key, league_id: league };
+  const at = { ...entryOf(key), league_id: league };
+  const player = (id: string) => ({ ...at, player_id: id });
 
   return {
     roster: (order: Loose<PlayerOrder> = {}) =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/roster", { params: { path: at, query: present(order) } })),
-    player: (id: string) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/players/{player_id}", {
-          params: { path: { ...at, player_id: id } },
-        }),
-      ),
+      call((api) => api.league.roster({ params: { ...at, team: MINE }, query: present(order) })),
+    player: (id: string) => call((api) => api.players.detail({ params: player(id) })),
     /** One tab of his drawer read only when opened (`PlayerDetail.deferred`). */
-    playerTab: (id: string, tab: string) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/players/{player_id}/tabs/{tab}", {
-          params: { path: { ...at, player_id: id, tab } },
-        }),
-      ),
-    compare: (ids: string[]) =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/compare", { params: { path: at, query: { ids } } })),
-    searchPlayers: (search: string) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/players", {
-          params: { path: at, query: present({ search }) },
-        }),
-      ),
+    playerTab: (id: string, tab: string) => call((api) => api.players.section({ params: { ...player(id), section: tab } })),
+    compare: (ids: string[]) => call((api) => api.players.compare({ params: at, query: { ids } })),
+    searchPlayers: (search: string) => call((api) => api.players.search({ params: at, query: present({ search }) })),
     /** The week being played, with its to-do list and its forecast. */
-    week: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/week", { params: { path: at } })),
+    week: () => call((api) => api.week.current({ params: at })),
     /** Another week of the season, as played or as it projects; the week being played is `week`. */
-    weekOf: (week: number) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/weeks/{week}", { params: { path: { ...at, week } } }),
-      ),
+    weekOf: (week: number) => call((api) => api.week.week({ params: { ...at, week } })),
     /** One day of a week, both sides as slotted on it; with no `day`, today where the week holds it, else its first. */
-    dayOf: (week: number, day: string | null) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/weeks/{week}/day", {
-          params: { path: { ...at, week }, query: day ? { day } : {} },
-        }),
-      ),
-    /** The real games of any week of the season, the week being played included. */
+    dayOf: (week: number, day: string | null) => call((api) => api.week.day({ params: { ...at, week, day: day ?? "default" } })),
     /** Every club's games over the league's lineup periods from `week`; the one being played with none. */
     scheduleGrid: (week: number | null) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/grid", {
-          params: { path: at, query: week === null ? {} : { week } },
-        }),
-      ),
-    gamesOf: (week: number) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/weeks/{week}/games", {
-          params: { path: { ...at, week } },
-        }),
-      ),
-    season: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/season", { params: { path: at } })),
-    moves: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/moves", { params: { path: at } })),
+      call((api) => api.week.schedule({ params: at, query: week === null ? {} : { week } })),
+    /** The real games of any week of the season, the week being played included. */
+    gamesOf: (week: number) => call((api) => api.week.games({ params: { ...at, week } })),
+    season: () => call((api) => api.season.season({ params: at })),
+    moves: () => call((api) => api.moves.made({ params: at })),
     /** The moves worth making over the periods ahead, and when. */
-    planner: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/planner", { params: { path: at } })),
+    planner: () => call((api) => api.moves.suggested({ params: at })),
     /** Every settled week against every category, with each category's record; empty in a points league. */
-    profile: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/season/profile", { params: { path: at } })),
+    profile: () => call((api) => api.season.profile({ params: at })),
     /** The build chosen, the builds the roster fits best, and what the chosen one changes; empty in a points league. */
-    build: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/build", { params: { path: at } })),
+    build: () => call((api) => api.season.build({ params: at })),
     /** Keep a build for the league; answered with the plan under it. */
-    chooseBuild: (build: components["schemas"]["Build"]) =>
-      settle(client.PUT("/api/competitions/{key}/leagues/{league_id}/build", { params: { path: at }, body: build })),
+    chooseBuild: (build: Build) => call((api) => api.season.chooseBuild({ params: at, payload: build })),
     /** The trade the chosen build points to: the player it would sell, shopped under it; kept for the day. */
-    buildBuy: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/build/buy", { params: { path: at } })),
+    buildBuy: () => call((api) => api.season.buys({ params: at })),
     /** How good the calls have been: each week's chance against its result, each streamer and trade graded. */
-    accuracy: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/accuracy", { params: { path: at } })),
+    accuracy: () => call((api) => api.season.accuracy({ params: at })),
     /** The season played read for luck: record against all-play, every team's luck, your lineups against the best. */
-    luck: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/luck", { params: { path: at } })),
+    luck: () => call((api) => api.season.luck({ params: at })),
     /** Every team's playoff race this week: what this week's results clinch or end; null once the regular season is over. */
-    race: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/race", { params: { path: at } })),
+    race: () => call((api) => api.season.race({ params: at })),
     /** A team's next few weeks: your own unless another team is named. */
-    outlook: (team = "") =>
-      settle(
-        team
-          ? client.GET("/api/competitions/{key}/leagues/{league_id}/teams/{team_id}/outlook", {
-              params: { path: { ...at, team_id: team } },
-            })
-          : client.GET("/api/competitions/{key}/leagues/{league_id}/outlook", { params: { path: at } }),
-      ),
-    trades: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades", { params: { path: at } })),
+    outlook: (team = "") => call((api) => api.league.outlook({ params: { ...at, team: team || MINE } })),
+    trades: () => call((api) => api.trades.suggested({ params: at })),
     /** Whether the league takes trades now, and why not: asked before shopping a player or weighing an offer. */
-    tradeWindow: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades/window", { params: { path: at } })),
+    tradeWindow: () => call((api) => api.trades.window({ params: at })),
     /** The trades you made, each beside its call as an offer, with both sides' scoring since. */
-    tradeLog: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/trades/log", { params: { path: at } })),
+    tradeLog: () => call((api) => api.trades.made({ params: at })),
     /**
      * An offer received, priced as a trade: the other team, who you would give and who you would get. Its call is
      * kept for the trade log, so this is the offer weighed as received, never a what-if.
      */
-    offer: ({
-      team_id,
-      giving_ids,
-      receiving_ids,
-    }: {
-      team_id: string;
-      giving_ids: readonly string[];
-      receiving_ids: readonly string[];
-    }) =>
-      settle(
-        client.POST("/api/competitions/{key}/leagues/{league_id}/trades/offer", {
-          params: { path: at },
-          body: { team_id, giving_ids: [...giving_ids], receiving_ids: [...receiving_ids] },
-        }),
-      ),
+    offer: (offer: { team_id: string; giving_ids: readonly string[]; receiving_ids: readonly string[] }) =>
+      call((api) => api.trades.evaluateOffer({ params: at, payload: offer })),
     /** The counters to an offer received worth sending back, each pitched on the partner's needs. */
-    counters: ({
-      team_id,
-      giving_ids,
-      receiving_ids,
-    }: {
-      team_id: string;
-      giving_ids: readonly string[];
-      receiving_ids: readonly string[];
-    }) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/trades/offer/counters", {
-          params: { path: at, query: { team_id, giving_ids: [...giving_ids], receiving_ids: [...receiving_ids] } },
-        }),
-      ),
+    counters: (offer: { team_id: string; giving_ids: readonly string[]; receiving_ids: readonly string[] }) =>
+      call((api) => api.trades.counters({ params: at, query: offer })),
     /** One of your players shopped: the trades giving him, with every team or `team_id`, each called as an offer. */
     shop: ({ player_id, team_id }: { player_id: string; team_id: string | null }) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/trades/shop", {
-          params: { path: at, query: team_id === null ? { player_id } : { player_id, team_id } },
-        }),
-      ),
-    teams: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams", { params: { path: at } })),
+      call((api) => api.players.shop({ params: player(player_id), query: team_id === null ? {} : { team_id } })),
+    teams: () => call((api) => api.league.teams({ params: at })),
     /** Whose share of the game is moving: yours, and the rising roles on the wire and the league's rosters. */
-    trends: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/players/trends", { params: { path: at } })),
+    trends: () => call((api) => api.players.trends({ params: at })),
     /** Every team's needs, yours first. */
-    needs: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/needs", { params: { path: at } })),
+    needs: () => call((api) => api.league.needs({ params: at })),
     /** How each manager plays, from the season's moves, and what blind bids have won. */
-    managers: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/teams/managers", { params: { path: at } })),
+    managers: () => call((api) => api.league.managers({ params: at })),
     teamRoster: (team: string, order: Loose<PlayerOrder> = {}) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/teams/{team_id}/roster", {
-          params: { path: { ...at, team_id: team }, query: present(order) },
-        }),
-      ),
+      call((api) => api.league.roster({ params: { ...at, team }, query: present(order) })),
     /** The players on your roster you marked untouchable. */
-    untouchables: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/untouchables", { params: { path: at } })),
+    untouchables: () => call((api) => api.marks.untouchables({ params: at })),
     /** Mark one player untouchable or clear his mark; answered with every untouchable after it. */
-    markUntouchable: (mark: components["schemas"]["UntouchableMark"]) =>
-      settle(
-        client.POST("/api/competitions/{key}/leagues/{league_id}/untouchables", { params: { path: at }, body: mark }),
+    markUntouchable: ({ player_id, untouchable }: { player_id: string; untouchable: boolean }) =>
+      call((api) =>
+        untouchable
+          ? api.marks.markUntouchable({ params: player(player_id) })
+          : api.marks.clearUntouchable({ params: player(player_id) }),
       ),
     /** The moves you planned for a later day, soonest first. */
-    plans: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/plans", { params: { path: at } })),
+    plans: () => call((api) => api.moves.planned({ params: at })),
     /** Plan a move for its day; answered with every move planned after it. A drop of an untouchable is refused. */
-    plan: (draft: components["schemas"]["PlannedMoveDraft"]) =>
-      settle(client.POST("/api/competitions/{key}/leagues/{league_id}/plans", { params: { path: at }, body: draft })),
+    plan: (draft: PlannedMoveDraft) => call((api) => api.moves.plan({ params: at, payload: draft })),
     /** Change one planned move, keeping its id; answered with every move planned after it. */
-    replan: (moveId: string, draft: components["schemas"]["PlannedMoveDraft"]) =>
-      settle(
-        client.PUT("/api/competitions/{key}/leagues/{league_id}/plans/{move_id}", {
-          params: { path: { ...at, move_id: moveId } },
-          body: draft,
-        }),
-      ),
+    replan: (moveId: string, draft: PlannedMoveDraft) =>
+      call((api) => api.moves.replan({ params: { ...at, move_id: moveId }, payload: draft })),
     /** Forget one planned move; answered with every move planned after it. */
-    unplan: (moveId: string) =>
-      settle(
-        client.DELETE("/api/competitions/{key}/leagues/{league_id}/plans/{move_id}", {
-          params: { path: { ...at, move_id: moveId } },
-        }),
-      ),
+    unplan: (moveId: string) => call((api) => api.moves.unplan({ params: { ...at, move_id: moveId } })),
     /** The free agents you starred to watch for a role opening. */
-    watchlist: () => settle(client.GET("/api/competitions/{key}/leagues/{league_id}/watchlist", { params: { path: at } })),
+    watchlist: () => call((api) => api.marks.watchlist({ params: at })),
     /** Star one player or clear his star; answered with the watchlist after it. */
-    markWatched: (mark: components["schemas"]["WatchMark"]) =>
-      settle(client.POST("/api/competitions/{key}/leagues/{league_id}/watchlist", { params: { path: at }, body: mark })),
-    decide: (decision: ItemDecision) =>
-      settle(
-        client.POST("/api/competitions/{key}/leagues/{league_id}/items", { params: { path: at }, body: decision }),
+    markWatched: ({ player_id, watched }: { player_id: string; watched: boolean }) =>
+      call((api) =>
+        watched ? api.marks.watch({ params: player(player_id) }) : api.marks.unwatch({ params: player(player_id) }),
       ),
+    /** Dismiss, snooze or restore one to-do item. */
+    decide: ({ key: item, ...decision }: typeof ItemDecisionBody.Type & { key: string }) =>
+      call((api) => api.marks.decideItem({ params: { ...at, item_key: item }, payload: decision })),
     freeAgents: (query: Loose<FreeAgentQuery> = {}) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/free-agents", {
-          params: { path: at, query: present(query) },
-        }),
-      ),
+      call((api) => api.freeAgents.page({ params: at, query: present(query) })),
     /** The calls already made on these free agents, without asking the model. */
-    freeAgentCalls: (playerIds: string[]) =>
-      settle(
-        client.GET("/api/competitions/{key}/leagues/{league_id}/free-agents/calls", {
-          params: { path: at, query: { ids: playerIds } },
-        }),
-      ),
+    freeAgentCalls: (playerIds: string[]) => call((api) => api.freeAgents.calls({ params: at, query: { ids: playerIds } })),
     /** Ask the model for a call on each of these free agents. */
     judgeFreeAgents: (playerIds: string[]) =>
-      settle(
-        client.POST("/api/competitions/{key}/leagues/{league_id}/free-agents/calls", {
-          params: { path: at },
-          body: { player_ids: playerIds },
-        }),
-      ),
-    /** Judge the week's to-do list, or return the kept judgment where nothing has changed. */
-    judge: () => settle(client.POST("/api/competitions/{key}/leagues/{league_id}/judgment", { params: { path: at } })),
+      call((api) => api.freeAgents.judge({ params: at, payload: { player_ids: playerIds } })),
+    /** Judge the week's to-do list, or keep the judgment where nothing has changed; answered with the judgment. */
+    judge: () => call((api) => api.judgment.judge({ params: at })),
     /** The kept judgment, without asking the model. */
-    judgment: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/judgment", { params: { path: at } })),
+    judgment: () => call((api) => api.judgment.latest({ params: at })),
     /** How current the league's pages are: when the platform last said so, how it is read, how much is stale. */
-    freshness: () =>
-      settle(client.GET("/api/competitions/{key}/leagues/{league_id}/freshness", { params: { path: at } })),
+    freshness: () => call((api) => api.league.freshness({ params: at })),
     /** Drop what the server keeps of this league that a move or a new week changes. */
-    refresh: () =>
-      settle(client.POST("/api/competitions/{key}/leagues/{league_id}/refresh", { params: { path: at } })),
+    refresh: () => call((api) => api.league.refresh({ params: at })),
     /** Open the assistant's conversation in this league; asked through `api.ask`. */
-    openChat: () => settle(client.POST("/api/competitions/{key}/leagues/{league_id}/chats", { params: { path: at } })),
+    openChat: () => call((api) => api.chat.open({ params: at })),
   };
 }
 
 export const api = {
-  competitions: () => settle(client.GET("/api/competitions")),
-  capabilities: () => settle(client.GET("/api/capabilities")),
-  inbox: () => settle(client.GET("/api/inbox")),
+  competitions: () => call((api) => api.system.competitions()),
+  capabilities: () => call((api) => api.system.capabilities()),
+  inbox: () => call((api) => api.system.inbox()),
   /** Pin a league to head the landing page, or take its pin off; answered with every league pinned. */
-  pin: (pin: components["schemas"]["LeaguePin"]) => settle(client.POST("/api/pins", { body: pin })),
-  leagues: (key: string) => settle(client.GET("/api/competitions/{key}/leagues", { params: { path: { key } } })),
+  pin: ({ key, league_id, pinned }: { key: string; league_id: string; pinned: boolean }) =>
+    call((api) =>
+      pinned
+        ? api.marks.pin({ params: { ...entryOf(key), league_id } })
+        : api.marks.unpin({ params: { ...entryOf(key), league_id } }),
+    ),
+  leagues: (key: string) => call((api) => api.leagues.list({ params: entryOf(key) })),
   league: leagueApi,
   /** What has been said in a conversation: the server keeps it, so a reopened chat shows it. */
-  turns: (chatId: string) => settle(client.GET("/api/chats/{chat_id}", { params: { path: { chat_id: chatId } } })),
+  turns: (chatId: string) => call((api) => api.chat.turns({ params: { chat_id: chatId } })),
   /** Ask the next question with what is on screen; answered with every turn so far, the answer last. */
   ask: (chatId: string, message: string, onScreen: Subject[] = []) =>
-    settle(
-      client.POST("/api/chats/{chat_id}/turns", {
-        params: { path: { chat_id: chatId } },
-        body: { message, on_screen: onScreen },
-      }),
-    ),
-  settings: () => settle(client.GET("/api/settings")),
-  saveSettings: (values: Record<string, string>) => settle(client.PUT("/api/settings", { body: { values } })),
+    call((api) => api.chat.ask({ params: { chat_id: chatId }, payload: { message, on_screen: onScreen } })),
+  settings: () => call((api) => api.settings.read()),
+  /** Change the settings named; those left out keep their values, and an empty value clears one. */
+  saveSettings: (values: Record<string, string>) => call((api) => api.settings.update({ payload: { values } })),
   /** Start a platform's login, named as a remedy names it: `yahoo`. */
-  login: (platform: string) =>
-    settle(client.POST("/api/platforms/{platform}/login", { params: { path: { platform } } })),
-  loginState: (platform: string) =>
-    settle(client.GET("/api/platforms/{platform}/login", { params: { path: { platform } } })),
+  login: (platform: string) => call((api) => api.platforms.login({ params: { platform } })),
+  loginState: (platform: string) => call((api) => api.platforms.loginState({ params: { platform } })),
   /** Renew a platform's session cookie from the person's browser: answers how many cookies, never a value. */
-  renewSession: (platform: string) =>
-    settle(client.POST("/api/platforms/{platform}/session/refresh", { params: { path: { platform } } })),
+  renewSession: (platform: string) => call((api) => api.platforms.renewSession({ params: { platform } })),
   /** When a platform's browser sync last stored anything, and which leagues it holds. */
-  captureStatus: (platform: string) =>
-    settle(client.GET("/api/platforms/{platform}/capture", { params: { path: { platform } } })),
+  captureStatus: (platform: string) => call((api) => api.platforms.captureStatus({ params: { platform } })),
+  /** Fetch again what a platform holds stale, of one league or every one where `league` is empty; answers at once. */
+  startSync: (platform: string, league: string) =>
+    call((api) => api.platforms.sync({ params: { platform }, query: league === "" ? {} : { league } })),
+  /** How the last sync asked of a platform went: running, done, or failed and why. */
+  syncRun: (platform: string) => call((api) => api.platforms.syncRun({ params: { platform } })),
 };

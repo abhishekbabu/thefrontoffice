@@ -44,9 +44,9 @@ lint:
     uv run ruff check src/ tests/ scripts/
     uv run ruff format --check src/ tests/ scripts/
 
-# Serve the real app on its own port (:8100), for inspecting the UI
+# Serve the real app on its own ports (:8300, the Python app on :8301), for inspecting the UI beside `just ui`
 preview *args: web-build
-    uv run python scripts/preview.py {{ args }}
+    bun scripts/serve.ts --port 8300 {{ args }}
 
 # Screenshot every view into web/.shots (starts and stops its own preview)
 shots *args: web-build
@@ -116,9 +116,9 @@ hooks:
 run:
     uv run python -m thefrontoffice
 
-# Build the UI and serve everything from one process (http://localhost:8000, or the next free port; PORT in .env changes it)
-ui: web-build
-    uv run python -m thefrontoffice.adapters.inbound.web.api
+# Build the UI and serve it: the gateway on http://localhost:8000 (PORT moves it), the Python app behind it on the next port
+ui *args: web-build
+    bun scripts/serve.ts {{ args }}
 
 # Build the image and run it in the background on 127.0.0.1:8000 (FO_PORT moves it), keeping its data in a volume
 container:
@@ -154,10 +154,6 @@ web-build: web-install
 lint-web:
     cd web && pnpm lint
 
-# Regenerate the UI's API types from the server's OpenAPI schema
-api-types:
-    cd web && node scripts/api-types.mjs
-
 # Write the Python models' shapes the contract (@fo/api) is held to, after changing a model
 contract-shapes:
     uv run python scripts/openapi.py --shapes
@@ -168,9 +164,6 @@ record-goldens *args:
 
 # Lint and typecheck (one Oxlint pass), test and build the front end — this is what CI runs
 check-web: web-install lint-web
-    # The generated API types must match the server: a model changed in
-    # Python and not regenerated fails here, not as an undefined at runtime.
-    cd web && node scripts/api-types.mjs --check
     cd web && pnpm test
     # Builds because the bundle budget is checked by the build (a Vite plugin)
     # and nothing else. Without this the recipe passes on a change CI then rejects.

@@ -1,11 +1,11 @@
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { CategoryProfile, record, verdict } from "@/components/league/builds/profile";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 type Profile = Answer<LeagueApi["profile"]>;
 

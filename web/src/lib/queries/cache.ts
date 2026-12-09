@@ -14,7 +14,7 @@
  */
 import { Query } from "@effect/ui";
 import { Effect, Schema } from "effect";
-import { ApiError, api } from "@/lib/api";
+import type { ApiError, api } from "@/lib/api";
 
 export const tags = {
   /** Every query: what a retry after an outage, or a saved setting, invalidates. */
@@ -23,8 +23,8 @@ export const tags = {
   league: Query.Tag("league"),
 };
 
-/** What a promise-returning call answers, once it settles. */
-export type Answer<F> = F extends (...args: never[]) => Promise<infer A> ? A : never;
+/** What a call answers, once it succeeds. */
+export type Answer<F> = F extends (...args: never[]) => Effect.Effect<infer A, ApiError> ? A : never;
 
 /** Everything asked of one league. */
 export type LeagueApi = ReturnType<typeof api.league>;
@@ -40,11 +40,7 @@ export const fields = {
 /** How long an answer is served without asking again. */
 export const FRESH = "1 minute";
 
-/** One API call as a query's fetch: its failure kept typed as the server's `ApiError`. */
-export function fetching<A>(call: () => Promise<A>): Effect.Effect<A, ApiError> {
-  return Effect.tryPromise({
-    try: call,
-    catch: (error) =>
-      error instanceof ApiError ? error : new ApiError({ message: String(error), code: "error", remedy: null }),
-  });
+/** One API call as a query's fetch, made only when the query runs: its failure kept typed as the server's `ApiError`. */
+export function fetching<A>(call: () => Effect.Effect<A, ApiError>): Effect.Effect<A, ApiError> {
+  return Effect.suspend(call);
 }

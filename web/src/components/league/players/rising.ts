@@ -15,10 +15,8 @@ import { Label } from "@/components/ui/label";
 import { pressable } from "@/lib/motion/press";
 import { GetUsageTrends } from "@/lib/queries/trends";
 import { href } from "@/lib/route";
-import type { components } from "@/lib/schema";
+import type { UsageTrend } from "@fo/domain";
 import { cn } from "@/lib/utils";
-
-type UsageTrend = components["schemas"]["UsageTrend"];
 
 /** The wire's top rising role not among `named` (the to-do list's players); none where every one is. */
 export function topRising(trends: readonly UsageTrend[], named: ReadonlySet<string>): UsageTrend | undefined {

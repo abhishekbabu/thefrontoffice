@@ -7,9 +7,9 @@
  * content, which Chrome does not.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { bookmarklet, sync } from "@/lib/bookmarklet";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const APP = "http://127.0.0.1:8000";
 const YAHOO = "http://yahoo.test/";

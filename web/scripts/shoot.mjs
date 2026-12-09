@@ -15,7 +15,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = path.join(ROOT, "web/.shots");
-const BASE = "http://127.0.0.1:8100";
+const BASE = "http://127.0.0.1:8300";
 
 const args = process.argv.slice(2);
 const dark = args.includes("--dark");
@@ -51,7 +51,7 @@ async function refuseStaleServer() {
   }
   throw new Error(
     `Something is already serving ${BASE}. These shots would come from that process, not from your ` +
-      `current code. Stop it first:\n\n  pkill -f scripts/preview.py\n`,
+      `current code. Stop it first (Ctrl-C where just preview runs).\n`,
   );
 }
 
@@ -60,7 +60,7 @@ async function main() {
   await mkdir(OUT, { recursive: true });
   await refuseStaleServer();
 
-  const server = spawn("uv", ["run", "python", "scripts/preview.py"], {
+  const server = spawn("bun", ["scripts/serve.ts", "--port", "8300"], {
     cwd: ROOT,
     stdio: ["ignore", "pipe", "pipe"],
   });

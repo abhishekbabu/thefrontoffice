@@ -77,7 +77,7 @@ const FreeAgentsPanelMessage = UiSchema.TaggedEnum({
   ClickedPreviousPage: {},
   ClickedNextPage: {},
   ClickedJudge: {},
-  SucceededJudgeFreeAgents: { made: wire<PlayerCall[]>() },
+  SucceededJudgeFreeAgents: { made: wire<readonly PlayerCall[]>() },
   FailedJudgeFreeAgents: { error: ApiError },
   ClickedPlayer: { id: Schema.String },
   RequestedOpenDrawers: { open: DrawerState },

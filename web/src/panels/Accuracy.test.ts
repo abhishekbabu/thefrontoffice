@@ -2,13 +2,13 @@ import { HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { Accuracy } from "@/lib/queries/moves";
 import { AppRoute } from "@/lib/route";
 import { AccuracyPanel } from "@/panels/Accuracy";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const NBA = competitionOf({ key: "nba-yahoo", forecasts: true, grades_calls: true });
 const AT = "/nba-yahoo/L1/accuracy";

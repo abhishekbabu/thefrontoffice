@@ -6,12 +6,8 @@
 import type { Html } from "@effect/ui/html";
 import { Sparkline } from "@/components/ui/sparkline";
 import { ToneMark } from "@/components/ui/tone-mark";
-import type { components } from "@/lib/schema";
+import type { Opportunity, UsageTrend } from "@fo/domain";
 import { cn } from "@/lib/utils";
-
-type UsageTrend = components["schemas"]["UsageTrend"];
-
-type Opportunity = components["schemas"]["Opportunity"];
 
 /** A figure as a share reads it: a percentage's whole points, a small rate to two places, a count whole. */
 export function figure(value: number, percent: boolean): string {

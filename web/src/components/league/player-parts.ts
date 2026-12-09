@@ -139,7 +139,7 @@ export function TableOfStats<M>(h: Html.H<M>, table: StatTable) {
 }
 
 /** Articles, each its headline linked and its date under it: prose, so not set as a figure. */
-export function Headlines<M>(h: Html.H<M>, stats: Stat[]) {
+export function Headlines<M>(h: Html.H<M>, stats: readonly Stat[]) {
   return h.ul.class("flex flex-col").children(
     stats.map((stat) =>
       h.li

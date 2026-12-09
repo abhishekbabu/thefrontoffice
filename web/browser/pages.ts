@@ -3,17 +3,12 @@
  * needs to reach each page's controls, not just its empty state. Each is the
  * route's own response type, so a model changed on the server fails to compile here.
  */
-import type { paths } from "@/lib/schema";
+import type { LeagueSchedule, PlayerPage, Slate, TeamRef, Trades } from "@fo/domain";
 import type { Action, PlayerCard, PlayerDetail } from "@/lib/types";
 import { actionOf } from "@/test/actions";
 import { playerDetail, REED_WHITE, role } from "@/test/players";
 
-/** What a GET of `path` answers. */
-type Answer<P extends keyof paths> = paths[P] extends { get: { responses: { 200: { content: { "application/json": infer T } } } } }
-  ? T
-  : never;
 
-const AT = "/api/competitions/{key}/leagues/{league_id}";
 
 /** A row of a player table, in the columns the free agents and rosters show. */
 const card = (player_id: string, name: string): PlayerCard => ({
@@ -123,12 +118,12 @@ const WIRE: PlayerCard[] = [
 /** A free agent: nobody holds him, so his drawer offers the watchlist's star. */
 export const FREE_AGENT: PlayerDetail = playerDetail({ player_id: "wr9", name: "Wide Nine", position: "WR", team: "BUF", available: true });
 
-const TEAMS: Answer<`${typeof AT}/teams`> = [
+const TEAMS: readonly TeamRef[] = [
   { team_id: "1", name: "The Extraordinarily Long Team Name FC", detail: "8-4", url: "", is_mine: true },
   { team_id: "2", name: "Rival", detail: "8-4", url: "", is_mine: false },
 ];
 
-export const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
+export const FREE_AGENTS: PlayerPage = {
   punted: [],
   players: WIRE,
   picks: [],
@@ -142,7 +137,7 @@ export const FREE_AGENTS: Answer<`${typeof AT}/free-agents`> = {
   watchable: true,
 };
 
-const TRADES: Answer<`${typeof AT}/trades`> = {
+const TRADES: Trades = {
   punted: [],
   ideas: [
     {
@@ -171,7 +166,7 @@ const TRADES: Answer<`${typeof AT}/trades`> = {
   pickup: "",
 };
 
-const match = (label: string, home: string, away: string): Answer<`${typeof AT}/weeks/{week}/games`>["games"][number] => ({
+const match = (label: string, home: string, away: string): Slate["games"][number] => ({
   label,
   home,
   away,
@@ -199,7 +194,7 @@ const standing = (rank: number, name: string, team_id: string, is_mine: boolean)
 });
 
 /** A season with a schedule, a table and the activity the drawer test opens. */
-export const SEASON_ROWS: Pick<Answer<`${typeof AT}/season`>, "season" | "standings" | "matches"> = {
+export const SEASON_ROWS: Pick<LeagueSchedule, "season" | "standings" | "matches"> = {
   season: [
     {
       categories: {},
@@ -265,26 +260,26 @@ export const PAGE_ANSWERS = {
     ],
     failures: [],
   },
-  "/api/competitions/nfl-sleeper/leagues/L1/roster": ROSTER,
-  "/api/competitions/nfl-sleeper/leagues/L1/teams": TEAMS,
-  "/api/competitions/nfl-sleeper/leagues/L1/teams/2/roster": PLAYERS,
-  "/api/competitions/nfl-sleeper/leagues/L1/plans": { moves: [], move: "waiver" },
-  "/api/competitions/nfl-sleeper/leagues/L1/free-agents": FREE_AGENTS,
-  "/api/competitions/nfl-sleeper/leagues/L1/watchlist": { player_ids: [] },
-  "/api/competitions/nfl-sleeper/leagues/L1/players/wr9": FREE_AGENT,
-  "/api/competitions/nfl-sleeper/leagues/L1/trades": TRADES,
-  "/api/competitions/nfl-sleeper/leagues/L1/trades/window": TRADES.window,
-  "/api/competitions/nfl-sleeper/leagues/L1/weeks/13/games": { games: [match("Sun", "BUF", "MIA")], byes: ["KC"], note: "" },
-  "/api/competitions/nfl-sleeper/leagues/L1/compare": REED_WHITE,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/teams/me/roster": ROSTER,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/teams": TEAMS,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/teams/2/roster": PLAYERS,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/moves/planned": { moves: [], move: "waiver" },
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/free-agents": FREE_AGENTS,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/watchlist": { player_ids: [] },
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/players/wr9": FREE_AGENT,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/trades": TRADES,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/trades/window": TRADES.window,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/weeks/13/games": { games: [match("Sun", "BUF", "MIA")], byes: ["KC"], note: "" },
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/players/compare": REED_WHITE,
   // The daily league's pages, as wide as a category league's: what the page sweep opens.
-  "/api/competitions/nba-yahoo/leagues/D1/roster": ROSTER,
-  "/api/competitions/nba-yahoo/leagues/D1/teams": TEAMS,
-  "/api/competitions/nba-yahoo/leagues/D1/plans": { moves: [], move: "waiver" },
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/teams/me/roster": ROSTER,
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/teams": TEAMS,
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/moves/planned": { moves: [], move: "waiver" },
   // Every position, view and need a category wire offers: the most a phone's header and filters must hold.
-  "/api/competitions/nba-yahoo/leagues/D1/free-agents": { ...FREE_AGENTS, positions: ["PG", "SG", "SF", "PF", "C", "G", "F"], views: ["Trending", "IR"] },
-  "/api/competitions/nba-yahoo/leagues/D1/teams/needs": [
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/free-agents": { ...FREE_AGENTS, positions: ["PG", "SG", "SF", "PF", "C", "G", "F"], views: ["Trending", "IR"] },
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/teams/needs": [
     { team_id: "1", team: "GM 3", is_mine: true, format: "categories", weak: ["AST", "FG%", "REB"], spare: ["TO"], fewer_wins: [], crunch: [] },
   ],
-  "/api/competitions/nba-yahoo/leagues/D1/watchlist": { player_ids: [] },
-  "/api/competitions/nba-yahoo/leagues/D1/weeks/7/games": { games: [match("Mon", "BOS", "MIA")], byes: [], note: "" },
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/watchlist": { player_ids: [] },
+  "/api/competitions/nba/platforms/yahoo/leagues/D1/weeks/7/games": { games: [match("Mon", "BOS", "MIA")], byes: [], note: "" },
 };

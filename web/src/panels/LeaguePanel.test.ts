@@ -3,14 +3,14 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { LeagueSchedule } from "@/lib/types";
 import { LeaguePanel } from "@/panels/LeaguePanel";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { profileOf, profilesOf } from "@/test/managers";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const NFL = competitionOf({ key: "nfl-sleeper" });
 const LEAGUE = leagueOf("L1");

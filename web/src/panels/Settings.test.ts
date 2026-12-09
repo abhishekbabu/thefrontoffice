@@ -2,13 +2,13 @@ import { HtmlLocator, HtmlPlay, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { CaptureStatus, Setting, SettingsGroup } from "@/lib/types";
 import { SettingsEvents, SettingsPanel } from "@/panels/Settings";
 import { SetBookmark } from "@/panels/settings-sync";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const group = (title: string, section: SettingsGroup["section"], platform = "", settings: Setting[] = []): SettingsGroup => ({
   title,
@@ -172,7 +172,7 @@ describe("Yahoo status", () => {
         let renewed = 0;
 
         server.use(
-          http.post("*/api/platforms/yahoo/session/refresh", () => {
+          http.post("*/api/platforms/yahoo/session", () => {
             renewed += 1;
 
             return HttpResponse.json({ cookies: 2, changed: true });
@@ -255,7 +255,7 @@ const fixedValues = Effect.gen(function* () {
     http.get("*/api/settings", () => HttpResponse.json(GROUPS)),
     http.get("*/api/platforms/yahoo/capture", () => HttpResponse.json(capture)),
     http.get("*/api/competitions", () => HttpResponse.json([])),
-    http.put("*/api/settings", async ({ request }) => {
+    http.patch("*/api/settings", async ({ request }) => {
       // SAFETY: the settings page PUTs `{ values }`, which the assertions on `saved` read back.
       saved.push(((await request.json()) as { values: Record<string, string> }).values);
 
@@ -413,7 +413,7 @@ describe("Connections", () => {
           http.get("*/api/competitions", () =>
             HttpResponse.json([competitionOf({ key: "nfl-sleeper", platform: "sleeper", configured: true })]),
           ),
-          http.get("*/api/competitions/nfl-sleeper/leagues", () => HttpResponse.json([leagueOf("1"), leagueOf("2")])),
+          http.get("*/api/competitions/nfl/platforms/sleeper/leagues", () => HttpResponse.json([leagueOf("1"), leagueOf("2")])),
         );
 
         const play = yield* HtmlPlay.make(SettingsPanel, {});

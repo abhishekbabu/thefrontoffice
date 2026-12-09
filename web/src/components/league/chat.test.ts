@@ -4,11 +4,11 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AssistantChat, AssistantChatEvents, type Asked } from "@/components/league/chat";
 import type { Subject, Turn } from "@/lib/types";
 import { elementHost, page } from "@/test/play";
-import { server as msw } from "@/test/server";
+import { http, server as msw } from "@/test/server";
 
 const ASKED: Turn[] = [
   { role: "you", text: "Why bench him?" },

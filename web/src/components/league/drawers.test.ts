@@ -2,11 +2,11 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { Drawers, comparisonDrawer, moveDrawer, type DrawerState } from "@/components/league/drawers";
 import { page } from "@/test/play";
 import { REED_WHITE } from "@/test/players";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const COMPETITION = "nba-yahoo";
 const LEAGUE = "L1";
@@ -17,13 +17,13 @@ const reed = HtmlLocator.role("dialog", { name: "Paul Reed" });
 /** The server, answering for the two players and their comparison; neither is on your roster. */
 function answering() {
   server.use(
-    http.get("*/compare", () => HttpResponse.json(REED_WHITE)),
+    http.get("*/players/compare", () => HttpResponse.json(REED_WHITE)),
     http.get("*/players/:id", ({ params }) =>
       HttpResponse.json(REED_WHITE.players.find((p) => p.player_id === String(params["id"]))),
     ),
     http.get("*/roster", () => HttpResponse.json([])),
     // His drawer reads the moves planned for him.
-    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+    http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [], move: "waiver" })),
     // And the to-do list, for a move bringing him in.
     http.get("*/week", () => HttpResponse.json({ actions: [] })),
   );

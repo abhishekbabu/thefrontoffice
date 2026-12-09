@@ -19,12 +19,10 @@ import { META } from "@/components/ui/label";
 import { Empty, QueryState } from "@/components/ui/state";
 import { GetUsageTrends } from "@/lib/queries/trends";
 import { AppRoute } from "@/lib/route";
-import type { components } from "@/lib/schema";
+import type { UsageTrend } from "@fo/domain";
 import type { Competition, League } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { wire } from "@/lib/wire";
-
-type UsageTrend = components["schemas"]["UsageTrend"];
 
 const TrendsPanelMessage = UiSchema.TaggedEnum({
   PickedFilter: { filter: Schema.Literals(["wire", "mine", "league"]) },

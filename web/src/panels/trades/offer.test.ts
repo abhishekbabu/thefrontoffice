@@ -2,13 +2,13 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { League, PlayerCard, TeamRef } from "@/lib/types";
 import { OfferCard, reason } from "@/panels/trades/offer";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 type OfferVerdict = Answer<LeagueApi["offer"]>;
 
@@ -102,7 +102,7 @@ describe("Got an offer?", () => {
 
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves")])),
+          http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([card("r", "Reaves")])),
           http.get("*/teams/:team/roster", () =>
             HttpResponse.json([
               {
@@ -111,7 +111,7 @@ describe("Got an offer?", () => {
               },
             ]),
           ),
-          http.post("*/trades/offer", async ({ request }) => {
+          http.post("*/trades/offers", async ({ request }) => {
             asked = JSON.stringify(await request.json());
 
             return HttpResponse.json(verdict());
@@ -145,7 +145,7 @@ describe("Got an offer?", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves"), card("b", "Buzelis")])),
+          http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([card("r", "Reaves"), card("b", "Buzelis")])),
           http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
         );
 
@@ -167,10 +167,10 @@ describe("Got an offer?", () => {
 
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("r", "Reaves")])),
+          http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([card("r", "Reaves")])),
           http.get("*/teams/:team/roster", () => HttpResponse.json([card("m", "McDaniels")])),
-          http.post("*/trades/offer", () => HttpResponse.json(base)),
-          http.get("*/trades/offer/counters", () =>
+          http.post("*/trades/offers", () => HttpResponse.json(base)),
+          http.get("*/trades/counters", () =>
             HttpResponse.json({
               counters: [
                 {

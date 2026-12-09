@@ -4,7 +4,9 @@
  * all for a request leaving the machine (the web fonts), so a run is hermetic.
  */
 import type { Page } from "@playwright/test";
+import type { Schema } from "effect";
 import { missed } from "./suite";
+import { completed } from "@/test/contract";
 import type { LeagueSchedule, PlayerDetail, Summary } from "@/lib/types";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { playerDetail } from "@/test/players";
@@ -123,7 +125,7 @@ const DAY: Summary = {
   days: { day: "2026-12-05", first: "2026-11-30", last: "2026-12-13", today: "2026-12-06" },
 };
 
-const DAILY_AT = "/api/competitions/nba-yahoo/leagues/D1";
+const DAILY_AT = "/api/competitions/nba/platforms/yahoo/leagues/D1";
 
 const CLUBS = ["ATL", "BOS", "CHI", "DAL", "DEN", "LAL", "MIA", "NYK", "PHX", "SAC"];
 
@@ -179,27 +181,34 @@ export const OFFERED: string[] = [
   { competition: DAILY, league: "D1" },
 ].flatMap(({ competition, league }) => VIEWS.filter((view) => offers(competition, view)).map((view) => `/${competition.key}/${league}/${view}`));
 
+/** A fixture as the server would send it: completed to its endpoint's schema, at its status (`test/contract.ts`). */
+function fulfilled(method: string, url: string, answer: Schema.Json) {
+  const { body, status } = completed(method, url, answer);
+
+  return { json: body, status };
+}
+
 /** Every answer, by the API path it answers. */
 const ANSWERS = new Map(
   Object.entries({
   "/api/competitions": [COMPETITION, DAILY],
-  "/api/competitions/nba-yahoo/leagues": [DAILY_LEAGUE],
+  "/api/competitions/nba/platforms/yahoo/leagues": [DAILY_LEAGUE],
   [`${DAILY_AT}/week`]: DAY,
-  [`${DAILY_AT}/weeks/7/day`]: DAY,
+  [`${DAILY_AT}/weeks/7/days/default`]: DAY,
   // The week before, which the page reads ahead for the step back.
   [`${DAILY_AT}/weeks/6`]: { ...DAY, weeks: { ...DAY.weeks, week: 6 }, days: null },
-  [`${DAILY_AT}/grid`]: GRID,
+  [`${DAILY_AT}/schedule`]: GRID,
   [`${DAILY_AT}/season`]: SEASON,
-  [`${DAILY_AT}/moves`]: [],
+  [`${DAILY_AT}/moves/made`]: [],
   [`${DAILY_AT}/untouchables`]: { player_ids: [] },
   [`${DAILY_AT}/freshness`]: { session: "live", as_of: null, synced_at: null, stale: 0, stale_reads: [], renews: false, sync_due: false, syncs: false },
   "/api/capabilities": { ai: false, limits: { judged: 10 } },
-  "/api/competitions/nfl-sleeper/leagues": [LEAGUE],
-  "/api/competitions/nfl-sleeper/leagues/L1/season": SEASON,
-  "/api/competitions/nfl-sleeper/leagues/L1/week": WEEK,
-  "/api/competitions/nfl-sleeper/leagues/L1/moves": [],
-  "/api/competitions/nfl-sleeper/leagues/L1/players/qb1": STAR_QB,
-  "/api/competitions/nfl-sleeper/leagues/L1/untouchables": { player_ids: [] },
+  "/api/competitions/nfl/platforms/sleeper/leagues": [LEAGUE],
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/season": SEASON,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/week": WEEK,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/moves/made": [],
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/players/qb1": STAR_QB,
+  "/api/competitions/nfl/platforms/sleeper/leagues/L1/untouchables": { player_ids: [] },
   "/api/settings": [],
   ...PAGE_ANSWERS,
   ...OPTIONAL_ANSWERS,
@@ -217,7 +226,7 @@ export async function serveApi(page: Page): Promise<void> {
     const path = new URL(route.request().url()).pathname;
     const answer = ANSWERS.get(path);
 
-    if (answer !== undefined) return route.fulfill({ json: answer });
+    if (answer !== undefined) return route.fulfill(fulfilled(route.request().method(), route.request().url(), answer));
 
     missed(page, path);
 

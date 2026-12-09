@@ -2,11 +2,7 @@
  * A league's usage-trend board as a page reads it: which rows a filter keeps,
  * the rising roles nobody holds, and the answer the page opens on.
  */
-import type { components } from "@/lib/schema";
-
-type UsageTrend = components["schemas"]["UsageTrend"];
-
-type UsageTrends = components["schemas"]["UsageTrends"];
+import type { UsageTrend, UsageTrends } from "@fo/domain";
 
 /** Which of the board's rows are shown: the wire's, your own, or the whole league's. */
 export type TrendFilter = "wire" | "mine" | "league";

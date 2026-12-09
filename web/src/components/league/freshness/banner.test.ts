@@ -1,13 +1,13 @@
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { describe as group, expect, it as fact } from "vitest";
 import { FreshnessBanner, freshnessLine } from "@/components/league/freshness/banner";
 import type { Freshness } from "@/lib/queries/freshness";
 import { competitionOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const now = new Date(2026, 11, 4, 12, 0);
 const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
@@ -84,7 +84,7 @@ describe("FreshnessBanner", () => {
 
         server.use(
           http.get("*/freshness", () => HttpResponse.json(fresh({ session: "ok", as_of: new Date().toISOString() }))),
-          http.post("*/refresh", ({ request }) => {
+          http.delete("*/cache", ({ request }) => {
             asked.push(new URL(request.url).pathname);
 
             return HttpResponse.json({ dropped: 4 });
@@ -95,7 +95,7 @@ describe("FreshnessBanner", () => {
 
         yield* play.click(HtmlLocator.role("button", { name: /^Sync now/ }));
 
-        assert.deepStrictEqual(asked, ["/api/competitions/nba-yahoo/leagues/478.l.1/refresh"]);
+        assert.deepStrictEqual(asked, ["/api/competitions/nba/platforms/yahoo/leagues/478.l.1/cache"]);
       }),
     );
 
@@ -122,7 +122,7 @@ describe("FreshnessBanner", () => {
 
             return HttpResponse.json({ status: "done", league: "478.l.1", stored: 5, started_at: null, finished_at: null, detail: "" });
           }),
-          http.post("*/refresh", () => HttpResponse.error()),
+          http.delete("*/cache", () => HttpResponse.error()),
         );
 
         const play = yield* HtmlPlay.make(banner, {});

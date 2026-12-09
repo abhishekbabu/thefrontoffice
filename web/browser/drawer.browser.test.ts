@@ -106,7 +106,7 @@ test("a tab read only once opened holds the drawer's height while it loads", asy
 
   await page.route("**/players/qb1", (route) => route.fulfill({ json: star }));
 
-  await page.route("**/players/qb1/tabs/**", async (route) => {
+  await page.route("**/players/qb1/sections/**", async (route) => {
     await answered;
 
     await route.fulfill({ json: { ...star, tables: [byWeek("Game log", "Game log", 3)] } });

@@ -1,12 +1,12 @@
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { FreshnessDot } from "@/components/league/freshness/dot";
 import type { Freshness } from "@/lib/queries/freshness";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nba-yahoo", dates_reads: true });
 

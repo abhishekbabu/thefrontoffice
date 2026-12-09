@@ -276,6 +276,43 @@ describe("the sync bookmark's routes", () => {
     }),
   )
 
+  it.effect("leave the browser's preflight to the Python app, Private Network Access and all", () =>
+    Effect.gen(function* () {
+      const upstream = network(
+        () =>
+          new Response(null, {
+            status: 204,
+            headers: {
+              "access-control-allow-origin": "https://basketball.fantasysports.yahoo.com",
+              "access-control-allow-private-network": "true",
+            },
+          }),
+      )
+      for (const path of ["/api/platforms/yahoo/capture", "/api/yahoo/capture"]) {
+        const response = yield* send(
+          upstream.fetch,
+          new Request(`http://gateway.test${path}`, {
+            method: "OPTIONS",
+            headers: {
+              origin: "https://basketball.fantasysports.yahoo.com",
+              "access-control-request-method": "POST",
+              "access-control-request-private-network": "true",
+            },
+          }),
+        )
+
+        assert.strictEqual(response.status, 204, path)
+        assert.strictEqual(response.headers.get("access-control-allow-private-network"), "true", path)
+      }
+      assert.deepStrictEqual(
+        upstream.received.map(({ method, url, headers }) => [method, url, headers.get("access-control-request-private-network")]),
+        [
+          ["OPTIONS", "http://127.0.0.1:8000/api/platforms/yahoo/capture", "true"],
+          ["OPTIONS", "http://127.0.0.1:8000/api/yahoo/capture", "true"],
+        ],
+      )
+    }))
+
   it.effect("hand a capture over unread, at an older bookmark's path too", () =>
     Effect.gen(function* () {
       const upstream = python({ stored: 1 })

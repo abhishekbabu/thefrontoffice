@@ -555,15 +555,15 @@ no chance.
 ## Quick start
 
 You need [`uv`](https://docs.astral.sh/uv/) 0.13.5 or newer (it fetches Python
-3.15), [`just`](https://just.systems), and Node with
+3.15), [`just`](https://just.systems), [Bun](https://bun.sh), and Node with
 [`pnpm`](https://pnpm.io) (`corepack enable` gives you the version `package.json` pins).
-`brew bundle` installs uv and just; on Windows, use
-`winget install --id=astral-sh.uv --id=Casey.Just -e`.
+`brew bundle` installs uv, just and Bun; on Windows, use
+`winget install --id=astral-sh.uv --id=Casey.Just --id=Oven-sh.Bun -e`.
 
 ```sh
 just install            # dependencies and git hooks
 cp .env.template .env   # then add credentials (below)
-just ui                 # http://localhost:8000, or the next free port
+just ui                 # http://localhost:8000: the gateway, the Python app behind it on :8001
 ```
 
 Add credentials in the app's **Settings** page or in `.env`. The page writes
@@ -607,7 +607,7 @@ page saves. Everything the app keeps, `.env` included, is on the `data` volume.
 
 | Command | What it does |
 | --- | --- |
-| `just ui` | Build the UI and serve it with the API. |
+| `just ui` | Build the UI and serve it: the gateway on `PORT`, the Python app on the next port. |
 | `just run` | The interactive CLI. |
 | `just doctor` | Check this machine's setup. |
 | `just yahoo-login [--force]` | Authorize Yahoo in a browser. `--force` replaces the token. |
@@ -740,7 +740,7 @@ Settings come from the environment or `.env`, and each is validated at startup.
 | `GOOGLE_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | none | Model keys, tried in that order |
 | `GROQ_ANALYSIS_MODEL` / `GROQ_PARSING_MODEL` | `openai/gpt-oss-120b` / `-20b` | |
 | `OPENROUTER_ANALYSIS_MODEL` / `OPENROUTER_PARSING_MODEL` | `nvidia/nemotron-3.5-super-vl:free` | Any `:free` model with structured outputs |
-| `PORT` | `8000` | Where `just ui` serves. If it's taken, the next free port is used. |
+| `PORT` | `8000` | Where `just ui` serves; the Python app takes the next port (`FO_PYTHON_PORT` moves it). |
 | `LOGFIRE_TOKEN` | none | Exports traces to [Logfire](https://logfire.pydantic.dev) |
 | `LOGFIRE_CAPTURE_PROMPTS` | `false` | Also export prompt text, which carries your roster |
 | `LOG_LEVEL` | `INFO` | |
@@ -779,16 +779,16 @@ removes the platform caches whole.
 
 ```sh
 just check          # Python: lint, format, types, tests, coverage (what CI runs)
-just check-web      # front end: API types, lint, types, tests, bundle budget
+just check-web      # front end: lint, types, tests, bundle budget
 just check-server   # TypeScript gateway: oxlint, tsc, vitest with 95% coverage (needs Bun too)
 just gateway        # the gateway on Bun at :8100: the v2 API (docs at /api/docs) and web/dist
 just test-web-browser   # the built UI in Chromium, and as an iPhone in WebKit; API from fixtures (web/browser/)
 just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly, by workflow)
 just api            # API on PORT, reloading
-just web            # Vite with hot reload on :5173, proxying /api to PORT
+just web            # Vite with hot reload on :5173, proxying /api to the gateway (:8100)
+just preview        # the real app beside `just ui`: the gateway on :8300, Python on :8301
 just shots          # screenshot every view into web/.shots (--dark for dark mode)
 just web-icons      # re-render the home-screen icons after changing web/public/favicon.svg
-just api-types      # regenerate the client's types after changing the API
 just contract-shapes   # after changing a Python model: the shapes @fo/api is held to
 just record-goldens --source ~/thefrontoffice   # re-record every GET's answer for @fo/api to decode
 just test-integration   # tests that call the live platforms (need credentials)
@@ -806,8 +806,8 @@ The backend is Python with FastAPI, organised as ports and adapters:
   per competition;
 - `bootstrap.py` is the only module that names a concrete class.
 
-The front end in `web/` is Effect UI (a pkg.pr.new snapshot pinned by commit), Vite and Tailwind. Its API
-types are generated from the backend. It is linted and type-checked by Oxlint (`web/.oxlintrc.json`)
+The front end in `web/` is Effect UI (a pkg.pr.new snapshot pinned by commit), Vite and Tailwind. It calls the
+API through `HttpApiClient` on the contract (`@fo/api`), loaded on the first call. It is linted and type-checked by Oxlint (`web/.oxlintrc.json`)
 in one pass, type-aware through `tsrs` (there is no separate `tsc` step): its correctness rules,
 the promise and `any` checks, landmines' and anti-slop's rules (the latter vendored
 in `web/lint/anti-slop/`), and the app's own in `web/lint/` (semantic colors
@@ -823,7 +823,9 @@ endpoint not yet ported calls its v1 Python route (`apps/server/src/Handlers.ts`
 answer with its v2 schema: a mismatch is a 500 naming the field (`FO_CONTRACT=warn` passes it on).
 Any other `/api/*` request (v1 paths, old bookmarks) goes to the Python app as sent
 (`FO_PYTHON_URL`, default `http://127.0.0.1:8000`). It also serves `web/dist` (`FO_WEB_DIST`)
-and listens on `FO_GATEWAY_PORT` (8100). `FO_PORTED` lists the `endpoint@entry` pairs it answers
+and listens on `FO_GATEWAY_PORT` (8100 for `just gateway`). `just ui`, `just preview` and the container start
+both through `scripts/serve.ts`: Python on an internal port, then the gateway once Python answers its health
+check (`FO_CONTRACT=warn`); stopping it stops both. `FO_PORTED` lists the `endpoint@entry` pairs it answers
 itself (so far `teams@premier-league-fpl`; `none` proxies everything). It shares Python's caches and
 writes only the keys `FO_TS_WRITES` hands it (`<cache>/<key glob>`, comma separated, e.g. `fpl/*`;
 unset, none), since each key has one writer. `@fo/api`'s tests decode every recorded answer
