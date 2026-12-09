@@ -1,19 +1,14 @@
 import { assert, describe, it } from "@effect/vitest"
-import { DateTime, Effect, Layer, Option } from "effect"
+import { Effect, Layer, Option } from "effect"
 import { FetchHttpClient } from "effect/http"
-import type { DiskCache } from "../DiskCache"
+import { holding } from "../support/Caches"
 import { NO_WAIT, RetryPolicy } from "../Retry"
 import { FplCache, FplClient } from "./FplClient"
 
 /** A cache holding `entries` (every one fresh), and FPL answering `answer` for anything else. */
 const client = (entries: Record<string, unknown>, answer: (url: string) => Response = () => new Response("", { status: 599 })) => {
   const asked: Array<string> = []
-  const cache: DiskCache = {
-    lookup: (key) =>
-      Effect.succeed(
-        key in entries ? Option.some({ value: entries[key], storedAt: DateTime.makeUnsafe(0) }) : Option.none(),
-      ),
-  }
+  const cache = holding(entries)
   const fetch = async (input: string | URL | Request) => {
     const url = new Request(input).url
     asked.push(url)
@@ -112,7 +107,7 @@ describe("FplClient", () => {
 
       assert.strictEqual(notFound.detail, "No FPL entry with id 7.")
       assert.strictEqual(unavailable.code, "platform_unavailable")
-      assert.include(unavailable.detail, "HTTP 503")
+      assert.include(unavailable.detail, "it answered 503")
       assert.strictEqual(down.asked.length, 3)
     }))
 
@@ -131,6 +126,7 @@ describe("FplClient", () => {
   it.effect("waits between attempts unless told not to", () =>
     Effect.gen(function* () {
       const policy = yield* RetryPolicy
-      assert.strictEqual(policy.times, 2)
+      assert.strictEqual(policy.attempts, 3)
+      assert.isTrue(policy.waits)
     }))
 })
