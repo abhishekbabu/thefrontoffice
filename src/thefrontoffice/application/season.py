@@ -82,8 +82,14 @@ SHARED_FROM = 2
 """Trades naming the same pickup from which he is said once under the list rather than on each."""
 
 
-def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffOdds:
-    """Play out the rest of the regular season `simulations` times."""
+def simulate_season(
+    season: SeasonInput, simulations: int = SEASONS, *, tally: Counter[frozenset[str]] | None = None
+) -> PlayoffOdds:
+    """Play out the rest of the regular season `simulations` times.
+
+    `tally`, where given, counts how this week went in each season played: the teams that won their head-to-head
+    in it, so how often any set of this week's results comes about can be read off the same seasons.
+    """
     rng = random.Random(season.seed)
     scoring = {(t.team_id, t.week): (t.mean, t.spread) for t in season.scoring}
     ids = [t.team_id for t in season.teams]
@@ -102,6 +108,7 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
         offset = {team: gauss(0.0, season.strength_error) if season.strength_error else 0.0 for team in ids}
         strength = _strengths(season, ids, ahead, gauss)
         this_week = ""
+        winners: set[str] = set()
         for fixture, lead in zip(season.fixtures, leads, strict=True):
             if fixture.chances is None:
                 home, away = (
@@ -118,6 +125,8 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
                 home, away = _drawn(chances, rng.random())
             for team, share in ((fixture.home, result(home, away)), (fixture.away, result(away, home))):
                 wins[team] += share
+            if tally is not None and fixture.week == season.week and home != away:
+                winners.add(fixture.home if home > away else fixture.away)
             if season.mine in (fixture.home, fixture.away):
                 mine = home if fixture.home == season.mine else away
                 theirs = away if fixture.home == season.mine else home
@@ -125,6 +134,8 @@ def simulate_season(season: SeasonInput, simulations: int = SEASONS) -> PlayoffO
                 won[fixture.week] += outcome(mine, theirs) == "won"
                 if fixture.week == season.week:
                     this_week = "win" if outcome(mine, theirs) == "won" else "loss"
+        if tally is not None:
+            tally[frozenset(winners)] += 1
         seeded = sorted(ids, key=lambda team: (-wins[team], -points[team]))[: season.spots]
         for team in seeded:
             made[team] += 1
@@ -239,13 +250,14 @@ class SeasonEngine:
     def __init__(self, provider: SeasonProvider):
         self.provider = provider
 
-    def odds(self, league_id: str) -> PlayoffOdds | None:
-        """Every team's playoff chance; None where the season is over or there are no playoffs to reach."""
+    def odds(self, league_id: str, *, tally: Counter[frozenset[str]] | None = None) -> PlayoffOdds | None:
+        """Every team's playoff chance; None where the season is over or there are no playoffs to reach. `tally`
+        counts this week's winners in each season played (`simulate_season`)."""
         season = self.provider.season_input(league_id)
         if season is None or not season.spots:
             return None
         logger.info(f"Simulating {len(season.fixtures)} fixtures to the playoffs")
-        return simulate_season(season)
+        return simulate_season(season, tally=tally)
 
 
 class MarketEngine:

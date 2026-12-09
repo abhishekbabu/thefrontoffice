@@ -76,6 +76,9 @@ class Competition(BaseModel):
     reads_luck: bool
     """Whether the season played can be read for luck, all-play records and lineup efficiency."""
 
+    reads_race: bool
+    """Whether each team's playoff place can be said as what this week's results do to it: clinched, out, or open."""
+
     reads_needs: bool
     """Whether each team can be read for what it is short of, has to spare, and has coming back."""
 

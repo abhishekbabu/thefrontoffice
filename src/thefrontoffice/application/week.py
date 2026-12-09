@@ -21,6 +21,7 @@ from thefrontoffice.application.fitting import ranked as by_needs
 from thefrontoffice.application.forecasting import ForecastEngine, ranked
 from thefrontoffice.application.items import ItemDecisions
 from thefrontoffice.application.plans import RosterPlans
+from thefrontoffice.application.race import RaceEngine
 from thefrontoffice.application.scouting import last_judgment, with_verdicts
 from thefrontoffice.application.season import SeasonEngine
 from thefrontoffice.application.watchlist import WatchedPlayers
@@ -120,12 +121,15 @@ class WeekEngine:
         builds: Builds | None = None,
         forecasts: ForecastLog | None = None,
         trading: TradeMarketProvider | None = None,
+        race: RaceEngine | None = None,
     ):
         """
         Args:
             trading: where the league's trade window is read; a trade item is dropped while it is closed.
+            race: the playoff race, whose line for you the to-do list carries while this week can settle it.
         """
         self.provider = provider
+        self.race = race
         self.trading = trading
         self.builds = builds
         self.log = log
@@ -201,7 +205,18 @@ class WeekEngine:
             window=summary.window,
             opponent=summary.opponent.name if summary.opponent is not None else "",
             budget=self._budget(league_id),
+            race=self._race(league_id),
         )
+
+    def _race(self, league_id: str) -> str:
+        """Your playoff race in a line while this week can settle it; empty otherwise, or where it would not read."""
+        if self.race is None:
+            return ""
+        try:
+            return self.race.yours(league_id)
+        except FrontOfficeError as e:
+            logger.warning(f"Showing the league without its playoff race: {e}")
+            return ""
 
     def _observe(self, league_id: str, summary: Summary, forecast: tuple[Forecast, MatchupInput] | None = None) -> None:
         """The week's suggestions kept, and any kept before that the roster now shows made, dated; and the week's

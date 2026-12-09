@@ -15,7 +15,7 @@ from thefrontoffice.adapters.outbound.competitions import brackets
 from thefrontoffice.adapters.outbound.competitions.dates import span
 from thefrontoffice.adapters.outbound.competitions.nba.model import HeadToHead, LeagueCategory, LeagueRules, Team
 from thefrontoffice.adapters.outbound.competitions.nba.rules import PACIFIC
-from thefrontoffice.domain.models import Outcome, ScheduleRow, StandingRow, record
+from thefrontoffice.domain.models import Fixture, Outcome, Race, ScheduleRow, StandingRow, TeamRecord, record
 
 BYE = "bye"
 """A regular-season week with no matchup: Yahoo pairs every team every week, so this is rare."""
@@ -153,6 +153,50 @@ def season(
 Lead = Literal["mine", "theirs", "even"]
 
 LEAD_OUTCOME: dict[Lead, Outcome] = {"mine": "won", "theirs": "lost", "even": "drawn"}
+
+
+def race(
+    teams: Sequence[Team],
+    drawn: Mapping[int, Sequence[HeadToHead]],
+    rules: LeagueRules,
+    current: int,
+    mine: str,
+    *,
+    by_points: bool,
+    per_week: int = 1,
+) -> Race | None:
+    """The playoff race this week: the table, every head-to-head from this week to the playoffs, and the places.
+
+    `per_week` is the results a week hands out — one where it counts as one win, one per category where each
+    counts. A category week can end level; a points week all but never. A level record is settled on points for in
+    a points league; in a category one the line names only the tiebreak, which Yahoo's settings do not say. None
+    between seasons, in the playoffs, or for a league with none.
+    """
+    start = rules.playoff_start_week
+    if not current or not start or current >= start or not rules.playoff_teams:
+        return None
+    return Race(
+        teams=tuple(
+            TeamRecord(
+                team.team_key, team.name, standing.wins, standing.losses, standing.ties, _amount(standing.points_for)
+            )
+            for team in teams
+            if (standing := team.standing) is not None
+        ),
+        fixtures=tuple(
+            Fixture(week, found.mine.team_key, found.opponent.team_key)
+            for week in sorted(drawn)
+            if current <= week < start
+            for found in drawn[week]
+        ),
+        spots=rules.playoff_teams,
+        mine=mine,
+        week=current,
+        byes=brackets.byes(rules.playoff_teams),
+        per_fixture=per_week,
+        draws=not by_points,
+        tiebreak="points" if by_points else "tiebreak",
+    )
 
 
 def lead(category: LeagueCategory, mine: str, theirs: str) -> Lead | None:

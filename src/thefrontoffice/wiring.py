@@ -23,6 +23,7 @@ from thefrontoffice.application.offers import EvaluateOfferEngine
 from thefrontoffice.application.pins import LeaguePins
 from thefrontoffice.application.plans import RosterPlans
 from thefrontoffice.application.pricing import PriceCurves, PricedLeagues
+from thefrontoffice.application.race import RaceEngine
 from thefrontoffice.application.replays import Replays
 from thefrontoffice.application.scouting import ScoutEngine
 from thefrontoffice.application.season import MarketEngine, SeasonEngine
@@ -58,6 +59,7 @@ from thefrontoffice.domain.ports import (
     PlatformSync,
     PlayerListStore,
     ProjectionHistoryProvider,
+    RaceProvider,
     ReplayStore,
     RosterPlanStore,
     SeasonProvider,
@@ -472,6 +474,10 @@ class Wiring:
         """Luck and lineup efficiency over the season played. Needs no model."""
         return LuckEngine(provider)
 
+    def race(self, provider: RaceProvider) -> RaceEngine:
+        """The playoff race this week, each condition's chance read off the season's simulation where it has one."""
+        return RaceEngine(provider, season=SeasonEngine(provider) if isinstance(provider, SeasonProvider) else None)
+
     def week(self, entry: CompetitionEntry, provider: CompetitionProvider) -> WeekEngine:
         """A competition's week, season and wire, with whichever generic engines it can feed."""
         return WeekEngine(
@@ -490,6 +496,7 @@ class Wiring:
             builds=self.build_choices(entry),
             forecasts=self.forecasts if isinstance(provider, ForecastProvider) else None,
             trading=provider if isinstance(provider, TradeMarketProvider) else None,
+            race=RaceEngine(provider) if isinstance(provider, RaceProvider) else None,
         )
 
     def accuracy(self, entry: CompetitionEntry, provider: CompetitionProvider) -> AccuracyEngine:

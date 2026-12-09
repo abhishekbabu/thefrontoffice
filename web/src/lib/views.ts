@@ -80,6 +80,7 @@ export function offers(
     grades_calls?: boolean | undefined;
     reads_trends?: boolean | undefined;
     reads_luck?: boolean | undefined;
+    reads_race?: boolean | undefined;
   },
   view: View,
 ): boolean {
@@ -91,7 +92,7 @@ export function offers(
 
   if (view === "trends") return competition.reads_trends ?? false;
 
-  if (view === "season") return competition.reads_luck ?? false;
+  if (view === "season") return (competition.reads_luck ?? false) || (competition.reads_race ?? false);
 
   return view !== "grid" || competition.draws_grid;
 }

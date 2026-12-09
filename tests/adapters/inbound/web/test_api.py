@@ -43,6 +43,7 @@ from thefrontoffice.domain.models import (
     Build,
     CandidateMove,
     CompetitionContext,
+    Fixture,
     Freshness,
     GridPeriod,
     LeagueSchedule,
@@ -65,6 +66,7 @@ from thefrontoffice.domain.models import (
     PlayerPage,
     PlayerQuery,
     PlayerRef,
+    Race,
     Remembered,
     ScheduleGrid,
     ScheduleRow,
@@ -77,6 +79,7 @@ from thefrontoffice.domain.models import (
     StatTable,
     Summary,
     TeamNeeds,
+    TeamRecord,
     TeamRef,
     TeamScore,
     TradeLog,
@@ -1733,6 +1736,22 @@ def test_the_season_comes_back_read_for_luck() -> None:
     assert (mine["record"]["losses"], mine["all_play"]["wins"]) == (1, 1)
 
 
+class _RaceProvider(_SummaryProvider):
+    def race(self, league_id: str) -> Race | None:
+        teams = (TeamRecord("1", "Me", 7, 5, 0, 900.0), TeamRecord("2", "Them", 7, 5, 0, 800.0))
+        return Race(teams=teams, fixtures=(Fixture(14, "1", "2"),), spots=1, mine="1", week=14, tiebreak="points")
+
+
+def test_the_playoff_race_comes_back_said_in_this_weeks_results() -> None:
+    race = _client(_RaceProvider(Summary())).get("/api/competitions/nfl-sleeper/leagues/L1/race").json()
+    mine = next(team for team in race["teams"] if team["mine"])
+
+    assert (race["spots"], race["final"]) == (1, True)
+    assert mine["status"] == "live"
+    assert [s["way"] for s in mine["scenarios"]] == ["clinches", "eliminated"]
+    assert mine["playoffs"] is None  # no season to simulate
+
+
 class _BrowsingProvider(_SummaryProvider):
     def week_of(self, league_id: str, week: int) -> Summary:
         from thefrontoffice.domain.models import WeekRange
@@ -1933,6 +1952,7 @@ def test_a_deferred_tab_is_its_own_read_where_the_competition_defers_any() -> No
         "grid",
         "trades",
         "luck",
+        "race",
         "players?search=lamb",
         "players/7/tabs/Seasons",
         "planner",

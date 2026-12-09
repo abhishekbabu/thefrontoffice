@@ -49,6 +49,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     PlayoffRun,
     ProjectedGame,
+    Race,
     RangeSearch,
     Remembered,
     RenewedSession,
@@ -765,6 +766,23 @@ class SeasonProvider(Protocol):
 
     def season_input(self, league_id: str) -> SeasonInput | None:
         """The rest of the regular season; None where it is over or has no playoffs to reach."""
+        ...
+
+
+@runtime_checkable
+class RaceProvider(Protocol):
+    """A competition whose regular season ends in playoff places a table can clinch: the playoff race.
+
+    The table, the head-to-heads left and the places; whether a team has clinched
+    one or is out of it is settled from them generically (`application/race.py`).
+    """
+
+    def race(self, league_id: str) -> Race | None:
+        """The race as this week stands; None where the regular season is over or has no playoffs to reach.
+
+        Raises:
+            PlatformError: the table or the weeks left would not load.
+        """
         ...
 
 

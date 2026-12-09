@@ -138,6 +138,7 @@ def _items(found: _League) -> tuple[list[InboxItem], LeagueStatus] | LeagueFailu
         public=league.public,
         window=glance.window,
         opponent=glance.opponent,
+        race=glance.race,
         budget=glance.budget,
         stream=_stream(source, league, glance.actions),
     )

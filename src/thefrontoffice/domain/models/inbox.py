@@ -30,6 +30,10 @@ class WeekGlance(BaseModel):
     )
     window: str = Field(default="", description="The week being played, as its page heads it: 'Week 7 · Dec 1-7'.")
     opponent: str = Field(default="", description="Who you play this week; empty where nobody is.")
+    race: str = Field(
+        default="",
+        description="Your playoff race in a line, where this week's results can settle it: 'You clinch with a win'.",
+    )
     budget: list[MoveBudget] = Field(
         default_factory=list, description="What is left of the moves the league rations; empty where it rations none."
     )
@@ -53,6 +57,10 @@ class LeagueStatus(BaseModel):
     pinned: bool = Field(default=False, description="Pinned by the manager, to head every list of leagues.")
     window: str = Field(default="", description="The week being played, as its page heads it: 'Week 7 · Dec 1-7'.")
     opponent: str = Field(default="", description="Who you play this week; empty where nobody is.")
+    race: str = Field(
+        default="",
+        description="Your playoff race in a line, where this week's results can settle it: 'You clinch with a win'.",
+    )
     budget: list[MoveBudget] = Field(
         default_factory=list, description="What is left of the moves the league rations; empty where it rations none."
     )

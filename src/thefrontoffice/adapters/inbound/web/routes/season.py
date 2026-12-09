@@ -18,9 +18,16 @@ from thefrontoffice.domain.models import (
     LoggedMove,
     MovePlan,
     Outlook,
+    PlayoffRace,
     SeasonLuck,
 )
-from thefrontoffice.domain.ports import MovePlanProvider, OutcomeProvider, OutlookProvider, SeasonResultsProvider
+from thefrontoffice.domain.ports import (
+    MovePlanProvider,
+    OutcomeProvider,
+    OutlookProvider,
+    RaceProvider,
+    SeasonResultsProvider,
+)
 
 router = APIRouter(prefix=LEAGUE)
 
@@ -34,6 +41,18 @@ def season(key: str, league_id: str, wiring: CurrentWiring, entry: Entry, provid
     should wait on the whole season's fixtures.
     """
     return presenting.season(wiring.week(entry, provider).season(league_id))
+
+
+@router.get("/race", response_model=PlayoffRace | None)
+def race(
+    key: str,
+    league_id: str,
+    wiring: CurrentWiring,
+    provider: Annotated[RaceProvider, Capability(RaceProvider)],
+) -> PlayoffRace | None:
+    """Every team's playoff race this week: what this week's results clinch or end, with the season's chances. Null
+    once the regular season is over. Its own route: it plays the season out, which no other page waits on."""
+    return wiring.race(provider).race(league_id)
 
 
 @router.get("/outlook", response_model=Outlook)

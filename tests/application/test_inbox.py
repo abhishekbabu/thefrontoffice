@@ -120,11 +120,17 @@ def test_no_competition_ready_is_an_empty_inbox() -> None:
 
 def test_each_league_says_its_week_and_what_is_left_of_its_moves() -> None:
     adds = MoveBudget(kind="adds", amount=1, limit=4)
-    engine = _engine(_source("nba-yahoo", {"1": WeekGlance(window="Week 7", opponent="Lizzo", budget=[adds])}))
+    glance = WeekGlance(window="Week 7", opponent="Lizzo", budget=[adds], race="You clinch with a win")
+    engine = _engine(_source("nba-yahoo", {"1": glance}))
 
     [status] = engine.inbox().leagues
 
-    assert (status.window, status.opponent, status.budget) == ("Week 7", "Lizzo", [adds])
+    assert (status.window, status.opponent, status.budget, status.race) == (
+        "Week 7",
+        "Lizzo",
+        [adds],
+        "You clinch with a win",
+    )
 
 
 def test_pinned_leagues_lead_then_private_then_public() -> None:

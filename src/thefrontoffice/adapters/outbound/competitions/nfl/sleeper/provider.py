@@ -139,6 +139,7 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     PlayoffRun,
     ProjectedGame,
+    Race,
     RangeSearch,
     RosterMove,
     ScheduleGrid,
@@ -881,6 +882,14 @@ class SleeperNFLProvider:
         return league.season_input(
             self.client, state, seed=self._season_seed(league_id, state), scoreboard=self.scoreboard
         )
+
+    def race(self, league_id: str) -> Race | None:
+        """The playoff race this week (`league.race`); None in the playoffs.
+
+        Raises:
+            PlatformError: a week's matchups would not load.
+        """
+        return league.race(self.client, self._week(league_id))
 
     def season_results(self, league_id: str) -> SeasonResults:
         """Every regular-season week finished, each team's points in it, and your lineup against the best one

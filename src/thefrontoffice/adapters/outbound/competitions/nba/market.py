@@ -413,6 +413,11 @@ class _Model:
         return TeamWeek(team, week.week, totals.mean.get(POINTS, 0.0), points_spread(totals))
 
 
+def season(league: League) -> SeasonInput:
+    """The regular season left, ready to simulate: what the trades are priced against, with none to price."""
+    return _season(_Model(league))
+
+
 def _season(model: _Model) -> SeasonInput:
     """The regular season left, the week being played with what each side has banked in it."""
     league = model.league

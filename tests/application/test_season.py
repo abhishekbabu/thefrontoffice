@@ -5,6 +5,7 @@ must conclude — a team already through, one already out, a tiebreak —
 without any sport's data.
 """
 
+from collections import Counter
 from dataclasses import replace
 from datetime import date
 
@@ -101,6 +102,22 @@ def test_winning_this_week_is_worth_more_than_losing_it() -> None:
 
     assert odds.with_win is not None and odds.with_loss is not None
     assert odds.with_win > odds.playoffs > odds.with_loss
+
+
+def test_the_tally_counts_this_weeks_winners_in_every_season_played() -> None:
+    """Only this week's head-to-heads: next week's winners are in no set, and every season is counted once."""
+    season = _season(
+        [_team("a", 4), _team("b", 4), _team("c", 4), _team("d", 4)],
+        [Fixture(8, "a", "b"), Fixture(8, "c", "d"), Fixture(9, "a", "c")],
+        {"a": 200, "b": 0, "c": 100, "d": 100},
+        spread=1.0,
+    )
+    tally = Counter[frozenset[str]]()
+
+    simulate_season(season, FEW, tally=tally)
+
+    assert sum(tally.values()) == FEW
+    assert all("a" in winners and len(winners) == 2 for winners in tally)
 
 
 def test_a_week_off_has_no_result_to_split_on() -> None:
