@@ -813,14 +813,14 @@ only, no native `title` tooltips). Tests run components on Effect UI's `TestHost
 (`web/src/test/server.ts`); a request no handler answers fails the test.
 
 The backend is moving to TypeScript on Effect and Bun, one route at a time. `packages/`
-(domain, application, api, platforms, competitions, llm, storage) and `apps/server` share one
+(domain, application, api, platforms, competitions, llm, storage, config) and `apps/server` share one
 pnpm workspace and one `effect` (the catalog in `pnpm-workspace.yaml`) with `web/`. The gateway
 answers what it has ported and proxies every other `/api/*` request to the Python app
 (`FO_PYTHON_URL`, default `http://127.0.0.1:8000`); it listens on `FO_GATEWAY_PORT` (8100).
 `FO_PORTED` lists the `endpoint@entry` pairs it answers itself (so far `teams@premier-league-fpl`;
 `none` proxies everything). It shares Python's caches and writes only the keys `FO_TS_WRITES` hands it
 (`<cache>/<key glob>`, comma separated, e.g. `fpl/*`; unset, none), since each key has one writer.
-`scripts/py_random_streams.py`, `scripts/record_cache_rows.py` and `scripts/record_fpl_teams.py` record the Python answers the TypeScript tests must match.
+`scripts/py_random_streams.py`, `scripts/record_cache_rows.py`, `scripts/record_store_rows.py` and `scripts/record_fpl_teams.py` record the Python answers the TypeScript tests must match.
 
 Architecture rules and conventions for contributors and coding agents are in
 [`AGENTS.md`](AGENTS.md).

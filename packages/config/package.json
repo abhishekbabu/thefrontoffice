@@ -1,0 +1,15 @@
+{
+  "name": "@fo/config",
+  "private": true,
+  "type": "module",
+  "description": "Settings from the environment and .env, the .env file, and telemetry. Depends on effect only.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node-shared": "catalog:"
+  }
+}
