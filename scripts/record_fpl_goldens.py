@@ -445,7 +445,8 @@ def record(
 ) -> dict[str, dict[str, Any]]:
     """Warm, disguise and replay every FPL read of the sets `names`, writing each set's fixture caches and answers
     under `out/<name>/`."""
-    with tempfile.TemporaryDirectory() as scratch_dir:
+    # Windows keeps a file open while the app's connections to it live: whatever is left is removed with the folder later.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch_dir:
         scratch = Path(scratch_dir)
         real_fpl, real_items = scratch / "real" / "fpl", scratch / "real" / "items"
         # As stored, each row at the time it was: whatever has gone stale is read again online, into the copy.
