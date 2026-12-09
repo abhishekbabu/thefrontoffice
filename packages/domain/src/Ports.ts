@@ -7,6 +7,10 @@ import type { PlayerPage } from "./models/Pages"
 import type { PlayerCard, PlayerDetail, PlayerRef } from "./models/Players"
 import type { Outlook } from "./models/Season"
 import type { PlayerQuery } from "./Order"
+import type { ScheduleGrid } from "./models/Grid"
+import type { Slate } from "./models/League"
+import type { UsageTrends } from "./models/Trends"
+import type { Summary } from "./models/Week"
 
 /**
  * What a competition provides, as services rather than Protocols
@@ -46,6 +50,22 @@ export interface MoveBudgetPort {
   readonly moveBudget: (leagueId: string) => Effect.Effect<ReadonlyArray<MoveBudget>, Failure>
 }
 
+/** Any week of the season besides the one in focus, and its real games. `WeekBrowsingProvider`. */
+export interface WeekBrowsingPort {
+  readonly weekOf: (leagueId: string, week: number) => Effect.Effect<Summary, Failure>
+  readonly gamesOf: (leagueId: string, week: number) => Effect.Effect<Slate, Failure>
+}
+
+/** Every club's games over the periods from `week`, the one in focus without one. `ScheduleGridProvider`. */
+export interface ScheduleGridPort {
+  readonly scheduleGrid: (leagueId: string, week?: number) => Effect.Effect<ScheduleGrid, Failure>
+}
+
+/** Whose share of the game is moving: yours, and the biggest rising roles. `UsageTrendProvider`. */
+export interface UsageTrendPort {
+  readonly usageTrends: (leagueId: string) => Effect.Effect<UsageTrends, Failure>
+}
+
 /** The optional ports answered here, each by its Python name, as the contract's endpoints name them (`Port`). */
 /** A roster's next weeks, yours where `teamId` is empty. `OutlookProvider`. */
 export interface OutlookPort {
@@ -57,6 +77,9 @@ export interface Ports {
   readonly FreshnessProvider: FreshnessPort
   readonly PlayerSearchProvider: PlayerSearchPort
   readonly MoveBudgetProvider: MoveBudgetPort
+  readonly WeekBrowsingProvider: WeekBrowsingPort
+  readonly ScheduleGridProvider: ScheduleGridPort
+  readonly UsageTrendProvider: UsageTrendPort
 }
 
 /**

@@ -242,7 +242,6 @@ export const PlayersLive = HttpApiBuilder.group(
   Api,
   "players",
   Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
     const { serve } = yield* Serve
     return handlers.handleAll({
       search: (r) =>
@@ -267,7 +266,13 @@ export const PlayersLive = HttpApiBuilder.group(
             ),
           get(at(r.params, "compare"), r.query),
         ),
-      trends: (r) => relay(r, get(at(r.params, "players", "trends"))),
+      trends: (r) =>
+        serve(
+          r,
+          "players.trends",
+          (provider) => Option.map(provider.ports.UsageTrendProvider, (port) => port.usageTrends(r.params.league_id)),
+          get(at(r.params, "players", "trends")),
+        ),
       // The call on his price is kept for the accuracy page (`MarketLog.observe`) and said as the trade window says
       // only where the drawer carries one: none answered here does, so the drawer is answered as it is.
       detail: (r) =>
@@ -296,8 +301,20 @@ export const WeekLive = HttpApiBuilder.group(
     const { serve } = yield* Serve
     return handlers.handleAll({
       current: (r) => relay(r, get(at(r.params, "week"))),
-      week: (r) => relay(r, get(at(r.params, "weeks", r.params.week))),
-      games: (r) => relay(r, get(at(r.params, "weeks", r.params.week, "games"))),
+      week: (r) =>
+        serve(
+          r,
+          "week.week",
+          (provider) => Option.map(provider.ports.WeekBrowsingProvider, (port) => port.weekOf(r.params.league_id, r.params.week)),
+          get(at(r.params, "weeks", r.params.week)),
+        ),
+      games: (r) =>
+        serve(
+          r,
+          "week.games",
+          (provider) => Option.map(provider.ports.WeekBrowsingProvider, (port) => port.gamesOf(r.params.league_id, r.params.week)),
+          get(at(r.params, "weeks", r.params.week, "games")),
+        ),
       day: (r) =>
         serve(
           r,
@@ -307,7 +324,13 @@ export const WeekLive = HttpApiBuilder.group(
             day: r.params.day === DEFAULT_DAY ? undefined : r.params.day,
           }),
         ),
-      schedule: (r) => relay(r, get(at(r.params, "grid"), r.query)),
+      schedule: (r) =>
+        serve(
+          r,
+          "week.schedule",
+          (provider) => Option.map(provider.ports.ScheduleGridProvider, (port) => port.scheduleGrid(r.params.league_id, r.query.week)),
+          get(at(r.params, "grid"), r.query),
+        ),
     })
   }),
 )
