@@ -1,0 +1,3503 @@
+{
+ "recorded_at": "2026-12-09T19:04:07.386000+00:00",
+ "entry_id": 1001,
+ "cases": [
+  {
+   "endpoint": "league.outlook",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/teams/me/outlook",
+   "query": {},
+   "status": 200,
+   "body": {
+    "usual": null,
+    "measure": "proj",
+    "weeks": [],
+    "run_weeks": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "runs": [
+     {
+      "player_id": "112",
+      "player": "Van Hecke",
+      "detail": "DEF · TOT",
+      "weeks": [
+       {
+        "week": 15,
+        "games": [
+         {
+          "opponent": "HUL",
+          "home": false,
+          "difficulty": 2
+         }
+        ]
+       },
+       {
+        "week": 16,
+        "games": [
+         {
+          "opponent": "LIV",
+          "home": false,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 17,
+        "games": [
+         {
+          "opponent": "BOU",
+          "home": true,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 18,
+        "games": [
+         {
+          "opponent": "BHA",
+          "home": true,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 19,
+        "games": [
+         {
+          "opponent": "MCI",
+          "home": false,
+          "difficulty": 5
+         }
+        ]
+       }
+      ],
+      "flags": [
+       "3 hard"
+      ]
+     }
+    ],
+    "clear": 14,
+    "warnings": []
+   }
+  },
+  {
+   "endpoint": "league.outlook",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/teams/abc/outlook",
+   "query": {},
+   "status": 404,
+   "body": {
+    "detail": "No team abc in this league.",
+    "code": "not_found",
+    "remedy": null
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/999999",
+   "query": {},
+   "status": 404,
+   "body": {
+    "detail": "Not in the league: 999999. Use the full name as the platform shows it.",
+    "code": "not_found",
+    "remedy": null
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/abc",
+   "query": {},
+   "status": 404,
+   "body": {
+    "detail": "Not in the league: abc. Use the full name as the platform shows it.",
+    "code": "not_found",
+    "remedy": null
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/109",
+   "query": {},
+   "status": 200,
+   "body": {
+    "player_id": "109",
+    "name": "Bart Verbruggen",
+    "position": "GKP",
+    "team": "BHA",
+    "team_name": "Brighton",
+    "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t36.png",
+    "headline": "5.8",
+    "headline_label": "xPts for Gameweek 15",
+    "note": "",
+    "note_date": "",
+    "url": "",
+    "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p489639.png",
+    "expected_return": null,
+    "dependences": [],
+    "tone": "neutral",
+    "rank": "",
+    "track_record": [],
+    "market": null,
+    "available": false,
+    "owner": "",
+    "owner_id": "",
+    "playoff_run": null,
+    "tabs": [
+     "This week",
+     "Game log",
+     "Fixtures",
+     "Seasons"
+    ],
+    "groups": [
+     {
+      "title": "This week",
+      "stats": [
+       {
+        "label": "Fixture",
+        "value": "vs Everton (3)",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Expected",
+        "value": "5.8 xPts",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Form",
+        "value": "5.8",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Availability",
+        "value": "fit",
+        "tone": "good",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Underlying",
+      "stats": [
+       {
+        "label": "xGC",
+        "value": "19.54",
+        "tone": "neutral",
+        "url": "",
+        "better": "lower",
+        "hint": ""
+       },
+       {
+        "label": "Saves/90",
+        "value": "2.6",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Market",
+      "stats": [
+       {
+        "label": "Price",
+        "value": "£4.8m",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "This GW",
+        "value": "0.0m",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Next move",
+        "value": "91% to a rise",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Net transfers",
+        "value": "+50,517",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Owned by",
+        "value": "26.8%",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     }
+    ],
+    "tables": [
+     {
+      "title": "Game log",
+      "tab": "Game log",
+      "columns": [
+       "Pts",
+       "Min",
+       "CS",
+       "GC",
+       "Sv",
+       "Bon"
+      ],
+      "rows": [
+       {
+        "label": "GW14 at NFO",
+        "values": [
+         "9",
+         "90",
+         "1",
+         "0",
+         "2",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW13 at BOU",
+        "values": [
+         "10",
+         "90",
+         "1",
+         "0",
+         "5",
+         "3"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW12 vs NEW",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "1",
+         "1",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW11 at HUL",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "2",
+         "3",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW10 vs BRE",
+        "values": [
+         "6",
+         "90",
+         "1",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW9 at MCI",
+        "values": [
+         "11",
+         "90",
+         "1",
+         "0",
+         "7",
+         "3"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW8 at LIV",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "2",
+         "3",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW7 vs CRY",
+        "values": [
+         "6",
+         "90",
+         "1",
+         "0",
+         "1",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW6 at SUN",
+        "values": [
+         "9",
+         "90",
+         "1",
+         "0",
+         "3",
+         "2"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW5 vs ARS",
+        "values": [
+         "6",
+         "90",
+         "1",
+         "0",
+         "2",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW4 at COV",
+        "values": [
+         "8",
+         "90",
+         "1",
+         "0",
+         "6",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW3 vs LEE",
+        "values": [
+         "3",
+         "90",
+         "0",
+         "1",
+         "3",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW2 at CHE",
+        "values": [
+         "0",
+         "90",
+         "0",
+         "4",
+         "1",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW1 vs AVL",
+        "values": [
+         "6",
+         "90",
+         "1",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "Fixtures",
+      "tab": "Fixtures",
+      "columns": [
+       "Opponent",
+       "FDR"
+      ],
+      "rows": [
+       {
+        "label": "GW15",
+        "values": [
+         "vs Everton",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW16",
+        "values": [
+         "vs Ipswich Town",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW17",
+        "values": [
+         "at Fulham",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW18",
+        "values": [
+         "at Spurs",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW19",
+        "values": [
+         "vs Man Utd",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "By season",
+      "tab": "Seasons",
+      "columns": [
+       "2026/27",
+       "2025/26",
+       "2024/25"
+      ],
+      "rows": [
+       {
+        "label": "Points",
+        "values": [
+         "80",
+         "130",
+         "103"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Per start",
+        "values": [
+         "5.7",
+         "3.4",
+         "2.9"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Starts",
+        "values": [
+         "14",
+         "38",
+         "36"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Minutes",
+        "values": [
+         "1,260",
+         "3,420",
+         "3,240"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Clean sheets",
+        "values": [
+         "9",
+         "10",
+         "7"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Conceded",
+        "values": [
+         "10",
+         "46",
+         "58"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "Saves",
+        "values": [
+         "37",
+         "106",
+         "91"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Bonus",
+        "values": [
+         "11",
+         "6",
+         "6"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Price",
+        "values": [
+         "£4.8m",
+         "£4.5m → £4.6m",
+         "£4.5m → £4.5m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     }
+    ],
+    "moves": [],
+    "moves_tab": "",
+    "latest": null,
+    "news_tab": "",
+    "deferred": []
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/31",
+   "query": {},
+   "status": 200,
+   "body": {
+    "player_id": "31",
+    "name": "Ezri Konsa Ngoyo",
+    "position": "DEF",
+    "team": "ARS",
+    "team_name": "Arsenal",
+    "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t3.png",
+    "headline": "1.2",
+    "headline_label": "xPts for Gameweek 15",
+    "note": "",
+    "note_date": "",
+    "url": "",
+    "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p199798.png",
+    "expected_return": null,
+    "dependences": [
+     {
+      "direction": "behind",
+      "teammates": [
+       {
+        "name": "Riccardo Calafiori",
+        "player_id": "8",
+        "position": "DEF",
+        "status": "",
+        "expected_return": null
+       }
+      ],
+      "back": true,
+      "measure": "pts",
+      "without": 14.0,
+      "games": 1,
+      "alongside": 4.363636363636363,
+      "alongside_games": 11,
+      "label": "With Riccardo Calafiori (DEF, back)",
+      "figures": "4.4/game in 11 games · 14.0 without in 1 game",
+      "tone": "warning"
+     }
+    ],
+    "tone": "neutral",
+    "rank": "",
+    "track_record": [],
+    "market": null,
+    "available": false,
+    "owner": "",
+    "owner_id": "",
+    "playoff_run": null,
+    "tabs": [
+     "This week",
+     "Game log",
+     "Fixtures",
+     "Seasons"
+    ],
+    "groups": [
+     {
+      "title": "This week",
+      "stats": [
+       {
+        "label": "Fixture",
+        "value": "vs Bournemouth (3)",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Expected",
+        "value": "1.2 xPts",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Form",
+        "value": "1.2",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Availability",
+        "value": "fit",
+        "tone": "good",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Underlying",
+      "stats": [
+       {
+        "label": "xG",
+        "value": "0.64",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "xA",
+        "value": "0.07",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "xGC",
+        "value": "11.32",
+        "tone": "neutral",
+        "url": "",
+        "better": "lower",
+        "hint": ""
+       },
+       {
+        "label": "DC/90",
+        "value": "8.0",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "DC 10+",
+        "value": "5 of 12",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Set pieces",
+      "stats": [
+       {
+        "label": "Set pieces",
+        "value": "none",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Market",
+      "stats": [
+       {
+        "label": "Price",
+        "value": "£4.8m",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "This GW",
+        "value": "0.0m",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Next move",
+        "value": "70% to a fall",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Net transfers",
+        "value": "-41,072",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Owned by",
+        "value": "21.7%",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     }
+    ],
+    "tables": [
+     {
+      "title": "Game log",
+      "tab": "Game log",
+      "columns": [
+       "Pts",
+       "Min",
+       "G",
+       "A",
+       "CS",
+       "DC",
+       "Bon"
+      ],
+      "rows": [
+       {
+        "label": "GW14 at TOT",
+        "values": [
+         "3",
+         "90",
+         "0",
+         "0",
+         "0",
+         "10",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW13 at BRE",
+        "values": [
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW12 vs MCI",
+        "values": [
+         "1",
+         "90",
+         "0",
+         "0",
+         "0",
+         "6",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW11 at NEW",
+        "values": [
+         "1",
+         "90",
+         "0",
+         "0",
+         "0",
+         "7",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW10 vs HUL",
+        "values": [
+         "8",
+         "90",
+         "0",
+         "0",
+         "1",
+         "11",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW9 at LIV",
+        "values": [
+         "10",
+         "90",
+         "0",
+         "0",
+         "1",
+         "15",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW8 vs EVE",
+        "values": [
+         "14",
+         "90",
+         "1",
+         "0",
+         "1",
+         "2",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW7 at NFO",
+        "values": [
+         "9",
+         "90",
+         "0",
+         "0",
+         "1",
+         "5",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW6 vs LEE",
+        "values": [
+         "4",
+         "90",
+         "0",
+         "0",
+         "0",
+         "10",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW5 at BHA",
+        "values": [
+         "1",
+         "90",
+         "0",
+         "0",
+         "0",
+         "4",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW4 at SUN",
+        "values": [
+         "6",
+         "90",
+         "0",
+         "0",
+         "1",
+         "8",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW3 vs CHE",
+        "values": [
+         "4",
+         "90",
+         "0",
+         "0",
+         "0",
+         "10",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW2 at AVL",
+        "values": [
+         "1",
+         "11",
+         "0",
+         "0",
+         "0",
+         "1",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW1 vs COV",
+        "values": [
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "Fixtures",
+      "tab": "Fixtures",
+      "columns": [
+       "Opponent",
+       "FDR"
+      ],
+      "rows": [
+       {
+        "label": "GW15",
+        "values": [
+         "vs Bournemouth",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW16",
+        "values": [
+         "vs Man Utd",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW17",
+        "values": [
+         "at Crystal Palace",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW18",
+        "values": [
+         "at Fulham",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW19",
+        "values": [
+         "vs Ipswich Town",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "By season",
+      "tab": "Seasons",
+      "columns": [
+       "2026/27",
+       "2025/26",
+       "2024/25"
+      ],
+      "rows": [
+       {
+        "label": "Points",
+        "values": [
+         "62",
+         "100",
+         "103"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Per start",
+        "values": [
+         "5.2",
+         "2.9",
+         "3.1"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Starts",
+        "values": [
+         "11",
+         "34",
+         "33"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Minutes",
+        "values": [
+         "1,001",
+         "3,035",
+         "2,936"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Goals",
+        "values": [
+         "1",
+         "0",
+         "2"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Assists",
+        "values": [
+         "0",
+         "1",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Clean sheets",
+        "values": [
+         "5",
+         "9",
+         "8"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Conceded",
+        "values": [
+         "10",
+         "44",
+         "45"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "Def. contribution",
+        "values": [
+         "89",
+         "196",
+         "176"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Bonus",
+        "values": [
+         "7",
+         "3",
+         "10"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xG",
+        "values": [
+         "0.64",
+         "1.27",
+         "1.29"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xA",
+        "values": [
+         "0.07",
+         "0.59",
+         "0.61"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Price",
+        "values": [
+         "£4.8m",
+         "£4.5m → £4.4m",
+         "£4.5m → £4.5m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     }
+    ],
+    "moves": [],
+    "moves_tab": "",
+    "latest": null,
+    "news_tab": "",
+    "deferred": []
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/399",
+   "query": {},
+   "status": 200,
+   "body": {
+    "player_id": "399",
+    "name": "Rayan Cherki",
+    "position": "MID",
+    "team": "MCI",
+    "team_name": "Man City",
+    "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t43.png",
+    "headline": "0.5",
+    "headline_label": "xPts for Gameweek 15",
+    "note": "",
+    "note_date": "",
+    "url": "",
+    "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p466052.png",
+    "expected_return": null,
+    "dependences": [],
+    "tone": "neutral",
+    "rank": "",
+    "track_record": [],
+    "market": null,
+    "available": false,
+    "owner": "",
+    "owner_id": "",
+    "playoff_run": null,
+    "tabs": [
+     "This week",
+     "Game log",
+     "Fixtures",
+     "Seasons"
+    ],
+    "groups": [
+     {
+      "title": "This week",
+      "stats": [
+       {
+        "label": "Fixture",
+        "value": "vs Chelsea (4)",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Expected",
+        "value": "0.5 xPts",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Form",
+        "value": "0.5",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Availability",
+        "value": "fit",
+        "tone": "good",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Underlying",
+      "stats": [
+       {
+        "label": "xG",
+        "value": "2.04",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "xA",
+        "value": "1.88",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "xGI",
+        "value": "3.92",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "DC/90",
+        "value": "5.1",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "DC 12+",
+        "value": "0 of 11",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Set pieces",
+      "stats": [
+       {
+        "label": "Corners",
+        "value": "#1",
+        "tone": "good",
+        "url": "",
+        "better": "lower",
+        "hint": ""
+       },
+       {
+        "label": "Free kicks",
+        "value": "#1",
+        "tone": "good",
+        "url": "",
+        "better": "lower",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Market",
+      "stats": [
+       {
+        "label": "Price",
+        "value": "£7.5m",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "This GW",
+        "value": "-0.1m",
+        "tone": "warning",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Next move",
+        "value": "11% to a fall",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Net transfers",
+        "value": "-126,819",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Owned by",
+        "value": "21.2%",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     }
+    ],
+    "tables": [
+     {
+      "title": "Game log",
+      "tab": "Game log",
+      "columns": [
+       "Pts",
+       "Min",
+       "G",
+       "A",
+       "DC",
+       "Bon"
+      ],
+      "rows": [
+       {
+        "label": "GW14 at BRE",
+        "values": [
+         "1",
+         "13",
+         "0",
+         "0",
+         "2",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW13 vs LEE",
+        "values": [
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW12 at ARS",
+        "values": [
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW11 vs FUL",
+        "values": [
+         "1",
+         "20",
+         "0",
+         "0",
+         "6",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW10 at NFO",
+        "values": [
+         "9",
+         "90",
+         "1",
+         "0",
+         "5",
+         "2"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW9 vs BHA",
+        "values": [
+         "1",
+         "35",
+         "0",
+         "0",
+         "2",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW8 at AVL",
+        "values": [
+         "0",
+         "45",
+         "0",
+         "0",
+         "1",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW7 vs IPS",
+        "values": [
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW6 at LIV",
+        "values": [
+         "10",
+         "90",
+         "1",
+         "0",
+         "6",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW5 vs SUN",
+        "values": [
+         "8",
+         "84",
+         "1",
+         "0",
+         "5",
+         "1"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW4 at MUN",
+        "values": [
+         "1",
+         "45",
+         "0",
+         "0",
+         "1",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW3 vs COV",
+        "values": [
+         "3",
+         "65",
+         "0",
+         "0",
+         "3",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW2 at CRY",
+        "values": [
+         "14",
+         "81",
+         "2",
+         "0",
+         "3",
+         "3"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW1 vs BOU",
+        "values": [
+         "8",
+         "27",
+         "0",
+         "2",
+         "0",
+         "1"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "Fixtures",
+      "tab": "Fixtures",
+      "columns": [
+       "Opponent",
+       "FDR"
+      ],
+      "rows": [
+       {
+        "label": "GW15",
+        "values": [
+         "vs Chelsea",
+         "4"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW16",
+        "values": [
+         "vs Hull City",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW17",
+        "values": [
+         "at Newcastle",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW18",
+        "values": [
+         "at Everton",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW19",
+        "values": [
+         "vs Spurs",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "By season",
+      "tab": "Seasons",
+      "columns": [
+       "2026/27",
+       "2025/26"
+      ],
+      "rows": [
+       {
+        "label": "Points",
+        "values": [
+         "56",
+         "135"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Per start",
+        "values": [
+         "5.1",
+         "7.1"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Starts",
+        "values": [
+         "7",
+         "19"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Minutes",
+        "values": [
+         "595",
+         "1,772"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Goals",
+        "values": [
+         "5",
+         "4"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Assists",
+        "values": [
+         "2",
+         "13"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Def. contribution",
+        "values": [
+         "34",
+         "135"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Bonus",
+        "values": [
+         "9",
+         "16"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xG",
+        "values": [
+         "2.04",
+         "4.28"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xA",
+        "values": [
+         "1.88",
+         "8.87"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Price",
+        "values": [
+         "£7.5m",
+         "£6.5m → £6.5m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     }
+    ],
+    "moves": [],
+    "moves_tab": "",
+    "latest": null,
+    "news_tab": "",
+    "deferred": []
+   }
+  },
+  {
+   "endpoint": "players.detail",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/411",
+   "query": {},
+   "status": 200,
+   "body": {
+    "player_id": "411",
+    "name": "Erling Haaland",
+    "position": "FWD",
+    "team": "MCI",
+    "team_name": "Man City",
+    "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t43.png",
+    "headline": "6.2",
+    "headline_label": "xPts for Gameweek 15",
+    "note": "",
+    "note_date": "",
+    "url": "",
+    "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p223094.png",
+    "expected_return": null,
+    "dependences": [],
+    "tone": "neutral",
+    "rank": "",
+    "track_record": [],
+    "market": null,
+    "available": false,
+    "owner": "",
+    "owner_id": "",
+    "playoff_run": null,
+    "tabs": [
+     "This week",
+     "Game log",
+     "Fixtures",
+     "Seasons"
+    ],
+    "groups": [
+     {
+      "title": "This week",
+      "stats": [
+       {
+        "label": "Fixture",
+        "value": "vs Chelsea (4)",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Expected",
+        "value": "6.2 xPts",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Form",
+        "value": "6.2",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Availability",
+        "value": "fit",
+        "tone": "good",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Underlying",
+      "stats": [
+       {
+        "label": "xG",
+        "value": "9.82",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "xA",
+        "value": "1.01",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "xGI",
+        "value": "10.83",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "DC/90",
+        "value": "3.9",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "DC 12+",
+        "value": "0 of 14",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Set pieces",
+      "stats": [
+       {
+        "label": "Penalties",
+        "value": "#1",
+        "tone": "good",
+        "url": "",
+        "better": "lower",
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     },
+     {
+      "title": "Market",
+      "stats": [
+       {
+        "label": "Price",
+        "value": "£15.8m",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "This GW",
+        "value": "+0.1m",
+        "tone": "good",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Next move",
+        "value": "4% to a rise",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       },
+       {
+        "label": "Net transfers",
+        "value": "+44,853",
+        "tone": "neutral",
+        "url": "",
+        "better": "higher",
+        "hint": ""
+       },
+       {
+        "label": "Owned by",
+        "value": "77.0%",
+        "tone": "neutral",
+        "url": "",
+        "better": null,
+        "hint": ""
+       }
+      ],
+      "note": "",
+      "tab": ""
+     }
+    ],
+    "tables": [
+     {
+      "title": "Game log",
+      "tab": "Game log",
+      "columns": [
+       "Pts",
+       "Min",
+       "G",
+       "A",
+       "DC",
+       "Bon"
+      ],
+      "rows": [
+       {
+        "label": "GW14 at BRE",
+        "values": [
+         "6",
+         "90",
+         "1",
+         "0",
+         "6",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW13 vs LEE",
+        "values": [
+         "8",
+         "90",
+         "1",
+         "0",
+         "8",
+         "2"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW12 at ARS",
+        "values": [
+         "9",
+         "90",
+         "1",
+         "0",
+         "8",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW11 vs FUL",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW10 at NFO",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW9 vs BHA",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "0",
+         "1",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW8 at AVL",
+        "values": [
+         "8",
+         "90",
+         "1",
+         "0",
+         "4",
+         "2"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW7 vs IPS",
+        "values": [
+         "13",
+         "90",
+         "2",
+         "0",
+         "2",
+         "3"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW6 at LIV",
+        "values": [
+         "6",
+         "79",
+         "1",
+         "0",
+         "5",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW5 vs SUN",
+        "values": [
+         "6",
+         "90",
+         "1",
+         "0",
+         "2",
+         "0"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW4 at MUN",
+        "values": [
+         "9",
+         "90",
+         "1",
+         "0",
+         "3",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW3 vs COV",
+        "values": [
+         "9",
+         "90",
+         "1",
+         "0",
+         "7",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW2 at CRY",
+        "values": [
+         "13",
+         "90",
+         "2",
+         "0",
+         "5",
+         "3"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW1 vs BOU",
+        "values": [
+         "2",
+         "90",
+         "0",
+         "0",
+         "3",
+         "0"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "Fixtures",
+      "tab": "Fixtures",
+      "columns": [
+       "Opponent",
+       "FDR"
+      ],
+      "rows": [
+       {
+        "label": "GW15",
+        "values": [
+         "vs Chelsea",
+         "4"
+        ],
+        "tone": "warning",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW16",
+        "values": [
+         "vs Hull City",
+         "2"
+        ],
+        "tone": "good",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW17",
+        "values": [
+         "at Newcastle",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW18",
+        "values": [
+         "at Everton",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "GW19",
+        "values": [
+         "vs Spurs",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     },
+     {
+      "title": "By season",
+      "tab": "Seasons",
+      "columns": [
+       "2026/27",
+       "2025/26",
+       "2024/25"
+      ],
+      "rows": [
+       {
+        "label": "Points",
+        "values": [
+         "95",
+         "239",
+         "181"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Per start",
+        "values": [
+         "6.8",
+         "7.0",
+         "5.8"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Starts",
+        "values": [
+         "14",
+         "34",
+         "31"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Minutes",
+        "values": [
+         "1,249",
+         "2,953",
+         "2,736"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Goals",
+        "values": [
+         "12",
+         "27",
+         "22"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Assists",
+        "values": [
+         "0",
+         "8",
+         "3"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Def. contribution",
+        "values": [
+         "54",
+         "104",
+         "73"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Bonus",
+        "values": [
+         "19",
+         "43",
+         "26"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xG",
+        "values": [
+         "9.82",
+         "25.50",
+         "21.90"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xA",
+        "values": [
+         "1.01",
+         "2.67",
+         "2.04"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Price",
+        "values": [
+         "£15.8m",
+         "£14.0m → £14.7m",
+         "£15.0m → £14.9m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "N/A"
+     }
+    ],
+    "moves": [],
+    "moves_tab": "",
+    "latest": null,
+    "news_tab": "",
+    "deferred": []
+   }
+  },
+  {
+   "endpoint": "league.outlook",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/teams/1002/outlook",
+   "query": {},
+   "status": 200,
+   "body": {
+    "usual": null,
+    "measure": "proj",
+    "weeks": [],
+    "run_weeks": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "runs": [
+     {
+      "player_id": "259",
+      "player": "Diop",
+      "detail": "DEF · IPS",
+      "weeks": [
+       {
+        "week": 15,
+        "games": [
+         {
+          "opponent": "NEW",
+          "home": true,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 16,
+        "games": [
+         {
+          "opponent": "BHA",
+          "home": false,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 17,
+        "games": [
+         {
+          "opponent": "BRE",
+          "home": true,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 18,
+        "games": [
+         {
+          "opponent": "CHE",
+          "home": true,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 19,
+        "games": [
+         {
+          "opponent": "ARS",
+          "home": false,
+          "difficulty": 5
+         }
+        ]
+       }
+      ],
+      "flags": [
+       "3 hard"
+      ]
+     },
+     {
+      "player_id": "497",
+      "player": "Dubravka",
+      "detail": "GKP · TOT",
+      "weeks": [
+       {
+        "week": 15,
+        "games": [
+         {
+          "opponent": "HUL",
+          "home": false,
+          "difficulty": 2
+         }
+        ]
+       },
+       {
+        "week": 16,
+        "games": [
+         {
+          "opponent": "LIV",
+          "home": false,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 17,
+        "games": [
+         {
+          "opponent": "BOU",
+          "home": true,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 18,
+        "games": [
+         {
+          "opponent": "BHA",
+          "home": true,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 19,
+        "games": [
+         {
+          "opponent": "MCI",
+          "home": false,
+          "difficulty": 5
+         }
+        ]
+       }
+      ],
+      "flags": [
+       "3 hard"
+      ]
+     },
+     {
+      "player_id": "204",
+      "player": "Mitchell",
+      "detail": "DEF · CRY",
+      "weeks": [
+       {
+        "week": 15,
+        "games": [
+         {
+          "opponent": "MUN",
+          "home": true,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 16,
+        "games": [
+         {
+          "opponent": "SUN",
+          "home": false,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 17,
+        "games": [
+         {
+          "opponent": "ARS",
+          "home": true,
+          "difficulty": 4
+         }
+        ]
+       },
+       {
+        "week": 18,
+        "games": [
+         {
+          "opponent": "BOU",
+          "home": true,
+          "difficulty": 3
+         }
+        ]
+       },
+       {
+        "week": 19,
+        "games": [
+         {
+          "opponent": "BRE",
+          "home": false,
+          "difficulty": 4
+         }
+        ]
+       }
+      ],
+      "flags": [
+       "doubtful 75%"
+      ]
+     }
+    ],
+    "clear": 12,
+    "warnings": []
+   }
+  },
+  {
+   "endpoint": "players.compare",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/compare",
+   "query": {
+    "ids": [
+     "109"
+    ]
+   },
+   "status": 200,
+   "body": {
+    "players": [
+     {
+      "player_id": "109",
+      "name": "Bart Verbruggen",
+      "position": "GKP",
+      "team": "BHA",
+      "team_name": "Brighton",
+      "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t36.png",
+      "headline": "5.8",
+      "headline_label": "xPts for Gameweek 15",
+      "note": "",
+      "note_date": "",
+      "url": "",
+      "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p489639.png",
+      "expected_return": null,
+      "dependences": [],
+      "tone": "neutral",
+      "rank": "",
+      "track_record": [],
+      "market": null,
+      "available": false,
+      "owner": "",
+      "owner_id": "",
+      "playoff_run": null,
+      "tabs": [],
+      "groups": [],
+      "tables": [],
+      "moves": [],
+      "moves_tab": "",
+      "latest": null,
+      "news_tab": "",
+      "deferred": []
+     }
+    ],
+    "tables": [
+     {
+      "title": "This week",
+      "tab": "",
+      "columns": [
+       "Bart Verbruggen"
+      ],
+      "rows": [
+       {
+        "label": "Fixture",
+        "values": [
+         "vs Everton (3)"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Expected",
+        "values": [
+         "5.8 xPts"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Form",
+        "values": [
+         "5.8"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Availability",
+        "values": [
+         "fit"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "Underlying",
+      "tab": "",
+      "columns": [
+       "Bart Verbruggen"
+      ],
+      "rows": [
+       {
+        "label": "xGC",
+        "values": [
+         "19.54"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "Saves/90",
+        "values": [
+         "2.6"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "Market",
+      "tab": "",
+      "columns": [
+       "Bart Verbruggen"
+      ],
+      "rows": [
+       {
+        "label": "Price",
+        "values": [
+         "£4.8m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "This GW",
+        "values": [
+         "0.0m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Next move",
+        "values": [
+         "91% to a rise"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Net transfers",
+        "values": [
+         "+50,517"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Owned by",
+        "values": [
+         "26.8%"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "2026/27 season",
+      "tab": "",
+      "columns": [
+       "Bart Verbruggen"
+      ],
+      "rows": [
+       {
+        "label": "Points",
+        "values": [
+         "80"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Per start",
+        "values": [
+         "5.7"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Starts",
+        "values": [
+         "14"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Minutes",
+        "values": [
+         "1,260"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Clean sheets",
+        "values": [
+         "9"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Conceded",
+        "values": [
+         "10"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "Saves",
+        "values": [
+         "37"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Bonus",
+        "values": [
+         "11"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Price",
+        "values": [
+         "£4.8m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "—"
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "players.compare",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/compare",
+   "query": {
+    "ids": [
+     "31",
+     "399"
+    ]
+   },
+   "status": 200,
+   "body": {
+    "players": [
+     {
+      "player_id": "31",
+      "name": "Ezri Konsa Ngoyo",
+      "position": "DEF",
+      "team": "ARS",
+      "team_name": "Arsenal",
+      "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t3.png",
+      "headline": "1.2",
+      "headline_label": "xPts for Gameweek 15",
+      "note": "",
+      "note_date": "",
+      "url": "",
+      "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p199798.png",
+      "expected_return": null,
+      "dependences": [
+       {
+        "direction": "behind",
+        "teammates": [
+         {
+          "name": "Riccardo Calafiori",
+          "player_id": "8",
+          "position": "DEF",
+          "status": "",
+          "expected_return": null
+         }
+        ],
+        "back": true,
+        "measure": "pts",
+        "without": 14.0,
+        "games": 1,
+        "alongside": 4.363636363636363,
+        "alongside_games": 11,
+        "label": "With Riccardo Calafiori (DEF, back)",
+        "figures": "4.4/game in 11 games · 14.0 without in 1 game",
+        "tone": "warning"
+       }
+      ],
+      "tone": "neutral",
+      "rank": "",
+      "track_record": [],
+      "market": null,
+      "available": false,
+      "owner": "",
+      "owner_id": "",
+      "playoff_run": null,
+      "tabs": [],
+      "groups": [],
+      "tables": [],
+      "moves": [],
+      "moves_tab": "",
+      "latest": null,
+      "news_tab": "",
+      "deferred": []
+     },
+     {
+      "player_id": "399",
+      "name": "Rayan Cherki",
+      "position": "MID",
+      "team": "MCI",
+      "team_name": "Man City",
+      "team_logo_url": "https://resources.premierleague.com/premierleague/badges/70/t43.png",
+      "headline": "0.5",
+      "headline_label": "xPts for Gameweek 15",
+      "note": "",
+      "note_date": "",
+      "url": "",
+      "image_url": "https://resources.premierleague.com/premierleague/photos/players/250x250/p466052.png",
+      "expected_return": null,
+      "dependences": [],
+      "tone": "neutral",
+      "rank": "",
+      "track_record": [],
+      "market": null,
+      "available": false,
+      "owner": "",
+      "owner_id": "",
+      "playoff_run": null,
+      "tabs": [],
+      "groups": [],
+      "tables": [],
+      "moves": [],
+      "moves_tab": "",
+      "latest": null,
+      "news_tab": "",
+      "deferred": []
+     }
+    ],
+    "tables": [
+     {
+      "title": "This week",
+      "tab": "",
+      "columns": [
+       "Ezri Konsa Ngoyo",
+       "Rayan Cherki"
+      ],
+      "rows": [
+       {
+        "label": "Fixture",
+        "values": [
+         "vs Bournemouth (3)",
+         "vs Chelsea (4)"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Expected",
+        "values": [
+         "1.2 xPts",
+         "0.5 xPts"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Form",
+        "values": [
+         "1.2",
+         "0.5"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Availability",
+        "values": [
+         "fit",
+         "fit"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "Underlying",
+      "tab": "",
+      "columns": [
+       "Ezri Konsa Ngoyo",
+       "Rayan Cherki"
+      ],
+      "rows": [
+       {
+        "label": "xG",
+        "values": [
+         "0.64",
+         "2.04"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "xA",
+        "values": [
+         "0.07",
+         "1.88"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "xGC",
+        "values": [
+         "11.32",
+         "—"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "DC/90",
+        "values": [
+         "8.0",
+         "5.1"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "DC 10+",
+        "values": [
+         "5 of 12",
+         "—"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "xGI",
+        "values": [
+         "—",
+         "3.92"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "DC 12+",
+        "values": [
+         "—",
+         "0 of 11"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "Set pieces",
+      "tab": "",
+      "columns": [
+       "Ezri Konsa Ngoyo",
+       "Rayan Cherki"
+      ],
+      "rows": [
+       {
+        "label": "Set pieces",
+        "values": [
+         "none",
+         "—"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Corners",
+        "values": [
+         "—",
+         "#1"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "Free kicks",
+        "values": [
+         "—",
+         "#1"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "Market",
+      "tab": "",
+      "columns": [
+       "Ezri Konsa Ngoyo",
+       "Rayan Cherki"
+      ],
+      "rows": [
+       {
+        "label": "Price",
+        "values": [
+         "£4.8m",
+         "£7.5m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "This GW",
+        "values": [
+         "0.0m",
+         "-0.1m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Next move",
+        "values": [
+         "70% to a fall",
+         "11% to a fall"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       },
+       {
+        "label": "Net transfers",
+        "values": [
+         "-41,072",
+         "-126,819"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Owned by",
+        "values": [
+         "21.7%",
+         "21.2%"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "—"
+     },
+     {
+      "title": "2026/27 season",
+      "tab": "",
+      "columns": [
+       "Ezri Konsa Ngoyo",
+       "Rayan Cherki"
+      ],
+      "rows": [
+       {
+        "label": "Points",
+        "values": [
+         "62",
+         "56"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Per start",
+        "values": [
+         "5.2",
+         "5.1"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Starts",
+        "values": [
+         "11",
+         "7"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Minutes",
+        "values": [
+         "1,001",
+         "595"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Goals",
+        "values": [
+         "1",
+         "5"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "Assists",
+        "values": [
+         "0",
+         "2"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "Clean sheets",
+        "values": [
+         "5",
+         "—"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": []
+       },
+       {
+        "label": "Conceded",
+        "values": [
+         "10",
+         "—"
+        ],
+        "tone": "neutral",
+        "better": "lower",
+        "best": []
+       },
+       {
+        "label": "Def. contribution",
+        "values": [
+         "89",
+         "34"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         0
+        ]
+       },
+       {
+        "label": "Bonus",
+        "values": [
+         "7",
+         "9"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "xG",
+        "values": [
+         "0.64",
+         "2.04"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "xA",
+        "values": [
+         "0.07",
+         "1.88"
+        ],
+        "tone": "neutral",
+        "better": "higher",
+        "best": [
+         1
+        ]
+       },
+       {
+        "label": "Price",
+        "values": [
+         "£4.8m",
+         "£7.5m"
+        ],
+        "tone": "neutral",
+        "better": null,
+        "best": []
+       }
+      ],
+      "absent": "—"
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "players.compare",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/players/compare",
+   "query": {
+    "ids": [
+     "109",
+     "999999"
+    ]
+   },
+   "status": 404,
+   "body": {
+    "detail": "Not in the league: 999999. Use the full name as the platform shows it.",
+    "code": "not_found",
+    "remedy": null
+   }
+  }
+ ]
+}

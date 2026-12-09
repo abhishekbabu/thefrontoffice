@@ -4,7 +4,7 @@ import type { ProjectionLog } from "@fo/domain"
 import { Fpl, FplError } from "@fo/platforms"
 import { DateTime, Effect, Option } from "effect"
 import { TestClock } from "effect/testing"
-import { catalog, game, gameweek, player, source } from "../support/Fpl"
+import { catalog, fixture, game, gameweek, pick, player, source, squad } from "../support/Fpl"
 import { leagueOf, standing } from "./League"
 import * as Pregame from "./Pregame"
 import * as PremierLeague from "./Provider"
@@ -181,5 +181,56 @@ describe("the Premier League's provider", () => {
       const page = yield* provider.core.freeAgents("1", { sort: "", descending: true, offset: 0, limit: 50, position: "", club: "", search: "", view: "", pickup: null, ids: [] })
 
       assert.deepStrictEqual(page.players.map((card) => [card.player_id, card.this_week]), [["1", null]])
+    }))
+})
+
+describe("the Premier League's drawer and weeks ahead", () => {
+  const SQUAD = squad([pick(1, 1)])
+  const open = (data: Parameters<typeof source>[0], pregame = log(null).pregame) =>
+    PremierLeague.make(7, pregame).pipe(Effect.provide(game(data)))
+
+  it.effect("opens a player by his element id, keeping the xP, and refuses an id nobody has", () =>
+    at(
+      "2026-08-20T00:00:00Z",
+      Effect.gen(function* () {
+        const kept = log(null)
+        const provider = yield* open(
+          {
+            gameweeks: Effect.succeed(SEASON),
+            upcomingGameweek: Effect.succeed(SEASON[1]!),
+            players: Effect.succeed(catalog(player({ id: 1, expectedPoints: 3 }))),
+          },
+          kept.pregame,
+        )
+        const opened = yield* provider.core.player("1", "1")
+        const missing = yield* Effect.flip(provider.core.player("1", "2"))
+        const garbled = yield* Effect.flip(provider.core.player("1", "x"))
+
+        assert.strictEqual(opened.player_id, "1")
+        assert.deepStrictEqual(kept.keeps.map(([, week]) => week), [2])
+        assert.strictEqual(missing.detail, "Not in the league: 2. Use the full name as the platform shows it.")
+        assert.strictEqual(garbled.code, "not_found")
+      }),
+    ))
+
+  it.effect("reads a squad's weeks ahead, none once the season is over, and refuses a team that is no entry", () =>
+    Effect.gen(function* () {
+      const playing = {
+        currentGameweek: Effect.succeed(Option.some(SEASON[0]!)),
+        players: Effect.succeed(catalog(player({ id: 1, team: "ARS" }))),
+        squad: () => Effect.succeed(SQUAD),
+        upcomingGameweek: Effect.succeed(SEASON[1]!),
+        seasonFixtures: Effect.succeed([fixture(2, "LIV", "CHE")]),
+      }
+      const port = (data: Parameters<typeof source>[0]) => Effect.map(open(data), (provider) => Option.getOrThrow(provider.ports.OutlookProvider))
+      const ahead = yield* (yield* port({ ...playing, gameweeks: Effect.succeed(SEASON) })).weeksAhead("1", "")
+      const over = yield* (yield* port({ ...playing, gameweeks: Effect.succeed([SEASON[0]!]) })).weeksAhead("1", "9")
+      const empty = yield* (yield* port({ ...playing, gameweeks: Effect.succeed([]) })).weeksAhead("1", "")
+      const refused = yield* Effect.flip((yield* port(playing)).weeksAhead("1", "abc"))
+
+      assert.deepStrictEqual(ahead.run_weeks, [2])
+      assert.deepStrictEqual(ahead.runs.map((run) => run.flags), [["blank GW2"]])
+      assert.deepStrictEqual([over.run_weeks, empty.run_weeks], [[], []])
+      assert.strictEqual(refused.detail, "No team abc in this league.")
     }))
 })

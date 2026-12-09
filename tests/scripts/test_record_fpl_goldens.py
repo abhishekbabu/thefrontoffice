@@ -115,6 +115,18 @@ def test_nothing_real_reaches_the_fixture_or_the_answers(tmp_path: Path) -> None
     assert "Saka" in text
 
 
+def test_the_drawer_set_opens_the_squad_and_an_id_nobody_has_in_a_fixture_of_its_own(tmp_path: Path) -> None:
+    fpl, items = _source(tmp_path)
+    goldens = recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False, names=("drawer",))
+
+    cases = goldens["drawer"]["cases"]
+    assert {case["endpoint"] for case in cases} == {"league.outlook", "players.detail", "players.compare"}
+    assert any(case["path"].endswith("/players/1") for case in cases)
+    assert any(case["path"].endswith("/players/999999") and case["status"] == 404 for case in cases)
+    assert (tmp_path / "out" / "drawer" / "golden.json").exists()
+    assert not (tmp_path / "out" / "reads").exists()
+
+
 def test_the_fixture_holds_only_the_rows_the_reads_touched(tmp_path: Path) -> None:
     _record(tmp_path)
 

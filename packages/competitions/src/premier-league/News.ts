@@ -1,6 +1,7 @@
-import { type ExpectedReturn, Make, Py } from "@fo/domain"
+import { type ExpectedReturn, Make, Py, type StatGroup } from "@fo/domain"
 import { Fpl } from "@fo/platforms"
 import * as Dates from "../shared/Dates"
+import { approximately, injuryStats } from "../shared/Injuries"
 
 /**
  * FPL's one line of news on a player (`premier_league/news.py`): a status, a
@@ -54,5 +55,35 @@ export const expectedReturn = (player: Fpl.Player): ExpectedReturn | null => {
     status,
     word: player.news.trim(),
     as_of: player.newsAdded === null ? null : Dates.iso(Dates.utcDay(player.newsAdded)),
+  })
+}
+
+/** The group's heading by status; anything else is about whether he is there at all. */
+export const TITLES: Readonly<Record<string, string>> = { i: "Injury", d: "Injury", s: "Suspension" }
+
+/** How a return day reads: '~28 Nov · GW13', with the first gameweek whose deadline is on or after it. */
+export const backBy =
+  (gameweeks: ReadonlyArray<Fpl.Gameweek>) =>
+  (day: Dates.Day): string => {
+    const week = Py.sorted(gameweeks, (g) => g.id).find((g) => Dates.onOrAfter(Dates.utcDay(g.deadline), day))
+    return week === undefined ? approximately(day) : `${approximately(day)} · GW${week.id}`
+  }
+
+/** The drawer's Injury group (or Suspension, or Availability) for a player FPL has flagged; null for one fit. */
+export const group = (player: Fpl.Player, gameweeks: ReadonlyArray<Fpl.Gameweek>): StatGroup | null => {
+  const status = Fpl.availability(player)
+  if (!status) return null
+  const news = read(player)
+  return Make.statGroup({
+    title: TITLES[player.status] ?? "Availability",
+    stats: [
+      ...injuryStats(status, {
+        injury: news.what,
+        returns: news.returns,
+        comment: news.word,
+        updated: player.newsAdded === null ? null : Dates.utcDay(player.newsAdded),
+        back: backBy(gameweeks),
+      }),
+    ],
   })
 }

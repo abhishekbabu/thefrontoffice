@@ -9,6 +9,9 @@ export const PORTED = [
   "league.roster@premier-league-fpl",
   "players.search@premier-league-fpl",
   "freeAgents.page@premier-league-fpl",
+  "league.outlook@premier-league-fpl",
+  "players.detail@premier-league-fpl",
+  "players.compare@premier-league-fpl",
   // What the game has no port for: refused here as Python refuses it.
   "league.needs@premier-league-fpl",
   "season.race@premier-league-fpl",

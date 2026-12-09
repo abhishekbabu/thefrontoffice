@@ -4,7 +4,8 @@ import type { Freshness } from "./models/Freshness"
 import type { LeagueRef, TeamRef } from "./models/League"
 import type { MoveBudget } from "./models/Moves"
 import type { PlayerPage } from "./models/Pages"
-import type { PlayerCard, PlayerRef } from "./models/Players"
+import type { PlayerCard, PlayerDetail, PlayerRef } from "./models/Players"
+import type { Outlook } from "./models/Season"
 import type { PlayerQuery } from "./Order"
 
 /**
@@ -26,6 +27,8 @@ export interface CompetitionProvider {
   readonly rosterOf: (leagueId: string, teamId: string) => Effect.Effect<ReadonlyArray<PlayerCard>, Failure>
   /** A window onto the players nobody in the league holds, or the market. */
   readonly freeAgents: (leagueId: string, query: PlayerQuery) => Effect.Effect<PlayerPage, Failure>
+  /** Everything worth knowing about one player: his drawer. */
+  readonly player: (leagueId: string, playerId: string) => Effect.Effect<PlayerDetail, Failure>
 }
 
 /** How current a league's pages are, for the banner every page carries. `FreshnessProvider`. */
@@ -44,7 +47,13 @@ export interface MoveBudgetPort {
 }
 
 /** The optional ports answered here, each by its Python name, as the contract's endpoints name them (`Port`). */
+/** A roster's next weeks, yours where `teamId` is empty. `OutlookProvider`. */
+export interface OutlookPort {
+  readonly weeksAhead: (leagueId: string, teamId: string) => Effect.Effect<Outlook, Failure>
+}
+
 export interface Ports {
+  readonly OutlookProvider: OutlookPort
   readonly FreshnessProvider: FreshnessPort
   readonly PlayerSearchProvider: PlayerSearchPort
   readonly MoveBudgetProvider: MoveBudgetPort

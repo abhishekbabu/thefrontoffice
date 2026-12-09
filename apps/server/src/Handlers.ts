@@ -7,7 +7,7 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Wire } from "@fo/application"
+import { Comparing, Wire } from "@fo/application"
 import { Order, UnknownCompetitionError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
@@ -224,7 +224,16 @@ export const LeagueLive = HttpApiBuilder.group(
             ),
           get(ofTeam(r.params, "roster"), r.query),
         ),
-      outlook: (r) => relay(r, get(ofTeam(r.params, "outlook"))),
+      outlook: (r) =>
+        serve(
+          r,
+          "league.outlook",
+          (provider) =>
+            Option.map(provider.ports.OutlookProvider, (port) =>
+              port.weeksAhead(r.params.league_id, r.params.team === MINE ? "" : r.params.team),
+            ),
+          get(ofTeam(r.params, "outlook")),
+        ),
     })
   }),
 )
@@ -243,9 +252,31 @@ export const PlayersLive = HttpApiBuilder.group(
           (provider) => Option.map(provider.ports.PlayerSearchProvider, (port) => port.searchPlayers(r.params.league_id, r.query.search ?? "")),
           get(at(r.params, "players"), r.query),
         ),
-      compare: (r) => relay(r, get(at(r.params, "compare"), r.query)),
+      // Each drawer's call on his price is said as the trade window says (`CallsSaid`) only where it carries one:
+      // no competition answered here reads a price call, so the drawers are left as they are.
+      compare: (r) =>
+        serve(
+          r,
+          "players.compare",
+          (provider) =>
+            Option.some(
+              Effect.flatMap(
+                Effect.forEach(r.query.ids, (id) => provider.core.player(r.params.league_id, id)),
+                Comparing.comparison,
+              ),
+            ),
+          get(at(r.params, "compare"), r.query),
+        ),
       trends: (r) => relay(r, get(at(r.params, "players", "trends"))),
-      detail: (r) => relay(r, get(at(r.params, "players", r.params.player_id))),
+      // The call on his price is kept for the accuracy page (`MarketLog.observe`) and said as the trade window says
+      // only where the drawer carries one: none answered here does, so the drawer is answered as it is.
+      detail: (r) =>
+        serve(
+          r,
+          "players.detail",
+          (provider) => Option.some(provider.core.player(r.params.league_id, r.params.player_id)),
+          get(at(r.params, "players", r.params.player_id)),
+        ),
       section: (r) =>
         serve(r, "players.section", unanswered, get(at(r.params, "players", r.params.player_id, "tabs", r.params.section))),
       shop: (r) =>

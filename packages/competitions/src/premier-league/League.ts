@@ -18,3 +18,6 @@ export const standing = (league: Fpl.MiniLeague): string => {
   if (league.rankCount) return `${Py.grouped(league.rank)} of ${Py.grouped(league.rankCount)}`
   return Py.grouped(league.rank)
 }
+
+/** FPL's own 1-5 scale: 4 is where its UI starts calling a run hard. */
+export const HARD_FIXTURE = 4
