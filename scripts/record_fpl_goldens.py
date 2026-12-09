@@ -128,7 +128,29 @@ def reads(where: Where) -> list[Case]:
     return found
 
 
-SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads}
+def drawer(where: Where) -> list[Case]:
+    """The weeks ahead, a player's drawer and players compared: a keeper, a defender, a midfielder and a forward
+    as a squad's pick order usually has them, and an id nobody has."""
+    league, theirs, players = where.league, where.theirs, where.players
+    l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+    picked = list(dict.fromkeys(players[i] for i in (0, 1, 5, 10) if i < len(players)))
+    found = [
+        Case("league.outlook", f"{l2}/teams/me/outlook", f"{l1}/outlook"),
+        Case("league.outlook", f"{l2}/teams/abc/outlook", f"{l1}/teams/abc/outlook"),
+        Case("players.detail", f"{l2}/players/999999", f"{l1}/players/999999"),
+        Case("players.detail", f"{l2}/players/abc", f"{l1}/players/abc"),
+        *(Case("players.detail", f"{l2}/players/{pid}", f"{l1}/players/{pid}") for pid in picked),
+    ]
+    if theirs is not None:
+        found.append(Case("league.outlook", f"{l2}/teams/{theirs}/outlook", f"{l1}/teams/{theirs}/outlook"))
+    if picked:
+        found.append(Case("players.compare", f"{l2}/players/compare", f"{l1}/compare", {"ids": picked[:1]}))
+        found.append(Case("players.compare", f"{l2}/players/compare", f"{l1}/compare", {"ids": picked[1:3] or picked}))
+        found.append(Case("players.compare", f"{l2}/players/compare", f"{l1}/compare", {"ids": [picked[0], "999999"]}))
+    return found
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads, "drawer": drawer}
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
 

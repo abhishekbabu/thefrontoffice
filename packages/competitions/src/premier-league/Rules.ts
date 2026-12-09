@@ -25,6 +25,13 @@ export const ASSIST_POINTS = 3
 export const CLEAN_SHEET_POINTS: Readonly<Record<string, number>> = { GKP: 4, DEF: 4, MID: 1, FWD: 0 }
 export const SAVES_PER_POINT = 3
 
+/**
+ * Defensive contribution a match must reach for its two points, by position:
+ * clearances, blocks, interceptions and tackles, recoveries too further
+ * forward. A keeper earns none.
+ */
+export const DEFENSIVE_THRESHOLDS: Readonly<Record<string, number>> = { DEF: 10, MID: 12, FWD: 12 }
+
 /** What a player is worth to a decision, in expected points (`Worth.Valuation`). */
 export type Value = (player: Fpl.Player) => number
 

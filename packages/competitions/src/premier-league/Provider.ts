@@ -5,6 +5,7 @@ import {
   type LeagueRef,
   Make,
   type MoveBudgetPort,
+  type OutlookPort,
   type Order,
   type PlayerCard,
   type PlayerSearchPort,
@@ -19,7 +20,9 @@ import { Fpl, FplClient, Timestamps } from "@fo/platforms"
 import { DateTime, Effect, Option } from "effect"
 import { normalizeName } from "../shared/Names"
 import * as Paging from "../shared/Paging"
+import * as Drawer from "./Drawer"
 import { leagueOf, standing } from "./League"
+import * as Outlook from "./Outlook"
 import * as Pregame from "./Pregame"
 import { chipInPlay, chipsLeft, fixturesByClub, plays, players, TRANSFER_HIT } from "./Rules"
 import * as Teammates from "./Teammates"
@@ -45,7 +48,6 @@ const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premier
 
 /** The ports `FPLProvider` implements whose engines the Python app still runs. */
 export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
-  "OutlookProvider",
   "MovePlanProvider",
   "WeekBrowsingProvider",
   "ScheduleGridProvider",
@@ -58,7 +60,7 @@ export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
 ])
 
 /** The ports answered here, each `Some` on every provider `make` builds. */
-export const HERE = ["FreshnessProvider", "PlayerSearchProvider", "MoveBudgetProvider"] as const satisfies ReadonlyArray<PortName>
+export const HERE = ["FreshnessProvider", "PlayerSearchProvider", "MoveBudgetProvider", "OutlookProvider"] as const satisfies ReadonlyArray<PortName>
 
 /** Every optional port `FPLProvider` implements: what the picker's flags read. */
 export const OFFERS: ReadonlySet<PortName> = new Set<PortName>([...HERE, ...ELSEWHERE])
@@ -208,10 +210,44 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
       }),
     )
 
-  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents }
+  /** One player's drawer, his xP kept as it reads now, with whose absence his points hang on. */
+  const player = (_leagueId: string, playerId: string) =>
+    run(
+      Effect.gen(function* () {
+        const catalog = yield* client.players
+        const found = /^\d+$/.test(playerId) ? catalog.get(Number(playerId)) : undefined
+        if (found === undefined) {
+          return yield* new NotFoundError({ detail: `Not in the league: ${playerId}. Use the full name as the platform shows it.` })
+        }
+        yield* keepXp
+        const roles = yield* Teammates.read([found])
+        return yield* Drawer.detail(found, pregame, roles.dependences(found))
+      }),
+    )
+
+  /**
+   * A squad's next gameweeks as fixtures, yours where `teamId` is empty: from
+   * the gameweek still open, none once the season has run out.
+   */
+  const weeksAhead = (_leagueId: string, teamId: string) =>
+    teamId !== "" && !/^\d+$/.test(teamId)
+      ? Effect.fail(new NotFoundError({ detail: `No team ${teamId} in this league.` }))
+      : run(
+          Effect.gen(function* () {
+            const theirs = yield* squad(teamId === "" ? entryId : Number(teamId))
+            const gameweeks = yield* client.gameweeks
+            const upcoming = yield* client.upcomingGameweek
+            const last = gameweeks.reduce((most, g) => Math.max(most, g.id), gameweeks.length > 0 ? -Infinity : upcoming.id)
+            const weeks = gameweeks.every((g) => g.finished) ? [] : Outlook.weeksFrom(upcoming.id, last)
+            return Outlook.outlook(theirs, yield* client.seasonFixtures, weeks)
+          }),
+        )
+
+  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player }
   const ports = {
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
+    OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),
     MoveBudgetProvider: Option.some<MoveBudgetPort>({ moveBudget }),
   }
   // The market is not priced: a transfer is weighed over the weeks ahead rather than one tie.

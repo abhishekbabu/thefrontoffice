@@ -45,3 +45,30 @@ export const record = Effect.fn("PremierLeague.pregame")(function* (
     )
   }
 })
+
+/**
+ * Each finished gameweek he played, oldest first, as the gameweek, his points
+ * and the xP kept for it: a double gameweek's two matches summed, as its xP
+ * counts both; one none was kept for is left out.
+ */
+export const weekly = Effect.fn("PremierLeague.pregameWeekly")(function* (
+  log: ProjectionLog,
+  gameweeks: ReadonlyArray<Fpl.Gameweek>,
+  playerId: number,
+  games: ReadonlyArray<Fpl.PlayerGame>,
+) {
+  const season = seasonOf(gameweeks)
+  const finished = gameweeks.filter((g) => g.finished).map((g) => g.id).sort((a, b) => a - b)
+  const found: Array<readonly [number, number, number]> = []
+  for (const event of finished) {
+    const played = games.filter((game) => game.event === event).map((game) => game.points)
+    const kept = yield* log.week(season, event)
+    const projected = Option.isSome(kept) ? kept.value[String(playerId)] : undefined
+    if (played.length > 0 && projected !== undefined) found.push([event, played.reduce((a, b) => a + b, 0), projected])
+  }
+  return found as ReadonlyArray<readonly [number, number, number]>
+})
+
+/** Each finished gameweek he played as his points beside the xP kept for it (`weekly`). */
+export const pairs = (log: ProjectionLog, gameweeks: ReadonlyArray<Fpl.Gameweek>, playerId: number, games: ReadonlyArray<Fpl.PlayerGame>) =>
+  Effect.map(weekly(log, gameweeks, playerId, games), (found) => found.map(([, scored, projected]) => [scored, projected] as const))

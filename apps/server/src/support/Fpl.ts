@@ -20,7 +20,7 @@ const GoldenFile = Schema.Struct({
     Schema.Struct({
       endpoint: Schema.String,
       path: Schema.String,
-      query: Schema.Record(Schema.String, Schema.String),
+      query: Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Array(Schema.String)])),
       status: Schema.Number,
       body: Schema.Unknown,
     }),

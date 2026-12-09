@@ -13,11 +13,13 @@ const provider = (budget: Option.Option<Effect.Effect<ReadonlyArray<typeof trans
     roster: () => Effect.succeed([]),
     rosterOf: () => Effect.succeed([]),
     freeAgents: (_league, query) => Effect.succeed(Make.playerPage({ players: [], total: 0, offset: query.offset, limit: query.limit })),
+    player: () => Effect.die("no drawer"),
   },
   ports: {
     FreshnessProvider: Option.none(),
     PlayerSearchProvider: Option.none(),
     MoveBudgetProvider: Option.map(budget, (found) => ({ moveBudget: () => found })),
+    OutlookProvider: Option.none(),
   },
   elsewhere: new Set(),
   pricesPickups,
