@@ -1,4 +1,4 @@
-# The app on an always-on box. `just container` runs it on this machine's
+# The app on an always-on box (the gateway on :8000, the Python app behind it). `just container` runs it on this machine's
 # 127.0.0.1 only; `just container-tailnet` adds a Tailscale sidecar that serves it
 # to your tailnet over HTTPS (https://front-office.<tailnet>.ts.net) and nowhere else.
 name: thefrontoffice
