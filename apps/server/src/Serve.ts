@@ -107,11 +107,16 @@ export class Serve extends Context.Service<
           const entry = registry.find(competition, platform)
           if (!matrix.serves(name, key) || Option.isNone(entry)) return yield* relay<A, E>(request, call)
           const port = portOf(request)
-          if (port !== undefined && !entry.value.offers.has(port)) {
-            return failure(new UnsupportedError({ detail: `${entry.value.label} does not support ${Capabilities.refusal(port)}.` }))
-          }
-          const provider = yield* Effect.result(entry.value.open)
-          const answering = provider._tag === "Failure" ? Option.some(Effect.fail(provider.failure)) : answer(provider.success)
+          const lacking = port !== undefined && !entry.value.offers.has(port)
+          const unsupported = (refused: PortName) =>
+            new UnsupportedError({ detail: `${entry.value.label} does not support ${Capabilities.refusal(refused)}.` })
+          const provider = lacking ? undefined : yield* Effect.result(entry.value.open)
+          const answering: Option.Option<Effect.Effect<A, Failure>> =
+            provider === undefined
+              ? Option.some(Effect.fail(unsupported(port as PortName)))
+              : provider._tag === "Failure"
+                ? Option.some(Effect.fail(provider.failure))
+                : answer(provider.success)
           if (Option.isNone(answering)) return yield* relay<A, E>(request, call)
           const result = yield* Effect.result(answering.value)
           if (matrix.shadow) {
