@@ -49,6 +49,7 @@ from thefrontoffice.domain.models import (
     CompetitionContext,
     Offer,
     PerceivedMarket,
+    SeasonInput,
     TeamNeeds,
     TeamRecord,
     TradeLog,
@@ -212,6 +213,23 @@ def shop(
     """
     found = _league(feeds, yahoo, league, frozenset(), days, build, ranks=ranks, offers=offers)
     return nba_market.shop(found, player_id, team_id) if found is not None else None
+
+
+def season_input(
+    feeds: Feeds, yahoo: YahooSource, league: YahooLeague, days: nba_day.DayLog | None = None
+) -> SeasonInput | None:
+    """The rest of the regular season the trades are priced on (`market.season`), read past the deadline too; None
+    between seasons, once the regular season is over, and where a week is not one result — every category counted in
+    the table, or only a best game scored.
+
+    Raises:
+        PlatformError: the schedule would not load.
+    """
+    rules = yahoo.settings()
+    if rules.best_game or reads.results_a_week(league, rules) != 1:
+        return None
+    found = _league(feeds, yahoo, league, frozenset(), days, pricing=False)
+    return nba_market.season(found) if found is not None else None
 
 
 def window(yahoo: YahooSource, league: YahooLeague) -> TradeWindow:

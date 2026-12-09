@@ -178,6 +178,13 @@ def weighed_on(league: YahooLeague, rules: LeagueSettings) -> tuple[nba_strength
     return () if league.by_points else nba_strength.scored(rules.categories)
 
 
+def results_a_week(league: YahooLeague, rules: LeagueSettings) -> int:
+    """The results one head-to-head week hands out in the table: one, or one per category where each counts."""
+    if league.by_points or league.scoring_type == ONE_WIN:
+        return 1
+    return len(nba_strength.scored(rules.categories)) or 1
+
+
 def roster_averages(yahoo: YahooSource, team_key: str) -> dict[str, YahooLine]:
     """Each of a team's players' averages over the last month, in one read; none where it will not load.
 

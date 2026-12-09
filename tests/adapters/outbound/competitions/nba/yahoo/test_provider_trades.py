@@ -219,6 +219,29 @@ def test_a_category_leagues_odds_are_each_of_its_categories_by_its_own_name() ->
     assert all(0.0 <= chance <= 1.0 for chance in found.values())
 
 
+def test_the_season_simulated_is_the_one_the_trades_are_priced_on_past_the_deadline_too() -> None:
+    yahoo = _market_yahoo()
+    yahoo.trade_end = date(2020, 1, 1)
+
+    season = nba_provider(yahoo, nba=_market_nba(), league=_market_league()).season_input("")
+
+    assert season is not None
+    assert {t.team_id for t in season.teams} == {"t.1", "t.2"}
+    assert season.fixtures and all(f.chances is not None for f in season.fixtures)
+
+
+def test_a_league_counting_every_category_is_not_simulated_as_one_result_a_week() -> None:
+    provider = nba_provider(_market_yahoo(), nba=_market_nba(), league=_market_league("head"))
+
+    assert provider.season_input("") is None
+
+
+def test_a_closed_regular_season_has_no_season_to_simulate() -> None:
+    provider = nba_provider(_market_yahoo(), nba=_market_nba(), league=_market_league(current=19))
+
+    assert provider.season_input("") is None
+
+
 def test_a_points_league_has_no_category_odds() -> None:
     provider = nba_provider(
         _market_yahoo(weights={POINTS_STAT: 1.0}), nba=_market_nba(), league=_market_league("headpoint")

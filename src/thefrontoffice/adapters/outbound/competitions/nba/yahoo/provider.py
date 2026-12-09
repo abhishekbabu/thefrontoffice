@@ -116,8 +116,10 @@ from thefrontoffice.domain.models import (
     PlayerRef,
     PlayoffRun,
     ProjectedGame,
+    Race,
     RosterMove,
     ScheduleGrid,
+    SeasonInput,
     SeasonResults,
     Slate,
     Stat,
@@ -1103,6 +1105,39 @@ class YahooNBAProvider:
                 )
             )
         return found
+
+    def race(self, league_id: str) -> Race | None:
+        """The playoff race this week (`nba_league.race`): the table, and every head-to-head from this week's to the
+        playoffs' from their scoreboards; None between seasons and in the playoffs.
+
+        Raises:
+            PlatformError: the table or a week's scoreboard would not load.
+        """
+        league = self._league(league_id)
+        yahoo = self._yahoo_for(league)
+        current = league.current_week or 0
+        rules = yahoo.settings()
+        if not current or not rules.playoff_start_week or current >= rules.playoff_start_week:
+            return None
+        return nba_league.race(
+            yahoo.standings(),
+            yahoo.matchups(list(range(current, rules.playoff_start_week))),
+            rules,
+            current,
+            yahoo.get_user_team().team_key,
+            by_points=league.by_points,
+            per_week=reads.results_a_week(league, rules),
+        )
+
+    def season_input(self, league_id: str) -> SeasonInput | None:
+        """The rest of the regular season, ready to simulate to the playoffs (`trading.season_input`); None between
+        seasons, in the playoffs, and where a week is not one result the simulation can settle.
+
+        Raises:
+            PlatformError: the schedule would not load.
+        """
+        league = self._league(league_id)
+        return trading.season_input(self.feeds, self._yahoo_for(league), league, days=self.days)
 
     def season_results(self, league_id: str) -> SeasonResults:
         """Every regular-season week settled, each team's score in it, your lineup on each of its days against
