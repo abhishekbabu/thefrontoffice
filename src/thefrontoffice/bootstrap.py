@@ -20,7 +20,7 @@ import logging
 import threading
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -108,6 +108,20 @@ def cache_of_its_own(directory: Path) -> tuple[DiskCache, Path]:
     from thefrontoffice.adapters.outbound.cache import DATABASE, DiskCache
 
     return DiskCache(directory), directory / DATABASE
+
+
+def legacy_cache_filename(key: str) -> str:
+    """The file the old JSON-file-per-key cache kept `key` in, for `scripts/record_cache_rows.py`."""
+    from thefrontoffice.adapters.outbound.cache import _legacy_filename
+
+    return _legacy_filename(key)
+
+
+def parse_platform_time(text: str) -> datetime:
+    """A platform's timestamp as the platform clients read it (`parse_utc`), for `scripts/record_cache_rows.py`."""
+    from thefrontoffice.adapters.outbound.platforms.timestamps import parse_utc
+
+    return parse_utc(text)
 
 
 def _retry() -> RetryPolicy:

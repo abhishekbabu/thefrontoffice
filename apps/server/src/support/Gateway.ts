@@ -1,6 +1,7 @@
 import { FplCache, NO_WAIT, RetryPolicy } from "@fo/platforms"
 import { DiskCache } from "@fo/platforms"
-import { Clock, ConfigProvider, Effect, Layer } from "effect"
+import { NodeFileSystem, NodePath } from "@effect/platform-node-shared"
+import { Clock, type Config, ConfigProvider, Effect, type FileSystem, Layer, type Path } from "effect"
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http"
 import { AppLive } from "../App"
 
@@ -52,7 +53,7 @@ export const stoppedAt = (millis: number): Clock.Clock => ({
 
 export interface Setup {
   readonly env?: Record<string, string>
-  readonly cache?: Layer.Layer<FplCache>
+  readonly cache?: Layer.Layer<FplCache, Config.ConfigError, FileSystem.FileSystem | Path.Path>
   readonly clock?: Clock.Clock
 }
 
@@ -66,8 +67,8 @@ export const send = (fetch: typeof globalThis.fetch, request: Request, setup: Se
     Effect.sync(() =>
       HttpRouter.toWebHandler(
         AppLive.pipe(
-          Layer.provide(setup.cache ?? Layer.succeed(FplCache, DiskCache.empty)),
-          Layer.provide(HttpServer.layerServices),
+          Layer.provide(setup.cache ?? Layer.succeed(FplCache, DiskCache.empty("fpl"))),
+          Layer.provide([HttpServer.layerServices, NodeFileSystem.layer, NodePath.layer]),
           Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch)),
           Layer.provide(Layer.succeed(RetryPolicy, NO_WAIT)),
           Layer.provide(setup.clock ? Layer.succeed(Clock.Clock, setup.clock) : Layer.empty),

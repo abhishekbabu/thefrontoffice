@@ -25,7 +25,7 @@ const ALLOWED: Readonly<Record<string, ReadonlyArray<string>>> = {
 }
 
 /** Modules that tie code to one runtime: only the entry point may name them. */
-const RUNTIME = /^(bun(:.*)?|@effect\/platform-(bun|node)|@effect\/sql-sqlite-(bun|node))$/
+const RUNTIME = /^(bun(:.*)?|@effect\/platform-(bun|node|node-shared)|@effect\/sql-sqlite-(bun|node))$/
 
 interface Manifest {
   readonly name: string

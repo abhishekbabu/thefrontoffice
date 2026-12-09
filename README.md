@@ -818,8 +818,9 @@ pnpm workspace and one `effect` (the catalog in `pnpm-workspace.yaml`) with `web
 answers what it has ported and proxies every other `/api/*` request to the Python app
 (`FO_PYTHON_URL`, default `http://127.0.0.1:8000`); it listens on `FO_GATEWAY_PORT` (8100).
 `FO_PORTED` lists the `endpoint@entry` pairs it answers itself (so far `teams@premier-league-fpl`;
-`none` proxies everything), reading Python's caches read-only. `scripts/py_random_streams.py` and
-`scripts/record_fpl_teams.py` record the Python answers the TypeScript tests must match.
+`none` proxies everything). It shares Python's caches and writes only the keys `FO_TS_WRITES` hands it
+(`<cache>/<key glob>`, comma separated, e.g. `fpl/*`; unset, none), since each key has one writer.
+`scripts/py_random_streams.py`, `scripts/record_cache_rows.py` and `scripts/record_fpl_teams.py` record the Python answers the TypeScript tests must match.
 
 Architecture rules and conventions for contributors and coding agents are in
 [`AGENTS.md`](AGENTS.md).

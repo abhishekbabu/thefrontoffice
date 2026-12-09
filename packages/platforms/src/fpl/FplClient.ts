@@ -1,9 +1,6 @@
 import { Config, Context, Duration, Effect, Layer, Option, Schema } from "effect"
-import { HttpClient } from "effect/http"
-import type { SqlClient, SqlError } from "effect/sql"
-import { join } from "node:path"
 import * as DiskCache from "../DiskCache"
-import { RetryPolicy } from "../Retry"
+import * as JsonApiClient from "../Http"
 import { FplError, FplUnavailableError } from "./Errors"
 
 /**
@@ -25,12 +22,12 @@ export class FplCache extends Context.Service<FplCache, DiskCache.DiskCache>()("
    * Python has not written yet is an empty cache rather than a server that
    * will not start.
    */
-  static readonly layer = (open: (filename: string) => Layer.Layer<SqlClient.SqlClient, SqlError.SqlError>) =>
-    Layer.unwrap(
-      Effect.map(Config.String("FPL_CACHE_DIR").pipe(Config.withDefault(".fpl_cache")), (dir) =>
-        Layer.effect(FplCache, DiskCache.make).pipe(Layer.provide(open(join(dir, DiskCache.DATABASE)))),
-      ),
-    ).pipe(Layer.catchCause(() => Layer.succeed(FplCache, DiskCache.empty)))
+  static readonly layer = (open: DiskCache.Open) =>
+    DiskCache.layer(FplCache, {
+      name: "fpl",
+      directory: Config.String("FPL_CACHE_DIR").pipe(Config.withDefault(".fpl_cache")),
+      open,
+    })
 }
 
 export interface MiniLeague {
@@ -99,27 +96,16 @@ export class FplClient extends Context.Service<
   static readonly layer = Layer.effect(
     FplClient,
     Effect.gen(function* () {
-      const cache = yield* FplCache
-      const retry = yield* RetryPolicy
-      const http = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk, HttpClient.retryTransient(retry))
-
-      /** One GET; a platform that does not answer is told apart from one that answers badly. */
-      const fetch = (url: string) =>
-        http.get(url).pipe(
-          Effect.flatMap((response) => response.json),
-          Effect.mapError((error): FplError | FplUnavailableError => {
-            const status = error.response?.status
-            return status === undefined || status >= 500 || status === 429
-              ? new FplUnavailableError({ reason: status === undefined ? "no answer" : `HTTP ${status}` })
-              : new FplError({ detail: `FPL request failed: ${error.message}` })
-          }),
-          Effect.tapError((error) => Effect.logWarning(`FPL request failed (${url})`, error)),
-        )
+      const api = yield* JsonApiClient.make<FplError | FplUnavailableError>({
+        name: "FPL",
+        cache: yield* FplCache,
+        error: (detail) => new FplError({ detail }),
+        unavailable: (reason) => new FplUnavailableError({ reason }),
+      })
 
       /** The payload cached under `key` within `ttl`, else fetched, read as `schema`. */
       const cached = <A, I>(key: string, url: string, ttl: Duration.Duration, schema: Schema.Codec<A, I>) =>
-        cache.lookup(key, ttl).pipe(
-          Effect.flatMap(Option.match({ onSome: (hit) => Effect.succeed(hit.value), onNone: () => fetch(url) })),
+        api.cached(key, url, ttl).pipe(
           Effect.flatMap(Schema.decodeUnknownEffect(schema)),
           Effect.catchTag("SchemaError", (error) =>
             Effect.fail(new FplError({ detail: `FPL answered ${key} in a shape this client does not read: ${error.message}` })),

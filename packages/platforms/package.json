@@ -11,6 +11,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-node-shared": "catalog:",
     "@effect/sql-sqlite-node": "catalog:"
   }
 }

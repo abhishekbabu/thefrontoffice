@@ -1,6 +1,6 @@
-import { BunFileSystem, BunHttpServer, BunRuntime } from "@effect/platform-bun"
+import { BunFileSystem, BunHttpServer, BunPath, BunRuntime } from "@effect/platform-bun"
 import { SqliteClient } from "@effect/sql-sqlite-bun"
-import { FplCache } from "@fo/platforms"
+import { CacheWrites, type DiskCache, FplCache } from "@fo/platforms"
 import { ConfigProvider, Effect, Layer } from "effect"
 import { HttpRouter } from "effect/http"
 import { AppLive, GatewayHost, GatewayPort } from "./App"
@@ -11,8 +11,12 @@ import { AppLive, GatewayHost, GatewayPort } from "./App"
  * `@effect/sql-sqlite-node`.
  */
 
-/** Read-only: the Python app writes the caches while both run (see `DiskCache`). */
-const openReadOnly = (filename: string) => SqliteClient.layer({ filename, readonly: true, create: false, disableWAL: true })
+/**
+ * A cache's database through Bun's SQLite: read-only unless `FO_TS_WRITES`
+ * hands this server keys in it (see `DiskCache`), and then in WAL as Python's is.
+ */
+const open: DiskCache.Open = (filename, { readonly }) =>
+  readonly ? SqliteClient.layer({ filename, readonly: true, create: false, disableWAL: true }) : SqliteClient.layer({ filename })
 
 /** `.env` beneath the environment, as the Python app reads it: a variable set in the environment wins. */
 const DotEnv = ConfigProvider.layerAdd(
@@ -20,8 +24,10 @@ const DotEnv = ConfigProvider.layerAdd(
 ).pipe(Layer.provide(BunFileSystem.layer))
 
 const ServerLive = HttpRouter.serve(AppLive).pipe(
-  Layer.provide(FplCache.layer(openReadOnly)),
+  Layer.provide(FplCache.layer(open)),
+  Layer.provide(CacheWrites.layerConfig),
   Layer.provide(BunHttpServer.layerConfig({ hostname: GatewayHost, port: GatewayPort })),
+  Layer.provide([BunFileSystem.layer, BunPath.layer]),
   Layer.provide(DotEnv),
 )
 
