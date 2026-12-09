@@ -7,7 +7,7 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Comparing, Wire } from "@fo/application"
+import { Comparing, Managers, Wire } from "@fo/application"
 import { Order, UnknownCompetitionError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
@@ -207,7 +207,14 @@ export const LeagueLive = HttpApiBuilder.group(
       refresh: (r) => relay(r, v1("POST", at(r.params, "refresh"))),
       teams: (r) => serve(r, "league.teams", (provider) => Option.some(provider.core.teams(r.params.league_id)), get(at(r.params, "teams"))),
       needs: (r) => serve(r, "league.needs", unanswered, get(at(r.params, "teams", "needs"))),
-      managers: (r) => relay(r, get(at(r.params, "teams", "managers"))),
+      managers: (r) =>
+        serve(
+          r,
+          "league.managers",
+          (provider) =>
+            Option.map(provider.ports.MoveLogProvider, (port) => Effect.map(port.moveLog(r.params.league_id), Managers.profile)),
+          get(at(r.params, "teams", "managers")),
+        ),
       // Ordered as a page of the wire is. Each card's call on his price is said as the trade window says
       // (`CallsSaid`) and kept for the accuracy page (`MarketLog.observe`) only where a card carries one: no
       // competition answered here reads a price call, so both leave the cards as they are.
@@ -364,7 +371,9 @@ export const SeasonLive = HttpApiBuilder.group(
     const { relay } = yield* Relay
     const { serve } = yield* Serve
     return handlers.handleAll({
-      season: (r) => relay(r, get(at(r.params, "season"))),
+      // The week engine's season adds each team's playoff chance where the competition simulates its season, which
+      // none answered here does: the provider's schedule is the answer as it is.
+      season: (r) => serve(r, "season.season", (provider) => Option.some(provider.core.schedule(r.params.league_id)), get(at(r.params, "season"))),
       profile: (r) => relay(r, get(at(r.params, "season", "profile"))),
       luck: (r) => relay(r, get(at(r.params, "luck"))),
       race: (r) => serve(r, "season.race", unanswered, get(at(r.params, "race"))),

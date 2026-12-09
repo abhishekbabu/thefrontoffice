@@ -5,6 +5,8 @@ import {
   type LeagueRef,
   Make,
   type MoveBudgetPort,
+  type MoveLog,
+  type MoveLogPort,
   type OutlookPort,
   type ScheduleGridPort,
   Shapes,
@@ -25,7 +27,7 @@ import { DateTime, Effect, Option } from "effect"
 import { normalizeName } from "../shared/Names"
 import * as Paging from "../shared/Paging"
 import * as Drawer from "./Drawer"
-import { blanks, leagueOf, lineup, matches, standing } from "./League"
+import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, standing } from "./League"
 import * as Outlook from "./Outlook"
 import * as Pregame from "./Pregame"
 import { chipInPlay, chipsLeft, fixturesByClub, plays, players, TRANSFER_HIT } from "./Rules"
@@ -56,7 +58,6 @@ const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premier
 export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
   "MovePlanProvider",
   "SeasonResultsProvider",
-  "MoveLogProvider",
   "LeagueRefreshProvider",
   "ForecastProvider",
   "ProjectionHistoryProvider",
@@ -71,6 +72,7 @@ export const HERE = [
   "WeekBrowsingProvider",
   "ScheduleGridProvider",
   "UsageTrendProvider",
+  "MoveLogProvider",
 ] as const satisfies ReadonlyArray<PortName>
 
 /** Every optional port `FPLProvider` implements: what the picker's flags read. */
@@ -308,7 +310,31 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
       }),
     )
 
-  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player }
+  /** The season, the table, the league's transfers and the real matches, marked on the gameweek in focus. */
+  const schedule = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const playing = yield* focus
+        const [mine, theirs] = yield* matchRosters(leagueId, playing.id)
+        const entry = yield* client.entry(entryId)
+        const built = yield* build(leagueOf(entry, leagueId), entryId, playing.id, mine, theirs)
+        // The season's figures head the league view, which is the question they answer.
+        return { ...built, headline: seasonHeadline(yield* client.entry(entryId), leagueId) }
+      }),
+    )
+
+  /** Every member's transfers this season, Wildcards and Free Hits left out; none in a league with no table. */
+  const moveLog = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        const playing = (yield* focus).id
+        if (found === null) return { moves: [], weeks: Math.max(1, playing), teams: [] } satisfies MoveLog
+        return yield* seasonMoves(found, entryId, playing)
+      }),
+    )
+
+  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
@@ -317,6 +343,7 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
     WeekBrowsingProvider: Option.some<WeekBrowsingPort>({ weekOf, gamesOf }),
     ScheduleGridProvider: Option.some<ScheduleGridPort>({ scheduleGrid }),
     UsageTrendProvider: Option.some<UsageTrendPort>({ usageTrends }),
+    MoveLogProvider: Option.some<MoveLogPort>({ moveLog }),
   }
   // The market is not priced: a transfer is weighed over the weeks ahead rather than one tie.
   return { core, ports, elsewhere: ELSEWHERE, pricesPickups: false } satisfies Provider

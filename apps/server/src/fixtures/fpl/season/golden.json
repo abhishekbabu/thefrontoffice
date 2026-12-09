@@ -1,0 +1,1205 @@
+{
+ "recorded_at": "2026-12-09T19:18:45.679000+00:00",
+ "entry_id": 1001,
+ "cases": [
+  {
+   "endpoint": "season.season",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/season",
+   "query": {},
+   "status": 200,
+   "body": {
+    "headline": [
+     {
+      "label": "Points",
+      "value": "794",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Overall rank",
+      "value": "123,456",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Mini-league",
+      "value": "1st · head-to-head",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ],
+    "season": [
+     {
+      "label": "Gameweek 1",
+      "week": 1,
+      "date": "Fri 21 Aug, 17:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "63-41",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 2",
+      "week": 2,
+      "date": "Fri 28 Aug, 17:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "81-88",
+      "outcome": "lost",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 3",
+      "week": 3,
+      "date": "Fri 4 Sep, 17:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "64-63",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 4",
+      "week": 4,
+      "date": "Sat 12 Sep, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "69-44",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 5",
+      "week": 5,
+      "date": "Fri 18 Sep, 17:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "58-44",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 6",
+      "week": 6,
+      "date": "Sat 10 Oct, 10:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "69-46",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 7",
+      "week": 7,
+      "date": "Sat 17 Oct, 10:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "67-56",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 8",
+      "week": 8,
+      "date": "Fri 23 Oct, 17:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "32-40",
+      "outcome": "lost",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 9",
+      "week": 9,
+      "date": "Sat 31 Oct, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "63-40",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 10",
+      "week": 10,
+      "date": "Fri 6 Nov, 18:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "40-61",
+      "outcome": "lost",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 11",
+      "week": 11,
+      "date": "Sat 21 Nov, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "37-33",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 12",
+      "week": 12,
+      "date": "Fri 27 Nov, 18:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "50-47",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 13",
+      "week": 13,
+      "date": "Tue 1 Dec, 18:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "53-42",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 14",
+      "week": 14,
+      "date": "Sat 5 Dec, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "48-36",
+      "outcome": "won",
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 15",
+      "week": 15,
+      "date": "Sat 12 Dec, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": true,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 16",
+      "week": 16,
+      "date": "Sat 19 Dec, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 17",
+      "week": 17,
+      "date": "Sat 26 Dec, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 18",
+      "week": 18,
+      "date": "Tue 29 Dec, 18:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 19",
+      "week": 19,
+      "date": "Fri 1 Jan, 18:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 20",
+      "week": 20,
+      "date": "Tue 5 Jan, 18:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 21",
+      "week": 21,
+      "date": "Sat 16 Jan, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 22",
+      "week": 22,
+      "date": "Sat 23 Jan, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 23",
+      "week": 23,
+      "date": "Sat 30 Jan, 11:00",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 24",
+      "week": 24,
+      "date": "Sat 6 Feb, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 25",
+      "week": 25,
+      "date": "Wed 10 Feb, 18:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 26",
+      "week": 26,
+      "date": "Sat 20 Feb, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 27",
+      "week": 27,
+      "date": "Sat 27 Feb, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 28",
+      "week": 28,
+      "date": "Wed 3 Mar, 18:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 29",
+      "week": 29,
+      "date": "Sat 13 Mar, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 30",
+      "week": 30,
+      "date": "Sat 20 Mar, 13:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 31",
+      "week": 31,
+      "date": "Sat 10 Apr, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 32",
+      "week": 32,
+      "date": "Sat 17 Apr, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 33",
+      "week": 33,
+      "date": "Sat 24 Apr, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 34",
+      "week": 34,
+      "date": "Sat 1 May, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 35",
+      "week": 35,
+      "date": "Sat 8 May, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 36",
+      "week": 36,
+      "date": "Sat 15 May, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 37",
+      "week": 37,
+      "date": "Sun 23 May, 12:30",
+      "opponent": "Albion Rovers",
+      "detail": "",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     },
+     {
+      "label": "Gameweek 38",
+      "week": 38,
+      "date": "Sun 30 May, 13:30",
+      "opponent": "",
+      "detail": "no tie",
+      "result": "",
+      "outcome": null,
+      "is_current": false,
+      "marks": [],
+      "playoffs": false,
+      "win": null,
+      "categories": {}
+     }
+    ],
+    "standings": [
+     {
+      "rank": 1,
+      "name": "kestrel XI",
+      "detail": "Manager 1001",
+      "record": "11W 0D 3L",
+      "points": "33 (794 pts)",
+      "team_id": "1001",
+      "playoffs": "",
+      "points_against": "",
+      "waiver_budget": "",
+      "waiver_order": "",
+      "is_mine": true
+     },
+     {
+      "rank": 2,
+      "name": "Albion Rovers",
+      "detail": "Manager 1002",
+      "record": "3W 0D 11L",
+      "points": "9 (681 pts)",
+      "team_id": "1002",
+      "playoffs": "",
+      "points_against": "",
+      "waiver_budget": "",
+      "waiver_order": "",
+      "is_mine": false
+     }
+    ],
+    "matches": [
+     {
+      "label": "Sat 12 Dec, 15:00",
+      "home": "FUL",
+      "away": "BRE",
+      "detail": "FDR 3 / 3",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T15:00:00Z",
+      "yours": [
+       {
+        "player_id": "87",
+        "name": "Ajer",
+        "detail": "DEF · BRE · bench"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "272",
+        "name": "Kusi-Asare",
+        "detail": "FWD · FUL · bench"
+       }
+      ]
+     },
+     {
+      "label": "Sat 12 Dec, 15:00",
+      "home": "IPS",
+      "away": "NEW",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T15:00:00Z",
+      "yours": [],
+      "theirs": [
+       {
+        "player_id": "259",
+        "name": "Diop",
+        "detail": "DEF · IPS"
+       }
+      ]
+     },
+     {
+      "label": "Sat 12 Dec, 15:00",
+      "home": "LIV",
+      "away": "LEE",
+      "detail": "FDR 3 / 4",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T15:00:00Z",
+      "yours": [
+       {
+        "player_id": "379",
+        "name": "Isak",
+        "detail": "FWD · LIV"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "366",
+        "name": "Wirtz",
+        "detail": "MID · LIV"
+       },
+       {
+        "player_id": "379",
+        "name": "Isak",
+        "detail": "FWD · LIV"
+       }
+      ]
+     },
+     {
+      "label": "Sat 12 Dec, 17:30",
+      "home": "MCI",
+      "away": "CHE",
+      "detail": "FDR 4 / 5",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T17:30:00Z",
+      "yours": [
+       {
+        "player_id": "399",
+        "name": "Cherki",
+        "detail": "MID · MCI"
+       },
+       {
+        "player_id": "40",
+        "name": "Rogers",
+        "detail": "MID · CHE"
+       },
+       {
+        "player_id": "411",
+        "name": "Haaland",
+        "detail": "FWD · MCI"
+       },
+       {
+        "player_id": "101",
+        "name": "Henderson",
+        "detail": "MID · CHE · bench"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "40",
+        "name": "Rogers",
+        "detail": "MID · CHE"
+       },
+       {
+        "player_id": "411",
+        "name": "Haaland",
+        "detail": "FWD · MCI"
+       }
+      ]
+     },
+     {
+      "label": "Sun 13 Dec, 14:00",
+      "home": "ARS",
+      "away": "BOU",
+      "detail": "FDR 3 / 5",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T14:00:00Z",
+      "yours": [
+       {
+        "player_id": "31",
+        "name": "Konsa",
+        "detail": "DEF · ARS"
+       },
+       {
+        "player_id": "60",
+        "name": "Hill",
+        "detail": "DEF · BOU"
+       },
+       {
+        "player_id": "13",
+        "name": "Rice",
+        "detail": "MID · ARS"
+       },
+       {
+        "player_id": "68",
+        "name": "Tavernier",
+        "detail": "MID · BOU"
+       },
+       {
+        "player_id": "57",
+        "name": "Petrović",
+        "detail": "GKP · BOU · bench"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "1",
+        "name": "Raya",
+        "detail": "GKP · ARS"
+       },
+       {
+        "player_id": "8",
+        "name": "Calafiori",
+        "detail": "DEF · ARS"
+       },
+       {
+        "player_id": "68",
+        "name": "Tavernier",
+        "detail": "MID · BOU"
+       },
+       {
+        "player_id": "15",
+        "name": "Ødegaard",
+        "detail": "MID · ARS"
+       }
+      ]
+     },
+     {
+      "label": "Sun 13 Dec, 14:00",
+      "home": "BHA",
+      "away": "EVE",
+      "detail": "FDR 3 / 4",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T14:00:00Z",
+      "yours": [
+       {
+        "player_id": "109",
+        "name": "Verbruggen",
+        "detail": "GKP · BHA"
+       },
+       {
+        "player_id": "115",
+        "name": "De Cuyper",
+        "detail": "DEF · BHA"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "233",
+        "name": "Mykolenko",
+        "detail": "DEF · EVE"
+       }
+      ]
+     },
+     {
+      "label": "Sun 13 Dec, 14:00",
+      "home": "SUN",
+      "away": "NFO",
+      "detail": "FDR 3 / 3",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T14:00:00Z",
+      "yours": [],
+      "theirs": [
+       {
+        "player_id": "469",
+        "name": "N.Williams",
+        "detail": "DEF · NFO"
+       }
+      ]
+     },
+     {
+      "label": "Sun 13 Dec, 16:30",
+      "home": "COV",
+      "away": "AVL",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T16:30:00Z",
+      "yours": [],
+      "theirs": []
+     },
+     {
+      "label": "Sun 13 Dec, 19:00",
+      "home": "CRY",
+      "away": "MUN",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T19:00:00Z",
+      "yours": [],
+      "theirs": [
+       {
+        "player_id": "204",
+        "name": "Mitchell",
+        "detail": "DEF · CRY · bench"
+       }
+      ]
+     },
+     {
+      "label": "Mon 14 Dec, 20:00",
+      "home": "HUL",
+      "away": "TOT",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-14T20:00:00Z",
+      "yours": [
+       {
+        "player_id": "112",
+        "name": "Van Hecke",
+        "detail": "DEF · TOT"
+       },
+       {
+        "player_id": "295",
+        "name": "McBurnie",
+        "detail": "FWD · HUL · bench"
+       }
+      ],
+      "theirs": [
+       {
+        "player_id": "497",
+        "name": "Dubravka",
+        "detail": "GKP · TOT · bench"
+       },
+       {
+        "player_id": "290",
+        "name": "Slater",
+        "detail": "MID · HUL · bench"
+       }
+      ]
+     }
+    ],
+    "activity": [
+     {
+      "when": "Tue 1 Dec, 18:02",
+      "who": "kestrel XI",
+      "what": "GW13 · 1 transfer",
+      "detail": "+McBurnie, -Kostoulas",
+      "is_mine": true,
+      "is_opponent": false,
+      "moves": [
+       {
+        "player_id": "295",
+        "player": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "change": "added",
+        "manager": "kestrel XI",
+        "team_id": "1001"
+       },
+       {
+        "player_id": "138",
+        "player": "Kostoulas",
+        "position": "FWD",
+        "team": "BHA",
+        "change": "dropped",
+        "manager": "kestrel XI",
+        "team_id": "1001"
+       }
+      ],
+      "bid": "",
+      "bid_value": null,
+      "at": "2026-12-01T18:02:29.062341Z"
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "league.managers",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/teams/managers",
+   "query": {},
+   "status": 200,
+   "body": {
+    "profiles": [
+     {
+      "team": "kestrel XI",
+      "team_id": "1001",
+      "is_mine": true,
+      "trades": 0,
+      "adds": 11,
+      "adds_per_week": 0.73,
+      "days_between_adds": 10.6,
+      "style": "streamer",
+      "partners": []
+     },
+     {
+      "team": "Albion Rovers",
+      "team_id": "1002",
+      "is_mine": false,
+      "trades": 0,
+      "adds": 9,
+      "adds_per_week": 0.6,
+      "days_between_adds": 15.2,
+      "style": "holder",
+      "partners": []
+     }
+    ],
+    "weeks": 15,
+    "dealer_trades": 2,
+    "streamer_adds": 0.6,
+    "beat_share": 0.7,
+    "bids": []
+   }
+  },
+  {
+   "endpoint": "season.season",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/season",
+   "query": {},
+   "status": 200,
+   "body": {
+    "headline": [
+     {
+      "label": "Points",
+      "value": "794",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Overall rank",
+      "value": "123,456",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ],
+    "season": [],
+    "standings": [],
+    "matches": [
+     {
+      "label": "Sat 12 Dec, 15:00",
+      "home": "FUL",
+      "away": "BRE",
+      "detail": "FDR 3 / 3",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T15:00:00Z",
+      "yours": [
+       {
+        "player_id": "87",
+        "name": "Ajer",
+        "detail": "DEF · BRE · bench"
+       }
+      ],
+      "theirs": []
+     },
+     {
+      "label": "Sat 12 Dec, 15:00",
+      "home": "IPS",
+      "away": "NEW",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T15:00:00Z",
+      "yours": [],
+      "theirs": []
+     },
+     {
+      "label": "Sat 12 Dec, 15:00",
+      "home": "LIV",
+      "away": "LEE",
+      "detail": "FDR 3 / 4",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T15:00:00Z",
+      "yours": [
+       {
+        "player_id": "379",
+        "name": "Isak",
+        "detail": "FWD · LIV"
+       }
+      ],
+      "theirs": []
+     },
+     {
+      "label": "Sat 12 Dec, 17:30",
+      "home": "MCI",
+      "away": "CHE",
+      "detail": "FDR 4 / 5",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-12T17:30:00Z",
+      "yours": [
+       {
+        "player_id": "399",
+        "name": "Cherki",
+        "detail": "MID · MCI"
+       },
+       {
+        "player_id": "40",
+        "name": "Rogers",
+        "detail": "MID · CHE"
+       },
+       {
+        "player_id": "411",
+        "name": "Haaland",
+        "detail": "FWD · MCI"
+       },
+       {
+        "player_id": "101",
+        "name": "Henderson",
+        "detail": "MID · CHE · bench"
+       }
+      ],
+      "theirs": []
+     },
+     {
+      "label": "Sun 13 Dec, 14:00",
+      "home": "ARS",
+      "away": "BOU",
+      "detail": "FDR 3 / 5",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T14:00:00Z",
+      "yours": [
+       {
+        "player_id": "31",
+        "name": "Konsa",
+        "detail": "DEF · ARS"
+       },
+       {
+        "player_id": "60",
+        "name": "Hill",
+        "detail": "DEF · BOU"
+       },
+       {
+        "player_id": "13",
+        "name": "Rice",
+        "detail": "MID · ARS"
+       },
+       {
+        "player_id": "68",
+        "name": "Tavernier",
+        "detail": "MID · BOU"
+       },
+       {
+        "player_id": "57",
+        "name": "Petrović",
+        "detail": "GKP · BOU · bench"
+       }
+      ],
+      "theirs": []
+     },
+     {
+      "label": "Sun 13 Dec, 14:00",
+      "home": "BHA",
+      "away": "EVE",
+      "detail": "FDR 3 / 4",
+      "tone": "warning",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T14:00:00Z",
+      "yours": [
+       {
+        "player_id": "109",
+        "name": "Verbruggen",
+        "detail": "GKP · BHA"
+       },
+       {
+        "player_id": "115",
+        "name": "De Cuyper",
+        "detail": "DEF · BHA"
+       }
+      ],
+      "theirs": []
+     },
+     {
+      "label": "Sun 13 Dec, 14:00",
+      "home": "SUN",
+      "away": "NFO",
+      "detail": "FDR 3 / 3",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T14:00:00Z",
+      "yours": [],
+      "theirs": []
+     },
+     {
+      "label": "Sun 13 Dec, 16:30",
+      "home": "COV",
+      "away": "AVL",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T16:30:00Z",
+      "yours": [],
+      "theirs": []
+     },
+     {
+      "label": "Sun 13 Dec, 19:00",
+      "home": "CRY",
+      "away": "MUN",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-13T19:00:00Z",
+      "yours": [],
+      "theirs": []
+     },
+     {
+      "label": "Mon 14 Dec, 20:00",
+      "home": "HUL",
+      "away": "TOT",
+      "detail": "FDR 3 / 2",
+      "tone": "neutral",
+      "home_score": null,
+      "away_score": null,
+      "kickoff": "2026-12-14T20:00:00Z",
+      "yours": [
+       {
+        "player_id": "112",
+        "name": "Van Hecke",
+        "detail": "DEF · TOT"
+       },
+       {
+        "player_id": "295",
+        "name": "McBurnie",
+        "detail": "FWD · HUL · bench"
+       }
+      ],
+      "theirs": []
+     }
+    ],
+    "activity": []
+   }
+  },
+  {
+   "endpoint": "league.managers",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/teams/managers",
+   "query": {},
+   "status": 200,
+   "body": {
+    "profiles": [],
+    "weeks": 15,
+    "dealer_trades": 2,
+    "streamer_adds": 0.0,
+    "beat_share": 0.7,
+    "bids": []
+   }
+  }
+ ]
+}

@@ -170,7 +170,19 @@ def weeks(where: Where) -> list[Case]:
     return found
 
 
-SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads, "drawer": drawer, "weeks": weeks}
+def season(where: Where) -> list[Case]:
+    """The season, the table and the league's transfers, and each manager's profile; a league with no table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("season.season", f"{l2}/season", f"{l1}/season"),
+            Case("league.managers", f"{l2}/teams/managers", f"{l1}/teams/managers"),
+        ]
+    return found
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads, "drawer": drawer, "weeks": weeks, "season": season}
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
 

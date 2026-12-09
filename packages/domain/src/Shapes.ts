@@ -1,5 +1,6 @@
 import type { GridFigure, GridGame, GridPeriod, GridRow, GridStrength, ScheduleGrid } from "./models/Grid"
-import type { Match, Slate } from "./models/League"
+import type { ActivityRow } from "./models/Activity"
+import type { LeagueSchedule, Match, Outcome, ScheduleRow, Slate, StandingRow, TeamRef } from "./models/League"
 import type { FixtureRun } from "./models/Season"
 import type { Side, Spot, Summary, WeekResult } from "./models/Week"
 import * as Py from "./Py"
@@ -149,4 +150,65 @@ export const fixtureRun = (fields: Fields<FixtureRun, "player_id" | "player" | "
   detail: fields.detail,
   weeks: fields.weeks,
   flags: fields.flags ?? [],
+})
+
+/** How a played matchup ended for the side scoring `mine`: `outcome`. */
+export const outcome = (mine: number, theirs: number): Outcome => (mine > theirs ? "won" : mine < theirs ? "lost" : "drawn")
+
+export const scheduleRow = (fields: Fields<ScheduleRow, "label" | "week" | "date">): ScheduleRow => ({
+  label: fields.label,
+  week: fields.week,
+  date: fields.date,
+  opponent: fields.opponent ?? "",
+  detail: fields.detail ?? "",
+  result: fields.result ?? "",
+  outcome: fields.outcome ?? null,
+  is_current: fields.is_current ?? false,
+  marks: fields.marks ?? [],
+  playoffs: fields.playoffs ?? false,
+  win: fields.win ?? null,
+  categories: fields.categories ?? {},
+})
+
+export const standingRow = (fields: Fields<StandingRow, "rank" | "name">): StandingRow => ({
+  rank: fields.rank,
+  name: fields.name,
+  detail: fields.detail ?? "",
+  record: fields.record ?? "",
+  points: fields.points ?? "",
+  team_id: fields.team_id ?? "",
+  playoffs: fields.playoffs ?? "",
+  points_against: fields.points_against ?? "",
+  waiver_budget: fields.waiver_budget ?? "",
+  waiver_order: fields.waiver_order ?? "",
+  is_mine: fields.is_mine ?? false,
+})
+
+export const leagueSchedule = (fields: Partial<LeagueSchedule> = {}): LeagueSchedule => ({
+  headline: fields.headline ?? [],
+  season: fields.season ?? [],
+  standings: fields.standings ?? [],
+  matches: fields.matches ?? [],
+  activity: fields.activity ?? [],
+})
+
+export const activityRow = (fields: Fields<ActivityRow, "when" | "who" | "what">): ActivityRow => ({
+  when: fields.when,
+  who: fields.who,
+  what: fields.what,
+  detail: fields.detail ?? "",
+  is_mine: fields.is_mine ?? false,
+  is_opponent: fields.is_opponent ?? false,
+  moves: fields.moves ?? [],
+  bid: fields.bid ?? "",
+  bid_value: fields.bid_value ?? null,
+  at: fields.at ?? null,
+})
+
+export const teamRef = (fields: Fields<TeamRef, "team_id" | "name">): TeamRef => ({
+  team_id: fields.team_id,
+  name: fields.name,
+  detail: fields.detail ?? "",
+  url: fields.url ?? "",
+  is_mine: fields.is_mine ?? false,
 })

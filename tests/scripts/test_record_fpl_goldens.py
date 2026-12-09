@@ -222,3 +222,14 @@ def test_the_weeks_set_is_recorded_beside_the_reads(tmp_path: Path) -> None:
     assert set(goldens) == {"weeks"}
     assert (tmp_path / "out" / "weeks" / "golden.json").exists()
     assert {case["endpoint"] for case in goldens["weeks"]["cases"]} >= {"week.week", "week.schedule"}
+
+
+def test_the_season_set_reads_the_league_and_one_with_no_table() -> None:
+    found = recorder.season(recorder.Where("1", "1002", ["7"]))
+
+    assert [(case.endpoint, case.v2.split("/leagues/")[1]) for case in found] == [
+        ("season.season", "1/season"),
+        ("league.managers", "1/teams/managers"),
+        ("season.season", f"{recorder.ABSENT}/season"),
+        ("league.managers", f"{recorder.ABSENT}/teams/managers"),
+    ]

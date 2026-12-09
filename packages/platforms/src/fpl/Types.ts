@@ -356,6 +356,8 @@ export interface TransferMade {
   readonly elementOut: number
   readonly event: number
   readonly time: DateTime.Utc
+  /** When, as the wire carries it: to the microsecond FPL stamps it with. */
+  readonly at: string
 }
 
 /** A chip this manager has already spent, and the week they spent it. */

@@ -1,7 +1,8 @@
 import type { Effect, Option } from "effect"
 import type { Failure } from "./Errors"
+import type { ActivityRow } from "./models/Activity"
 import type { Freshness } from "./models/Freshness"
-import type { LeagueRef, TeamRef } from "./models/League"
+import type { LeagueRef, LeagueSchedule, TeamRef } from "./models/League"
 import type { MoveBudget } from "./models/Moves"
 import type { PlayerPage } from "./models/Pages"
 import type { PlayerCard, PlayerDetail, PlayerRef } from "./models/Players"
@@ -29,6 +30,8 @@ export interface CompetitionProvider {
   readonly roster: (leagueId: string) => Effect.Effect<ReadonlyArray<PlayerCard>, Failure>
   /** Another team's roster, in the same columns as yours. */
   readonly rosterOf: (leagueId: string, teamId: string) => Effect.Effect<ReadonlyArray<PlayerCard>, Failure>
+  /** The season, the table, the league's moves and the real matches behind the week in focus. */
+  readonly schedule: (leagueId: string) => Effect.Effect<LeagueSchedule, Failure>
   /** A window onto the players nobody in the league holds, or the market. */
   readonly freeAgents: (leagueId: string, query: PlayerQuery) => Effect.Effect<PlayerPage, Failure>
   /** Everything worth knowing about one player: his drawer. */
@@ -66,6 +69,20 @@ export interface UsageTrendPort {
   readonly usageTrends: (leagueId: string) => Effect.Effect<UsageTrends, Failure>
 }
 
+/** The league's moves this season, each as the activity shows it: what a manager profile is counted from. */
+export interface MoveLog {
+  readonly moves: ReadonlyArray<ActivityRow>
+  /** The weeks of the season the moves span, the current one included. */
+  readonly weeks: number
+  /** Every team in the league, named as its moves name it, yours marked. */
+  readonly teams: ReadonlyArray<TeamRef>
+}
+
+/** Every manager's season of moves. `MoveLogProvider`. */
+export interface MoveLogPort {
+  readonly moveLog: (leagueId: string) => Effect.Effect<MoveLog, Failure>
+}
+
 /** The optional ports answered here, each by its Python name, as the contract's endpoints name them (`Port`). */
 /** A roster's next weeks, yours where `teamId` is empty. `OutlookProvider`. */
 export interface OutlookPort {
@@ -80,6 +97,7 @@ export interface Ports {
   readonly WeekBrowsingProvider: WeekBrowsingPort
   readonly ScheduleGridProvider: ScheduleGridPort
   readonly UsageTrendProvider: UsageTrendPort
+  readonly MoveLogProvider: MoveLogPort
 }
 
 /**
