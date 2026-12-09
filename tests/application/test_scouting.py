@@ -4,18 +4,31 @@ The provider is a stand-in returning a fixed context, since what is under test
 is what the engine does with the model's answer — not how a context is built.
 """
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from support.ai import FakeAI
 from support.reports import MOCK_NBA_REPORT
+from support.simulation import FakeForecast, outcome
 from support.stores import FakeAnswers
 
+from thefrontoffice.application.forecasting import ForecastEngine
 from thefrontoffice.application.formats import ScoutAnswer, VerdictAnswer
-from thefrontoffice.application.scouting import ScoutEngine
+from thefrontoffice.application.scouting import ScoutEngine, overruled
 from thefrontoffice.domain.errors import PlatformError
-from thefrontoffice.domain.models import Action, CompetitionContext, Judgment, ScoutReport, Stat, task_id
+from thefrontoffice.domain.models import (
+    Action,
+    CompetitionContext,
+    Judgment,
+    LineupMove,
+    MatchupInput,
+    ScoutReport,
+    Stat,
+    TaskVerdict,
+    task_id,
+)
 
 TASKS = [
     Action(kind="lineup", urgency="now", title="Start A over B", reason="B is out.", player_id="a"),
@@ -48,7 +61,9 @@ def _judged(report: ScoutReport) -> list[str]:
 
 
 def _run(report: ScoutAnswer, tasks: list[Action] = TASKS) -> ScoutReport:
-    engine = ScoutEngine(ContextOnly(tasks), key="nfl-sleeper", ai=FakeAI(report=report), answers=FakeAnswers())
+    engine = ScoutEngine(
+        ContextOnly(tasks), key="nfl-sleeper", ai=FakeAI(report=report), answers=FakeAnswers(), forecast=None
+    )
     judged, _ = engine.start_analysis("L1")
     return judged
 
@@ -104,7 +119,7 @@ def test_the_headline_still_comes_from_the_provider() -> None:
 def test_an_unchanged_week_is_answered_from_the_last_judgment_without_a_call() -> None:
     """On a free tier a call is the scarce thing, and the answer would be the same."""
     ai, answers = FakeAI(report=_report(_verdict(1))), FakeAnswers()
-    engine = ScoutEngine(ContextOnly(TASKS), key="nfl-sleeper", ai=ai, answers=answers)
+    engine = ScoutEngine(ContextOnly(TASKS), key="nfl-sleeper", ai=ai, answers=answers, forecast=None)
 
     first, _ = engine.start_analysis("L1")
     second, _ = engine.start_analysis("L1")
@@ -115,9 +130,11 @@ def test_an_unchanged_week_is_answered_from_the_last_judgment_without_a_call() -
 
 def test_a_changed_week_is_judged_afresh_and_kept() -> None:
     ai, answers = FakeAI(report=_report(_verdict(1))), FakeAnswers()
-    ScoutEngine(ContextOnly(TASKS, prompt="monday"), key="nfl-sleeper", ai=ai, answers=answers).start_analysis("L1")
+    ScoutEngine(
+        ContextOnly(TASKS, prompt="monday"), key="nfl-sleeper", ai=ai, answers=answers, forecast=None
+    ).start_analysis("L1")
 
-    engine = ScoutEngine(ContextOnly(TASKS, prompt="tuesday"), key="nfl-sleeper", ai=ai, answers=answers)
+    engine = ScoutEngine(ContextOnly(TASKS, prompt="tuesday"), key="nfl-sleeper", ai=ai, answers=answers, forecast=None)
     engine.start_analysis("L1")
 
     assert ai.prompts == ["monday", "tuesday"]
@@ -127,7 +144,7 @@ def test_a_changed_week_is_judged_afresh_and_kept() -> None:
 
 def test_judgments_are_kept_per_league() -> None:
     ai, answers = FakeAI(report=_report()), FakeAnswers()
-    engine = ScoutEngine(ContextOnly(TASKS), key="nfl-sleeper", ai=ai, answers=answers)
+    engine = ScoutEngine(ContextOnly(TASKS), key="nfl-sleeper", ai=ai, answers=answers, forecast=None)
 
     engine.start_analysis("L1")
 
@@ -162,7 +179,7 @@ def _suggesting(*moves: tuple[str, str]) -> ScoutAnswer:
 def _moves_kept(answer: ScoutAnswer, worth: dict[str, float]) -> list[str]:
     provider = ContextOnly(TASKS)
     provider.context.worth = worth
-    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers())
+    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers(), forecast=None)
     return [m.player for m in engine.report("L1").moves]
 
 
@@ -191,7 +208,7 @@ def test_a_move_about_a_player_the_to_do_list_already_moves_is_not_suggested_aga
     provider = ContextOnly(TASKS)
     provider.context.listed = frozenset({"Jahan Dotson"})
     answer = _suggesting(("Jahan Dotson (WR, ATL)", "Germie Bernard"), ("Adonai Mitchell", "Germie Bernard"))
-    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers())
+    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers(), forecast=None)
 
     assert [m.player for m in engine.report("L1").moves] == ["Adonai Mitchell"]
 
@@ -204,7 +221,7 @@ def _judged_then(answer: ScoutAnswer, judged_on: dict[str, float], **now: Any) -
     """The kept judgment's moves as the page reads them back once the week has moved on to `now`."""
     provider = ContextOnly(TASKS)
     provider.context.worth = judged_on
-    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers())
+    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers(), forecast=None)
     engine.report("L1")
     provider.context = replace(provider.context, prompt="later", **now)
     latest = engine.latest("L1")
@@ -260,7 +277,7 @@ def test_a_move_letting_an_untouchable_player_go_is_not_suggested() -> None:
     )
     provider = ContextOnly(TASKS)
     provider.context.untouchable = frozenset({"Jordyn Tyson", "Tyson"})
-    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers())
+    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=answer), answers=FakeAnswers(), forecast=None)
 
     assert [(m.action, m.player) for m in engine.report("L1").moves] == [
         ("ADD", "Adonai Mitchell"),
@@ -285,7 +302,7 @@ class Unreachable(ContextOnly):
 
 def test_a_week_that_will_not_load_shows_the_kept_moves_unchecked() -> None:
     provider = Unreachable(TASKS)
-    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=SUGGESTED), answers=FakeAnswers())
+    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=SUGGESTED), answers=FakeAnswers(), forecast=None)
     engine.report("L1")
     provider.down = True
 
@@ -308,7 +325,12 @@ def _latest_after(hours: float, judged: list[Action] = KEYED, **now: Any) -> Jud
     clock = [JUDGED_AT]
     provider = ContextOnly(judged)
     engine = ScoutEngine(
-        provider, key="nfl-sleeper", ai=FakeAI(report=_report()), answers=FakeAnswers(), clock=lambda: clock[0]
+        provider,
+        key="nfl-sleeper",
+        ai=FakeAI(report=_report()),
+        answers=FakeAnswers(),
+        forecast=None,
+        clock=lambda: clock[0],
     )
     engine.report("L1")
     provider.context = replace(provider.context, **now)
@@ -370,10 +392,63 @@ def test_a_list_exactly_as_judged_is_not_stale() -> None:
 
 def test_a_week_that_will_not_load_is_not_due() -> None:
     provider = Unreachable(KEYED)
-    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=_report()), answers=FakeAnswers())
+    engine = ScoutEngine(provider, key="nfl-sleeper", ai=FakeAI(report=_report()), answers=FakeAnswers(), forecast=None)
     engine.report("L1")
     provider.down = True
 
     latest = engine.latest("L1")
 
     assert latest is not None and not latest.due
+
+
+# ── the engine's odds stand over the model's verdict ────────────────────
+
+
+class _LosingStart(FakeForecast):
+    """Yours starts D, 10 or 14, against a sure 12; starting C, a sure nought, in his place loses every week."""
+
+    def matchup(self, candidates: Sequence[str]) -> MatchupInput | None:
+        move = LineupMove(key="c>d", title="Start C over D", out=("d",), into=(outcome("c", 0),))
+        return MatchupInput(mine=(outcome("d", 10, 14),), theirs=(outcome("t", 12),), moves=(move,), seed=7)
+
+
+PRICED = [TASKS[0], TASKS[1].model_copy(update={"replaces": "d"})]
+
+
+def test_the_model_reads_each_items_win_odds_and_cannot_agree_to_a_losing_move() -> None:
+    ai = FakeAI(report=_report(_verdict(1), _verdict(2)))
+    engine = ScoutEngine(
+        ContextOnly(PRICED), key="nfl-sleeper", ai=ai, answers=FakeAnswers(), forecast=ForecastEngine(_LosingStart())
+    )
+
+    report = engine.report("L1")
+
+    [prompt] = ai.prompts
+    odds = prompt.split("WIN ODDS")[-1]
+    assert f"{task_id(2)} Start C over D" in odds and task_id(1) not in odds
+    losing_task = report.tasks[1]
+    assert losing_task.win_change is not None and losing_task.win_change < 0
+    assert losing_task.verdict is not None and losing_task.verdict.decision == "OVERRULE"
+    assert report.tasks[0].verdict is not None and report.tasks[0].verdict.decision == "AGREE"
+
+
+def test_a_forecast_that_fails_leaves_the_list_unpriced_and_judged() -> None:
+    ai = FakeAI(report=_report(_verdict(1), _verdict(2)))
+    failing = ForecastEngine(_LosingStart(error=PlatformError("down")))
+    engine = ScoutEngine(ContextOnly(PRICED), key="nfl-sleeper", ai=ai, answers=FakeAnswers(), forecast=failing)
+
+    report = engine.report("L1")
+
+    assert "WIN ODDS" not in ai.prompts[0]
+    assert [t.verdict.decision if t.verdict else None for t in report.tasks] == ["AGREE", "AGREE"]
+
+
+def test_a_kept_agree_on_a_move_now_priced_at_a_loss_reads_as_overruled() -> None:
+    agreed = TaskVerdict(task=task_id(1), decision="AGREE", reason="because")
+    action = TASKS[1].model_copy(update={"win_change": -0.048})
+
+    found = overruled(action, agreed)
+
+    assert found is not None and found.decision == "OVERRULE"
+    assert overruled(action.model_copy(update={"win_change": 0.02}), agreed) == agreed
+    assert overruled(action, None) is None

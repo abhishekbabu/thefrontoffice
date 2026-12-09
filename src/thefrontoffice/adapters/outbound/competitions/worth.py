@@ -77,10 +77,17 @@ player ahead of every streamer, and a hot one behind players he now outplays. A 
 which still reads his week."""
 
 
-def call(recent: float, ahead: float) -> float:
-    """A form call: `CALL_FORM` of `recent` and the rest `ahead`, for a player whose games and outlook disagree by
-    enough, for long enough (`sustained`)."""
-    return CALL_FORM * recent + (1 - CALL_FORM) * ahead
+def call(recent: float, ahead: float, share: float = CALL_FORM) -> float:
+    """A form call: `share` of `recent` (`CALL_FORM` by default) and the rest `ahead`, for a player whose games and
+    outlook disagree by enough, for long enough (`sustained`)."""
+    return share * recent + (1 - share) * ahead
+
+
+def form_share(games: int, full: int) -> float:
+    """Form's share of a call read over `games` where `full` is the window it is tuned for: `CALL_FORM` pulled toward
+    the outlook in proportion to the games missing, so three games say three quarters of what four would and the
+    projection — which already reads a new quarterback or a new role — keeps the rest."""
+    return CALL_FORM * min(1.0, games / full) if full > 0 else 0.0
 
 
 def sustained(scored: Sequence[float], lines: Sequence[float], share: float, spare: int = 1) -> bool:

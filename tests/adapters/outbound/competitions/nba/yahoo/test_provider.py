@@ -101,7 +101,7 @@ from thefrontoffice.domain.ports import ForecastProvider, MovePlanProvider, Outl
 
 def _scout(yahoo: FakeYahoo, ai: FakeAI | None = None, nba: FakeNBA | None = None) -> ScoutEngine:
     provider = nba_provider(yahoo, nba=nba)
-    return ScoutEngine(provider, key="nba-yahoo", ai=ai or FakeAI(), answers=FakeAnswers())
+    return ScoutEngine(provider, key="nba-yahoo", ai=ai or FakeAI(), answers=FakeAnswers(), forecast=None)
 
 
 def test_follow_up_chat_is_seeded_with_the_report() -> None:

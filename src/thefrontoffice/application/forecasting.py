@@ -50,6 +50,10 @@ SIMULATIONS = 10_000
 WORTH_A_ROW = 0.01
 """A move the to-do list lacks earns its own row once it adds a point of win chance."""
 
+LOSING = -0.01
+"""What a move must cost the chance of winning before it is no recommendation: a point, the same margin a move
+the list lacks must add to earn a row. Under it the two lineups are a coin flip the simulation cannot split."""
+
 
 def simulate(matchup: MatchupInput, simulations: int = SIMULATIONS) -> Forecast:
     """Play the matchup `simulations` times, with and without each move.
@@ -372,23 +376,66 @@ def ranked(actions: list[Action] | None, forecast: Forecast, matchup: MatchupInp
     """
     if actions is None:
         return None
+    names = {o.player_id: o.name for o in (*matchup.mine, *(o for m in matchup.moves for o in m.into))}
+    found = priced(actions, forecast, matchup)
+    listed = {(a.player_id, a.replaces) for a in found}
+    # A move priced at a loss is no recommendation, however the competition reached it: the engine's own odds win.
+    found = [kept for action in found if (kept := _held(action, names)) is not None]
+
+    best = next((m for m in matchup.moves if m.key == forecast.best_move), None)
+    if best is not None and forecast.moves[best.key] - forecast.win >= WORTH_A_ROW and _identity(best) not in listed:
+        found.append(_odds_row(best, forecast))
+    found = [_ranged(action, forecast, names) for action in found]
+
+    return sorted(
+        found,
+        key=lambda a: (urgency_rank(a.urgency), -(a.win_change if a.win_change is not None else float("-inf"))),
+    )
+
+
+def priced(actions: Sequence[Action], forecast: Forecast, matchup: MatchupInput) -> list[Action]:
+    """Each action with what it does to the chance of winning (`Action.win_change`), where the simulation played it;
+    in the order given, nothing added or taken away."""
     by_move = {_identity(m): m for m in matchup.moves}
-    priced = []
+    found = []
     for action in actions:
         move = by_move.get((action.player_id, action.replaces))
         change = _change(move, forecast) if move and move.key in forecast.moves else None
-        priced.append(action.model_copy(update={"win_change": change}) if change is not None else action)
+        found.append(action.model_copy(update={"win_change": change}) if change is not None else action)
+    return found
 
-    best = next((m for m in matchup.moves if m.key == forecast.best_move), None)
-    listed = {(a.player_id, a.replaces) for a in priced}
-    if best is not None and forecast.moves[best.key] - forecast.win >= WORTH_A_ROW and _identity(best) not in listed:
-        priced.append(_odds_row(best, forecast))
-    names = {o.player_id: o.name for o in (*matchup.mine, *(o for m in matchup.moves for o in m.into))}
-    priced = [_ranged(action, forecast, names) for action in priced]
 
-    return sorted(
-        priced,
-        key=lambda a: (urgency_rank(a.urgency), -(a.win_change if a.win_change is not None else float("-inf"))),
+def losing(action: Action) -> bool:
+    """Whether the simulation prices `action` at a loss (`LOSING`) or worse."""
+    return action.win_change is not None and action.win_change <= LOSING
+
+
+def _held(action: Action, names: Mapping[str, str]) -> Action | None:
+    """`action`, unless it is priced at a loss (`losing`): then a keeper's add that would start him becomes an add
+    that keeps the starter in — the roster spot is worth having, the start is not — and anything else is dropped.
+
+    The depth add is planning, not this week's move (urgency 'later'), so it is never the inbox's add; its key is
+    its own, so a verdict on the start does not land on it; and it leads with the keeper line it was labelled with
+    (`Action.pickup`'s reason, its first sentence), the comparison with the drop that makes it worth a spot.
+    """
+    if not losing(action):
+        return action
+    pick, starter = names.get(action.player_id), names.get(action.replaces)
+    change = action.win_change or 0.0
+    if action.kind != "waiver" or action.pickup != "keeper" or not pick or not starter:
+        logger.info(f"Leaving out {action.title!r}: it prices at {change:+.1%} to win")
+        return None
+    keeper = action.reason.split(". ", 1)[0].rstrip(".")
+    return action.model_copy(
+        update={
+            "key": f"{action.key or action.title}:depth",
+            "title": f"Add {pick}, keep starting {starter}",
+            "reason": f"{keeper}. Depth, not a start: starting him over {starter} prices at {change:+.1%} to win.",
+            "urgency": "later",
+            "replaces": "",
+            "win_change": None,
+            "players": [p for p in action.players if p.player_id != action.replaces],
+        }
     )
 
 

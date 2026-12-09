@@ -69,6 +69,24 @@ def test_a_pickup_into_an_open_spot_needs_only_a_value() -> None:
     assert _term(ahead=5.0, against=None).pickup == "keeper"
 
 
+@pytest.mark.parametrize(("ahead", "pickup"), [(6.7, "keeper"), (3.0, "streamer")])
+def test_the_comparison_names_the_drop_and_the_weeks_it_is_read_over(ahead: float, pickup: str) -> None:
+    """Against the drop, by name — never the starter a start benches — over the weeks given."""
+    found = pickups.term(
+        dependence=None,
+        ahead=ahead,
+        against=4.7,
+        measure="pts",
+        today=TODAY,
+        against_name="Black",
+        span="through week 17",
+        per="a week",
+    )
+
+    assert found.pickup == pickup
+    assert all(part in found.reason for part in (f"{ahead:.1f}", "Black's 4.7", "through week 17", "a week"))
+
+
 def test_the_label_leads_the_reason_in_place_of_any_it_carried() -> None:
     action = Action(kind="waiver", urgency="soon", title="Add X", reason="Keeper: 30 pts a game. Plays 4.")
 

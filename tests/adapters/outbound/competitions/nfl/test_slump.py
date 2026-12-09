@@ -17,6 +17,9 @@ from thefrontoffice.adapters.outbound.competitions.nfl.slump import (
     NEWS,
     PRE_GAME,
     QB_CHANGE_LABEL,
+    ROLE_HELD,
+    SINCE_FEWEST,
+    SLUMP_GAMES,
     THIS_WEEK,
     THOSE_WEEKS,
     called,
@@ -26,7 +29,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.slump import (
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.starters import DEPTH_CHART
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
-from thefrontoffice.adapters.outbound.competitions.worth import CALL_FORM
+from thefrontoffice.adapters.outbound.competitions.worth import CALL_FORM, form_share
 from thefrontoffice.adapters.outbound.platforms.espn.types import NewsArticle
 from thefrontoffice.adapters.outbound.platforms.sleeper.types import (
     NFLGameLine,
@@ -297,8 +300,40 @@ def test_a_quarterback_change_flags_him_before_his_production_drops() -> None:
     assert found is not None and found.qb is not None
     assert not found.short_of
     assert found.label == QB_CHANGE_LABEL
-    assert (found.since, found.since_form) == (7, 13.0)
+    assert (found.since, found.since_form, found.since_games) == (7, 13.0, 2)
     assert recent(state, "te", found.since) == 13.0
+
+
+def test_one_game_under_a_new_quarterback_is_no_form_call_the_projection_reads_the_change() -> None:
+    """Steady at 10, then 1.9 in Leonard's first start: one afternoon, so no call — not 1.9 against his 10."""
+    state = _week(_games("te", [10.0] * 7 + [1.9]) + _club(switch=8))
+
+    found = slump(state, TE)
+
+    assert found is not None and not found.short_of and found.since_games == 1
+    assert called(state, TE, found) is None
+
+
+def test_enough_games_under_a_new_quarterback_are_read_with_the_role_weighed_over_the_points() -> None:
+    """Three games of 6 under Leonard on the same snaps and targets: read since the change, three games' share of
+    form, halved for a role that held (`ROLE_HELD`), the rest his projection of 10, a tenth up for his steady role."""
+    state = _week(_games("te", [10.0] * 5 + [6.0, 6.0, 6.0]) + _club(switch=6))
+
+    found = slump(state, TE)
+
+    assert found is not None and found.since_games == SINCE_FEWEST and found.usage_holds
+    share = form_share(SINCE_FEWEST, SLUMP_GAMES) * ROLE_HELD
+    assert called(state, TE, found) == pytest.approx((share * 6.0 + (1 - share) * 10.0) * 1.1)
+
+
+def test_a_slump_whose_quarterback_changed_a_game_ago_is_read_over_his_usual_window() -> None:
+    """3 a game for a month, the last under Leonard: the month is the form, not the one game since."""
+    state = _week(_games("te", [10.0] * 4 + [3.0] * 4) + _club(switch=8))
+
+    found = slump(state, TE)
+
+    assert found is not None and found.short_of and found.since == 8
+    assert called(state, TE, found) == pytest.approx((CALL_FORM * 3.0 + (1 - CALL_FORM) * 10.0) * 1.1)
 
 
 def test_a_change_long_settled_is_no_longer_news() -> None:

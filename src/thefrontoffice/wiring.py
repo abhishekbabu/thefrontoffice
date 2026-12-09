@@ -395,7 +395,8 @@ class Wiring:
 
     def scout(self, entry: CompetitionEntry, provider: ContextProvider) -> ScoutEngine:
         """A scouting engine wired to the model and the judgments kept on disk."""
-        return ScoutEngine(provider, key=entry.key, ai=self.model(), answers=self.answers)
+        forecast = ForecastEngine(provider) if isinstance(provider, ForecastProvider) else None
+        return ScoutEngine(provider, key=entry.key, ai=self.model(), answers=self.answers, forecast=forecast)
 
     def ask(self, entry: CompetitionEntry, provider: SubjectProvider) -> AskEngine:
         """Questions about one thing on screen, wired like the scouting engine."""

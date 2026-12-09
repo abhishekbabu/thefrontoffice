@@ -101,6 +101,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.week import (
 from thefrontoffice.adapters.outbound.competitions.nfl.worth import lineup_value
 from thefrontoffice.adapters.outbound.competitions.perceived import FORGETFUL, RankLog
 from thefrontoffice.adapters.outbound.competitions.seeds import seed
+from thefrontoffice.adapters.outbound.competitions.teammates import surname
 from thefrontoffice.adapters.outbound.competitions.trades import resolve_sides
 from thefrontoffice.adapters.outbound.platforms.espn.client import ESPNSource
 from thefrontoffice.adapters.outbound.platforms.sleeper.client import SleeperNFLSource
@@ -670,7 +671,7 @@ class SleeperNFLProvider:
     def summary(self, league_id: str) -> Summary:
         """The week as it stands: both lineups and the to-do list, which carries the swaps. No model."""
         state = self._week(league_id)
-        return self._summary(state, [_termed(state, item) for item in self._with_short_week(state, self._tasks(state))])
+        return self._summary(state, [termed(state, item) for item in self._with_short_week(state, self._tasks(state))])
 
     def week_of(self, league_id: str, week: int) -> Summary:
         """Any week of the season as it was played or as it projects: both lineups, and no to-do list."""
@@ -1014,9 +1015,11 @@ STASHED = pickups.Term("keeper", "Keeper: a stash for the weeks after he returns
 """An IR stash is held for later by definition: never this week's games."""
 
 
-def _termed(state: Week, item: actions.Item) -> Action:
+def termed(state: Week, item: actions.Item) -> Action:
     """A pickup marked streamer or keeper (`pickups.term`): his teammate split's reading of whose role he is doing,
-    and his projected points a game over the weeks left against the player he would cost."""
+    and his projected points a game over the weeks left against the drop's, named — never against the starter a
+    form call benches. In the playoffs, over the weeks your season still counts for alone (`actions.keep_value`, the
+    figure the drop was chosen by): a keeper for weeks you are out of the bracket is no keeper."""
     action = item.action
     if item.move == "stash":
         return pickups.labelled(action, STASHED)
@@ -1024,11 +1027,28 @@ def _termed(state: Week, item: actions.Item) -> Action:
         return action
     meta = state.players.get(action.player_id)
     split = next(iter(state.teammates.splits(meta)), None) if meta else None
+    dropped = state.players.get(action.drop) if action.drop else None
+    span, per = pickups.REST_OF_SEASON, "a game"
+    if state.playoffs:
+        ahead, against = _kept_to_last(state, action.player_id), _kept_to_last(state, action.drop)
+        span, per = f"through week {state.last_week}", "a week"
+    else:
+        ahead = state.ahead.get(action.player_id)
+        against = state.ahead.get(action.drop) if action.drop else None
     found = pickups.term(
         dependence=split.dependence(state.injuries.expected) if split else None,
-        ahead=state.ahead.get(action.player_id),
-        against=state.ahead.get(action.drop) if action.drop else None,
+        ahead=ahead,
+        against=against if action.drop else None,
         measure="pts",
         today=datetime.now(EASTERN).date(),
+        against_name=surname(dropped.name) if dropped else "",
+        span=span,
+        per=per,
     )
     return pickups.labelled(action, found)
+
+
+def _kept_to_last(state: Week, player_id: str) -> float | None:
+    """What he adds a week through `Week.last_week` (`actions.keep_value`); None for nobody, or a player unprojected."""
+    player = state.projections.get(player_id) if player_id else None
+    return actions.keep_value(state, player) if player is not None else None

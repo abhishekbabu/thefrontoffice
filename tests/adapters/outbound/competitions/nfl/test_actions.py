@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 import pytest
 from support.espn import FakeESPN
-from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, nfl_provider, proj, slumping
+from support.nfl import SLEEPER_USER_ID, SLUMPING_TE, FakeSleeper, game_line, nfl_provider, proj, slumping
 from support.nfl_backups import BLACK, SETTLED, playoff_week
 from support.stores import FakeUntouchable
 
@@ -1600,6 +1600,21 @@ def test_a_slumping_starter_with_nobody_at_his_position_to_call_on_stays() -> No
     receiver = replace(STREAMER, position="WR")
 
     assert not [a for a in _actions(slumping(receiver)) if a.key.startswith("slump:")]
+
+
+def test_one_bad_game_under_a_new_quarterback_never_benches_a_starter_whose_role_held() -> None:
+    """10 a game for seven weeks, then 1.9 in his new quarterback's first start on the same snaps and targets: the
+    streamer's 9 a game would beat 1.9 on form, but one afternoon is no form, and the projection reads the change."""
+    client = slumping(STREAMER)
+    usage = {"off_snp": 80.0, "tm_off_snp": 100.0, "rec_tgt": 6.0, "rec_yd": 48.0}
+    client.game_lines = [line for line in client.game_lines if line.player_id != "te"]
+    for week in range(1, 9):
+        scored = 1.9 if week == 8 else 10.0
+        client.game_lines.append(game_line("te", week, "TE", "IND", "HOU", pts_ppr=scored, **usage))
+        passer = "qb2" if week == 8 else "qb1"
+        client.game_lines.append(game_line(passer, week, "QB", "IND", "HOU", pass_att=30.0, off_snp=60.0))
+
+    assert not [a for a in _actions(client) if a.key.startswith("slump:")]
 
 
 # ── who a slump pickup drops ────────────────────────────────────────────

@@ -394,9 +394,9 @@ ON_FORM = "on form"
 def _on_form(state: Week, projection: Projection, starter: Projection) -> float | None:
     """The gap by `slump.called` where the starter he is measured against is slumping; None otherwise,
     or where either has too few games for a form call."""
-    if slump(state, starter) is None:
+    if (sunk := slump(state, starter)) is None:
         return None
-    mine, theirs = called(state, projection), called(state, starter)
+    mine, theirs = called(state, projection), called(state, starter, sunk)
     return None if mine is None or theirs is None else round(mine - theirs, 2)
 
 

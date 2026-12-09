@@ -49,7 +49,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.model import (
 )
 from thefrontoffice.adapters.outbound.competitions.nfl.roles import falling, protected
 from thefrontoffice.adapters.outbound.competitions.nfl.rules import RULED_OUT, STREAMED, THIS_WEEK, listed, ruled_out
-from thefrontoffice.adapters.outbound.competitions.nfl.slump import CALL_BY, Slump, called, recent, slumps
+from thefrontoffice.adapters.outbound.competitions.nfl.slump import CALL_BY, SLUMP_GAMES, Slump, called, recent, slumps
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import Split
 from thefrontoffice.adapters.outbound.competitions.nfl.teammates import split as split_on
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week, day
@@ -479,7 +479,7 @@ def _slumps(
     His projection is the reading his games disagree with, so the slot is
     weighed by `slump.called` instead — form first, the projection a quarter,
     then usage and the matchup; his form since his quarterback changed, where
-    it did — over the bench players who can fill it and the wire at his
+    it did and he has played enough games since (`slump.SINCE_FEWEST`) — over the bench players who can fill it and the wire at his
     position. A player coming in must beat him by `CALL_BY`. A bench player is
     a start; a free agent a pickup that starts, the starter benched rather than
     dropped: a month is not a season.
@@ -493,7 +493,7 @@ def _slumps(
     for place in state.lineup:
         starter = place.player
         sunk = found.get(starter.player_id) if starter else None
-        theirs = called(state, starter, sunk.since) if starter and sunk else None
+        theirs = called(state, starter, sunk) if starter and sunk else None
         if starter is None or sunk is None or theirs is None or starter.player_id in already or starter.team in started:
             continue
         bench = [
@@ -568,13 +568,16 @@ def _called_item(state: Week, call: Call, reason: str, kickoff: Mapping[str, Gam
 
 
 def _form_call(state: Week, call: Call) -> str:
-    """'Form call: Warren 4.95/g L4 vs 11.90 proj those weeks · 3.4 yds/tgt (8.1 before). Barner 9.10/g; 9.80 vs
-    6.94 on form.'"""
+    """'Form call, this week's start: Barner 9.80 vs Warren 6.94 on form. Warren 4.95/g L4 vs 11.90 proj those weeks ·
+    3.4 yds/tgt (8.1 before). Barner 9.10/g L4.' — the start compared with the starter it benches, said apart from
+    the keeper line a pickup leads with, which compares him with the drop."""
+    pick, starter = surname(call.pick.name), surname(call.starter.name)
+    played = len(state.evidence.appearances.get(call.pick.player_id, ())[-SLUMP_GAMES:])
     pace = recent(state, call.pick.player_id)
-    paced = f" {pace:.2f}/g" if pace is not None else ""
+    paced = f" {pick} {pace:.2f}/g L{played}." if pace is not None else ""
     return (
-        f"Form call: {surname(call.starter.name)} {call.sunk.short()}. {surname(call.pick.name)}{paced}; "
-        f"{call.mine:.2f} vs {call.theirs:.2f} on form.{_caveat(call.pick)}"
+        f"Form call, this week's start: {pick} {call.mine:.2f} vs {starter} {call.theirs:.2f} on form. "
+        f"{starter} {call.sunk.short()}.{paced}{_caveat(call.pick)}"
     )
 
 
@@ -771,7 +774,7 @@ def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> 
     held = insured(state) if candidates else {}
 
     def weakest(player: Projection) -> tuple[int, int, float, float]:
-        value = _keep_value(state, player)
+        value = keep_value(state, player)
         rank = UNKNOWN if value is None else held.get(player.player_id, (0, ""))[0]
         return _role_rank(state, player), rank, value or 0.0, player.points
 
@@ -788,7 +791,9 @@ def drop_candidate(state: Week, among: Iterable[Projection], keep: set[str]) -> 
     return clearly[0] if clearly else bench
 
 
-def _keep_value(state: Week, player: Projection) -> float | None:
+def keep_value(state: Week, player: Projection) -> float | None:
+    """What he is kept for, the figure a drop is chosen by: over the weeks your season still counts for in the
+    playoffs (`worth.playoff_worth`, or a backup's `backups.backup`), for the rest of the season otherwise."""
     if state.playoffs:
         found = backup(state, player)
         return playoff_worth(state, player) if found is None else found.worth
@@ -863,7 +868,7 @@ def _backups_kept(state: Week, dropped: Projection) -> str:
     over only for the weeks his starter may miss (`backups`): his own role alone weighs less than the drop's."""
     if not state.playoffs:
         return ""
-    bar = _keep_value(state, dropped) or 0.0
+    bar = keep_value(state, dropped) or 0.0
     notes = [
         f" Keeps {surname(p.name)}: {found.note()}."
         for p in state.bench
