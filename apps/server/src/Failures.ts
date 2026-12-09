@@ -3,7 +3,7 @@ import { type ErrorCode, type Failure, Remedy } from "@fo/domain"
 import { HttpServerResponse } from "effect/http"
 
 /** Each condition's status: `STATUS` in `web/api.py`, as the contract declares them (`@fo/api` `Errors.ts`). */
-const STATUS: Partial<Record<ErrorCode, number>> = {
+export const STATUS: Partial<Record<ErrorCode, number>> = {
   unknown_competition: 404,
   not_found: 404,
   chat_expired: 404,

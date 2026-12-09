@@ -791,6 +791,7 @@ just shots          # screenshot every view into web/.shots (--dark for dark mod
 just web-icons      # re-render the home-screen icons after changing web/public/favicon.svg
 just contract-shapes   # after changing a Python model: the shapes @fo/api is held to
 just record-goldens --source ~/thefrontoffice   # re-record every GET's answer for @fo/api to decode
+just record-fpl-goldens --source ~/thefrontoffice   # re-record the FPL reads the gateway answers, for it to match
 just test-integration   # tests that call the live platforms (need credentials)
 ```
 
@@ -825,13 +826,15 @@ Any other `/api/*` request (v1 paths, old bookmarks) goes to the Python app as s
 (`FO_PYTHON_URL`, default `http://127.0.0.1:8000`). It also serves `web/dist` (`FO_WEB_DIST`)
 and listens on `FO_GATEWAY_PORT` (8100 for `just gateway`). `just ui`, `just preview` and the container start
 both through `scripts/serve.ts`: Python on an internal port, then the gateway once Python answers its health
-check (`FO_CONTRACT=warn`); stopping it stops both. `FO_PORTED` lists the `endpoint@entry` pairs it answers
-itself (so far `teams@premier-league-fpl`; `none` proxies everything). It shares Python's caches and
-writes only the keys `FO_TS_WRITES` hands it (`<cache>/<key glob>`, comma separated, e.g. `fpl/*`;
-unset, none), since each key has one writer. `@fo/api`'s tests decode every recorded answer
+check (`FO_CONTRACT=warn`); stopping it stops both. `FO_PORTED` lists the `group.endpoint@entry` pairs it
+answers itself (by default the Premier League's reads in `apps/server/src/PortMatrix.ts`; `none` proxies
+everything), and `FO_SHADOW=1` asks Python as well and logs the JSON path where the answers part. It
+shares Python's caches and writes only the keys `FO_TS_WRITES` hands it (`<cache>/<key glob>`, comma
+separated, e.g. `fpl/*`; unset, each store whose every writer it serves, none yet), since each key has
+one writer. `@fo/api`'s tests decode every recorded answer
 (`packages/api/goldens/`, names and ids tokenised) and hold each schema to the Python model's fields
 (`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/record_cache_rows.py`,
-`scripts/record_store_rows.py` and `scripts/record_fpl_teams.py` record the Python answers the
+`scripts/record_store_rows.py` and `scripts/record_fpl_goldens.py` record the Python answers the
 ported code must match.
 
 Architecture rules and conventions for contributors and coding agents are in

@@ -1,0 +1,112 @@
+import type { Effect, Option } from "effect"
+import type { Failure } from "./Errors"
+import type { Freshness } from "./models/Freshness"
+import type { LeagueRef, TeamRef } from "./models/League"
+import type { MoveBudget } from "./models/Moves"
+import type { PlayerPage } from "./models/Pages"
+import type { PlayerCard, PlayerRef } from "./models/Players"
+import type { PlayerQuery } from "./Order"
+
+/**
+ * What a competition provides, as services rather than Protocols
+ * (`domain/ports.py`): the core every competition implements, and each
+ * optional capability as an `Option` on the provider's record, so a route and
+ * the picker's flag both read whether it is there, never which competition it is.
+ */
+
+/** Every competition's core: its leagues, their teams, rosters and players. `CompetitionProvider`. */
+export interface CompetitionProvider {
+  /** Every league this account plays in. */
+  readonly listLeagues: Effect.Effect<ReadonlyArray<LeagueRef>, Failure>
+  /** Everyone in the league, yours first. */
+  readonly teams: (leagueId: string) => Effect.Effect<ReadonlyArray<TeamRef>, Failure>
+  /** Your roster, one card a player. */
+  readonly roster: (leagueId: string) => Effect.Effect<ReadonlyArray<PlayerCard>, Failure>
+  /** Another team's roster, in the same columns as yours. */
+  readonly rosterOf: (leagueId: string, teamId: string) => Effect.Effect<ReadonlyArray<PlayerCard>, Failure>
+  /** A window onto the players nobody in the league holds, or the market. */
+  readonly freeAgents: (leagueId: string, query: PlayerQuery) => Effect.Effect<PlayerPage, Failure>
+}
+
+/** How current a league's pages are, for the banner every page carries. `FreshnessProvider`. */
+export interface FreshnessPort {
+  readonly freshness: (leagueId: string) => Effect.Effect<Freshness, Failure>
+}
+
+/** Anyone in the game whose name holds the text. `PlayerSearchProvider`. */
+export interface PlayerSearchPort {
+  readonly searchPlayers: (leagueId: string, text: string) => Effect.Effect<ReadonlyArray<PlayerRef>, Failure>
+}
+
+/** What is left of the moves to add a player by: adds, budget, transfers, chips. `MoveBudgetProvider`. */
+export interface MoveBudgetPort {
+  readonly moveBudget: (leagueId: string) => Effect.Effect<ReadonlyArray<MoveBudget>, Failure>
+}
+
+/** The optional ports answered here, each by its Python name, as the contract's endpoints name them (`Port`). */
+export interface Ports {
+  readonly FreshnessProvider: FreshnessPort
+  readonly PlayerSearchProvider: PlayerSearchPort
+  readonly MoveBudgetProvider: MoveBudgetPort
+}
+
+/**
+ * Every optional port a competition may implement, by its Python name: those
+ * answered here (`Ports`) and those the Python app still answers.
+ */
+export const PORT_NAMES = [
+  "WireProvider",
+  "OutlookProvider",
+  "MovePlanProvider",
+  "WeekBrowsingProvider",
+  "DayBrowsingProvider",
+  "ScheduleGridProvider",
+  "TradeMarketProvider",
+  "OfferProvider",
+  "CounterProvider",
+  "ShopProvider",
+  "TradeLogProvider",
+  "SeasonResultsProvider",
+  "RaceProvider",
+  "TeamNeedsProvider",
+  "MoveLogProvider",
+  "PlayerSearchProvider",
+  "UsageTrendProvider",
+  "PlayerTabProvider",
+  "LeagueRefreshProvider",
+  "FreshnessProvider",
+  "TradeProvider",
+  "ForecastProvider",
+  "RangeTuningProvider",
+  "ProjectionHistoryProvider",
+  "MoveBudgetProvider",
+] as const
+
+export type PortName = (typeof PORT_NAMES)[number]
+
+/**
+ * One competition's provider, built for a request: its core, each port
+ * answered here as an `Option`, and the ports it implements that the Python
+ * app still answers (`elsewhere`), so what it offers is the union of both.
+ */
+export interface Provider {
+  readonly core: CompetitionProvider
+  readonly ports: { readonly [K in keyof Ports]: Option.Option<Ports[K]> }
+  readonly elsewhere: ReadonlySet<PortName>
+  /**
+   * Whether its forecast prices a pickup (`ForecastProvider.matchup_input`
+   * with candidates): a wire page that does is the week engine's to answer.
+   */
+  readonly pricesPickups: boolean
+}
+
+/**
+ * Each period's projection of each player, by his id, as kept before it was
+ * played: `accuracy.ProjectionLog`, on disk under one prefix a competition.
+ */
+export interface ProjectionLog {
+  /** That period's kept projections; none where nothing was kept for it. */
+  readonly week: (season: string, week: number) => Effect.Effect<Option.Option<Readonly<Record<string, number>>>>
+  /** Keep these as the period's, replacing what was kept for it. */
+  readonly keep: (season: string, week: number, projections: Readonly<Record<string, number>>) => Effect.Effect<void, Failure>
+}

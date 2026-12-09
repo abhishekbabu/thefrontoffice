@@ -1,0 +1,219 @@
+import {
+  type CompetitionProvider,
+  type Failure,
+  type FreshnessPort,
+  type LeagueRef,
+  Make,
+  type MoveBudgetPort,
+  type Order,
+  type PlayerCard,
+  type PlayerSearchPort,
+  type PortName,
+  type ProjectionLog,
+  type Provider,
+  Py,
+  NotFoundError,
+  type TeamRef,
+} from "@fo/domain"
+import { Fpl, FplClient, Timestamps } from "@fo/platforms"
+import { DateTime, Effect, Option } from "effect"
+import { normalizeName } from "../shared/Names"
+import * as Paging from "../shared/Paging"
+import { leagueOf, standing } from "./League"
+import * as Pregame from "./Pregame"
+import { chipInPlay, chipsLeft, fixturesByClub, plays, players, TRANSFER_HIT } from "./Rules"
+import * as Teammates from "./Teammates"
+import * as Views from "./Views"
+import { allowance, picked, squadOf } from "./Week"
+import * as Worth from "./Worth"
+
+/**
+ * Fantasy Premier League on the official game (`premier_league/fpl.py`): the
+ * port. The only sport here whose league platform is also its stats
+ * provider, so there is no second platform to join names against.
+ *
+ * Built for one request over that request's `FplClient`, as Python builds a
+ * provider per request, so the bootstrap is read once a page.
+ */
+
+/** Where the moves are actually made. */
+const leagueUrl = (league: Fpl.MiniLeague) =>
+  `https://fantasy.premierleague.com/leagues/${league.id}/standings/${league.isH2h ? "h" : "c"}`
+
+/** A manager's points page on FPL's own site. */
+const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premierleague.com/entry/${entryId}/event/${gameweek}`
+
+/** The ports `FPLProvider` implements whose engines the Python app still runs. */
+export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
+  "OutlookProvider",
+  "MovePlanProvider",
+  "WeekBrowsingProvider",
+  "ScheduleGridProvider",
+  "SeasonResultsProvider",
+  "MoveLogProvider",
+  "UsageTrendProvider",
+  "LeagueRefreshProvider",
+  "ForecastProvider",
+  "ProjectionHistoryProvider",
+])
+
+/** The ports answered here, each `Some` on every provider `make` builds. */
+export const HERE = ["FreshnessProvider", "PlayerSearchProvider", "MoveBudgetProvider"] as const satisfies ReadonlyArray<PortName>
+
+/** Every optional port `FPLProvider` implements: what the picker's flags read. */
+export const OFFERS: ReadonlySet<PortName> = new Set<PortName>([...HERE, ...ELSEWHERE])
+
+/** Everybody who can play, best worth first: the transfer market as every view of it ranks it. */
+export const market = (catalog: Iterable<Fpl.Player>, value: Worth.Valuation): ReadonlyArray<Fpl.Player> =>
+  Py.sorted(
+    [...catalog].filter(plays),
+    (p) => [-value(p), -p.form, p.name],
+  )
+
+/** The provider for the FPL entry `entryId`, its xP kept in `pregame`. */
+export const make = Effect.fn("PremierLeague.provider")(function* (entryId: number, pregame: ProjectionLog) {
+  const client = yield* FplClient
+  const run = <A>(effect: Effect.Effect<A, Failure, FplClient>): Effect.Effect<A, Failure> =>
+    Effect.provideService(effect, FplClient, client)
+
+  /** A manager's fifteen as last picked: the latest gameweek with published picks. */
+  const squad = (entry: number) => Effect.flatMap(picked, (week) => squadOf(entry, week.id))
+
+  /** Keep each player's xP for the gameweek whose deadline is next, as every read before it is the last so far. */
+  const keepXp = Effect.gen(function* () {
+    yield* Pregame.record(pregame, yield* client.gameweeks, (yield* client.players).values())
+  })
+
+  /** Every player's worth for the gameweek still open, each one's xP kept as it reads now. */
+  const value = Effect.gen(function* () {
+    yield* keepXp
+    return yield* Worth.gather(yield* client.upcomingGameweek)
+  })
+
+  /** A manager's points page, at the latest gameweek with picks to show. */
+  const pageOf = (entry: number) =>
+    Effect.map(client.currentGameweek, (current) => entryUrl(entry, Option.match(current, { onNone: () => 1, onSome: (gw) => gw.id })))
+
+  const listLeagues = Effect.gen(function* () {
+    const entry = yield* client.entry(entryId)
+    const own = entry.leagues.filter((league) => league.isPrivate)
+    if (own.length === 0) {
+      return [
+        Make.leagueRef({
+          league_id: String(entry.entryId),
+          name: entry.name,
+          detail: `overall rank ${Py.grouped(entry.overallRank)} · ${entry.overallPoints} pts`,
+          url: yield* pageOf(entry.entryId),
+        }),
+      ] satisfies ReadonlyArray<LeagueRef>
+    }
+    return own.map((league) =>
+      Make.leagueRef({ league_id: String(league.id), name: league.name, detail: `${standing(league)} · ${entry.name}`, url: leagueUrl(league) }),
+    )
+  })
+
+  const teams = (leagueId: string) =>
+    Effect.gen(function* () {
+      const league = leagueOf(yield* client.entry(entryId), leagueId)
+      if (league === null) return []
+      const rows = yield* client.standings(league.id, league.isH2h)
+      const refs: Array<TeamRef> = []
+      for (const row of rows) {
+        refs.push({ team_id: String(row.entry), name: row.entryName, detail: row.manager, url: yield* pageOf(row.entry), is_mine: row.entry === entryId })
+      }
+      return Py.sorted(refs, (ref) => [!ref.is_mine, ref.name.toLowerCase()])
+    })
+
+  const roster = (_leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const mine = yield* squad(entryId)
+        const roles = yield* Teammates.read(players(mine))
+        return Views.squadCards(mine, yield* value, roles.dependences)
+      }),
+    )
+
+  const rosterOf = (_leagueId: string, teamId: string): Effect.Effect<ReadonlyArray<PlayerCard>, Failure> =>
+    /^\d+$/.test(teamId)
+      ? run(Effect.gen(function* () {
+          const theirs = yield* squad(Number(teamId))
+          return Views.squadCards(theirs, yield* value)
+        }))
+      : Effect.fail(new NotFoundError({ detail: `No team ${teamId} in this league.` }))
+
+  const freeAgents = (_leagueId: string, query: Order.PlayerQuery) =>
+    run(
+      Effect.gen(function* () {
+        yield* Paging.view(query, []) // no other lists: one asked for is refused, not ignored
+        const mine = yield* client.squad(entryId, (yield* picked).id)
+        const owned = new Set(mine.picks.map((pick) => pick.element))
+        const worth = yield* value
+        const catalog = yield* client.players
+        const shown = market(catalog.values(), worth).filter((p) => !owned.has(p.id))
+        // Each club's matches in the gameweek decided, blank or double; none where no fixture is published.
+        const fixtures = worth.weeks.get((yield* client.upcomingGameweek).id) ?? []
+        const counts =
+          fixtures.length > 0
+            ? new Map([...fixturesByClub(fixtures, new Set(shown.map((p) => p.team)))].map(([club, found]) => [club, found.length]))
+            : undefined
+        return Paging.page(shown.map((p) => Views.marketCard(p, worth, counts)), query)
+      }),
+    )
+
+  const searchPlayers = (_leagueId: string, text: string) =>
+    run(
+      Effect.gen(function* () {
+        const wanted = normalizeName(text)
+        if (wanted.length < 2) return []
+        const catalog = yield* client.players
+        const found = [...catalog.values()].filter((p) => normalizeName(p.fullName).includes(wanted) || normalizeName(p.name).includes(wanted))
+        const worth = yield* value
+        return Py.sorted(found, (p) => [-worth(p), -p.selectedBy, -p.totalPoints])
+          .slice(0, 10)
+          .map((p) => Make.playerRef({ player_id: String(p.id), name: p.fullName || p.name, detail: `${p.position} · ${p.team} · ${Fpl.asMillions(p.cost)}` }))
+      }),
+    )
+
+  /** Current: every page asks the platform, keeping a copy only as long as it holds. */
+  const freshness = (_leagueId: string) =>
+    Effect.map(DateTime.now, (now) => Make.freshness({ session: "live", as_of: Timestamps.formatWire(now) }))
+
+  /** The chips issued and the ones spent; none of either where they will not load. */
+  const chips = Effect.all([client.chips, client.chipsPlayed(entryId)]).pipe(
+    Effect.catch((error) =>
+      Effect.as(Effect.logWarning(`Continuing without the chips: ${error.detail}`), [[], []] as const),
+    ),
+  )
+
+  /**
+   * The free transfers banked for the next deadline and the points each one
+   * past them costs (unlimited and free while a Wildcard or Free Hit is played
+   * on it), then the chips still to play.
+   */
+  const moveBudget = (_leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const week = (yield* client.upcomingGameweek).id
+        const [issued, played] = yield* chips
+        const active = chipInPlay(played, week)
+        const free = yield* allowance(entryId, week)
+        const left = chipsLeft(issued, played, week).map((chip) => Fpl.chipLabel(chip.name))
+        const transfers = Make.moveBudget({
+          kind: "transfers",
+          amount: free,
+          hit: active === undefined ? TRANSFER_HIT : 0,
+          chip: active === undefined ? null : Fpl.chipLabel(active.name),
+        })
+        return left.length > 0 ? [transfers, Make.moveBudget({ kind: "chips", amount: left.length, chips: left })] : [transfers]
+      }),
+    )
+
+  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents }
+  const ports = {
+    FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
+    PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
+    MoveBudgetProvider: Option.some<MoveBudgetPort>({ moveBudget }),
+  }
+  // The market is not priced: a transfer is weighed over the weeks ahead rather than one tie.
+  return { core, ports, elsewhere: ELSEWHERE, pricesPickups: false } satisfies Provider
+})

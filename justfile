@@ -162,6 +162,10 @@ contract-shapes:
 record-goldens *args:
     uv run python scripts/record_goldens.py {{ args }}
 
+# Record the Python app's answers to the FPL reads the gateway answers, over a disguised fixture cache, for it to match
+record-fpl-goldens *args:
+    uv run python scripts/record_fpl_goldens.py {{ args }}
+
 # Lint and typecheck (one Oxlint pass), test and build the front end — this is what CI runs
 check-web: web-install lint-web
     cd web && pnpm test

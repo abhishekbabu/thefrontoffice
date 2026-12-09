@@ -1,6 +1,6 @@
 """What every recorder of the API's answers shares: no network while it records.
 
-The recorders (`record_fpl_teams.py`, `record_goldens.py`) replay the Python app
+The recorders (`record_fpl_goldens.py`, `record_goldens.py`) replay the Python app
 over caches, and an answer must come from them alone: a request that reaches a
 platform would record today's data, and a fixture that cannot be replayed.
 """

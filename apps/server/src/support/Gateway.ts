@@ -1,7 +1,7 @@
-import { FplCache, NO_WAIT, RetryPolicy } from "@fo/platforms"
-import { DiskCache } from "@fo/platforms"
+import { CacheWrites, DiskCache, FplCache, NO_WAIT, RetryPolicy } from "@fo/platforms"
+import { ItemStateCache } from "@fo/storage"
 import { NodeFileSystem, NodePath } from "@effect/platform-node-shared"
-import { Clock, type Config, ConfigProvider, Effect, type FileSystem, Layer, type Path } from "effect"
+import { Clock, type Config, ConfigProvider, Effect, type FileSystem, Layer, Logger, type Path } from "effect"
 import { type Etag, FetchHttpClient, type HttpPlatform, HttpRouter, HttpServer } from "effect/http"
 import { AppLive } from "../App"
 
@@ -54,10 +54,18 @@ export const stoppedAt = (millis: number): Clock.Clock => ({
 export interface Setup {
   readonly env?: Record<string, string>
   readonly cache?: Layer.Layer<FplCache, Config.ConfigError, FileSystem.FileSystem | Path.Path>
+  /** The items cache (the app's own records): empty by default. */
+  readonly items?: Layer.Layer<ItemStateCache, Config.ConfigError, FileSystem.FileSystem | Path.Path>
   readonly clock?: Clock.Clock
   /** The file system and HTTP platform: none by default, a real one for serving files. */
   readonly services?: Layer.Layer<Path.Path | HttpPlatform.HttpPlatform | FileSystem.FileSystem | Etag.Generator>
+  /** Where the server's log lines go: nowhere by default. */
+  readonly logged?: Array<string>
 }
+
+/** A logger keeping each line's message in `lines`. */
+const keeping = (lines: Array<string>) =>
+  Logger.layer([Logger.make(({ message }) => void lines.push((Array.isArray(message) ? message : [message]).map(String).join(" ")))])
 
 /**
  * Send `request` to the gateway, everything it reaches over the network
@@ -70,12 +78,15 @@ export const send = (fetch: typeof globalThis.fetch, request: Request, setup: Se
       HttpRouter.toWebHandler(
         AppLive.pipe(
           Layer.provide(setup.cache ?? Layer.succeed(FplCache, DiskCache.empty("fpl"))),
+          Layer.provide(setup.items ?? Layer.succeed(ItemStateCache, DiskCache.empty("items"))),
+          Layer.provide(Layer.succeed(CacheWrites.CacheWrites, [])),
           Layer.provide(
             setup.services ? [setup.services] : [HttpServer.layerServices, NodeFileSystem.layer, NodePath.layer],
           ),
           Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch)),
           Layer.provide(Layer.succeed(RetryPolicy, NO_WAIT)),
           Layer.provide(setup.clock ? Layer.succeed(Clock.Clock, setup.clock) : Layer.empty),
+          Layer.provide(keeping(setup.logged ?? [])),
           Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(setup.env ?? {}))),
         ),
         { disableLogger: true },

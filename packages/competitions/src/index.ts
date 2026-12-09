@@ -1,1 +1,1 @@
-export * as PremierLeague from "./premier-league/Teams"
+export * as PremierLeague from "./premier-league/Provider"
