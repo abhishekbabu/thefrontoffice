@@ -204,3 +204,21 @@ def test_main_records_from_the_checkout_it_is_pointed_at(
     assert "Recorded" in capsys.readouterr().out
     assert (tmp_path / "out" / "reads" / "golden.json").exists()
     assert recorder.main(["--source", str(tmp_path), "--offline", "--league", "31337"]) == 1
+
+
+def test_the_weeks_set_reads_the_gameweeks_around_the_one_being_played() -> None:
+    found = recorder.weeks(recorder.Where("1", "1002", ["7"], current=2))
+
+    weeks = [case.v2.rsplit("/", 1)[-1] for case in found if case.endpoint == "week.week"]
+    assert weeks == ["2", "3", "4", "99"]
+    assert {case.endpoint for case in found} == {"week.week", "week.games", "week.schedule", "players.trends"}
+    assert [case.v1 for case in found if case.endpoint == "week.schedule"][0].endswith("/grid")
+
+
+def test_the_weeks_set_is_recorded_beside_the_reads(tmp_path: Path) -> None:
+    fpl, items = _source(tmp_path)
+    goldens = recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False, names=["weeks"])
+
+    assert set(goldens) == {"weeks"}
+    assert (tmp_path / "out" / "weeks" / "golden.json").exists()
+    assert {case["endpoint"] for case in goldens["weeks"]["cases"]} >= {"week.week", "week.schedule"}

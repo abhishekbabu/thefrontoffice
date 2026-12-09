@@ -6,6 +6,10 @@ import {
   Make,
   type MoveBudgetPort,
   type OutlookPort,
+  type ScheduleGridPort,
+  Shapes,
+  type UsageTrendPort,
+  type WeekBrowsingPort,
   type Order,
   type PlayerCard,
   type PlayerSearchPort,
@@ -16,18 +20,20 @@ import {
   NotFoundError,
   type TeamRef,
 } from "@fo/domain"
-import { Fpl, FplClient, Timestamps } from "@fo/platforms"
+import { Fpl, FplClient, type FplFailure, Timestamps } from "@fo/platforms"
 import { DateTime, Effect, Option } from "effect"
 import { normalizeName } from "../shared/Names"
 import * as Paging from "../shared/Paging"
 import * as Drawer from "./Drawer"
-import { leagueOf, standing } from "./League"
+import { blanks, leagueOf, lineup, matches, standing } from "./League"
 import * as Outlook from "./Outlook"
 import * as Pregame from "./Pregame"
 import { chipInPlay, chipsLeft, fixturesByClub, plays, players, TRANSFER_HIT } from "./Rules"
 import * as Teammates from "./Teammates"
 import * as Views from "./Views"
-import { allowance, picked, squadOf } from "./Week"
+import * as Grid from "./Grid"
+import * as Trends from "./Trends"
+import { allowance, browsed, focus, numbered, picked, squadOf, tie, tieRoster } from "./Week"
 import * as Worth from "./Worth"
 
 /**
@@ -49,18 +55,23 @@ const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premier
 /** The ports `FPLProvider` implements whose engines the Python app still runs. */
 export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
   "MovePlanProvider",
-  "WeekBrowsingProvider",
-  "ScheduleGridProvider",
   "SeasonResultsProvider",
   "MoveLogProvider",
-  "UsageTrendProvider",
   "LeagueRefreshProvider",
   "ForecastProvider",
   "ProjectionHistoryProvider",
 ])
 
 /** The ports answered here, each `Some` on every provider `make` builds. */
-export const HERE = ["FreshnessProvider", "PlayerSearchProvider", "MoveBudgetProvider", "OutlookProvider"] as const satisfies ReadonlyArray<PortName>
+export const HERE = [
+  "FreshnessProvider",
+  "PlayerSearchProvider",
+  "MoveBudgetProvider",
+  "OutlookProvider",
+  "WeekBrowsingProvider",
+  "ScheduleGridProvider",
+  "UsageTrendProvider",
+] as const satisfies ReadonlyArray<PortName>
 
 /** Every optional port `FPLProvider` implements: what the picker's flags read. */
 export const OFFERS: ReadonlySet<PortName> = new Set<PortName>([...HERE, ...ELSEWHERE])
@@ -243,12 +254,69 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
           }),
         )
 
+  /**
+   * Your squad and your opponent's for a gameweek's matches; none for either
+   * that will not load. Enrichment: before the season there are no picks.
+   */
+  const matchRosters = (leagueId: string, week: number) =>
+    Effect.gen(function* () {
+      const current = yield* client.currentGameweek
+      if (Option.isNone(current)) return [null, null] as const
+      const squadWeek = Math.min(week, current.value.id)
+      const mine = yield* squadOf(entryId, squadWeek).pipe(
+        Effect.catch((error: FplFailure) =>
+          Effect.as(Effect.logWarning(`Continuing without your players in the matches: ${error.detail}`), null),
+        ),
+      )
+      if (mine === null) return [null, null] as const
+      return [mine, yield* tieRoster(yield* tie(leagueId, entryId, week), squadWeek)] as const
+    })
+
+  /** Any other gameweek, played or to come; each player's xP kept as it reads now. */
+  const weekOf = (leagueId: string, week: number) =>
+    run(Effect.flatMap(value, (worth) => browsed(entryId, leagueId, week, worth)))
+
+  /** The real matches of any gameweek, its blanks, and the players each side has in it. */
+  const gamesOf = (leagueId: string, week: number) =>
+    run(
+      Effect.gen(function* () {
+        yield* numbered(week)
+        const [mine, theirs] = yield* matchRosters(leagueId, week)
+        const games = yield* matches(week, mine, theirs)
+        return Shapes.slate({ games, byes: yield* blanks(games), lineup: yield* lineup(week, mine) })
+      }),
+    )
+
+  /** The fixture ticker from `week` (the one in focus without one), with your squad's and your opponent's clubs. */
+  const scheduleGrid = (leagueId: string, week?: number) =>
+    run(
+      Effect.gen(function* () {
+        const first = week !== undefined ? (yield* numbered(week)).id : (yield* focus).id
+        const gameweeks = (yield* client.gameweeks).filter((g) => g.id >= first).slice(0, Grid.AHEAD)
+        const [mine, theirs] = yield* matchRosters(leagueId, first)
+        const squads = [mine === null ? [] : players(mine), theirs === null ? [] : players(theirs)] as const
+        return Grid.ticker(gameweeks, yield* client.seasonFixtures, (yield* client.clubs).keys(), squads)
+      }),
+    )
+
+  /** Minutes a match and xGI per 90 over the last gameweeks beside the season: your squad's, and the market's rises. */
+  const usageTrends = (_leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const mine = yield* squad(entryId)
+        return yield* Trends.board(new Set(players(mine).map((p) => p.id)))
+      }),
+    )
+
   const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player }
   const ports = {
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
     OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),
     MoveBudgetProvider: Option.some<MoveBudgetPort>({ moveBudget }),
+    WeekBrowsingProvider: Option.some<WeekBrowsingPort>({ weekOf, gamesOf }),
+    ScheduleGridProvider: Option.some<ScheduleGridPort>({ scheduleGrid }),
+    UsageTrendProvider: Option.some<UsageTrendPort>({ usageTrends }),
   }
   // The market is not priced: a transfer is weighed over the weeks ahead rather than one tie.
   return { core, ports, elsewhere: ELSEWHERE, pricesPickups: false } satisfies Provider
