@@ -14,6 +14,7 @@ const ROOT = join(import.meta.dirname, "..")
 
 /** Which workspace packages each one may depend on: inward only, as in the Python app. */
 const ALLOWED: Readonly<Record<string, ReadonlyArray<string>>> = {
+  "@fo/config": [],
   "@fo/domain": [],
   "@fo/application": ["@fo/domain"],
   "@fo/api": ["@fo/domain"],
@@ -21,7 +22,7 @@ const ALLOWED: Readonly<Record<string, ReadonlyArray<string>>> = {
   "@fo/llm": ["@fo/domain"],
   "@fo/storage": ["@fo/domain", "@fo/platforms"],
   "@fo/competitions": ["@fo/domain", "@fo/platforms"],
-  "@fo/server": ["@fo/api", "@fo/application", "@fo/competitions", "@fo/domain", "@fo/llm", "@fo/platforms", "@fo/storage"],
+  "@fo/server": ["@fo/api", "@fo/application", "@fo/competitions", "@fo/config", "@fo/domain", "@fo/llm", "@fo/platforms", "@fo/storage"],
 }
 
 /** Modules that tie code to one runtime: only the entry point may name them. */

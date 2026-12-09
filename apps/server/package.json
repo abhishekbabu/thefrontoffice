@@ -11,6 +11,7 @@
     "@effect/sql-sqlite-bun": "catalog:",
     "@fo/api": "workspace:*",
     "@fo/competitions": "workspace:*",
+    "@fo/config": "workspace:*",
     "@fo/domain": "workspace:*",
     "@fo/platforms": "workspace:*",
     "effect": "catalog:"
