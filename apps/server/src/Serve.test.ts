@@ -2,7 +2,7 @@ import { ErrorBody } from "@fo/api"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { fileURLToPath } from "node:url"
-import { recorded } from "./FplGoldens.test"
+import { recorded } from "./support/Fpl"
 import { network, refused, send, stoppedAt } from "./support/Gateway"
 
 /** A league read for the Premier League on FPL, at its v2 path. */

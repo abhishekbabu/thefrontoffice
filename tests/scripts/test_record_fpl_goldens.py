@@ -84,7 +84,7 @@ def _source(tmp_path: Path, *, private: bool = True) -> tuple[Path, Path]:
 
 def _record(tmp_path: Path) -> dict[str, Any]:
     fpl, items = _source(tmp_path)
-    return recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False)
+    return recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False)["reads"]
 
 
 def test_every_read_is_recorded_at_its_v2_path_over_stand_ins(tmp_path: Path) -> None:
@@ -100,15 +100,15 @@ def test_every_read_is_recorded_at_its_v2_path_over_stand_ins(tmp_path: Path) ->
     ]
     assert all(case["path"].startswith(recorder.V2) for case in golden["cases"])
     assert golden["recorded_at"] == NOW.isoformat()
-    assert json.loads((tmp_path / "out" / "golden.json").read_text(encoding="utf-8")) == golden
+    assert json.loads((tmp_path / "out" / "reads" / "golden.json").read_text(encoding="utf-8")) == golden
 
 
 def test_nothing_real_reaches_the_fixture_or_the_answers(tmp_path: Path) -> None:
     _record(tmp_path)
 
-    written = [(tmp_path / "out" / "golden.json").read_text(encoding="utf-8")]
+    written = [(tmp_path / "out" / "reads" / "golden.json").read_text(encoding="utf-8")]
     for cache in ("fpl", "items"):
-        written.append(json.dumps(recorder.read_rows(tmp_path / "out" / cache)))
+        written.append(json.dumps(recorder.read_rows(tmp_path / "out" / "reads" / cache)))
     text = "\n".join(written)
     for real in (*REAL, "314159", "Overall"):
         assert real not in text
@@ -118,11 +118,19 @@ def test_nothing_real_reaches_the_fixture_or_the_answers(tmp_path: Path) -> None
 def test_the_fixture_holds_only_the_rows_the_reads_touched(tmp_path: Path) -> None:
     _record(tmp_path)
 
-    fpl = recorder.read_rows(tmp_path / "out" / "fpl")
-    items = recorder.read_rows(tmp_path / "out" / "items")
+    fpl = recorder.read_rows(tmp_path / "out" / "reads" / "fpl")
+    items = recorder.read_rows(tmp_path / "out" / "reads" / "items")
     assert f"entry_{recorder.MINE}" in fpl
     assert not any(key.endswith("_9_14") or key in {"entry_9", "history_9", "transfers_9"} for key in fpl)
     assert set(items) <= {"fpl-xp:2026:15"}
+
+
+def test_the_squad_a_drawer_opens_on_is_the_latest_picked(tmp_path: Path) -> None:
+    fpl, _ = _source(tmp_path)
+    rows = recorder.read_rows(fpl) | {f"picks_{REAL_ENTRY}_3": {"picks": [{"element": 9}]}}
+
+    assert recorder.squad_players(rows, REAL_ENTRY) == ["1"]
+    assert recorder.squad_players(rows, 1) == []
 
 
 def test_a_stranger_in_a_tie_is_left_out_of_the_disguise(tmp_path: Path) -> None:
@@ -182,5 +190,5 @@ def test_main_records_from_the_checkout_it_is_pointed_at(
 
     assert recorder.main(["--source", str(tmp_path), "--offline"]) == 0
     assert "Recorded" in capsys.readouterr().out
-    assert (tmp_path / "out" / "golden.json").exists()
+    assert (tmp_path / "out" / "reads" / "golden.json").exists()
     assert recorder.main(["--source", str(tmp_path), "--offline", "--league", "31337"]) == 1

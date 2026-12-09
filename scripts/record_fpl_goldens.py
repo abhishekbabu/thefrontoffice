@@ -10,8 +10,9 @@ repository is public: the footballers, fixtures and scores are the game's own
 public data and stay. It then replays the same reads offline, at a frozen
 clock, over the disguised copy, keeps only the rows those reads touched as
 the fixture beside the answers, and checks a replay over that fixture alone
-answers the same. The TypeScript test (`apps/server/src/FplGoldens.test.ts`)
-reads the fixture at the instant recorded here.
+answers the same. Each set of cases (`SETS`) is a fixture of its own. The
+TypeScript test (`apps/server/src/FplGoldens.test.ts`) reads every fixture at
+the instant recorded here.
 """
 
 import argparse
@@ -22,7 +23,7 @@ import sqlite3
 import sys
 import tempfile
 import zlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -70,8 +71,18 @@ class Case:
     """The v1 route's own query, where it differs from the v2 one."""
 
 
-def cases(league: str, theirs: str | None) -> list[Case]:
-    """Every read served for `league`, yours and `theirs` (a team in it), and the ones each refuses."""
+@dataclass(frozen=True)
+class Where:
+    """What a set of cases is about: the league, a team in it besides yours, and the players in your squad."""
+
+    league: str
+    theirs: str | None
+    players: list[str]
+
+
+def reads(where: Where) -> list[Case]:
+    """The league's, the rosters', the search's and the market's reads, and the ports the game lacks, refused."""
+    league, theirs = where.league, where.theirs
     l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
     found = [
         Case("leagues.list", f"{V2}/leagues", f"{V1}/leagues"),
@@ -117,6 +128,24 @@ def cases(league: str, theirs: str | None) -> list[Case]:
         offer = {"team_id": theirs, "giving_ids": "1", "receiving_ids": "2"}
         found.append(Case("trades.counters", f"{l2}/trades/counters", f"{l1}/trades/offer/counters", offer))
     return found
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads}
+"""Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
+adds its own without re-recording another's."""
+
+
+def cases(where: Where, names: Sequence[str] = tuple(SETS)) -> list[Case]:
+    """Every case of the sets `names`."""
+    return [case for name in names for case in SETS[name](where)]
+
+
+def squad_players(rows: dict[str, Any], entry_id: int) -> list[str]:
+    """The players in the entry's latest picks, by element id: who a drawer is opened on."""
+    prefix = f"picks_{entry_id}_"
+    weeks = sorted((int(key.removeprefix(prefix)) for key in rows if key.startswith(prefix)), reverse=True)
+    picks = (rows[f"{prefix}{weeks[0]}"].get("picks") or []) if weeks else []
+    return [str(pick["element"]) for pick in picks if pick.get("element") is not None]
 
 
 # ── the caches, as rows ────────────────────────────────────────────────
@@ -403,9 +432,18 @@ def answer(settings_: AppSettings, scratch: Path, found: list[Case]) -> list[dic
 
 
 def record(
-    source: Path, items: Path, entry_id: int, league_id: int | None, out: Path, now: datetime, *, online: bool = True
-) -> dict[str, Any]:
-    """Warm, disguise and replay every FPL read, writing the fixture caches and the answers under `out`."""
+    source: Path,
+    items: Path,
+    entry_id: int,
+    league_id: int | None,
+    out: Path,
+    now: datetime,
+    *,
+    online: bool = True,
+    names: Sequence[str] = tuple(SETS),
+) -> dict[str, dict[str, Any]]:
+    """Warm, disguise and replay every FPL read of the sets `names`, writing each set's fixture caches and answers
+    under `out/<name>/`."""
     with tempfile.TemporaryDirectory() as scratch_dir:
         scratch = Path(scratch_dir)
         real_fpl, real_items = scratch / "real" / "fpl", scratch / "real" / "items"
@@ -429,32 +467,40 @@ def record(
             raise RecordError(f"Entry {entry_id} is in no private league.")
         _, found = members(rows, entry_id, league_id)
         theirs = next((member for member in found if member != entry_id), None)
+        players = squad_players(rows, entry_id)
         if online:
             # Into the copy: whatever the cache holds past its TTL is read again, and nothing real is written.
-            answer(
-                _settings(real_fpl, real_items, scratch, entry_id),
-                scratch,
-                cases(str(league_id), str(theirs) if theirs else None),
-            )
+            real = Where(str(league_id), str(theirs) if theirs else None, players)
+            answer(_settings(real_fpl, real_items, scratch, entry_id), scratch, cases(real, names))
         ids = stand_ins(read_rows(real_fpl), entry_id, league_id)
         disguised = scratch / "disguised"
         write_cache(disguised / "fpl", disguise(read_rows(real_fpl), ids), now)
         write_cache(disguised / "items", read_rows(real_items), now)
-        their_stand_in = str(ids.entries[theirs]) if theirs is not None else None
-        replayed = cases(str(LEAGUE), their_stand_in)
-        with unreachable(), time_machine.travel(now, tick=False), reading() as read:
-            answers = answer(
-                _settings(disguised / "fpl", disguised / "items", scratch / "first", MINE), scratch, replayed
+        where = Where(str(LEAGUE), str(ids.entries[theirs]) if theirs is not None else None, players)
+        goldens: dict[str, dict[str, Any]] = {}
+        for name in names:
+            replayed = SETS[name](where)
+            fixture = out / name
+            with unreachable(), time_machine.travel(now, tick=False), reading() as read:
+                answers = answer(
+                    _settings(disguised / "fpl", disguised / "items", scratch / name / "first", MINE), scratch, replayed
+                )
+            for cache in ("fpl", "items"):
+                write_cache(fixture / cache, {k: v for k, v in read_rows(disguised / cache).items() if k in read}, now)
+            with unreachable(), time_machine.travel(now, tick=False):
+                again = answer(
+                    _settings(fixture / "fpl", fixture / "items", scratch / name / "again", MINE), scratch, replayed
+                )
+            if again != answers:
+                raise RecordError(
+                    f"The {name} fixture alone does not answer as the whole cache did: a read went uncounted."
+                )
+            golden = {"recorded_at": now.isoformat(), "entry_id": MINE, "cases": answers}
+            (fixture / "golden.json").write_text(
+                json.dumps(golden, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
             )
-        for cache in ("fpl", "items"):
-            write_cache(out / cache, {k: v for k, v in read_rows(disguised / cache).items() if k in read}, now)
-        with unreachable(), time_machine.travel(now, tick=False):
-            again = answer(_settings(out / "fpl", out / "items", scratch / "again", MINE), scratch, replayed)
-    if again != answers:
-        raise RecordError("The fixture alone does not answer as the whole cache did: a read went uncounted.")
-    golden = {"recorded_at": now.isoformat(), "entry_id": MINE, "cases": answers}
-    (out / "golden.json").write_text(json.dumps(golden, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    return golden
+            goldens[name] = golden
+    return goldens
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -462,6 +508,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--league", type=int, help="The league to record; the entry's first private one by default.")
     parser.add_argument("--offline", action="store_true", help="Record from the cache as it is, fetching nothing.")
     parser.add_argument("--source", type=Path, default=ROOT, help="The checkout whose .env and caches to read.")
+    parser.add_argument(
+        "--set", action="append", choices=sorted(SETS), help="A set of cases to record; every set by default."
+    )
     args = parser.parse_args(argv)
     source = args.source.resolve()
     real = AppSettings(_env_file=source / ".env")
@@ -476,7 +525,7 @@ def main(argv: list[str] | None = None) -> int:
     instant = datetime.now(UTC)
     now = instant.replace(microsecond=instant.microsecond // 1000 * 1000)
     try:
-        golden = record(
+        goldens = record(
             within(real.fpl_cache_dir),
             within(real.item_state_dir),
             real.fpl_entry_id,
@@ -484,11 +533,13 @@ def main(argv: list[str] | None = None) -> int:
             FIXTURE,
             now,
             online=not args.offline,
+            names=args.set or tuple(SETS),
         )
     except RecordError as e:
         print(e)
         return 1
-    print(f"Recorded {len(golden['cases'])} answers to {FIXTURE.relative_to(ROOT)}")
+    for name, golden in goldens.items():
+        print(f"Recorded {len(golden['cases'])} answers to {(FIXTURE / name).relative_to(ROOT)}")
     return 0
 
 
