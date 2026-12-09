@@ -18,6 +18,10 @@ class LeaguePins:
         """Each pinned league as (competition key, league id)."""
         return frozenset((league.key, league.league_id) for league in self._store.pinned())
 
+    def pinned(self) -> PinnedLeagues:
+        """Every pinned league, in the order pinned."""
+        return PinnedLeagues(leagues=list(self._store.pinned()))
+
     def pin(self, change: LeaguePin) -> PinnedLeagues:
         """Pin one league or take its pin off; every pinned league after it."""
         leagues = [

@@ -1,0 +1,1658 @@
+{
+ "Absence": {
+  "lost": [],
+  "missed": [],
+  "player": [],
+  "player_id": [],
+  "started": []
+ },
+ "Acceptance": {
+  "gap": [],
+  "likelihood": [
+   "likely",
+   "long_shot",
+   "maybe"
+  ],
+  "reasons": [],
+  "tolerated": []
+ },
+ "Accuracy": {
+  "calls": [],
+  "categories": [],
+  "grades": [],
+  "history": [],
+  "pooled": [],
+  "pooled_leagues": [],
+  "projections": [],
+  "replayed": [],
+  "since": [],
+  "weeks": []
+ },
+ "Action": {
+  "chance": [],
+  "claim": [],
+  "costs": [],
+  "day": [],
+  "deadline": [],
+  "drop": [],
+  "evidence": [],
+  "fingerprint": [],
+  "gain": [],
+  "key": [],
+  "kind": [
+   "chip",
+   "lineup",
+   "trade",
+   "transfer",
+   "waiver"
+  ],
+  "mark": [],
+  "pickup": [
+   "keeper",
+   "streamer"
+  ],
+  "player_id": [],
+  "players": [],
+  "ranges": [],
+  "reason": [],
+  "replaces": [],
+  "stale": [],
+  "swings": [],
+  "title": [],
+  "urgency": [
+   "later",
+   "now",
+   "soon"
+  ],
+  "verdict": [],
+  "when": [],
+  "win_change": []
+ },
+ "ActivityMove": {
+  "change": [
+   "added",
+   "dropped"
+  ],
+  "manager": [],
+  "player": [],
+  "player_id": [],
+  "position": [],
+  "team": [],
+  "team_id": []
+ },
+ "ActivityRow": {
+  "at": [],
+  "bid": [],
+  "bid_value": [],
+  "detail": [],
+  "is_mine": [],
+  "is_opponent": [],
+  "moves": [],
+  "what": [],
+  "when": [],
+  "who": []
+ },
+ "BenchedStart": {
+  "armband": [],
+  "day": [],
+  "inferred": [],
+  "lost": [],
+  "player": [],
+  "player_id": [],
+  "times": [],
+  "week": []
+ },
+ "BracketSpot": {
+  "consolation": [],
+  "note": [],
+  "round": [],
+  "standing": [
+   "awaiting",
+   "bye",
+   "out",
+   "pending",
+   "playing"
+  ]
+ },
+ "Build": {
+  "punted": []
+ },
+ "BuildBuys": {
+  "buys": []
+ },
+ "BuildChange": {
+  "categories": [],
+  "gives": [],
+  "kind": [
+   "add",
+   "buy",
+   "drop",
+   "sell"
+  ],
+  "name": [],
+  "places": [],
+  "player_id": [],
+  "team": [],
+  "team_id": []
+ },
+ "BuildFit": {
+  "kept": [],
+  "punted": [],
+  "rate": [],
+  "wins": []
+ },
+ "BuildPlan": {
+  "build": [],
+  "categories": [],
+  "changes": [],
+  "fits": [],
+  "source": [
+   "forecast",
+   "season"
+  ]
+ },
+ "Calibration": {
+  "brier": [],
+  "buckets": [],
+  "drift": [
+   "high",
+   "low",
+   "right"
+  ],
+  "matchups": []
+ },
+ "CalibrationBucket": {
+  "drift": [
+   "high",
+   "low",
+   "right"
+  ],
+  "high": [],
+  "low": [],
+  "matchups": [],
+  "predicted": [],
+  "won": []
+ },
+ "CallGrade": {
+  "graded": [],
+  "hits": [],
+  "kind": [
+   "market",
+   "streamer",
+   "trade"
+  ],
+  "made": []
+ },
+ "Capabilities": {
+  "ai": [],
+  "limits": []
+ },
+ "Capture": {
+  "profile": [],
+  "responses": []
+ },
+ "CapturePlan": {
+  "base": [],
+  "probe": [],
+  "steps": []
+ },
+ "CaptureReceipt": {
+  "errors": [],
+  "leagues": [],
+  "stored": []
+ },
+ "CaptureStatus": {
+  "active": [],
+  "leagues": [],
+  "methods": [],
+  "mode": [],
+  "renews": [],
+  "session": [],
+  "synced_at": []
+ },
+ "CaptureStep": {
+  "league": [],
+  "path": []
+ },
+ "CapturedResponse": {
+  "body": [],
+  "path": [],
+  "status": []
+ },
+ "CategoryFit": {
+  "before": [],
+  "change": [],
+  "name": [],
+  "standing": [
+   "close",
+   "lost",
+   "safe"
+  ]
+ },
+ "CategoryLine": {
+  "lead": [
+   "even",
+   "mine",
+   "theirs"
+  ],
+  "mine": [],
+  "name": [],
+  "theirs": [],
+  "win": []
+ },
+ "CategoryProfile": {
+  "totals": [],
+  "weeks": []
+ },
+ "CategoryRecord": {
+  "lost": [],
+  "name": [],
+  "tied": [],
+  "won": []
+ },
+ "ChatRequest": {
+  "message": [],
+  "on_screen": []
+ },
+ "ClaimWindow": {
+  "clears": [],
+  "label": [],
+  "missed": [],
+  "player_id": [],
+  "plays_before": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ]
+ },
+ "Competition": {
+  "blocked": [],
+  "browses_days": [],
+  "browses_weeks": [],
+  "competition": [],
+  "configured": [],
+  "counters_offers": [],
+  "dates_reads": [],
+  "draws_grid": [],
+  "evaluates_offers": [],
+  "finds_trades": [],
+  "forecasts": [],
+  "grades_calls": [],
+  "judges_wire": [],
+  "key": [],
+  "label": [],
+  "logs_trades": [],
+  "name": [],
+  "one_squad": [],
+  "plans_moves": [],
+  "plans_weeks": [],
+  "platform": [],
+  "profiles_managers": [],
+  "reads_luck": [],
+  "reads_needs": [],
+  "reads_race": [],
+  "reads_trends": [],
+  "refreshes": [],
+  "requires": [],
+  "searches_players": [],
+  "shops_players": [],
+  "sport": [],
+  "syncs": [],
+  "week_word": []
+ },
+ "Contest": {
+  "format": [
+   "categories",
+   "points"
+  ],
+  "games_mine": [],
+  "games_theirs": [],
+  "lines": [],
+  "margin": [],
+  "moves": [],
+  "win": []
+ },
+ "ContestLine": {
+  "locked": [],
+  "mine": [],
+  "name": [],
+  "projected_mine": [],
+  "projected_theirs": [],
+  "standing": [
+   "close",
+   "lost",
+   "safe"
+  ],
+  "theirs": [],
+  "win": []
+ },
+ "ContestMove": {
+  "costs": [],
+  "day": [],
+  "flips": [],
+  "key": [],
+  "title": [],
+  "win_change": []
+ },
+ "Counter": {
+  "idea": [],
+  "pitch": []
+ },
+ "Counters": {
+  "counters": [],
+  "measure": [
+   "categories",
+   "points"
+  ],
+  "punted": [],
+  "ranked_by": [
+   "playoffs_change",
+   "total"
+  ]
+ },
+ "DayRange": {
+  "day": [],
+  "first": [],
+  "last": [],
+  "today": []
+ },
+ "Deadline": {
+  "at": [],
+  "locks": []
+ },
+ "ErrorBody": {
+  "code": [
+   "access_not_approved",
+   "ai_failed",
+   "ai_key_invalid",
+   "ai_quota",
+   "ai_unavailable",
+   "cache_unwritable",
+   "capture_required",
+   "chat_expired",
+   "error",
+   "invalid_request",
+   "item_decision",
+   "login_required",
+   "not_configured",
+   "not_found",
+   "platform_error",
+   "platform_unavailable",
+   "session_expired",
+   "settings_unwritable",
+   "subject_gone",
+   "trading_closed",
+   "unknown_competition",
+   "unknown_setting",
+   "unsupported"
+  ],
+  "detail": [],
+  "remedy": []
+ },
+ "ExpectedReturn": {
+  "as_of": [],
+  "day": [],
+  "firm": [],
+  "source": [],
+  "status": [],
+  "url": [],
+  "word": []
+ },
+ "FixtureRun": {
+  "detail": [],
+  "flags": [],
+  "player": [],
+  "player_id": [],
+  "weeks": []
+ },
+ "FixtureWeek": {
+  "games": [],
+  "week": []
+ },
+ "Freshness": {
+  "as_of": [],
+  "renews": [],
+  "session": [
+   "capture",
+   "expired",
+   "live",
+   "ok"
+  ],
+  "stale": [],
+  "stale_reads": [],
+  "sync_due": [],
+  "synced_at": [],
+  "syncs": []
+ },
+ "Gain": {
+  "over": [],
+  "unit": [],
+  "value": []
+ },
+ "GradedCall": {
+  "at": [],
+  "categories": [],
+  "hit": [],
+  "kind": [
+   "market",
+   "streamer",
+   "trade"
+  ],
+  "measure": [
+   "points",
+   "value"
+  ],
+  "since": [],
+  "title": [],
+  "week": []
+ },
+ "GridFigure": {
+  "hint": [],
+  "label": [],
+  "lower_is_better": []
+ },
+ "GridGame": {
+  "home": [],
+  "opponent": [],
+  "strength": []
+ },
+ "GridPeriod": {
+  "against": [],
+  "facing": [],
+  "fits": [],
+  "key": [],
+  "label": [],
+  "mark": [],
+  "off": [],
+  "open": [],
+  "theirs": [],
+  "title": [],
+  "yours": []
+ },
+ "GridRow": {
+  "club": [],
+  "figures": [],
+  "games": [],
+  "run": [],
+  "theirs": [],
+  "yours": []
+ },
+ "GridStrength": {
+  "detail": [],
+  "position": [],
+  "rank": [],
+  "scale": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ]
+ },
+ "Headline": {
+  "published": [],
+  "text": [],
+  "url": []
+ },
+ "Inbox": {
+  "failures": [],
+  "items": [],
+  "leagues": []
+ },
+ "InboxFailure": {
+  "error": [],
+  "key": [],
+  "league": [],
+  "league_id": []
+ },
+ "InboxItem": {
+  "action": [],
+  "key": [],
+  "league": [],
+  "league_id": []
+ },
+ "InjuryCost": {
+  "absences": [],
+  "flipped": [],
+  "lost": [],
+  "unit": [
+   "cats",
+   "pts"
+  ],
+  "weeks": []
+ },
+ "ItemDecision": {
+  "decision": [
+   "dismiss",
+   "restore",
+   "snooze"
+  ],
+  "fingerprint": [],
+  "key": [],
+  "until": []
+ },
+ "ItemMark": {
+  "hidden": [
+   "dismissed",
+   "snoozed"
+  ],
+  "resurfaced": [],
+  "snoozed_until": []
+ },
+ "JudgeRequest": {
+  "player_ids": []
+ },
+ "Judgment": {
+  "answer": [],
+  "answered_at": [],
+  "due": [],
+  "inputs": [],
+  "stale": []
+ },
+ "KeptForecast": {
+  "at": [],
+  "begun": [],
+  "categories": [],
+  "category_results": [],
+  "replayed": [],
+  "result": [],
+  "week": [],
+  "win": []
+ },
+ "KeptVerdict": {
+  "at": [],
+  "call": [
+   "accept",
+   "close",
+   "decline"
+  ],
+  "giving_ids": [],
+  "measure": [
+   "categories",
+   "points"
+  ],
+  "playoffs_change": [],
+  "receiving_ids": [],
+  "team_id": [],
+  "total": []
+ },
+ "LeaguePin": {
+  "key": [],
+  "league_id": [],
+  "pinned": []
+ },
+ "LeagueRef": {
+  "detail": [],
+  "league_id": [],
+  "name": [],
+  "public": [],
+  "url": []
+ },
+ "LeagueSchedule": {
+  "activity": [],
+  "headline": [],
+  "matches": [],
+  "season": [],
+  "standings": []
+ },
+ "LeagueStatus": {
+  "budget": [],
+  "detail": [],
+  "key": [],
+  "league": [],
+  "league_id": [],
+  "opponent": [],
+  "pinned": [],
+  "public": [],
+  "race": [],
+  "record": [],
+  "stream": [],
+  "url": [],
+  "win": [],
+  "window": []
+ },
+ "Limits": {
+  "judged": []
+ },
+ "LineupCost": {
+  "categories": [],
+  "could": [
+   "loss",
+   "tie",
+   "win"
+  ],
+  "inferred": [],
+  "was": [
+   "loss",
+   "tie",
+   "win"
+  ],
+  "week": []
+ },
+ "LineupDay": {
+  "day": [],
+  "games": [],
+  "label": [],
+  "theirs": [],
+  "yours": []
+ },
+ "LineupEfficiency": {
+  "best": [],
+  "categories": [],
+  "scored": [],
+  "share": [],
+  "unit": [
+   "pts",
+   "starts"
+  ]
+ },
+ "LoggedMove": {
+  "into": [],
+  "key": [],
+  "kind": [
+   "chip",
+   "lineup",
+   "trade",
+   "transfer",
+   "waiver"
+  ],
+  "made_at": [],
+  "out": [],
+  "outcome": [],
+  "pickup": [
+   "keeper",
+   "streamer"
+  ],
+  "reason": [],
+  "suggested_at": [],
+  "swings": [],
+  "title": [],
+  "verdict": [],
+  "week": [],
+  "win_change": []
+ },
+ "LoggedTrade": {
+  "gave": [],
+  "got": [],
+  "team": [],
+  "team_id": [],
+  "verdict": [],
+  "when": []
+ },
+ "LoginState": {
+  "detail": [],
+  "status": [
+   "failed",
+   "idle",
+   "ok",
+   "running"
+  ]
+ },
+ "ManagerProfile": {
+  "adds": [],
+  "adds_per_week": [],
+  "days_between_adds": [],
+  "is_mine": [],
+  "partners": [],
+  "style": [
+   "dealer",
+   "holder",
+   "streamer"
+  ],
+  "team": [],
+  "team_id": [],
+  "trades": []
+ },
+ "ManagerProfiles": {
+  "beat_share": [],
+  "bids": [],
+  "dealer_trades": [],
+  "profiles": [],
+  "streamer_adds": [],
+  "weeks": []
+ },
+ "MarginRange": {
+  "high": [],
+  "low": [],
+  "median": []
+ },
+ "MarketRead": {
+  "call": [
+   "buy_low",
+   "hold",
+   "sell_high"
+  ],
+  "inflated": [],
+  "label": [],
+  "measure": [],
+  "prior": [],
+  "reasons": [],
+  "recent": [],
+  "season": [],
+  "strong": [],
+  "trading": [],
+  "trend": [
+   "down",
+   "flat",
+   "up"
+  ]
+ },
+ "Match": {
+  "away": [],
+  "away_score": [],
+  "detail": [],
+  "home": [],
+  "home_score": [],
+  "kickoff": [],
+  "label": [],
+  "theirs": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ],
+  "yours": []
+ },
+ "Move": {
+  "action": [
+   "ADD",
+   "BENCH",
+   "CAPTAIN",
+   "DROP",
+   "MONITOR",
+   "START",
+   "TRANSFER"
+  ],
+  "metric": [],
+  "player": [],
+  "position": [],
+  "rationale": [],
+  "replaces": [],
+  "replaces_rationale": [],
+  "team": [],
+  "title": []
+ },
+ "MoveBudget": {
+  "amount": [],
+  "chip": [],
+  "chips": [],
+  "hit": [],
+  "kind": [
+   "adds",
+   "chips",
+   "faab",
+   "priority",
+   "transfers"
+  ],
+  "label": [],
+  "limit": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ]
+ },
+ "MovePlan": {
+  "allowance": [],
+  "alternatives": [],
+  "best": [],
+  "budget": [],
+  "funds": [],
+  "now": [],
+  "span": [],
+  "unit": []
+ },
+ "MovePlayer": {
+  "as_of": [],
+  "figures": [],
+  "held": [
+   "bench",
+   "free agent",
+   "market",
+   "reserve",
+   "starter",
+   "waivers"
+  ],
+  "name": [],
+  "player_id": [],
+  "position": [],
+  "side": [
+   "in",
+   "out"
+  ],
+  "team": []
+ },
+ "MovedPlayer": {
+  "name": [],
+  "player_id": []
+ },
+ "Offer": {
+  "giving_ids": [],
+  "receiving_ids": [],
+  "team_id": []
+ },
+ "OfferVerdict": {
+  "call": [
+   "accept",
+   "close",
+   "decline"
+  ],
+  "decided_by": [
+   "playoffs_change",
+   "total"
+  ],
+  "fit": [],
+  "idea": [],
+  "measure": [
+   "categories",
+   "points"
+  ],
+  "punted": [],
+  "untouchable": []
+ },
+ "Opportunity": {
+  "label": [],
+  "percent": [],
+  "recent": [],
+  "run": [],
+  "season": [],
+  "way": [
+   "down",
+   "flat",
+   "up"
+  ]
+ },
+ "Opposition": {
+  "difficulty": [],
+  "home": [],
+  "opponent": []
+ },
+ "Outlook": {
+  "clear": [],
+  "measure": [
+   "games",
+   "proj"
+  ],
+  "run_weeks": [],
+  "runs": [],
+  "usual": [],
+  "warnings": [],
+  "weeks": []
+ },
+ "PinnedLeague": {
+  "key": [],
+  "league_id": []
+ },
+ "PinnedLeagues": {
+  "leagues": []
+ },
+ "PlanMove": {
+  "add_id": [],
+  "add_name": [],
+  "drop_id": [],
+  "drop_name": [],
+  "move_id": [],
+  "title": []
+ },
+ "PlanOption": {
+  "gain": [],
+  "steps": []
+ },
+ "PlanStep": {
+  "boost": [],
+  "expected": [],
+  "free": [],
+  "hits": [],
+  "label": [],
+  "moves": [],
+  "period": [],
+  "rolled": []
+ },
+ "PlannedMove": {
+  "add_id": [],
+  "add_name": [],
+  "day": [],
+  "done": [],
+  "drop_id": [],
+  "drop_name": [],
+  "move_id": [],
+  "returning": [],
+  "void": []
+ },
+ "PlannedMoveDraft": {
+  "add_id": [],
+  "add_name": [],
+  "day": [],
+  "drop_id": [],
+  "drop_name": [],
+  "returning": []
+ },
+ "PlayerCall": {
+  "decision": [
+   "ADD",
+   "PASS",
+   "WATCH"
+  ],
+  "drop": [],
+  "judged_at": [],
+  "player_id": [],
+  "reason": [],
+  "stale": []
+ },
+ "PlayerCard": {
+  "as_of": [],
+  "claim": [],
+  "club": [],
+  "columns": [],
+  "dependence": [],
+  "dependences": [],
+  "expected_return": [],
+  "folded": [],
+  "folded_over": [],
+  "helps": [],
+  "lineup": [
+   "bench",
+   "reserve",
+   "starter"
+  ],
+  "market": [],
+  "notes": [],
+  "pickup": [
+   "keeper",
+   "streamer"
+  ],
+  "player_id": [],
+  "range": [],
+  "roles": [],
+  "ruled_out": [],
+  "standing": [],
+  "this_week": [],
+  "tones": [],
+  "values": []
+ },
+ "PlayerComparison": {
+  "players": [],
+  "tables": []
+ },
+ "PlayerDetail": {
+  "available": [],
+  "deferred": [],
+  "dependences": [],
+  "expected_return": [],
+  "groups": [],
+  "headline": [],
+  "headline_label": [],
+  "image_url": [],
+  "latest": [],
+  "market": [],
+  "moves": [],
+  "moves_tab": [],
+  "name": [],
+  "news_tab": [],
+  "note": [],
+  "note_date": [],
+  "owner": [],
+  "owner_id": [],
+  "player_id": [],
+  "playoff_run": [],
+  "position": [],
+  "rank": [],
+  "tables": [],
+  "tabs": [],
+  "team": [],
+  "team_logo_url": [],
+  "team_name": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ],
+  "track_record": [],
+  "url": []
+ },
+ "PlayerPage": {
+  "budget": [],
+  "hints": [],
+  "limit": [],
+  "offset": [],
+  "picks": [],
+  "players": [],
+  "positions": [],
+  "punted": [],
+  "total": [],
+  "views": [],
+  "watchable": []
+ },
+ "PlayerRef": {
+  "detail": [],
+  "name": [],
+  "player_id": []
+ },
+ "PlayoffPeriod": {
+  "detail": [],
+  "games": [],
+  "label": []
+ },
+ "PlayoffRace": {
+  "byes": [],
+  "final": [],
+  "spots": [],
+  "teams": [],
+  "tiebreak": [],
+  "week": [],
+  "with_loss": [],
+  "with_win": []
+ },
+ "PlayoffRun": {
+  "games": [],
+  "periods": [],
+  "strength": [],
+  "summary": []
+ },
+ "PositionBids": {
+  "beats": [],
+  "bids": [],
+  "median": [],
+  "pooled": [],
+  "position": [],
+  "suggested": [],
+  "top": []
+ },
+ "PositionGroup": {
+  "label": [],
+  "positions": []
+ },
+ "ProfileWeek": {
+  "label": [],
+  "results": [],
+  "week": []
+ },
+ "ProjectionErrors": {
+  "games": [],
+  "players": [],
+  "positions": [],
+  "source": []
+ },
+ "ProjectionMiss": {
+  "games": [],
+  "label": [],
+  "lean": [],
+  "miss": [],
+  "player_id": []
+ },
+ "ProjectionRecord": {
+  "games": [],
+  "lean": [],
+  "miss": [],
+  "source": []
+ },
+ "RaceCondition": {
+  "chance": [],
+  "results": [],
+  "tiebreak": []
+ },
+ "RaceResult": {
+  "mine": [],
+  "team": [],
+  "team_id": [],
+  "wins": []
+ },
+ "RaceScenario": {
+  "chance": [],
+  "conditions": [],
+  "said": [],
+  "target": [
+   "bye",
+   "first",
+   "playoffs"
+  ],
+  "way": [
+   "clinches",
+   "eliminated"
+  ]
+ },
+ "RaceTeam": {
+  "line": [],
+  "live": [],
+  "mine": [],
+  "name": [],
+  "playoffs": [],
+  "record": [],
+  "scenarios": [],
+  "status": [
+   "clinched",
+   "eliminated",
+   "live",
+   "open"
+  ],
+  "team_id": []
+ },
+ "RangeCall": {
+  "category": [],
+  "sit": [],
+  "stance": [
+   "chase",
+   "protect"
+  ],
+  "start": []
+ },
+ "Refreshed": {
+  "dropped": []
+ },
+ "Remedy": {
+  "action": [
+   "authorize",
+   "link",
+   "renew",
+   "retry",
+   "settings"
+  ],
+  "command": [],
+  "label": [],
+  "platform": [],
+  "url": []
+ },
+ "RenewedSession": {
+  "changed": [],
+  "cookies": []
+ },
+ "RoleDependence": {
+  "alongside": [],
+  "alongside_games": [],
+  "back": [],
+  "direction": [
+   "behind",
+   "boosted",
+   "leans"
+  ],
+  "figures": [],
+  "games": [],
+  "label": [],
+  "measure": [],
+  "teammates": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ],
+  "without": []
+ },
+ "RoleTeammate": {
+  "expected_return": [],
+  "name": [],
+  "player_id": [],
+  "position": [],
+  "status": []
+ },
+ "RosterPlan": {
+  "move": [
+   "transfer",
+   "waiver"
+  ],
+  "moves": []
+ },
+ "ScheduleGrid": {
+  "figures": [],
+  "groups": [],
+  "idle": [],
+  "note": [],
+  "numbered": [],
+  "period": [],
+  "periods": [],
+  "positions": [],
+  "rows": []
+ },
+ "ScheduleRow": {
+  "categories": [],
+  "date": [],
+  "detail": [],
+  "is_current": [],
+  "label": [],
+  "marks": [],
+  "opponent": [],
+  "outcome": [
+   "drawn",
+   "lost",
+   "won"
+  ],
+  "playoffs": [],
+  "result": [],
+  "week": [],
+  "win": []
+ },
+ "ScoreRange": {
+  "ceiling": [],
+  "floor": [],
+  "games": [],
+  "median": [],
+  "unit": []
+ },
+ "ScoutReport": {
+  "focus": [],
+  "headline": [],
+  "moves": [],
+  "situation": [],
+  "strategy": [],
+  "tasks": []
+ },
+ "SeasonLuck": {
+  "benched": [],
+  "costs": [],
+  "fortune": [
+   "even",
+   "lucky",
+   "unlucky"
+  ],
+  "injuries": [],
+  "lineup": [],
+  "teams": [],
+  "through": [],
+  "weeks": []
+ },
+ "SessionStatus": {
+  "expired": [],
+  "fetched_at": []
+ },
+ "Setting": {
+  "choices": [],
+  "effective": [],
+  "field": [],
+  "hint": [],
+  "key": [],
+  "kind": [
+   "boolean",
+   "choice",
+   "integer",
+   "number",
+   "text"
+  ],
+  "mode": [],
+  "present": [],
+  "secret": [],
+  "shadowed": [],
+  "unlocks": [],
+  "value": []
+ },
+ "SettingsGroup": {
+  "modes": [],
+  "note": [],
+  "platform": [],
+  "section": [
+   "advanced",
+   "ai",
+   "platforms"
+  ],
+  "settings": [],
+  "switch": [],
+  "syncs": [],
+  "title": [],
+  "writable": []
+ },
+ "SettingsUpdate": {
+  "values": []
+ },
+ "ShopTarget": {
+  "call": [
+   "accept",
+   "close",
+   "decline"
+  ],
+  "fit": [],
+  "idea": [],
+  "pitch": []
+ },
+ "Shopping": {
+  "measure": [
+   "categories",
+   "points"
+  ],
+  "player": [],
+  "player_id": [],
+  "punted": [],
+  "ranked_by": [
+   "playoffs_change",
+   "total"
+  ],
+  "targets": [],
+  "untouchable": []
+ },
+ "Side": {
+  "bench": [],
+  "detail": [],
+  "lineup": [],
+  "name": [],
+  "open_spots": [],
+  "points": [],
+  "record": [],
+  "reserve": [],
+  "starts_left": []
+ },
+ "Slate": {
+  "byes": [],
+  "days": [],
+  "games": [],
+  "lineup": [],
+  "note": []
+ },
+ "Spot": {
+  "as_of": [],
+  "detail": [],
+  "games_left": [],
+  "idle": [],
+  "kickoff": [],
+  "line": [],
+  "mark": [],
+  "player": [],
+  "player_id": [],
+  "projection": [],
+  "range": [],
+  "scored": [],
+  "scoring": [
+   "final",
+   "live",
+   "projected"
+  ],
+  "slot": [],
+  "today": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ],
+  "value": []
+ },
+ "StaleRead": {
+  "count": [],
+  "since": [],
+  "what": []
+ },
+ "StandingRow": {
+  "detail": [],
+  "is_mine": [],
+  "name": [],
+  "playoffs": [],
+  "points": [],
+  "points_against": [],
+  "rank": [],
+  "record": [],
+  "team_id": [],
+  "waiver_budget": [],
+  "waiver_order": []
+ },
+ "Stat": {
+  "better": [
+   "higher",
+   "lower"
+  ],
+  "hint": [],
+  "label": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ],
+  "url": [],
+  "value": []
+ },
+ "StatGroup": {
+  "note": [],
+  "stats": [],
+  "tab": [],
+  "title": []
+ },
+ "StatRow": {
+  "best": [],
+  "better": [
+   "higher",
+   "lower"
+  ],
+  "label": [],
+  "tone": [
+   "good",
+   "neutral",
+   "warning"
+  ],
+  "values": []
+ },
+ "StatTable": {
+  "absent": [],
+  "columns": [],
+  "rows": [],
+  "tab": [],
+  "title": []
+ },
+ "Subject": {
+  "key": [],
+  "kind": [
+   "page",
+   "player",
+   "task"
+  ]
+ },
+ "Summary": {
+  "actions": [],
+  "boosts": [],
+  "bracket": [],
+  "budget": [],
+  "categories": [],
+  "contest": [],
+  "days": [],
+  "fixtures": [],
+  "headline": [],
+  "mine": [],
+  "opponent": [],
+  "result": [],
+  "weeks": [],
+  "window": []
+ },
+ "SyncMethod": {
+  "bookmark": [],
+  "lead": [],
+  "mode": [],
+  "note": [],
+  "problem": [],
+  "renew": [],
+  "steps": [],
+  "title": [],
+  "unfinished": []
+ },
+ "SyncRun": {
+  "detail": [],
+  "finished_at": [],
+  "league": [],
+  "started_at": [],
+  "status": [
+   "done",
+   "failed",
+   "idle",
+   "running"
+  ],
+  "stored": []
+ },
+ "TaskVerdict": {
+  "decision": [
+   "AGREE",
+   "OVERRULE",
+   "WAIT"
+  ],
+  "reason": [],
+  "task": []
+ },
+ "TeamLuck": {
+  "all_play": [],
+  "expected_wins": [],
+  "luck": [],
+  "mine": [],
+  "name": [],
+  "record": [],
+  "team_id": []
+ },
+ "TeamNeeds": {
+  "crunch": [],
+  "fewer_wins": [],
+  "format": [
+   "categories",
+   "points"
+  ],
+  "is_mine": [],
+  "spare": [],
+  "team": [],
+  "team_id": [],
+  "weak": []
+ },
+ "TeamRef": {
+  "detail": [],
+  "is_mine": [],
+  "name": [],
+  "team_id": [],
+  "url": []
+ },
+ "Thread": {
+  "chat_id": []
+ },
+ "TradeIdea": {
+  "acceptance": [],
+  "form": [],
+  "giving": [],
+  "giving_ids": [],
+  "pickup": [],
+  "playoff_points": [],
+  "playoffs": [],
+  "playoffs_change": [],
+  "points": [],
+  "receiving": [],
+  "receiving_ids": [],
+  "team": [],
+  "team_id": [],
+  "their_playoffs": [],
+  "their_playoffs_change": [],
+  "their_points": [],
+  "total": []
+ },
+ "TradeLog": {
+  "measure": [
+   "points",
+   "value"
+  ],
+  "trades": []
+ },
+ "TradePartner": {
+  "team": [],
+  "trades": []
+ },
+ "TradeWindow": {
+  "closed_because": [
+   "deadline_passed",
+   "no_season",
+   "season_over"
+  ],
+  "deadline": [],
+  "open": []
+ },
+ "TradedSide": {
+  "games": [],
+  "player_ids": [],
+  "players": [],
+  "scored": []
+ },
+ "Trades": {
+  "ideas": [],
+  "measure": [
+   "categories",
+   "points"
+  ],
+  "pickup": [],
+  "punted": [],
+  "ranked_by": [
+   "playoffs_change",
+   "total"
+  ],
+  "window": []
+ },
+ "Turn": {
+  "role": [
+   "model",
+   "you"
+  ],
+  "text": []
+ },
+ "UntouchableMark": {
+  "player_id": [],
+  "untouchable": []
+ },
+ "Untouchables": {
+  "player_ids": []
+ },
+ "UsageTrend": {
+  "breakout": [],
+  "games": [],
+  "held": [
+   "free",
+   "mine",
+   "rival"
+  ],
+  "lift": [],
+  "measures": [],
+  "name": [],
+  "new_starter": [],
+  "player_id": [],
+  "position": [],
+  "reason": [],
+  "rising": [],
+  "start_source": [
+   "inferred",
+   "reported"
+  ],
+  "status": [],
+  "team": []
+ },
+ "UsageTrends": {
+  "recent": [],
+  "season": [],
+  "trends": [],
+  "watchable": [],
+  "wire_breakouts": [],
+  "wire_rising": []
+ },
+ "WatchMark": {
+  "player_id": [],
+  "watched": []
+ },
+ "Watchlist": {
+  "player_ids": []
+ },
+ "WeekAhead": {
+  "fix": [],
+  "gain": [],
+  "heavy": [],
+  "light": [],
+  "missing": [],
+  "points": [],
+  "provisional": [],
+  "short": [],
+  "short_by": [],
+  "week": []
+ },
+ "WeekRange": {
+  "current": [],
+  "first": [],
+  "last": [],
+  "week": []
+ },
+ "WeekResult": {
+  "lost": [],
+  "margin": [],
+  "outcome": [
+   "drawn",
+   "lost",
+   "won"
+  ],
+  "tied": [],
+  "won": []
+ },
+ "WinLoss": {
+  "losses": [],
+  "ties": [],
+  "wins": []
+ }
+}

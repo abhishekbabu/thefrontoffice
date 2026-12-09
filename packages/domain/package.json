@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Schemas, tagged errors and ports. Depends on effect only.",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },

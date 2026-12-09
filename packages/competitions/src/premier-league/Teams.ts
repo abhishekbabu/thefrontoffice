@@ -37,7 +37,7 @@ export const teams = Effect.fn("PremierLeague.teams")(function* (entryId: number
   const gameweek = Option.match(yield* client.currentGameweek, { onNone: () => 1, onSome: (current) => current.id })
   const refs = rows.map(
     (row) =>
-      new TeamRef({
+      TeamRef.make({
         team_id: String(row.entry),
         name: row.entryName,
         detail: row.manager,

@@ -48,11 +48,14 @@ export const pathAndQuery = (url: string): string => {
  */
 const UNFOLLOWED: RequestInit = { redirect: "manual" }
 
-/** Forward one request to `upstream` and stream its answer back: status, headers and body as sent. */
+/**
+ * Forward one request to `upstream`, at `path` where given (else its own path
+ * and query), and stream its answer back: status, headers and body as sent.
+ */
 const forward = (client: HttpClient.HttpClient, upstream: string) =>
   Effect.fnUntraced(
-    function* (request: HttpServerRequest.HttpServerRequest) {
-      const path = pathAndQuery(request.originalUrl)
+    function* (request: HttpServerRequest.HttpServerRequest, at?: string) {
+      const path = at ?? pathAndQuery(request.originalUrl)
       if (!HttpMethod.isHttpMethod(request.method)) {
         return failure({ code: "not_found", detail: `Nothing answers to ${request.method} ${path}.` }, 405)
       }
@@ -83,7 +86,12 @@ const forward = (client: HttpClient.HttpClient, upstream: string) =>
 /** The Python app behind this server: whatever it has not ported, and any pair the port matrix leaves there. */
 export class Proxy extends Context.Service<
   Proxy,
-  { readonly forward: (request: HttpServerRequest.HttpServerRequest) => Effect.Effect<HttpServerResponse.HttpServerResponse> }
+  {
+    readonly forward: (
+      request: HttpServerRequest.HttpServerRequest,
+      path?: string,
+    ) => Effect.Effect<HttpServerResponse.HttpServerResponse>
+  }
 >()("@fo/server/Proxy") {
   static readonly layer = Layer.effect(
     Proxy,
@@ -102,6 +110,6 @@ export class Proxy extends Context.Service<
 export const ProxyLive = HttpRouter.use(
   Effect.fnUntraced(function* (router) {
     const proxy = yield* Proxy
-    yield* router.add("*", "/api/*", proxy.forward)
+    yield* router.add("*", "/api/*", (request) => proxy.forward(request))
   }),
 )

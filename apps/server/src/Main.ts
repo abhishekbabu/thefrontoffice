@@ -17,7 +17,9 @@ import { AppLive, GatewayHost, GatewayPort } from "./App"
  * hands this server keys in it (see `DiskCache`), and then in WAL as Python's is.
  */
 const open: DiskCache.Open = (filename, { readonly }) =>
-  readonly ? SqliteClient.layer({ filename, readonly: true, create: false, disableWAL: true }) : SqliteClient.layer({ filename })
+  readonly
+    ? SqliteClient.layer({ filename, readonly: true, create: false, disableWAL: true })
+    : SqliteClient.layer({ filename })
 
 /** `.env` beneath the environment, as the Python app reads it: a variable set in the environment wins. */
 const DotEnv = ConfigProvider.layerAdd(

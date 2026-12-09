@@ -14,17 +14,15 @@ The TypeScript test reads the same cache at the instant recorded here.
 import argparse
 import gc
 import json
-import os
 import sqlite3
 import sys
 import tempfile
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
+from recording import offline
 
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
@@ -104,31 +102,6 @@ def stand_ins(entry: dict[str, Any], table: dict[str, Any], league_id: int, entr
             }
         },
     }
-
-
-PROXIES = ("HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")
-UNREACHABLE = "http://127.0.0.1:9"
-"""A proxy nothing listens on: every request `requests` makes through it is refused."""
-
-
-@contextmanager
-def offline() -> Iterator[None]:
-    """Every request to the network fails while inside, so an answer can only come from the fixture cache.
-
-    Through the proxy variables `requests` honours, rather than by patching it.
-    The test client is unaffected: it is handed its transport, and so reads no proxy.
-    """
-    saved = {name: os.environ.get(name) for name in PROXIES}
-    os.environ.update(dict.fromkeys(PROXIES[:2], UNREACHABLE))
-    os.environ.pop(PROXIES[2], None)
-    try:
-        yield
-    finally:
-        for name, value in saved.items():
-            if value is None:
-                os.environ.pop(name, None)
-            else:
-                os.environ[name] = value
 
 
 def _write_cache(directory: Path, rows: dict[str, Any], now: datetime) -> None:

@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { MarketCall } from "./models/TradeValue"
 
 /**
  * What the app keeps on this machine for itself and never shows as such: the
@@ -16,7 +17,9 @@ import { Schema } from "effect"
 export const Remembered = <S extends Schema.Top>(answer: S) =>
   Schema.Struct({
     answer,
-    inputs: Schema.String.annotate({ description: "A digest of what the answer was given; a fresh ask compares against it." }),
+    inputs: Schema.String.annotate({
+      description: "A digest of what the answer was given; a fresh ask compares against it.",
+    }),
     answered_at: Schema.String,
   })
 
@@ -35,10 +38,6 @@ export const ItemState = Schema.Struct({
   }),
 })
 export type ItemState = typeof ItemState.Type
-
-/** Which way a player's price is called: `MarketCall` in `domain/models/trade_value.py`. */
-export const MarketCall = Schema.Literals(["sell_high", "hold", "buy_low"])
-export type MarketCall = typeof MarketCall.Type
 
 /**
  * A call on a player's price as first made, kept so his figure weeks later

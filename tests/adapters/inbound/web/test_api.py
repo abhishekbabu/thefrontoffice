@@ -1083,6 +1083,7 @@ def test_a_pinned_league_heads_the_inbox_and_unpinning_it_puts_it_back() -> None
     first = client.get("/api/inbox").json()["leagues"][0]
 
     assert pinned == {"leagues": [pin]}
+    assert client.get("/api/pins").json() == pinned
     assert ({"key": first["key"], "league_id": first["league_id"]}, first["pinned"]) == (pin, True)
     assert client.post("/api/pins", json={**pin, "pinned": False}).json() == {"leagues": []}
 

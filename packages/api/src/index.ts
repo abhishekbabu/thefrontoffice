@@ -1,2 +1,6 @@
 export * from "./Api"
+export * from "./Contract"
 export * from "./ErrorBody"
+export * as Errors from "./Errors"
+export * from "./Middleware"
+export * from "./Models"

@@ -781,7 +781,7 @@ removes the platform caches whole.
 just check          # Python: lint, format, types, tests, coverage (what CI runs)
 just check-web      # front end: API types, lint, types, tests, bundle budget
 just check-server   # TypeScript gateway: oxlint, tsc, vitest with 95% coverage (needs Bun too)
-just gateway        # the gateway on Bun at :8100, proxying unported /api routes to :8000
+just gateway        # the gateway on Bun at :8100: the v2 API (docs at /api/docs) and web/dist
 just test-web-browser   # the built UI in Chromium, and as an iPhone in WebKit; API from fixtures (web/browser/)
 just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly, by workflow)
 just api            # API on PORT, reloading
@@ -789,6 +789,8 @@ just web            # Vite with hot reload on :5173, proxying /api to PORT
 just shots          # screenshot every view into web/.shots (--dark for dark mode)
 just web-icons      # re-render the home-screen icons after changing web/public/favicon.svg
 just api-types      # regenerate the client's types after changing the API
+just contract-shapes   # after changing a Python model: the shapes @fo/api is held to
+just record-goldens --source ~/thefrontoffice   # re-record every GET's answer for @fo/api to decode
 just test-integration   # tests that call the live platforms (need credentials)
 ```
 
@@ -815,12 +817,20 @@ only, no native `title` tooltips). Tests run components on Effect UI's `TestHost
 The backend is moving to TypeScript on Effect and Bun, one route at a time. `packages/`
 (domain, application, api, platforms, competitions, llm, storage, config) and `apps/server` share one
 pnpm workspace and one `effect` (the catalog in `pnpm-workspace.yaml`) with `web/`. The gateway
-answers what it has ported and proxies every other `/api/*` request to the Python app
-(`FO_PYTHON_URL`, default `http://127.0.0.1:8000`); it listens on `FO_GATEWAY_PORT` (8100).
-`FO_PORTED` lists the `endpoint@entry` pairs it answers itself (so far `teams@premier-league-fpl`;
-`none` proxies everything). It shares Python's caches and writes only the keys `FO_TS_WRITES` hands it
-(`<cache>/<key glob>`, comma separated, e.g. `fpl/*`; unset, none), since each key has one writer.
-`scripts/py_random_streams.py`, `scripts/record_cache_rows.py`, `scripts/record_store_rows.py` and `scripts/record_fpl_teams.py` record the Python answers the TypeScript tests must match.
+serves the contract, `@fo/api`: Schemas for every model (`@fo/domain`) and the v2 routes, nested
+by competition and platform (`/api/competitions/nba/platforms/yahoo/leagues/:id/…`). Each v2
+endpoint not yet ported calls its v1 Python route (`apps/server/src/Handlers.ts`) and decodes the
+answer with its v2 schema: a mismatch is a 500 naming the field (`FO_CONTRACT=warn` passes it on).
+Any other `/api/*` request (v1 paths, old bookmarks) goes to the Python app as sent
+(`FO_PYTHON_URL`, default `http://127.0.0.1:8000`). It also serves `web/dist` (`FO_WEB_DIST`)
+and listens on `FO_GATEWAY_PORT` (8100). `FO_PORTED` lists the `endpoint@entry` pairs it answers
+itself (so far `teams@premier-league-fpl`; `none` proxies everything). It shares Python's caches and
+writes only the keys `FO_TS_WRITES` hands it (`<cache>/<key glob>`, comma separated, e.g. `fpl/*`;
+unset, none), since each key has one writer. `@fo/api`'s tests decode every recorded answer
+(`packages/api/goldens/`, names and ids tokenised) and hold each schema to the Python model's fields
+(`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/record_cache_rows.py`,
+`scripts/record_store_rows.py` and `scripts/record_fpl_teams.py` record the Python answers the
+ported code must match.
 
 Architecture rules and conventions for contributors and coding agents are in
 [`AGENTS.md`](AGENTS.md).

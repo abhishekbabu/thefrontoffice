@@ -206,7 +206,7 @@ def test_web_commands_run_inside_web_with_two_workers(tmp_path: Path) -> None:
 
     assert code == 0
     assert run.calls == [
-        (["pnpm", "exec", "oxlint", "src/lib/days.ts"], tmp_path),
+        (["pnpm", "exec", "oxlint", "--no-error-on-unmatched-pattern", "src/lib/days.ts"], tmp_path),
         (
             ["pnpm", "exec", "vitest", "related", "--run", "--maxWorkers=2", "--passWithNoTests", "src/lib/days.ts"],
             tmp_path,

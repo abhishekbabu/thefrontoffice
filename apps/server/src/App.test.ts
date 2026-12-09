@@ -26,18 +26,23 @@ describe("the gateway", () => {
       assert.strictEqual(response.status, 200)
       assert.deepStrictEqual(JSON.parse(yield* text(response)), { status: "ok" })
       assert.strictEqual(python.received.length, 0)
-    }))
+    }),
+  )
 
   it.effect("forwards any other API request to the Python app, path and query intact", () =>
     Effect.gen(function* () {
       const python = upstream(ok("[]", { headers: { "content-type": "application/json" } }))
-      yield* send(python.fetch, new Request("http://gateway.test/api/competitions?season=2026&x=a%20b"))
+      yield* send(
+        python.fetch,
+        new Request("http://gateway.test/api/competitions/nba-yahoo/leagues/1/roster?season=2026&x=a%20b"),
+      )
 
       assert.deepStrictEqual(
         python.received.map(({ url, method }) => [url, method]),
-        [["http://127.0.0.1:8000/api/competitions?season=2026&x=a%20b", "GET"]],
+        [["http://127.0.0.1:8000/api/competitions/nba-yahoo/leagues/1/roster?season=2026&x=a%20b", "GET"]],
       )
-    }))
+    }),
+  )
 
   it.effect("reaches the Python app wherever FO_PYTHON_URL says", () =>
     Effect.gen(function* () {
@@ -47,7 +52,8 @@ describe("the gateway", () => {
       })
 
       assert.strictEqual(python.received[0]?.url, "http://python.test:9001/api/settings")
-    }))
+    }),
+  )
 
   it.effect("passes the request's body and headers on, but not those that belong to one connection", () =>
     Effect.gen(function* () {
@@ -67,7 +73,8 @@ describe("the gateway", () => {
       assert.strictEqual(seen?.headers.get("content-type"), "application/json")
       assert.strictEqual(seen?.headers.get("x-trace"), "abc")
       assert.isNull(seen?.headers.get("connection") ?? null)
-    }))
+    }),
+  )
 
   it.effect("answers with the Python app's status, headers and body, its failures included", () =>
     Effect.gen(function* () {
@@ -81,7 +88,8 @@ describe("the gateway", () => {
       assert.strictEqual(response.headers.get("content-type"), "application/json")
       assert.strictEqual(response.headers.get("x-request-id"), "r1")
       assert.strictEqual(yield* text(response), body)
-    }))
+    }),
+  )
 
   it.effect("drops an encoding fetch has already undone", () =>
     Effect.gen(function* () {
@@ -90,17 +98,22 @@ describe("the gateway", () => {
 
       assert.isNull(response.headers.get("content-encoding"))
       assert.strictEqual(yield* text(response), "plain")
-    }))
+    }),
+  )
 
   it.effect("hands a redirect back to the browser rather than following it", () =>
     Effect.gen(function* () {
       const python = upstream(ok("", { status: 307, headers: { location: "/api/elsewhere" } }))
-      const response = yield* send(python.fetch, new Request("http://gateway.test/api/platforms/yahoo/login"))
+      const response = yield* send(
+        python.fetch,
+        new Request("http://gateway.test/api/competitions/nba-yahoo/leagues/1/week"),
+      )
 
       assert.strictEqual(python.received[0]?.redirect, "manual")
       assert.strictEqual(response.status, 307)
       assert.strictEqual(response.headers.get("location"), "/api/elsewhere")
-    }))
+    }),
+  )
 
   it.effect("tells the client the Python app is down in the same body every failure has", () =>
     Effect.gen(function* () {
@@ -110,7 +123,8 @@ describe("the gateway", () => {
       assert.strictEqual(response.status, 503)
       assert.strictEqual(body.code, "platform_unavailable")
       assert.strictEqual(body.remedy?.action, "retry")
-    }))
+    }),
+  )
 
   it.effect("refuses a method no route could answer, without asking the Python app", () =>
     Effect.gen(function* () {
@@ -121,7 +135,8 @@ describe("the gateway", () => {
       assert.strictEqual(response.status, 405)
       assert.strictEqual(body.code, "not_found")
       assert.strictEqual(python.received.length, 0)
-    }))
+    }),
+  )
 
   it("reads the path and query from an absolute URL or a bare path alike", () => {
     assert.strictEqual(pathAndQuery("http://host:1/api/a?b=1"), "/api/a?b=1")
