@@ -22,11 +22,13 @@ from support.nfl import (
     proj,
     sched,
 )
+from support.nfl_backups import playoff_week
 from support.stores import FakeProjectionLog
 from support.summary import mine
 
+from thefrontoffice.adapters.outbound.competitions.nfl import actions
 from thefrontoffice.adapters.outbound.competitions.nfl.sleeper import SleeperNFLProvider
-from thefrontoffice.adapters.outbound.competitions.nfl.sleeper.provider import EASTERN
+from thefrontoffice.adapters.outbound.competitions.nfl.sleeper.provider import EASTERN, termed
 from thefrontoffice.adapters.outbound.competitions.nfl.views import GONE
 from thefrontoffice.adapters.outbound.platforms.espn.errors import ESPNAPIError
 from thefrontoffice.adapters.outbound.platforms.espn.types import ScoreboardGame, Standing
@@ -49,7 +51,7 @@ from thefrontoffice.domain.errors import (
     PlayerNotFoundError,
     TeamNotFoundError,
 )
-from thefrontoffice.domain.models import PlayerQuery, Summary
+from thefrontoffice.domain.models import Action, PlayerQuery, Summary
 
 # ── leagues ─────────────────────────────────────────────────────────────
 
@@ -1530,3 +1532,16 @@ def test_the_schedule_grid_marks_each_weeks_fantasy_opponent_from_the_leagues_sc
 
     assert facing["7"] != ""
     assert facing["6"] == ""
+
+
+def test_in_the_playoffs_a_pickup_is_kept_or_streamed_on_the_weeks_left_against_the_drop_named() -> None:
+    """Week 15 of a redraft final in 17: the pickup's 6.0 a week to it against Black's, the drop, over the same weeks."""
+    pickup = proj("wr9", "Keenan Allen", "WR", 6.0, team="LAC", opp="KC")
+    state = playoff_week(pickup)
+    add = Action(kind="waiver", urgency="soon", title="Pick up Keenan Allen", reason="", player_id="wr9", drop="black")
+
+    found = termed(state, actions.Item("upgrade", add))
+
+    assert found.pickup == "keeper"
+    assert (state.playoffs, state.last_week) == (True, 17)
+    assert all(part in found.reason for part in ("through week 17", "Black's", "(the drop)"))

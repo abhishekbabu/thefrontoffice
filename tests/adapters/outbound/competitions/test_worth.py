@@ -8,6 +8,7 @@ from thefrontoffice.adapters.outbound.competitions.worth import (
     USAGE_SWING,
     blend,
     call,
+    form_share,
     settled,
     sustained,
     usage,
@@ -58,6 +59,13 @@ def test_games_in_a_new_role_count_by_how_many_there_are() -> None:
 
 def test_a_form_call_weighs_form_three_to_one_against_the_outlook() -> None:
     assert call(4.0, 12.0) == pytest.approx(CALL_FORM * 4.0 + (1 - CALL_FORM) * 12.0) == pytest.approx(6.0)
+
+
+def test_a_form_call_over_fewer_games_than_its_window_leans_on_the_outlook_in_proportion() -> None:
+    assert form_share(4, 4) == form_share(6, 4) == CALL_FORM
+    assert form_share(1, 4) == pytest.approx(CALL_FORM / 4)
+    assert form_share(0, 4) == form_share(3, 0) == 0.0
+    assert call(2.0, 12.0, form_share(1, 4)) > call(2.0, 12.0)
 
 
 def test_a_run_under_a_share_below_one_holds_without_its_worst_game_on_average_and_in_all_but_the_spare() -> None:

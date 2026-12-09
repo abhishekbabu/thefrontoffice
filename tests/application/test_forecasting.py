@@ -17,6 +17,7 @@ from thefrontoffice.application.forecasting import (
     ForecastEngine,
     calibrate,
     categories,
+    losing,
     pickup_chances,
     ranked,
     score_ranges,
@@ -34,6 +35,7 @@ from thefrontoffice.domain.models import (
     ScoredCategory,
     ScoreRange,
     StatLines,
+    stream,
 )
 
 
@@ -735,3 +737,47 @@ def test_a_call_the_competition_made_already_stands() -> None:
     [row] = _behind(swap, into=outcome("x", 30))
 
     assert row.ranges is not None and row.ranges.category == "3PTM"
+
+
+# ── a move priced at a loss ─────────────────────────────────────────────
+
+LOSS = LineupMove(key="x>w", title="Start X over W", out=("w",), into=(outcome("x", 0),))
+"""Starting X, a sure nought, over W: always a lower chance of winning."""
+
+KEEPER = Action(
+    kind="waiver",
+    urgency="soon",
+    title="Pick up X, bench W",
+    reason="Keeper: 6.7 pts a game for the rest of the season against D's 4.7 (the drop), his own role. Form call.",
+    key="slump:w",
+    player_id="x",
+    replaces="w",
+    drop="d",
+    pickup="keeper",
+)
+
+
+def test_a_start_priced_at_a_loss_is_left_off_the_list() -> None:
+    actions = _attached(SWAP.model_copy(update={"player_id": "x"}), DEADLINE, moves=(LOSS,))
+
+    assert [a.key for a in actions] == [DEADLINE.key]
+
+
+def test_a_streamer_add_priced_at_a_loss_is_left_off_the_list() -> None:
+    assert _attached(KEEPER.model_copy(update={"pickup": "streamer"}), moves=(LOSS,)) == []
+
+
+def test_a_keeper_add_priced_at_a_loss_is_kept_as_depth_starting_nobody_and_never_the_inbox_add() -> None:
+    [depth] = _attached(KEEPER, moves=(LOSS,))
+
+    assert (depth.player_id, depth.replaces, depth.drop, depth.pickup) == ("x", "", "d", "keeper")
+    assert depth.urgency == "later" and depth.win_change is None and depth.key != KEEPER.key
+    assert depth.title.startswith("Add X") and "W" in depth.title
+    assert depth.reason.startswith(KEEPER.reason.split(". ")[0])
+    assert stream([depth], frozenset) is None
+
+
+def test_only_a_loss_beyond_the_noise_counts() -> None:
+    assert not losing(SWAP.model_copy(update={"win_change": -0.005}))
+    assert losing(SWAP.model_copy(update={"win_change": -0.048}))
+    assert not losing(SWAP)

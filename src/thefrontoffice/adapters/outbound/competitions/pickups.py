@@ -44,25 +44,44 @@ def returning(dependence: RoleDependence | None, today: date) -> RoleTeammate | 
     return None
 
 
+REST_OF_SEASON = "for the rest of the season"
+"""The span a keeper is weighed over by default: every week left of the season."""
+
+
 def term(
-    *, dependence: RoleDependence | None, ahead: float | None, against: float | None, measure: str, today: date
+    *,
+    dependence: RoleDependence | None,
+    ahead: float | None,
+    against: float | None,
+    measure: str,
+    today: date,
+    against_name: str = "",
+    span: str = REST_OF_SEASON,
+    per: str = "a game",
 ) -> Term:
-    """Keeper only where his role is his own and his rest-of-season value a game (`ahead`) holds against the
-    player he costs (`against`, None where he costs nobody); streamer otherwise."""
+    """Keeper only where his role is his own and his value a game over `span` (`ahead`) holds against the player he
+    costs (`against`, None where he costs nobody); streamer otherwise.
+
+    `against_name` names the player he costs — the drop, not whoever he would start over — so the comparison
+    says whose figure it is: '6.7 pts a game for the rest of the season against Black's 4.7 (the drop)'. `span`
+    is the weeks both are read over, `per` the unit of each figure: the weeks your season still counts for, a week
+    at a time, once only those do."""
     mate = returning(dependence, today)
     if mate is not None:
         day = mate.expected_return.day if mate.expected_return else None
         back = f", back {day_month(day)}" if day else ", back now"
         return Term("streamer", f"Streamer: his role is {mate.name}'s{back}.")
     if ahead is None:
-        return Term("streamer", "Streamer: no rest-of-season value to keep him on.")
+        return Term("streamer", f"Streamer: no value {span} to keep him on.")
+    whose = (f"{against_name}'" if against_name.endswith("s") else f"{against_name}'s") + " " if against_name else ""
+    drop = " (the drop)" if against_name else ""
     if against is not None and ahead < against:
         return Term(
             "streamer",
-            f"Streamer: {ahead:.1f} {measure} a game for the rest of the season, under {against:.1f}.",
+            f"Streamer: {ahead:.1f} {measure} {per} {span}, under {whose}{against:.1f}{drop}.",
         )
-    beside = f" against {against:.1f}" if against is not None else ""
-    return Term("keeper", f"Keeper: {ahead:.1f} {measure} a game for the rest of the season{beside}, his own role.")
+    beside = f" against {whose}{against:.1f}{drop}" if against is not None else ""
+    return Term("keeper", f"Keeper: {ahead:.1f} {measure} {per} {span}{beside}, his own role.")
 
 
 def on_wire(cards: Sequence[PlayerCard], holds: Callable[[str], bool | None], today: date) -> list[PlayerCard]:

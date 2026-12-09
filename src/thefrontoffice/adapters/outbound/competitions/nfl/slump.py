@@ -29,7 +29,7 @@ from thefrontoffice.adapters.outbound.competitions.nfl.news import QB_CHANGE
 from thefrontoffice.adapters.outbound.competitions.nfl.starters import DEPTH_CHART
 from thefrontoffice.adapters.outbound.competitions.nfl.week import Week
 from thefrontoffice.adapters.outbound.competitions.nfl.worth import plays, usage
-from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL, call, sustained
+from thefrontoffice.adapters.outbound.competitions.worth import SLUMP_LABEL, call, form_share, sustained
 
 QB_CHANGE_LABEL = "QB change"
 """What a starter in trouble is called wherever he is shown — the drawer, a roster row's note, a model's player
@@ -124,6 +124,8 @@ class Slump:
     qb: QBChange | None = None
     since_form: float | None = None
     """His points a game since his new quarterback's first start, where he has played since."""
+    since_games: int = 0
+    """The games `since_form` is read over: one is an afternoon, which a form call does not act on (`SINCE_FEWEST`)."""
 
     @property
     def label(self) -> str:
@@ -152,7 +154,11 @@ class Slump:
         """'4.95/g L4 vs 11.90 proj those weeks · 3.4 yds/tgt, was 5.9 (collapsed) · usage down: snaps 79%, was 91%;
         tgt share 22%, was 21% · QB Jones→Leonard since week 11'."""
         if not self.short_of and self.qb is not None:
-            since = f" · {self.since_form:.2f}/g since" if self.since_form is not None else ""
+            since = (
+                f" · {self.since_form:.2f}/g in {self.since_games} game{'s' if self.since_games != 1 else ''} since"
+                if self.since_form is not None
+                else ""
+            )
             return self.qb.short() + since
         parts = [f"{self.recent:.2f}/g L{self.games} vs {self.projected:.2f} proj {self.basis}"]
         if (rate := self.efficiency) is not None:
@@ -216,6 +222,7 @@ def slump(state: Week, player: Projection) -> Slump | None:
         rushing=_mean_change("rushing", window, earlier, lambda game: game.rushing_yards) if quarterback else None,
         qb=qb,
         since_form=recent(state, player.player_id, qb.since) if qb is not None and qb.since is not None else None,
+        since_games=since_games(state, player.player_id, qb.since) if qb is not None and qb.since is not None else 0,
     )
 
 
@@ -336,23 +343,54 @@ CALL_BY = 2.0
 """Points a form call must favour the player coming in by: under it the two are a coin flip, and a hunch is no move."""
 
 
-def called(state: Week, player: Projection, since: int | None = None) -> float | None:
+SINCE_FEWEST = FEWEST
+"""Games under his new quarterback a form call needs before it reads him on them alone, the same sample a slump
+needs: one game after a change is one afternoon, and the projection already reads the change. Short of it, a
+starter flagged only for the change (`Slump.short_of` false) is left to his projection — no call — and one whose
+games also fell short is read over his usual window instead."""
+
+ROLE_HELD = 0.5
+"""The part of form's share a call keeps for a starter whose role held (`Slump.usage_holds`) and whose efficiency
+did not collapse, over fewer games than `SLUMP_GAMES`: the same snaps and target share on a few quiet afternoons is
+variance, which the role outlasts, so the projection carries more of the call."""
+
+
+def called(state: Week, player: Projection, sunk: Slump | None = None) -> float | None:
     """What a form call weighs him by (`worth.call`): his points a game over his last `SLUMP_GAMES` played — or his
-    games from week `since`, where his quarterback changed then — against his projection, times his `usage` and
-    his `matchup_factor`. None with too few games to read form from, or no game this week."""
-    form = recent(state, player.player_id, since)
-    if form is None or not plays(state, player):
+    games since his new quarterback's first start, where `sunk` says it changed and he has `SINCE_FEWEST` of them —
+    blended with his projection by `worth.form_share` of the games read (less, by `ROLE_HELD`, where his role held
+    through a short sample), times his `usage` and his `matchup_factor`. None with too few games to read form from,
+    a quarterback change too new to read with nothing else wrong, or no game this week."""
+    if not plays(state, player):
         return None
-    blended = call(form, player.points)
+    played = state.evidence.appearances.get(player.player_id, ())
+    games = [game.points for game in played[-SLUMP_GAMES:]]
+    if sunk is not None and (since := sunk.since) is not None:
+        after = [game.points for game in played if game.week >= since]
+        if len(after) >= SINCE_FEWEST:
+            games = after
+        elif not sunk.short_of:
+            return None
+    if len(games) < MIN_GAMES_FOR_AVERAGE:
+        return None
+    share = form_share(len(games), SLUMP_GAMES)
+    if sunk is not None and len(games) < SLUMP_GAMES and sunk.usage_holds and not sunk.collapsed:
+        share *= ROLE_HELD
+    blended = call(sum(games) / len(games), player.points, share)
     return blended * usage(state, player.player_id) * matchup_factor(state.evidence.matchup(player))
 
 
 def recent(state: Week, player_id: str, since: int | None = None) -> float | None:
-    """His points a game over his last `SLUMP_GAMES` played, as a form call reads them — or over his games from
-    week `since`, however few; None with too few, or none since."""
+    """His points a game over his last `SLUMP_GAMES` played — or over his games from week `since`, however few
+    (`since_games` says how many); None with too few, or none since."""
     played = state.evidence.appearances.get(player_id, ())
     if since is not None:
         games = [game.points for game in played if game.week >= since]
         return sum(games) / len(games) if games else None
     games = [game.points for game in played[-SLUMP_GAMES:]]
     return sum(games) / len(games) if len(games) >= MIN_GAMES_FOR_AVERAGE else None
+
+
+def since_games(state: Week, player_id: str, since: int) -> int:
+    """His games played from week `since` on: the sample `recent` read since a quarterback change."""
+    return sum(1 for game in state.evidence.appearances.get(player_id, ()) if game.week >= since)

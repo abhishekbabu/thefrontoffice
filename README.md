@@ -213,7 +213,11 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   Sleeper's: a drop's clear days, or the league's next waiver day for a player whose
   game has kicked off. Every add is a Streamer or a Keeper, its reason first: a
   keeper's role is his own, not an injured starter's due back within three weeks, and
-  his value a game over the weeks left holds against the player he costs. Each Free
+  his value a game over the weeks left (in the playoffs, a week through the last you are alive for) holds against
+  the drop, named. A move the forecast prices at −1% to win or worse is never listed, nor AGREEd by the judge (which
+  reads each item's odds); a keeper add it would start becomes "Add X, keep starting Y" for later. An NFL form call
+  needs 3 games under a new quarterback, its form share shrinks with fewer than 4 games and halves where his role
+  held. Each Free
   agents row carries the same marks and claim window.
   Star a free agent in his drawer or his row to watch him: once a teammate his role hangs on is
   out and nobody holds him, the to-do list names him as a streamer add (12 a league).

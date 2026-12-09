@@ -7,10 +7,12 @@ the whole prompt.
 
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from thefrontoffice.application import briefing
 from thefrontoffice.application.answers import Answers, is_current, scope
+from thefrontoffice.application.forecasting import ForecastEngine, losing, priced
 from thefrontoffice.application.formats import ScoutAnswer, VerdictAnswer
 from thefrontoffice.domain.errors import FrontOfficeError
 from thefrontoffice.domain.models import (
@@ -38,6 +40,7 @@ class ScoutEngine:
         key: str,
         ai: AnalysisModel,
         answers: AnswerStore,
+        forecast: ForecastEngine | None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
         """Every collaborator is a port, and every one is supplied.
@@ -46,8 +49,11 @@ class ScoutEngine:
         vendor from the application layer, which is the dependency this layer
         exists to avoid. `wiring.Wiring` does the wiring; `key` is the
         competition's registry key, which its judgments are kept under.
+        `forecast` prices each to-do item for the model (`priced_context`), None for a competition that cannot be
+        simulated.
         """
         self.provider = provider
+        self.forecast = forecast
         self.key = key
         self.ai = ai
         self.clock = clock
@@ -68,7 +74,7 @@ class ScoutEngine:
             return None
         judgment = Judgment.model_validate(kept.model_dump())
         try:
-            context = self.provider.build_context(league_id)
+            context = self._context(league_id)
         except FrontOfficeError as e:
             logger.warning(f"{self.key}: showing the kept judgment unchecked, the week would not load: {e}")
             return judgment
@@ -87,7 +93,7 @@ class ScoutEngine:
         What the week's Judge asks for: its questions go to the row they are
         about, not to a chat about the whole report.
         """
-        return self._judge(league_id, self.provider.build_context(league_id))
+        return self._judge(league_id, self._context(league_id))
 
     def start_analysis(self, league_id: str) -> tuple[ScoutReport, ChatSession]:
         """Produce a validated report and open a chat seeded with it.
@@ -96,7 +102,7 @@ class ScoutEngine:
             FrontOfficeError: the platform failed, or the model returned an
                 unusable report.
         """
-        context = self.provider.build_context(league_id)
+        context = self._context(league_id)
         report = self._judge(league_id, context)
 
         brief = briefing.of_report(context, report)
@@ -108,6 +114,19 @@ class ScoutEngine:
             ]
         )
         return report, chat
+
+    def _context(self, league_id: str) -> CompetitionContext:
+        """The provider's context, each to-do item priced by the week's forecast where there is one
+        (`priced_context`); unpriced where the forecast fails, as the week's page then shows it."""
+        context = self.provider.build_context(league_id)
+        if self.forecast is None:
+            return context
+        try:
+            found = self.forecast.forecast(league_id)
+        except FrontOfficeError as e:
+            logger.warning(f"{self.key}: judging the to-do list unpriced, the forecast failed: {e}")
+            return context
+        return context if found is None else priced_context(context, priced(context.tasks, *found))
 
     def _judge(self, league_id: str, context: CompetitionContext) -> ScoutReport:
         """The model's report on the week's prompt, or the kept one where nothing it read has changed."""
@@ -124,7 +143,8 @@ class ScoutEngine:
         # the page however the answer reads.
         verdicts = self._verdicts(answer.verdicts, len(tasks))
         judged = [
-            task.model_copy(update={"verdict": verdicts.get(task_id(i))}) for i, task in enumerate(tasks, start=1)
+            task.model_copy(update={"verdict": overruled(task, verdicts.get(task_id(i)))})
+            for i, task in enumerate(tasks, start=1)
         ]
         return ScoutReport(
             situation=answer.situation,
@@ -159,6 +179,35 @@ class ScoutEngine:
         if len(kept) < count:
             logger.info(f"{self.key}: the model judged {len(kept)} of {count} to-do items")
         return kept
+
+
+def priced_context(context: CompetitionContext, tasks: list[Action]) -> CompetitionContext:
+    """`context` with its to-do items as `tasks` — the same items, in the same order, each with what it does to the
+    chance of winning — and the prompt told those odds, by item id, so the model can disagree with a move the
+    simulation prices at a loss rather than AGREE with the reason alone."""
+    lines = [
+        f"- {task_id(i)} {task.title}: {task.win_change:+.1%} to win" + (" (a loss)" if losing(task) else "")
+        for i, task in enumerate(tasks, start=1)
+        if task.win_change is not None
+    ]
+    if not lines:
+        return replace(context, tasks=tasks)
+    odds = (
+        "\n\nWIN ODDS — the engine's simulation of this week, for each TO DO item it played. These are the engine's "
+        "figures and stand whatever the reason says: never AGREE to an item priced at a loss.\n" + "\n".join(lines)
+    )
+    return replace(context, tasks=tasks, prompt=context.prompt + odds)
+
+
+def overruled(task: Action, verdict: TaskVerdict | None) -> TaskVerdict | None:
+    """`verdict`, unless it AGREEs to a move the engine prices at a loss (`losing`): then OVERRULE, by the engine's
+    own figure. The odds are the engine's, as every headline figure is; the model judges, it does not outvote them."""
+    if verdict is None or verdict.decision != "AGREE" or not losing(task):
+        return verdict
+    change = task.win_change or 0.0
+    return verdict.model_copy(
+        update={"decision": "OVERRULE", "reason": f"The week's odds price it at {change:+.1%} to win."}
+    )
 
 
 REJUDGE_AFTER = timedelta(hours=12)
@@ -289,7 +338,9 @@ def with_verdicts(actions: list[Action], judged: Remembered[ScoutReport] | None)
         return actions
     then = {task.key: task for task in judged.answer.tasks if task.key and task.verdict is not None}
     return [
-        action.model_copy(update={"verdict": earlier.verdict, "stale": earlier.fingerprint != action.fingerprint})
+        action.model_copy(
+            update={"verdict": overruled(action, earlier.verdict), "stale": earlier.fingerprint != action.fingerprint}
+        )
         if (earlier := then.get(action.key)) is not None
         else action
         for action in actions
