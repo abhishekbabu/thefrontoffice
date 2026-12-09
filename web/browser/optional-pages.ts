@@ -4,7 +4,7 @@
  * player names, many rows. What the page sweep (`sweep.browser.test.ts`)
  * holds each to, as a real league's worst week would draw it.
  */
-import type { paths } from "@/lib/schema";
+import type { Accuracy, BuildPlan, CategoryProfile, PlayoffRace, SeasonLuck, UsageTrends } from "@fo/domain";
 import type { MovePlan } from "@/lib/queries/planner";
 import { moveOf, stepOf } from "@/test/plans";
 import { race, raceTeam, scenario } from "@/test/race";
@@ -12,14 +12,7 @@ import { absence, bench, injuries, luck, team } from "@/test/season";
 import { share, trendOf } from "@/test/trends";
 import { role } from "@/test/players";
 
-/** What a GET of `path` answers. */
-type Answer<P extends keyof paths> = paths[P] extends { get: { responses: { 200: { content: { "application/json": infer T } } } } }
-  ? T
-  : never;
-
-const AT = "/api/competitions/nba-yahoo/leagues/D1";
-
-type Route = "/api/competitions/{key}/leagues/{league_id}";
+const AT = "/api/competitions/nba/platforms/yahoo/leagues/D1";
 
 const LONG_NAMES = [
   "Shai Gilgeous-Alexander",
@@ -61,7 +54,7 @@ const STATUSES = ["clinched", "clinched", "live", "live", "open", "open", "live"
 const LINES = { clinched: "Can't miss", eliminated: "Can't make it", open: "Open" } as const;
 
 /** The last week of a twelve-team race, the live lines long enough to be cut. */
-const RACE: Answer<`${Route}/race`> = race({
+const RACE: PlayoffRace = race({
   final: true,
   teams: TEAM_NAMES.map((name, i) => {
     const status = STATUSES[i]!;
@@ -83,7 +76,7 @@ const RACE: Answer<`${Route}/race`> = race({
 });
 
 /** A season of fourteen weeks in a twelve-team league, every manager's luck, ten benched starts and their cost. */
-const LUCK: Answer<`${Route}/luck`> = luck({
+const LUCK: SeasonLuck = luck({
   weeks: 14,
   through: 14,
   teams: TEAM_NAMES.map((name, i) =>
@@ -108,7 +101,7 @@ const LUCK: Answer<`${Route}/luck`> = luck({
 });
 
 /** The build the roster fits, every punt it might take, and fourteen weeks of every category's result. */
-const BUILD: Answer<`${Route}/build`> = {
+const BUILD: BuildPlan = {
   categories: CATEGORIES,
   build: { punted: [] },
   fits: CATEGORIES.slice(0, 6).map((category, i) => ({ punted: i ? [category, CATEGORIES[(i + 3) % 9]!] : [category], wins: 6.2 - i * 0.3, kept: 8 - i, rate: 0.69 - i * 0.02 })),
@@ -116,7 +109,7 @@ const BUILD: Answer<`${Route}/build`> = {
   changes: [],
 };
 
-const PROFILE: Answer<`${Route}/season/profile`> = {
+const PROFILE: CategoryProfile = {
   weeks: WEEKS.map((week) => ({
     week,
     label: `Week ${week}`,
@@ -126,7 +119,7 @@ const PROFILE: Answer<`${Route}/season/profile`> = {
 };
 
 /** Every forecast graded, its buckets, and twenty-five calls under long titles. */
-const ACCURACY: Answer<`${Route}/accuracy`> = {
+const ACCURACY: Accuracy = {
   since: "2026-10-21T18:00:00Z",
   weeks: {
     matchups: 168,
@@ -189,7 +182,7 @@ const PLAN: MovePlan = {
 };
 
 /** Thirty players moving, long names first, with reasons, breakouts and new starters among them. */
-const TRENDS: Answer<`${Route}/players/trends`> = {
+const TRENDS: UsageTrends = {
   recent: "last 5 games",
   season: "season",
   watchable: true,
@@ -211,12 +204,12 @@ const TRENDS: Answer<`${Route}/players/trends`> = {
 
 /** The optional pages' answers, by path. */
 export const OPTIONAL_ANSWERS = {
-  [`${AT}/luck`]: LUCK,
-  [`${AT}/race`]: RACE,
+  [`${AT}/season/luck`]: LUCK,
+  [`${AT}/season/race`]: RACE,
   [`${AT}/build`]: BUILD,
-  [`${AT}/build/buy`]: { buys: [] },
+  [`${AT}/build/buys`]: { buys: [] },
   [`${AT}/season/profile`]: PROFILE,
   [`${AT}/accuracy`]: ACCURACY,
-  [`${AT}/planner`]: PLAN,
+  [`${AT}/moves/suggested`]: PLAN,
   [`${AT}/players/trends`]: TRENDS,
 };

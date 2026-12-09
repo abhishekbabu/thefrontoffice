@@ -2,11 +2,11 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { BestTrade, BestTradeEvents, gain } from "@/components/league/best-trade";
 import type { TradeIdea, Trades } from "@/lib/types";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const idea: TradeIdea = {
   team_id: "2",

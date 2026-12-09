@@ -2,13 +2,13 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { LeagueHeader } from "@/components/league/page-header";
 import { GetWeek } from "@/lib/queries/week";
 import type { League } from "@/lib/types";
 import { competitionOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nba-yahoo", refreshes: true });
 const league: League = { league_id: "478.l.1", name: "GM 3", detail: "", url: "", public: false };
@@ -30,7 +30,7 @@ describe("LeagueHeader", () => {
         const asked: string[] = [];
 
         server.use(
-          http.post("*/refresh", ({ request }) => {
+          http.delete("*/cache", ({ request }) => {
             asked.push(new URL(request.url).pathname);
 
             return HttpResponse.json({ dropped: 4 });
@@ -41,7 +41,7 @@ describe("LeagueHeader", () => {
 
         yield* play.click(refresh);
 
-        assert.deepStrictEqual(asked, ["/api/competitions/nba-yahoo/leagues/478.l.1/refresh"]);
+        assert.deepStrictEqual(asked, ["/api/competitions/nba/platforms/yahoo/leagues/478.l.1/cache"]);
       }),
     );
 
@@ -50,7 +50,7 @@ describe("LeagueHeader", () => {
         let weeks = 0;
 
         server.use(
-          http.post("*/refresh", () => HttpResponse.json({ dropped: 4 })),
+          http.delete("*/cache", () => HttpResponse.json({ dropped: 4 })),
           http.get("*/week", () => {
             weeks++;
 
@@ -72,8 +72,8 @@ describe("LeagueHeader", () => {
     it.effect("says why a refresh failed in its own name", () =>
       Effect.gen(function* () {
         server.use(
-          http.post("*/refresh", () =>
-            HttpResponse.json({ detail: "Could not drop cached reads.", code: "error", remedy: null }, { status: 500 }),
+          http.delete("*/cache", () =>
+            HttpResponse.json({ detail: "Could not drop cached reads.", code: "cache_unwritable", remedy: null }, { status: 500 }),
           ),
         );
 

@@ -2,11 +2,11 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { RemedyAction } from "@/components/ui/error-note";
 import type { Remedy } from "@/lib/types";
 import { page, showing } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const RENEW: Remedy = { action: "renew", label: "Refresh from Ardia", platform: "yahoo", url: "", command: "" };
 const BUTTON = HtmlLocator.role("button", { name: "Refresh from Ardia" });
@@ -17,7 +17,7 @@ const renewing = (answer: () => Response) =>
     const asked: string[] = [];
 
     server.use(
-      http.post("*/api/platforms/:platform/session/refresh", ({ params }) => {
+      http.post("*/api/platforms/:platform/session", ({ params }) => {
         asked.push(String(params["platform"]));
 
         return answer();

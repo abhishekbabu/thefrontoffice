@@ -9,41 +9,17 @@ import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { IconButton } from "@/components/ui/controls/icon-button";
-import createClient from "openapi-fetch";
-import { ApiError, failure } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { ListLeagues } from "@/lib/queries/app";
 import { fetching, tags, type Answer } from "@/lib/queries/cache";
-import type { paths } from "@/lib/schema";
-import type { ErrorBody } from "@/lib/types";
 import { wire } from "@/lib/wire";
 
-/**
- * The platform sync's two calls, kept beside the one control that makes them rather than in `api`: the banner loads
- * after the first paint, and so do these. Their own client for the same reason; `fetch` is looked up on each call,
- * so a test's interceptor reaches it.
- */
-const client = createClient<paths>({ fetch: (request) => globalThis.fetch(request) });
-
-/** Whether a failure's body is the server's own, which says what went wrong in words. */
-function isErrorBody(body: unknown): body is ErrorBody {
-  return typeof body === "object" && body !== null && "detail" in body && "code" in body;
-}
-
-/** The answer a call came back with, or the failure it carried, thrown. */
-async function settle<T>(pending: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await pending;
-
-  if (!response.ok || data === undefined) throw failure(isErrorBody(error) ? error : null, `${response.status} ${response.statusText}`);
-
-  return data;
-}
-
+/** The platform sync's two calls. */
 const sync = {
   /** Fetch again what a platform holds stale, of one league or every one where `league` is empty; answers at once. */
-  start: (platform: string, league: string) =>
-    settle(client.POST("/api/platforms/{platform}/sync", { params: { path: { platform }, query: { league } } })),
+  start: api.startSync,
   /** How the last sync asked of a platform went: running, done, or failed and why. */
-  run: (platform: string) => settle(client.GET("/api/platforms/{platform}/sync", { params: { path: { platform } } })),
+  run: api.syncRun,
 };
 
 /**

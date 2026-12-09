@@ -3,12 +3,12 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { App } from "@/App";
 import { AppRoute } from "@/lib/route";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const theme = { mode: "light", followsSystem: false } as const;
 
@@ -79,7 +79,7 @@ describe("first load", () => {
 
             return HttpResponse.json([competitionOf({ key: "nba-yahoo", sport: "basketball" })]);
           }),
-          http.get("/api/competitions/nba-yahoo/leagues", () => {
+          http.get("/api/competitions/nba/platforms/yahoo/leagues", () => {
             asked();
 
             return HttpResponse.json([leagueOf("478.l.1")]);
@@ -113,7 +113,7 @@ describe("the address", () => {
             http.get("/api/competitions", () =>
               HttpResponse.json([competitionOf({ key: "nba-yahoo", sport: "basketball" })]),
             ),
-            http.get("/api/competitions/nba-yahoo/leagues", () => HttpResponse.json([leagueOf("478.l.1")])),
+            http.get("/api/competitions/nba/platforms/yahoo/leagues", () => HttpResponse.json([leagueOf("478.l.1")])),
             http.get("/api/capabilities", () => HttpResponse.json({ ai: false, limits: { judged: 10 } })),
             // The page itself, which this test does not read.
             http.get("*", () => new HttpResponse(null, { status: 404 })),

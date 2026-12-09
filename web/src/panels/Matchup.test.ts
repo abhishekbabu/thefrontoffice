@@ -3,14 +3,14 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { TestHost } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { Action, Side, Summary } from "@/lib/types";
 import { JudgedAt, MatchupPanel, undated } from "@/panels/Matchup";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
 import { actionOf } from "@/test/actions";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 import { trendOf } from "@/test/trends";
 
 const summary = (extra: Partial<Summary>): Summary => ({
@@ -32,7 +32,7 @@ const summary = (extra: Partial<Summary>): Summary => ({
 });
 
 describe("judging again on arrival", () => {
-  const competition = competitionOf({ key: "nfl" });
+  const competition = competitionOf({ key: "nfl-sleeper" });
 
   /** A model configured, a week with a to-do list, and a kept judgment the server says is due; counts the judgments asked for. */
   function answering({
@@ -80,7 +80,7 @@ describe("judging again on arrival", () => {
 
         yield* TestHost.settle;
 
-        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/leagues/L1/judgment"]);
+        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/platforms/sleeper/leagues/L1/judgment"]);
 
         yield* play.expect(HtmlLocator.role("button", { name: "Judge again" })).toExist();
       }),
@@ -96,8 +96,8 @@ describe("judging again on arrival", () => {
         yield* TestHost.settle;
 
         assert.deepStrictEqual(judgments, [
-          "/api/competitions/nfl/leagues/L1/judgment",
-          "/api/competitions/nfl/leagues/L2/judgment",
+          "/api/competitions/nfl/platforms/sleeper/leagues/L1/judgment",
+          "/api/competitions/nfl/platforms/sleeper/leagues/L2/judgment",
         ]);
       }),
     );
@@ -131,7 +131,7 @@ describe("judging again on arrival", () => {
 
         yield* TestHost.settle;
 
-        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/leagues/L1/judgment"]);
+        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/platforms/sleeper/leagues/L1/judgment"]);
 
         assert.notInclude(play.root.text(), "Old Suggestion");
 
@@ -150,7 +150,7 @@ describe("judging again on arrival", () => {
 
         yield* TestHost.settle;
 
-        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/leagues/L1/judgment"]);
+        assert.deepStrictEqual(judgments, ["/api/competitions/nfl/platforms/sleeper/leagues/L1/judgment"]);
       }),
     );
   });
@@ -252,8 +252,8 @@ describe("a week a day at a time", () => {
           ),
           // The week just played, read for its one-line result above the week being played.
           http.get("*/weeks/5", () => HttpResponse.json(summary({ window: "Week 5" }))),
-          http.get("*/weeks/6/day", ({ request }) => {
-            const on = new URL(request.url).searchParams.get("day") ?? "2026-11-24";
+          http.get("*/weeks/6/days/:day", ({ params }) => {
+            const on = params["day"] === "default" ? "2026-11-24" : String(params["day"]);
 
             asked.push(on);
 

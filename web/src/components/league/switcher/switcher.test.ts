@@ -2,13 +2,13 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { LeagueSwitcher } from "@/components/league/switcher/switcher";
 import type { Inbox } from "@/lib/queries/inbox";
 import type { League } from "@/lib/types";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const NBA = competitionOf({ key: "nba-yahoo", label: "NBA (Yahoo)", finds_trades: true });
 const FPL = competitionOf({ key: "premier-league-fpl", label: "FPL" });
@@ -48,8 +48,8 @@ const INBOX: Inbox = {
 const opened = Effect.gen(function* () {
   server.use(
     http.get("*/api/competitions", () => HttpResponse.json([NBA, FPL, BLOCKED])),
-    http.get("*/api/competitions/nba-yahoo/leagues", () => HttpResponse.json([GM3, OTHER])),
-    http.get("*/api/competitions/premier-league-fpl/leagues", () => HttpResponse.json([HOOD])),
+    http.get("*/api/competitions/nba/platforms/yahoo/leagues", () => HttpResponse.json([GM3, OTHER])),
+    http.get("*/api/competitions/premier-league/platforms/fpl/leagues", () => HttpResponse.json([HOOD])),
     http.get("*/api/inbox", () => HttpResponse.json(INBOX)),
   );
 

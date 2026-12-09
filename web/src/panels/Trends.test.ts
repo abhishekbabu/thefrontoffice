@@ -1,22 +1,20 @@
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import { TrendsPanel } from "@/panels/Trends";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
-import type { components } from "@/lib/schema";
+import { http, server } from "@/test/server";
+import type { RoleDependence, UsageTrends } from "@fo/domain";
 import { trendOf } from "@/test/trends";
 
 const AT = "/nba-yahoo/L1/trends";
 
 const TRENDING = competitionOf({ key: "nba-yahoo", reads_trends: true });
 
-type UsageTrends = components["schemas"]["UsageTrends"];
-
-const ROLE: components["schemas"]["RoleDependence"] = {
+const ROLE: RoleDependence = {
   direction: "boosted",
   teammates: [{ name: "Tyler Herro", player_id: "", position: "SG", status: "O", expected_return: null }],
   back: false,

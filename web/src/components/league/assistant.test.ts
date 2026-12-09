@@ -4,7 +4,7 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { Assistant } from "@/components/league/assistant";
 import { AssistantProvider, AssistantProviderMessage } from "@/components/league/assistant-provider";
 import type { Route } from "@/lib/route";
@@ -12,7 +12,7 @@ import type { Competition, League, Subject, Turn } from "@/lib/types";
 import { wire } from "@/lib/wire";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper" });
 const league: League = { league_id: "900", name: "Dynasty", detail: "", url: "", public: false };
@@ -31,7 +31,7 @@ function conversations() {
 
       return HttpResponse.json({ chat_id: `chat-${state.opened}` });
     }),
-    http.get("*/chats/:id", () => HttpResponse.json(state.turns)),
+    http.get("*/chats/:id/turns", () => HttpResponse.json(state.turns)),
     http.post("*/chats/:id/turns", async ({ request }) => {
       // SAFETY: the assistant POSTs a turn as `{ message, on_screen }`.
       const { message, on_screen } = (await request.json()) as {

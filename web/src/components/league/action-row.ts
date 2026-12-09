@@ -71,7 +71,7 @@ export function Row<M, C extends View.Children<M> = [], D extends View.Children<
     ranges?: Action["ranges"] | undefined;
     evidence?: Action["evidence"] | undefined;
     /** Who the move brings in and takes out, compared figure by figure; empty where it moves one player. */
-    players?: MovePlayer[] | undefined;
+    players?: readonly MovePlayer[] | undefined;
     /** Inside the row, under its reason: the best trade on offer. */
     detail?: D | undefined;
     open?: M | undefined;

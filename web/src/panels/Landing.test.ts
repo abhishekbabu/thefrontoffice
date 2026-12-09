@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { LeagueBrief } from "@/components/league/inbox/sections";
 import type { Inbox, InboxItem } from "@/lib/queries/inbox";
 import type { League } from "@/lib/types";
@@ -10,7 +10,7 @@ import { Landing, LandingEvents } from "@/panels/Landing";
 import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 // Only what the landing page reads; the rest of a competition is other pages' business.
 const NFL = competitionOf({ key: "nfl-sleeper", label: "NFL", configured: true, blocked: null });
@@ -50,8 +50,8 @@ const landingWith = (inbox: Partial<Inbox>) =>
 
     server.use(
       http.get("*/api/inbox", () => HttpResponse.json({ items: [], leagues: [WORK], failures: [], ...inbox })),
-      http.post("*/api/pins", async ({ request }) => {
-        pinned = JSON.stringify(await request.json());
+      http.put("*/pin", ({ request }) => {
+        pinned = new URL(request.url).pathname;
 
         return HttpResponse.json({ leagues: [] });
       }),
@@ -180,7 +180,7 @@ describe("the landing page", () => {
 
         yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
-        assert.deepStrictEqual(JSON.parse(pinned()), { key: "nfl-sleeper", league_id: "900", pinned: true });
+        assert.strictEqual(pinned(), "/api/competitions/nfl/platforms/sleeper/leagues/900/pin");
       }),
     );
   });

@@ -154,10 +154,6 @@ web-build: web-install
 lint-web:
     cd web && pnpm lint
 
-# Regenerate the UI's API types from the server's OpenAPI schema
-api-types:
-    cd web && node scripts/api-types.mjs
-
 # Write the Python models' shapes the contract (@fo/api) is held to, after changing a model
 contract-shapes:
     uv run python scripts/openapi.py --shapes
@@ -168,9 +164,6 @@ record-goldens *args:
 
 # Lint and typecheck (one Oxlint pass), test and build the front end — this is what CI runs
 check-web: web-install lint-web
-    # The generated API types must match the server: a model changed in
-    # Python and not regenerated fails here, not as an undefined at runtime.
-    cd web && node scripts/api-types.mjs --check
     cd web && pnpm test
     # Builds because the bundle budget is checked by the build (a Vite plugin)
     # and nothing else. Without this the recipe passes on a change CI then rejects.

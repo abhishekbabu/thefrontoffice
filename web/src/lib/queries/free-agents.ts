@@ -33,7 +33,7 @@ export class GetFreeAgents extends Query.Service<GetFreeAgents>()("api/FreeAgent
 }
 
 /** The filters a page of the wire is asked with beside its order and window. */
-type Filters = Partial<Pick<FreeAgentQuery, "pickup" | "ids">>;
+type Filters = { -readonly [K in "pickup" | "ids"]?: FreeAgentQuery[K] };
 
 /** The add type and the players to keep, as the server takes them: each left out where it keeps everyone. */
 function filters(pickup: string, ids: readonly string[]): Filters {

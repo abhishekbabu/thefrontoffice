@@ -13,7 +13,7 @@ import type { Stat } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** The strip under a page title: where the team stands, before any reading. */
-export function StatStrip<M>(h: Html.H<M>, stats: Stat[]) {
+export function StatStrip<M>(h: Html.H<M>, stats: readonly Stat[]) {
   if (!stats.length) return null;
 
   // A band under the header, so it spans the column like the header does,
@@ -37,7 +37,7 @@ export function StatStrip<M>(h: Html.H<M>, stats: Stat[]) {
  * value in rather than being swapped in a frame, and without rolling digits:
  * the new value is to be read, not watched arriving.
  */
-export function StatCells<M>(h: Html.H<M>, { stats, class: extra }: { stats: Stat[]; class?: string | undefined }) {
+export function StatCells<M>(h: Html.H<M>, { stats, class: extra }: { stats: readonly Stat[]; class?: string | undefined }) {
   return h.div.attr("class", cn("overflow-hidden", extra)).children(
     // A list of terms: each value is read out with what it is.
     h.dl.class("-ml-px flex flex-wrap").children(
@@ -68,7 +68,7 @@ export function StatCells<M>(h: Html.H<M>, { stats, class: extra }: { stats: Sta
  * Parallel answers to one question, on a grid: reading down a column beats
  * hunting along a strip when there are several of the same kind.
  */
-export function StatGrid<M>(h: Html.H<M>, stats: Stat[]) {
+export function StatGrid<M>(h: Html.H<M>, stats: readonly Stat[]) {
   return h.div.class("grid grid-cols-2 gap-x-4 px-4 py-1 sm:grid-cols-4").children(
     stats.map((stat) =>
       h.div
@@ -92,7 +92,7 @@ export function StatGrid<M>(h: Html.H<M>, stats: Stat[]) {
 }
 
 /** Figures as label-and-value lines, read down: a player's season, a week's warnings. */
-export function StatList<M>(h: Html.H<M>, { stats, class: extra }: { stats: Stat[]; class?: string | undefined }) {
+export function StatList<M>(h: Html.H<M>, { stats, class: extra }: { stats: readonly Stat[]; class?: string | undefined }) {
   return h.dl.attr("class", extra).children(
     stats.map((stat) =>
       h.div

@@ -77,7 +77,7 @@ const ChatMessage = UiSchema.TaggedEnum({
   ArrivedAsked: {},
   /** The handed question is gone from the props: the same one handed again is a new question. */
   ClearedAsked: {},
-  SucceededAskChat: { turns: wire<Turn[]>() },
+  SucceededAskChat: { turns: wire<readonly Turn[]>() },
   FailedAskChat: { asked: Asked, error: ApiError },
   ChangedTurns: { expired: Schema.Boolean },
 });
@@ -103,7 +103,7 @@ class AskChat extends Command.Service<AskChat>()("chat/AskChat", {
   args: { chat: Schema.String, asked: Asked },
   success: ChatMessage,
   optimistic: ({ chat, asked }) => [
-    GetTurns.patch({ chat }, (turns): Turn[] => [...turns, { role: "you", text: asked.message }]),
+    GetTurns.patch({ chat }, (turns): readonly Turn[] => [...turns, { role: "you", text: asked.message }]),
   ],
   writes: (result, { chat }) => (result._tag === "SucceededAskChat" ? [GetTurns.set({ chat }, result.turns)] : []),
 }) {

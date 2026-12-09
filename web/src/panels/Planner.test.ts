@@ -2,21 +2,21 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { MovePlan } from "@/lib/queries/planner";
 import { AppRoute } from "@/lib/route";
 import { PlannerPanel } from "@/panels/Planner";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { PLAN } from "@/test/plans";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const AT = "/premier-league-fpl/900/planner";
 
 const PLANNED = competitionOf({ key: "premier-league-fpl", plans_moves: true, week_word: "gameweek" });
 
 const open = (plan: MovePlan) => {
-  server.use(http.get("*/planner", () => HttpResponse.json(plan)));
+  server.use(http.get("*/moves/suggested", () => HttpResponse.json(plan)));
 
   return HtmlPlay.make(PlannerPanel, {
     competition: PLANNED,

@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { LoggedMove } from "@/lib/queries/moves";
 import type { LeagueSchedule, PlayerDetail } from "@/lib/types";
@@ -10,7 +10,7 @@ import { ActivityPanel } from "@/panels/Activity";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { playerDetail } from "@/test/players";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper", finds_trades: true });
 const league = { ...leagueOf("L1"), name: "Sunday Money" };
@@ -54,11 +54,11 @@ describe("League activity", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/season", () => HttpResponse.json(schedule)),
-          http.get("*/moves", () => HttpResponse.json([])),
+          http.get("*/moves/made", () => HttpResponse.json([])),
           http.get("*/players/:id", () => HttpResponse.json(STAR_QB)),
           http.get("*/roster", () => HttpResponse.json([])),
           // His drawer reads the moves planned for him.
-          http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+          http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [], move: "waiver" })),
           // And the to-do list, for a move bringing him in.
           http.get("*/week", () => HttpResponse.json({ actions: [] })),
           http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
@@ -123,7 +123,7 @@ describe("Filtering the league's moves", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/season", () => HttpResponse.json(busy)),
-          http.get("*/moves", () => HttpResponse.json([])),
+          http.get("*/moves/made", () => HttpResponse.json([])),
         );
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
@@ -156,7 +156,7 @@ describe("Filtering the league's moves", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/season", () => HttpResponse.json({ ...schedule, activity: [drop("Other", "Other WR")] })),
-          http.get("*/moves", () => HttpResponse.json([])),
+          http.get("*/moves/made", () => HttpResponse.json([])),
         );
 
         const route = Option.getOrThrow(AppRoute.parse(AT));
@@ -193,7 +193,7 @@ describe("Your moves", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/season", () => HttpResponse.json(schedule)),
-          http.get("*/moves", () => HttpResponse.json([MADE])),
+          http.get("*/moves/made", () => HttpResponse.json([MADE])),
         );
 
         const route = Option.getOrThrow(AppRoute.parse(AT));

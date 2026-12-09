@@ -2,13 +2,13 @@ import { HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import type { League } from "@/lib/types";
 import { TradeLogCard, net } from "@/panels/trades/log";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 type TradeLog = Answer<LeagueApi["tradeLog"]>;
 
@@ -59,7 +59,7 @@ describe("Trades made", () => {
         });
 
         server.use(
-          http.get("*/trades/log", () =>
+          http.get("*/trades/made", () =>
             HttpResponse.json({ trades: [called, trade({ team: "Other", when: "2026-10-01T18:00:00Z" })], measure: "points" } satisfies TradeLog),
           ),
         );
@@ -82,7 +82,7 @@ describe("Trades made", () => {
 
     it.effect("says when no trade was made", () =>
       Effect.gen(function* () {
-        server.use(http.get("*/trades/log", () => HttpResponse.json({ trades: [], measure: "points" })));
+        server.use(http.get("*/trades/made", () => HttpResponse.json({ trades: [], measure: "points" })));
 
         const play = yield* HtmlPlay.make(TradeLogCard, { competition, league });
 
@@ -95,7 +95,7 @@ describe("Trades made", () => {
         const unplayed = { scored: null, games: 0 };
         const fresh = trade({ gave: { ...trade().gave, ...unplayed }, got: { ...trade().got, ...unplayed } });
 
-        server.use(http.get("*/trades/log", () => HttpResponse.json({ trades: [fresh], measure: "points" } satisfies TradeLog)));
+        server.use(http.get("*/trades/made", () => HttpResponse.json({ trades: [fresh], measure: "points" } satisfies TradeLog)));
 
         const play = yield* HtmlPlay.make(TradeLogCard, { competition, league });
 

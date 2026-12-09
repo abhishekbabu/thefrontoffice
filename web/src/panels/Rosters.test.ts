@@ -3,7 +3,7 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League, Outlook, PlayerCard, TeamRef } from "@/lib/types";
 import { RostersPanel, askedTeam } from "@/panels/Rosters";
@@ -11,7 +11,7 @@ import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { role } from "@/test/players";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper", plans_weeks: false });
 const PLANNING = { ...competition, plans_weeks: true };
@@ -72,10 +72,10 @@ function rosters(mine: PlayerCard, outlook?: Outlook, drops: readonly string[] =
       HttpResponse.json({ actions: drops.map((drop) => actionOf({ key: `drop-${drop}`, drop })) }),
     ),
     http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-    http.get("*/leagues/:league/roster", () => HttpResponse.json([mine])),
+    http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([mine])),
     http.get("*/leagues/:league/untouchables", () => HttpResponse.json({ player_ids: ["u"] })),
-    http.get("*/leagues/:league/outlook", () => HttpResponse.json(outlook ?? null)),
-    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+    http.get("*/leagues/:league/teams/me/outlook", () => HttpResponse.json(outlook ?? null)),
+    http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [], move: "waiver" })),
   );
 }
 
@@ -93,7 +93,11 @@ describe("Rosters", () => {
       Effect.gen(function* () {
         rosters(card("a", "Lamb"));
 
-        server.use(http.get("*/teams/:team/roster", () => HttpResponse.json([card("b", "Nacua")])));
+        server.use(
+          http.get("*/teams/:team/roster", ({ params }) =>
+            HttpResponse.json(params["team"] === "me" ? [card("a", "Lamb")] : [card("b", "Nacua")]),
+          ),
+        );
 
         const play = yield* opened(competition);
 
@@ -256,12 +260,12 @@ describe("Rosters", () => {
         };
 
         server.use(
-          http.post("*/leagues/:league/plans", async ({ request }) => {
+          http.post("*/leagues/:league/moves/planned", async ({ request }) => {
             sent.push(await request.json());
 
             return HttpResponse.json({ moves: [move], move: "waiver" });
           }),
-          http.delete("*/leagues/:league/plans/:move", () => HttpResponse.json({ moves: [], move: "waiver" })),
+          http.delete("*/leagues/:league/moves/planned/:move", () => HttpResponse.json({ moves: [], move: "waiver" })),
         );
 
         const play = yield* opened(competition);
@@ -302,12 +306,12 @@ describe("Rosters", () => {
           http.get("*/leagues/:league/players", () =>
             HttpResponse.json([{ player_id: "f1", name: "Theo Fortt", detail: "TE · LV" }]),
           ),
-          http.post("*/leagues/:league/plans", async ({ request }) => {
+          http.post("*/leagues/:league/moves/planned", async ({ request }) => {
             sent.push({ method: "POST", body: await request.json() });
 
             return HttpResponse.json({ moves: [planned], move: "waiver" });
           }),
-          http.put("*/leagues/:league/plans/:move", async ({ request }) => {
+          http.put("*/leagues/:league/moves/planned/:move", async ({ request }) => {
             sent.push({ method: "PUT", body: await request.json() });
 
             return HttpResponse.json({ moves: [{ ...planned, day: "2027-01-09" }], move: "waiver" });
@@ -367,7 +371,7 @@ describe("Rosters", () => {
           done: null,
         };
 
-        server.use(http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [move], move: "waiver" })));
+        server.use(http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [move], move: "waiver" })));
 
         const play = yield* opened(competition);
 
@@ -393,7 +397,7 @@ describe("Rosters", () => {
           done: "2026-12-12",
         };
 
-        server.use(http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [move], move: "waiver" })));
+        server.use(http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [move], move: "waiver" })));
 
         const play = yield* opened(competition);
 
@@ -470,7 +474,7 @@ describe("Rosters", () => {
 
         rosters(roled(sell), undefined, ["d"]);
 
-        server.use(http.get("*/leagues/:league/roster", () => HttpResponse.json([sell, lean, drop].map(roled))));
+        server.use(http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([sell, lean, drop].map(roled))));
 
         const play = yield* opened(competition);
 
@@ -495,7 +499,7 @@ describe("Rosters", () => {
           { ...card("c", "Chet"), lineup: "reserve" as const, ruled_out: true },
         ];
 
-        server.use(http.get("*/leagues/:league/roster", () => HttpResponse.json(rows)));
+        server.use(http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json(rows)));
 
         const text = (yield* opened(competition)).root.text();
 

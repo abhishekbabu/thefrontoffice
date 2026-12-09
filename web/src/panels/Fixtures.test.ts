@@ -3,7 +3,7 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import { kickoff } from "@/lib/times";
 import type { LeagueSchedule, Match, Slate } from "@/lib/types";
@@ -11,7 +11,7 @@ import { FixturesPanel, Games } from "@/panels/Fixtures";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
 import { playerDetail } from "@/test/players";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const game = (extra: Partial<Match> = {}): Match => ({
   label: "Sun 15 Nov",
@@ -137,7 +137,7 @@ function scheduled(matches: Match[]) {
     http.get("*/players/:id", () => HttpResponse.json(LAMB)),
     http.get("*/roster", () => HttpResponse.json([])),
     // His drawer reads the moves planned for him.
-    http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+    http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [], move: "waiver" })),
     // And the to-do list, for a move bringing him in.
     http.get("*/week", () => HttpResponse.json({ actions: [] })),
     http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
@@ -241,7 +241,7 @@ describe("the Fixtures page", () => {
         http.get("*/players/:id", () => HttpResponse.json(LAMB)),
         http.get("*/roster", () => HttpResponse.json([])),
         // His drawer reads the moves planned for him.
-        http.get("*/leagues/:league/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+        http.get("*/leagues/:league/moves/planned", () => HttpResponse.json({ moves: [], move: "waiver" })),
         http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
       );
 

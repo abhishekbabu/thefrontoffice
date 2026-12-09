@@ -2,11 +2,11 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { BuildCard, named, toggled } from "@/components/league/builds/build";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 type Plan = Answer<LeagueApi["build"]>;
 
@@ -33,7 +33,7 @@ function carded(shown: Plan, buys: Buys = { buys: [] }) {
 
   server.use(
     http.get("*/build", () => HttpResponse.json(shown)),
-    http.get("*/build/buy", () => HttpResponse.json(buys)),
+    http.get("*/build/buys", () => HttpResponse.json(buys)),
     http.put("*/build", async ({ request }) => {
       // SAFETY: the card sends a Build, whose one field is `punted`.
       const body = (await request.json()) as { punted: string[] };

@@ -2,14 +2,14 @@ import { HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import type { Answer, LeagueApi } from "@/lib/queries/cache";
 import { AppRoute } from "@/lib/route";
 import type { League, PlayerCard, TeamRef } from "@/lib/types";
 import { lifts, ShopCard, shopAsked, strongestSellHigh } from "@/panels/trades/shop";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 type Shopping = Answer<LeagueApi["shop"]>;
 
@@ -125,11 +125,11 @@ describe("Shop a player", () => {
 
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-          http.get("*/leagues/:league/roster", () =>
+          http.get("*/leagues/:league/teams/me/roster", () =>
             HttpResponse.json([card("c", "Coward", market("sell_high", 13.2, 9.3)), card("h", "Steady")]),
           ),
-          http.get("*/trades/shop", ({ request }) => {
-            asked = new URL(request.url).search;
+          http.get("*/players/:id/trades", ({ request }) => {
+            asked = `${new URL(request.url).pathname}${new URL(request.url).search}`;
 
             const shopped: Shopping = {
               punted: [],
@@ -163,7 +163,7 @@ describe("Shop a player", () => {
 
         yield* play.expect(Locator.text("Daniels")).toExist();
 
-        assert.include(asked, "player_id=c");
+        assert.include(asked, "/players/c/trades");
 
         assert.include(asked, "team_id=2");
 
@@ -187,11 +187,11 @@ describe("Shop a player", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("c", "Coward")])),
-          http.get("*/trades/shop", () =>
+          http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([card("c", "Coward")])),
+          http.get("*/players/:id/trades", () =>
             HttpResponse.json(
               { detail: "This league takes no trades now.", code: "trading_closed", remedy: null },
-              { status: 400 },
+              { status: 409 },
             ),
           ),
         );
@@ -208,8 +208,8 @@ describe("Shop a player", () => {
       Effect.gen(function* () {
         server.use(
           http.get("*/leagues/:league/teams", () => HttpResponse.json(teams)),
-          http.get("*/leagues/:league/roster", () => HttpResponse.json([card("c", "Coward")])),
-          http.get("*/trades/shop", () =>
+          http.get("*/leagues/:league/teams/me/roster", () => HttpResponse.json([card("c", "Coward")])),
+          http.get("*/players/:id/trades", () =>
             HttpResponse.json({
               player_id: "c",
               player: "",

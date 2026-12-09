@@ -5,7 +5,8 @@ import { Html } from "@effect/ui/html";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
+import { ItemDecisionBody } from "@fo/api";
 import { ActionList, ActionListEvents, ActionListProps, opener } from "@/components/league/actions";
 import { AssistantProvider } from "@/components/league/assistant-provider";
 import { staleVerdicts } from "@/components/league/verdicts";
@@ -16,7 +17,7 @@ import { wire } from "@/lib/wire";
 import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page, showing } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const competition = competitionOf({ key: "nfl-sleeper" });
 
@@ -283,8 +284,8 @@ it.layer(page(), { buildPerTest: true })("ActionList", (it) => {
 
         server.use(
           http.get("*/week", () => HttpResponse.json({ actions: [action("a"), action("b")] })),
-          http.post<never, ItemDecision>("*/items", async ({ request }) => {
-            decided.push(await request.json());
+          http.put("*/items/:key", async ({ request, params }) => {
+            decided.push({ key: String(params["key"]), ...Schema.decodeUnknownSync(ItemDecisionBody)(await request.json()) });
 
             return HttpResponse.json({ hidden: "dismissed", snoozed_until: null, resurfaced: false });
           }),
@@ -309,8 +310,8 @@ it.layer(page(), { buildPerTest: true })("ActionList", (it) => {
         const decided: ItemDecision[] = [];
 
         server.use(
-          http.post<never, ItemDecision>("*/items", async ({ request }) => {
-            decided.push(await request.json());
+          http.put("*/items/:key", async ({ request, params }) => {
+            decided.push({ key: String(params["key"]), ...Schema.decodeUnknownSync(ItemDecisionBody)(await request.json()) });
 
             return HttpResponse.json({ hidden: "snoozed", snoozed_until: null, resurfaced: false });
           }),

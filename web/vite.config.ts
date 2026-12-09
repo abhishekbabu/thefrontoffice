@@ -28,13 +28,16 @@ const installable = (): Plugin => {
   };
 };
 
-// 160: the framework, its Router and query cache, and the shell. Every page,
+// 168: the framework, its Router and query cache, and the shell. Every page,
 // Settings, the landing page and the assistant load in chunks of their own.
 // Raised from 150 for the ui-kit snapshot that made modals inert and fixed
 // their scroll lock (Effect-TS/ui#642), about 5 kB the tooltips bring along;
 // then from 155 for headroom, since the shell sat at the limit and new
-// features were bending to fit it (an icon swapped for an existing one).
-const BUDGET_KB = 160;
+// features were bending to fit it (an icon swapped for an existing one). Then
+// to 168 for the API client: it loads on the first call (`lib/client.ts`), but
+// shares `effect`'s Schema module with the shell, so what of Schema it uses
+// (about 9 kB) loads with the first paint.
+const BUDGET_KB = 168;
 
 /**
  * Fail the build when what the first paint loads grows past what this app can justify.
@@ -72,8 +75,8 @@ const bundleBudget = (): Plugin => ({
   },
 });
 
-/** `PORT` from the environment or the repo's `.env`, as the Python settings read it; 8000 when unset. */
-const apiPort = (mode: string): string => loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), "").PORT || "8000";
+/** `FO_GATEWAY_PORT` from the environment or the repo's `.env`, as the gateway reads it; 8100 when unset. */
+const apiPort = (mode: string): string => loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), "").FO_GATEWAY_PORT || "8100";
 
 export default defineConfig(({ mode }) => ({
   plugins: [tailwindcss(), prePaint(), installable(), bundleBudget()],
@@ -87,9 +90,9 @@ export default defineConfig(({ mode }) => ({
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
-    // The dev server owns the page; anything under /api is the Python process.
-    // Same-origin in production, where FastAPI serves dist/ itself.
-    // The port is the repo's PORT setting (`.env` beside web/), which `just api` listens on.
+    // The dev server owns the page; anything under /api is the gateway (`just gateway`),
+    // which serves the contract and passes the rest to the Python app (`just api`).
+    // Same-origin in production, where the server serves dist/ itself.
     proxy: { "/api": { target: `http://127.0.0.1:${apiPort(mode)}`, changeOrigin: true } },
   },
   // themes.css, and index.css as text, are read by tests of their own; every other stylesheet

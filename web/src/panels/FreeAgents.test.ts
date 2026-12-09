@@ -2,14 +2,14 @@ import { Router } from "@effect/ui";
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { AppRoute } from "@/lib/route";
 import type { League, PlayerCall, PlayerCard, PlayerPage } from "@/lib/types";
 import { FreeAgentsPanel, withCalls } from "@/panels/FreeAgents";
 import { actionOf } from "@/test/actions";
 import { competitionOf } from "@/test/leagues";
 import { page } from "@/test/play";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const call = (player_id: string, decision: PlayerCall["decision"], stale = false): PlayerCall => ({
   player_id,
@@ -167,7 +167,7 @@ describe("FreeAgents", () => {
         server.use(
           http.get("*/free-agents/calls", () => HttpResponse.json([])),
           http.post("*/free-agents/calls", () =>
-            HttpResponse.json({ detail: "The model is busy.", code: "error", remedy: null }, { status: 503 }),
+            HttpResponse.json({ detail: "The model is busy.", code: "ai_failed", remedy: null }, { status: 502 }),
           ),
         );
 

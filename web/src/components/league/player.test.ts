@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { http, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
 import { shopping } from "@/components/league/drawer/actions";
 import { verdictReason } from "@/components/league/drawer/verdict";
 import { Drawers, playerDrawer, type DrawerState } from "@/components/league/drawers";
@@ -12,7 +12,7 @@ import { bidsOf, profileOf, profilesOf } from "@/test/managers";
 import { competitionOf, leagueOf } from "@/test/leagues";
 import { page } from "@/test/play";
 import { playerDetail, role } from "@/test/players";
-import { server } from "@/test/server";
+import { http, server } from "@/test/server";
 
 const NFL = competitionOf({ key: "nfl-sleeper" });
 const LEAGUE = leagueOf("900");
@@ -60,11 +60,11 @@ const drawer = HtmlLocator.role("dialog", { name: "Josh Allen" });
 /** The server, answering for his drawer on `detail`, each of `tabs` its own read, and `roster` as yours. */
 function answering(detail: PlayerDetail, tabs: Record<string, PlayerDetail> = {}, roster: PlayerCard[] = []) {
   server.use(
-    http.get("*/players/:id/tabs/:tab", ({ params }) => HttpResponse.json(tabs[String(params["tab"])])),
+    http.get("*/players/:id/sections/:tab", ({ params }) => HttpResponse.json(tabs[String(params["tab"])])),
     http.get("*/players/:id", () => HttpResponse.json(detail)),
     http.get("*/roster", () => HttpResponse.json(roster)),
     http.get("*/untouchables", () => HttpResponse.json({ player_ids: [] })),
-    http.get("*/plans", () => HttpResponse.json({ moves: [], move: "waiver" })),
+    http.get("*/moves/planned", () => HttpResponse.json({ moves: [], move: "waiver" })),
     http.get("*/competitions", () => HttpResponse.json([{ ...NFL, finds_trades: true, shops_players: true }])),
     http.get("*/week", () => HttpResponse.json({ actions: [] })),
     http.get("*/free-agents", () => HttpResponse.json({ players: [], picks: [] })),
@@ -366,8 +366,8 @@ describe("the player drawer", () => {
         answering(ALLEN, {}, [ALLEN_CARD]);
 
         server.use(
-          http.post("*/untouchables", async ({ request }) => {
-            sent.push(await request.json());
+          http.put("*/untouchables/:id", ({ params }) => {
+            sent.push(params["id"]);
 
             return HttpResponse.json({ player_ids: [ALLEN.player_id] });
           }),
@@ -377,7 +377,7 @@ describe("the player drawer", () => {
 
         yield* play.click(HtmlLocator.role("button", { name: "Mark untouchable" }));
 
-        assert.deepStrictEqual(sent, [{ player_id: ALLEN.player_id, untouchable: true }]);
+        assert.deepStrictEqual(sent, [ALLEN.player_id]);
 
         yield* play.expect(HtmlLocator.role("button", { name: "Untouchable: clear" })).toHaveAttribute("aria-pressed", "true");
 
@@ -537,12 +537,12 @@ describe("the player drawer", () => {
         answering({ ...ALLEN, owner: "Me" }, {}, [ALLEN_CARD]);
 
         server.use(
-          http.post("*/plans", async ({ request }) => {
+          http.post("*/moves/planned", async ({ request }) => {
             sent.push(await request.json());
 
             return HttpResponse.json({ moves: [move], move: "waiver" });
           }),
-          http.delete("*/plans/:move", () => HttpResponse.json({ moves: [], move: "waiver" })),
+          http.delete("*/moves/planned/:move", () => HttpResponse.json({ moves: [], move: "waiver" })),
         );
 
         const play = yield* opened();
@@ -599,8 +599,8 @@ describe("the player drawer", () => {
 
         server.use(
           http.get("*/watchlist", () => HttpResponse.json({ player_ids: [] })),
-          http.post("*/watchlist", async ({ request }) => {
-            sent.push(await request.json());
+          http.put("*/watchlist/:id", ({ params }) => {
+            sent.push(params["id"]);
 
             return HttpResponse.json({ player_ids: [ALLEN.player_id] });
           }),
@@ -610,7 +610,7 @@ describe("the player drawer", () => {
 
         yield* play.click(HtmlLocator.role("button", { name: "Watch for a role opening" }));
 
-        assert.deepStrictEqual(sent, [{ player_id: ALLEN.player_id, watched: true }]);
+        assert.deepStrictEqual(sent, [ALLEN.player_id]);
 
         yield* play.expect(HtmlLocator.role("button", { name: "Watching: stop" })).toHaveAttribute("aria-pressed", "true");
       }),

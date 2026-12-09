@@ -58,8 +58,8 @@
     // here, not only in the PR) and `no-explicit-return-types`.
     "landmines/colocated-tests": "error",
     "landmines/declared-test-inputs": "error",
-    // `lib/types.ts` names each generated API type once, one alias a line:
-    // a facade over `schema.ts`, not a module mixing jobs. Held at its size, so
+    // `lib/types.ts` names each contract type once, one alias a line:
+    // a facade over `@fo/domain`, not a module mixing jobs. Held at its size, so
     // it can only shrink.
     "landmines/max-exports-per-module": ["error", { "allow": { "src/lib/types.ts": 46 } }],
     "landmines/max-file-lines": "error",
