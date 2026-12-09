@@ -25,7 +25,7 @@ import tempfile
 import zlib
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -37,8 +37,6 @@ from recording import offline
 
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
-from thefrontoffice.adapters.outbound.cache import DiskCache
-from thefrontoffice.adapters.outbound.platforms.retry import RetryPolicy
 from thefrontoffice.config.settings import AppSettings
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -394,7 +392,8 @@ def _settings(fpl: Path, items: Path, scratch: Path, entry_id: int) -> AppSettin
 @contextmanager
 def unreachable() -> Iterator[None]:
     """No network, and a request that fails is not tried again: there is nothing to wait for offline."""
-    with offline(), patch.object(bootstrap, "_retry", return_value=RetryPolicy(attempts=1, min_wait=0, max_wait=0)):
+    once = replace(bootstrap._retry(), attempts=1, min_wait=0, max_wait=0)
+    with offline(), patch.object(bootstrap, "_retry", return_value=once):
         yield
 
 
@@ -402,13 +401,15 @@ def unreachable() -> Iterator[None]:
 def reading() -> Iterator[set[str]]:
     """Every key looked up, in any cache, while inside: the rows a replay needs, and no others."""
     read: set[str] = set()
-    original: Callable[..., Any] = DiskCache.lookup
+    with tempfile.TemporaryDirectory() as directory:
+        cache_class = type(bootstrap.cache_of_its_own(Path(directory))[0])
+    original: Callable[..., Any] = cache_class.lookup
 
-    def lookup(cache: DiskCache, key: str, ttl: timedelta, now: datetime | None = None) -> Any:
+    def lookup(cache: Any, key: str, ttl: timedelta, now: datetime | None = None) -> Any:
         read.add(key)
         return original(cache, key, ttl, now)
 
-    with patch.object(DiskCache, "lookup", autospec=True, side_effect=lookup):
+    with patch.object(cache_class, "lookup", autospec=True, side_effect=lookup):
         yield read
 
 
