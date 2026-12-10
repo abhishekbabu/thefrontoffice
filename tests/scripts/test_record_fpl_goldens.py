@@ -295,3 +295,16 @@ def test_the_luck_set_reads_luck_and_accuracy_over_weeks_forecast_before_and_dur
         (13, False, None),
         (14, True, None),
     ]
+
+
+def test_the_planner_set_reads_the_moves_suggested_in_the_league_and_one_with_no_table() -> None:
+    found = recorder.planner(recorder.Where("1", "1002", ["7"]))
+
+    assert [(case.endpoint, case.v1.rsplit("/", 1)[-1]) for case in found] == [
+        ("moves.suggested", "planner"),
+        ("moves.suggested", "planner"),
+    ]
+    assert [case.v2.split("/leagues/")[1] for case in found] == [
+        "1/moves/suggested",
+        f"{recorder.ABSENT}/moves/suggested",
+    ]

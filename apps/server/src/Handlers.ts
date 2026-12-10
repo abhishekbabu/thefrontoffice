@@ -7,7 +7,7 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Accuracy, Builds, Comparing, Logs, Luck, Managers, Week, Wire } from "@fo/application"
+import { Accuracy, Builds, Comparing, Logs, Luck, Managers, Planning, Week, Wire } from "@fo/application"
 import { Order, type Provider, type Stores, UnknownCompetitionError, UnsupportedError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
@@ -500,7 +500,15 @@ export const MovesLive = HttpApiBuilder.group(
             ),
           get(at(r.params, "moves")),
         ),
-      suggested: (r) => relay(r, get(at(r.params, "planner"))),
+      // The moves worth making over the periods ahead, when to make each, and when to keep a free one for later.
+      suggested: (r) =>
+        serve(
+          r,
+          "moves.suggested",
+          (provider) =>
+            Option.map(provider.ports.MovePlanProvider, (port) => Effect.map(port.planInputs(r.params.league_id), Planning.planMoves)),
+          get(at(r.params, "planner")),
+        ),
       // Read here; planning, editing and forgetting a move stay the Python app's, the plans' one writer.
       planned: (r) =>
         serve(

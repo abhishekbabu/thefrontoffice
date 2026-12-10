@@ -2,6 +2,7 @@ import {
   type CompetitionProvider,
   type Failure,
   type ForecastPort,
+  type MovePlanPort,
   type OutcomePort,
   type ProjectionHistoryPort,
   type Played,
@@ -37,6 +38,7 @@ import * as Drawer from "./Drawer"
 import * as Forecast from "./Forecast"
 import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, standing } from "./League"
 import * as Outlook from "./Outlook"
+import * as Planner from "./Planner"
 import * as Pregame from "./Pregame"
 import * as Results from "./Results"
 import * as Actions from "./Actions"
@@ -66,7 +68,6 @@ const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premier
 
 /** The ports `FPLProvider` implements whose engines the Python app still runs. */
 export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
-  "MovePlanProvider",
   "LeagueRefreshProvider",
 ])
 
@@ -75,6 +76,7 @@ export const HERE = [
   "ForecastProvider",
   "SeasonResultsProvider",
   "ProjectionHistoryProvider",
+  "MovePlanProvider",
   "FreshnessProvider",
   "PlayerSearchProvider",
   "MoveBudgetProvider",
@@ -531,12 +533,26 @@ export const make = Effect.fn("PremierLeague.provider")(function* (
       }),
     )
 
+  /**
+   * The gameweeks of the horizon, the to-do list's transfers with what each adds in every one of them, the
+   * free transfers and the chips left, for the planner; no gameweeks once the season is over.
+   */
+  const planInputs = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const [found] = yield* plan(leagueId)
+        const over = (yield* client.gameweeks).every((g) => g.finished)
+        return Planner.inputs(found, yield* moveBudget(leagueId), over)
+      }),
+    )
+
   const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
     ForecastProvider: Option.some<ForecastPort>({ matchupInput, playedWeeks, playedMatchups }),
     OutcomeProvider: Option.some<OutcomePort>({ scoredSince }),
     SeasonResultsProvider: Option.some<SeasonResultsPort>({ seasonResults }),
     ProjectionHistoryProvider: Option.some<ProjectionHistoryPort>({ projectedGames }),
+    MovePlanProvider: Option.some<MovePlanPort>({ planInputs }),
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
     OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),

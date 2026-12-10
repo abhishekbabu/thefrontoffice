@@ -239,6 +239,14 @@ def luck_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, An
     }
 
 
+def planner(where: Where) -> list[Case]:
+    """The moves worth making over the gameweeks ahead; a league with no table too."""
+    return [
+        Case("moves.suggested", f"{V2}/leagues/{league}/moves/suggested", f"{V1}/leagues/{league}/planner")
+        for league in (where.league, ABSENT)
+    ]
+
+
 SETS: dict[str, Callable[[Where], list[Case]]] = {
     "reads": reads,
     "drawer": drawer,
@@ -247,6 +255,7 @@ SETS: dict[str, Callable[[Where], list[Case]]] = {
     "week": week,
     "moves": moves,
     "luck": luck,
+    "planner": planner,
 }
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
