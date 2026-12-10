@@ -24,11 +24,34 @@ const KeptPlan = Schema.Struct({
   move_id: Schema.String,
 })
 
+/**
+ * A week's forecast as kept: rows kept before a week's start and replays were
+ * noted carry neither, which Python reads as not noted and not replayed.
+ */
+const StoredForecast = Schema.Struct({
+  ...KeptForecast.fields,
+  begun: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+  replayed: Schema.optionalKey(Schema.Boolean),
+  categories: Schema.optionalKey(KeptForecast.fields.categories),
+  category_results: Schema.optionalKey(KeptForecast.fields.category_results),
+  result: Schema.optionalKey(KeptForecast.fields.result),
+})
+
+/** A kept forecast with the defaults Python reads into what it lacks. */
+const withDefaults = (kept: typeof StoredForecast.Type): KeptForecast => ({
+  ...kept,
+  categories: kept.categories ?? {},
+  category_results: kept.category_results ?? {},
+  result: kept.result ?? null,
+  begun: kept.begun ?? null,
+  replayed: kept.replayed ?? false,
+})
+
 /** A finished week replayed: each matchup's chance beside its result, and yours kept whole. */
 const KeptReplay = Schema.Struct({
   week: Schema.Number,
   calls: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])),
-  yours: Schema.optionalKey(Schema.NullOr(KeptForecast)),
+  yours: Schema.optionalKey(Schema.NullOr(StoredForecast)),
 })
 
 const refused =(error: DiskCache.CacheNotOwnedError) => new CacheUnwritableError({ detail: error.detail })
@@ -40,7 +63,7 @@ export const stores = (items: DiskCache.DiskCache, answers: DiskCache.DiskCache)
   const lists = Decisions.playerLists(items)
   const plans = Decisions.listOf(items, KeptPlan, Decisions.PLANS_KEEP_FOR, { lenient: true })
   const moves = Decisions.listOf(items, LoggedMove, Decisions.MOVES_KEEP_FOR, { lenient: true })
-  const forecasts = Accuracy.forecasts(items, KeptForecast)
+  const forecasts = Accuracy.forecasts(items, StoredForecast)
   const judged = Answers.make(answers)
   const replays = Accuracy.keptList(items, KeptReplay)
   const markets = Accuracy.marketCalls(items)
@@ -71,7 +94,7 @@ export const stores = (items: DiskCache.DiskCache, answers: DiskCache.DiskCache)
       save: (scope, kept) => moves.save(scope, kept).pipe(Effect.mapError(refused)),
     },
     forecasts: {
-      forecasts: forecasts.forecasts,
+      forecasts: (scope) => Effect.map(forecasts.forecasts(scope), (kept) => kept.map(withDefaults)),
       scopes: forecasts.scopes,
       save: (scope, kept) => forecasts.save(scope, kept).pipe(Effect.mapError(refused)),
     },
@@ -81,7 +104,11 @@ export const stores = (items: DiskCache.DiskCache, answers: DiskCache.DiskCache)
     replays: {
       weeks: (scope) =>
         Effect.map(replays.read(scope), (found) =>
-          found.map((week) => ({ week: week.week, calls: week.calls.map(([c, o]) => [c, o] as const), yours: week.yours ?? null })),
+          found.map((week) => ({
+            week: week.week,
+            calls: week.calls.map(([c, o]) => [c, o] as const),
+            yours: week.yours === undefined || week.yours === null ? null : withDefaults(week.yours),
+          })),
         ),
       save: (scope, weeks) => replays.write(scope, weeks.map((week) => ({ ...week, calls: week.calls.map(([c, o]) => [c, o]) }))).pipe(Effect.mapError(refused)),
     },
