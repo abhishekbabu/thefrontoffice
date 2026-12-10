@@ -316,6 +316,7 @@ describe("the week as a manager reads it", () => {
       ScheduleGridProvider: Option.none(),
       UsageTrendProvider: Option.none(),
       MoveLogProvider: Option.none(),
+      OutcomeProvider: Option.none(),
     },
     elsewhere: new Set(),
     pricesPickups: false,

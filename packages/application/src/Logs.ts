@@ -5,7 +5,7 @@
  * forecast. A keep that fails, as one the Python app writes does here, is
  * logged and dropped: the week is read either way.
  */
-import { type Action, type KeptForecast, type LoggedMove, type MovedPlayer, Py, type Side, type Simulation, Stores } from "@fo/domain"
+import { type Action, type KeptForecast, type LoggedMove, type MovedPlayer, type OutcomePort, Py, type Side, type Simulation, type Stat, Stores } from "@fo/domain"
 import { DateTime, Effect } from "effect"
 
 /** The moves a roster shows made: who starts, who is held. */
@@ -106,6 +106,40 @@ export const madeMoves = (store: Stores.MoveStore, key: string, leagueId: string
       true,
     ),
   )
+
+/**
+ * Each move with what every player it moved has scored since its round, as it
+ * was where that cannot be read: one read per round moves were made in.
+ */
+export const withOutcomes = (moves: ReadonlyArray<LoggedMove>, port: OutcomePort, leagueId: string) =>
+  Effect.gen(function* () {
+    const rounds = Py.sorted(new Set(moves.flatMap((m) => (m.week === null ? [] : [m.week]))), (week) => week)
+    const scored = new Map<number, Readonly<Record<string, Stat>>>()
+    for (const week of rounds) {
+      const ids = Py.sorted(
+        new Set(moves.filter((m) => m.week === week).flatMap((m) => [...m.into, ...m.out].map((p) => p.player_id))),
+        (id) => id,
+      )
+      const found = yield* Effect.result(port.scoredSince(leagueId, ids, week))
+      if (found._tag === "Success") scored.set(week, found.success)
+      else yield* Effect.logWarning(`Showing the moves of round ${week} without how they went: ${found.failure.detail}`)
+    }
+    return moves.map((m): LoggedMove => {
+      const since = m.week === null ? {} : (scored.get(m.week) ?? {})
+      const lines = (
+        [
+          ["In", m.into],
+          ["Out", m.out],
+        ] as const
+      ).flatMap(([side, players]) =>
+        players.flatMap((p) => {
+          const stat = since[p.player_id]
+          return stat === undefined ? [] : [{ ...stat, label: `${side} · ${p.name || p.player_id}` }]
+        }),
+      )
+      return { ...m, outcome: lines }
+    })
+  })
 
 /**
  * Keep `forecast` as `week`'s where none is kept for it yet and its schedule

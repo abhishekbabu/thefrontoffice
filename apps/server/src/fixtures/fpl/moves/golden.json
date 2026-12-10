@@ -1,0 +1,234 @@
+{
+ "recorded_at": "2026-12-10T08:28:11.349000+00:00",
+ "entry_id": 1001,
+ "cases": [
+  {
+   "endpoint": "moves.made",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/moves/made",
+   "query": {},
+   "status": 200,
+   "body": [
+    {
+     "key": "plan:done31",
+     "kind": "transfer",
+     "title": "Transfer in 31 for 1",
+     "reason": "Made up.",
+     "verdict": null,
+     "win_change": null,
+     "pickup": null,
+     "swings": [],
+     "into": [
+      {
+       "player_id": "31",
+       "name": ""
+      }
+     ],
+     "out": [
+      {
+       "player_id": "1",
+       "name": "Player 1"
+      }
+     ],
+     "suggested_at": "2026-12-01T08:28:11.349000Z",
+     "made_at": "2026-12-08T08:28:11.349000Z",
+     "week": null,
+     "outcome": []
+    },
+    {
+     "key": "transfer:109:1",
+     "kind": "transfer",
+     "title": "Transfer in 109 for 1",
+     "reason": "Made up.",
+     "verdict": null,
+     "win_change": null,
+     "pickup": null,
+     "swings": [],
+     "into": [
+      {
+       "player_id": "109",
+       "name": ""
+      }
+     ],
+     "out": [
+      {
+       "player_id": "1",
+       "name": "Player 1"
+      }
+     ],
+     "suggested_at": "2026-12-01T08:28:11.349000Z",
+     "made_at": "2026-12-02T08:28:11.349000Z",
+     "week": 14,
+     "outcome": [
+      {
+       "label": "In · 109",
+       "value": "9.0 pts in 1 gameweek",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Out · Player 1",
+       "value": "3.0 pts in 1 gameweek",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "endpoint": "moves.planned",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/moves/planned",
+   "query": {},
+   "status": 200,
+   "body": {
+    "moves": [
+     {
+      "day": "2026-12-07",
+      "drop_id": "87",
+      "drop_name": "",
+      "add_id": "1",
+      "add_name": "",
+      "returning": "",
+      "move_id": "done31",
+      "void": "",
+      "done": "2026-12-08"
+     },
+     {
+      "day": "2026-12-10",
+      "drop_id": "87",
+      "drop_name": "",
+      "add_id": "1",
+      "add_name": "",
+      "returning": "",
+      "move_id": "due000000000",
+      "void": "",
+      "done": null
+     },
+     {
+      "day": "2026-12-10",
+      "drop_id": "999999",
+      "drop_name": "",
+      "add_id": "1",
+      "add_name": "",
+      "returning": "",
+      "move_id": "gone00000000",
+      "void": "999999 is no longer on your roster.",
+      "done": null
+     },
+     {
+      "day": "2026-12-11",
+      "drop_id": "87",
+      "drop_name": "",
+      "add_id": "109",
+      "add_name": "",
+      "returning": "",
+      "move_id": "held00000000",
+      "void": "109 is on your roster already.",
+      "done": null
+     },
+     {
+      "day": "2026-12-19",
+      "drop_id": "87",
+      "drop_name": "",
+      "add_id": "1",
+      "add_name": "",
+      "returning": "",
+      "move_id": "later0000000",
+      "void": "",
+      "done": null
+     }
+    ],
+    "move": "transfer"
+   }
+  },
+  {
+   "endpoint": "season.profile",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/season/profile",
+   "query": {},
+   "status": 200,
+   "body": {
+    "weeks": [],
+    "totals": []
+   }
+  },
+  {
+   "endpoint": "season.build",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/build",
+   "query": {},
+   "status": 200,
+   "body": {
+    "categories": [],
+    "build": {
+     "punted": []
+    },
+    "fits": [],
+    "source": "forecast",
+    "changes": []
+   }
+  },
+  {
+   "endpoint": "season.buys",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/build/buys",
+   "query": {},
+   "status": 200,
+   "body": {
+    "buys": []
+   }
+  },
+  {
+   "endpoint": "moves.made",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/moves/made",
+   "query": {},
+   "status": 200,
+   "body": []
+  },
+  {
+   "endpoint": "moves.planned",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/moves/planned",
+   "query": {},
+   "status": 200,
+   "body": {
+    "moves": [],
+    "move": "transfer"
+   }
+  },
+  {
+   "endpoint": "season.profile",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/season/profile",
+   "query": {},
+   "status": 200,
+   "body": {
+    "weeks": [],
+    "totals": []
+   }
+  },
+  {
+   "endpoint": "season.build",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/build",
+   "query": {},
+   "status": 200,
+   "body": {
+    "categories": [],
+    "build": {
+     "punted": []
+    },
+    "fits": [],
+    "source": "forecast",
+    "changes": []
+   }
+  },
+  {
+   "endpoint": "season.buys",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/build/buys",
+   "query": {},
+   "status": 200,
+   "body": {
+    "buys": []
+   }
+  }
+ ]
+}

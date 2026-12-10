@@ -7,8 +7,8 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Comparing, Managers, Week, Wire } from "@fo/application"
-import { Order, UnknownCompetitionError } from "@fo/domain"
+import { Builds, Comparing, Logs, Managers, Week, Wire } from "@fo/application"
+import { Order, type Provider, type Stores, UnknownCompetitionError, UnsupportedError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
@@ -299,6 +299,16 @@ export const PlayersLive = HttpApiBuilder.group(
   }),
 )
 
+/** The week engine over the entry a request names, which `serve` has found already: its key, squad and stores. */
+const weekEngine =
+  (registry: Registry["Service"], kept: Stores.Stores) =>
+  (params: { readonly competition: string; readonly platform: string }, provider: Provider) =>
+    Effect.gen(function* () {
+      const entry = Option.getOrThrow(registry.find(params.competition, params.platform))
+      const squad = yield* entry.squad
+      return Week.make({ key: entry.key, stores: kept, ...(Option.isSome(squad) ? { squad: () => squad.value } : {}) }, provider)
+    })
+
 /** `default` asks v1 for its own default day: today where the week holds it, else its first. */
 const DEFAULT_DAY = "default"
 
@@ -307,8 +317,7 @@ export const WeekLive = HttpApiBuilder.group(
   "week",
   Effect.fnUntraced(function* (handlers) {
     const { serve } = yield* Serve
-    const registry = yield* Registry
-    const kept = yield* Kept
+    const engine = weekEngine(yield* Registry, yield* Kept)
     return handlers.handleAll({
       // The week engine's: the provider's week with the moves left, the forecast, the plans due, the watchlist,
       // the verdicts and the decisions, each failing alone. What it keeps on a read (the moves suggested, the
@@ -319,15 +328,7 @@ export const WeekLive = HttpApiBuilder.group(
           "week.current",
           (provider) =>
             Option.some(
-              Effect.gen(function* () {
-                const entry = Option.getOrThrow(registry.find(r.params.competition, r.params.platform))
-                const squad = yield* entry.squad
-                const engine = Week.make(
-                  { key: entry.key, stores: kept, ...(Option.isSome(squad) ? { squad: () => squad.value } : {}) },
-                  provider,
-                )
-                return Presenting.week(yield* engine.week(r.params.league_id))
-              }),
+              Effect.flatMap(engine(r.params, provider), (week) => Effect.map(week.week(r.params.league_id), Presenting.week)),
             ),
           get(at(r.params, "week")),
         ),
@@ -397,13 +398,40 @@ export const SeasonLive = HttpApiBuilder.group(
       // The week engine's season adds each team's playoff chance where the competition simulates its season, which
       // none answered here does: the provider's schedule is the answer as it is.
       season: (r) => serve(r, "season.season", (provider) => Option.some(provider.core.schedule(r.params.league_id)), get(at(r.params, "season"))),
-      profile: (r) => relay(r, get(at(r.params, "season", "profile"))),
+      profile: (r) =>
+        serve(
+          r,
+          "season.profile",
+          (provider) => Option.some(Effect.map(provider.core.schedule(r.params.league_id), (schedule) => Builds.categoryProfile(schedule.season))),
+          get(at(r.params, "season", "profile")),
+        ),
       luck: (r) => relay(r, get(at(r.params, "luck"))),
       race: (r) => serve(r, "season.race", unanswered, get(at(r.params, "race"))),
       accuracy: (r) => relay(r, get(at(r.params, "accuracy"))),
-      build: (r) => relay(r, get(at(r.params, "build"))),
+      // A league won on points has no build to fit; one won on categories is basketball's, ported with it.
+      build: (r) =>
+        serve(
+          r,
+          "season.build",
+          (provider) =>
+            Option.some(
+              Effect.flatMap(provider.core.schedule(r.params.league_id), (schedule) =>
+                Builds.scoresCategories(Builds.categoryProfile(schedule.season))
+                  ? Effect.fail(new UnsupportedError({ detail: "A build of a league won on categories is not answered here yet." }))
+                  : Effect.succeed(Builds.EMPTY_PLAN),
+              ),
+            ),
+          get(at(r.params, "build")),
+        ),
       chooseBuild: (r) => relay(r, v1("PUT", at(r.params, "build"), undefined, r.payload)),
-      buys: (r) => relay(r, get(at(r.params, "build", "buy"))),
+      // A buy is a trade shopped under the build: none where the competition cannot shop.
+      buys: (r) =>
+        serve(
+          r,
+          "season.buys",
+          (provider) => (provider.elsewhere.has("ShopProvider") ? Option.none() : Option.some(Effect.succeed(Builds.NO_BUYS))),
+          get(at(r.params, "build", "buy")),
+        ),
     })
   }),
 )
@@ -413,10 +441,38 @@ export const MovesLive = HttpApiBuilder.group(
   "moves",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const { serve } = yield* Serve
+    const registry = yield* Registry
+    const kept = yield* Kept
+    const engine = weekEngine(registry, kept)
     return handlers.handleAll({
-      made: (r) => relay(r, get(at(r.params, "moves"))),
+      // Newest first, each with how it has gone where the competition can say what its players scored since.
+      made: (r) =>
+        serve(
+          r,
+          "moves.made",
+          (provider) =>
+            Option.some(
+              Effect.gen(function* () {
+                const entry = Option.getOrThrow(registry.find(r.params.competition, r.params.platform))
+                const made = yield* Logs.madeMoves(kept.moves, entry.key, r.params.league_id)
+                return yield* Option.match(provider.ports.OutcomeProvider, {
+                  onNone: () => Effect.succeed(made),
+                  onSome: (port) => Logs.withOutcomes(made, port, r.params.league_id),
+                })
+              }),
+            ),
+          get(at(r.params, "moves")),
+        ),
       suggested: (r) => relay(r, get(at(r.params, "planner"))),
-      planned: (r) => relay(r, get(at(r.params, "plans"))),
+      // Read here; planning, editing and forgetting a move stay the Python app's, the plans' one writer.
+      planned: (r) =>
+        serve(
+          r,
+          "moves.planned",
+          (provider) => Option.some(Effect.flatMap(engine(r.params, provider), (week) => week.plans.listed(r.params.league_id))),
+          get(at(r.params, "plans")),
+        ),
       plan: (r) => relay(r, v1("POST", at(r.params, "plans"), undefined, r.payload)),
       replan: (r) => relay(r, v1("PUT", at(r.params, "plans", r.params.move_id), undefined, r.payload)),
       unplan: (r) => relay(r, v1("DELETE", at(r.params, "plans", r.params.move_id))),
