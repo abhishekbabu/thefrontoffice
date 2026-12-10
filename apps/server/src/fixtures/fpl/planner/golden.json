@@ -1,0 +1,716 @@
+{
+ "recorded_at": "2026-12-10T08:34:43.830000+00:00",
+ "entry_id": 1001,
+ "cases": [
+  {
+   "endpoint": "moves.suggested",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/moves/suggested",
+   "query": {},
+   "status": 200,
+   "body": {
+    "span": "GW15–18",
+    "best": {
+     "steps": [
+      {
+       "period": 15,
+       "label": "GW15",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "Free Hit",
+       "expected": 73.5,
+       "rolled": false
+      },
+      {
+       "period": 16,
+       "label": "GW16",
+       "moves": [
+        {
+         "move_id": "366:399",
+         "title": "Wirtz for Cherki",
+         "add_id": "366",
+         "add_name": "Wirtz",
+         "drop_id": "399",
+         "drop_name": "Cherki"
+        },
+        {
+         "move_id": "249:295",
+         "title": "Barry for McBurnie",
+         "add_id": "249",
+         "add_name": "Barry",
+         "drop_id": "295",
+         "drop_name": "McBurnie"
+        },
+        {
+         "move_id": "183:101",
+         "title": "Rudoni for Henderson",
+         "add_id": "183",
+         "add_name": "Rudoni",
+         "drop_id": "101",
+         "drop_name": "Henderson"
+        }
+       ],
+       "free": 2,
+       "hits": 4.0,
+       "boost": "Bench Boost",
+       "expected": 84.4,
+       "rolled": false
+      },
+      {
+       "period": 17,
+       "label": "GW17",
+       "moves": [
+        {
+         "move_id": "598:31",
+         "title": "Elvedi for Konsa",
+         "add_id": "598",
+         "add_name": "Elvedi",
+         "drop_id": "31",
+         "drop_name": "Konsa"
+        }
+       ],
+       "free": 1,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 71.6,
+       "rolled": false
+      },
+      {
+       "period": 18,
+       "label": "GW18",
+       "moves": [],
+       "free": 1,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 71.3,
+       "rolled": true
+      }
+     ],
+     "gain": 44.1
+    },
+    "now": {
+     "steps": [
+      {
+       "period": 15,
+       "label": "GW15",
+       "moves": [
+        {
+         "move_id": "366:399",
+         "title": "Wirtz for Cherki",
+         "add_id": "366",
+         "add_name": "Wirtz",
+         "drop_id": "399",
+         "drop_name": "Cherki"
+        },
+        {
+         "move_id": "249:295",
+         "title": "Barry for McBurnie",
+         "add_id": "249",
+         "add_name": "Barry",
+         "drop_id": "295",
+         "drop_name": "McBurnie"
+        },
+        {
+         "move_id": "598:31",
+         "title": "Elvedi for Konsa",
+         "add_id": "598",
+         "add_name": "Elvedi",
+         "drop_id": "31",
+         "drop_name": "Konsa"
+        }
+       ],
+       "free": 2,
+       "hits": 4.0,
+       "boost": "",
+       "expected": 63.0,
+       "rolled": false
+      },
+      {
+       "period": 16,
+       "label": "GW16",
+       "moves": [],
+       "free": 1,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 73.4,
+       "rolled": true
+      },
+      {
+       "period": 17,
+       "label": "GW17",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 71.0,
+       "rolled": true
+      },
+      {
+       "period": 18,
+       "label": "GW18",
+       "moves": [],
+       "free": 3,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 70.4,
+       "rolled": true
+      }
+     ],
+     "gain": 21.1
+    },
+    "alternatives": [
+     {
+      "steps": [
+       {
+        "period": 15,
+        "label": "GW15",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "Free Hit",
+        "expected": 73.5,
+        "rolled": false
+       },
+       {
+        "period": 16,
+        "label": "GW16",
+        "moves": [
+         {
+          "move_id": "249:295",
+          "title": "Barry for McBurnie",
+          "add_id": "249",
+          "add_name": "Barry",
+          "drop_id": "295",
+          "drop_name": "McBurnie"
+         },
+         {
+          "move_id": "480:399",
+          "title": "Gibbs-White for Cherki",
+          "add_id": "480",
+          "add_name": "Gibbs-White",
+          "drop_id": "399",
+          "drop_name": "Cherki"
+         },
+         {
+          "move_id": "183:101",
+          "title": "Rudoni for Henderson",
+          "add_id": "183",
+          "add_name": "Rudoni",
+          "drop_id": "101",
+          "drop_name": "Henderson"
+         }
+        ],
+        "free": 2,
+        "hits": 4.0,
+        "boost": "Bench Boost",
+        "expected": 84.1,
+        "rolled": false
+       },
+       {
+        "period": 17,
+        "label": "GW17",
+        "moves": [
+         {
+          "move_id": "598:31",
+          "title": "Elvedi for Konsa",
+          "add_id": "598",
+          "add_name": "Elvedi",
+          "drop_id": "31",
+          "drop_name": "Konsa"
+         }
+        ],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 70.8,
+        "rolled": false
+       },
+       {
+        "period": 18,
+        "label": "GW18",
+        "moves": [],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 71.0,
+        "rolled": true
+       }
+      ],
+      "gain": 42.8
+     },
+     {
+      "steps": [
+       {
+        "period": 15,
+        "label": "GW15",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "Free Hit",
+        "expected": 73.5,
+        "rolled": false
+       },
+       {
+        "period": 16,
+        "label": "GW16",
+        "moves": [
+         {
+          "move_id": "249:295",
+          "title": "Barry for McBurnie",
+          "add_id": "249",
+          "add_name": "Barry",
+          "drop_id": "295",
+          "drop_name": "McBurnie"
+         },
+         {
+          "move_id": "124:399",
+          "title": "Groß for Cherki",
+          "add_id": "124",
+          "add_name": "Groß",
+          "drop_id": "399",
+          "drop_name": "Cherki"
+         },
+         {
+          "move_id": "183:101",
+          "title": "Rudoni for Henderson",
+          "add_id": "183",
+          "add_name": "Rudoni",
+          "drop_id": "101",
+          "drop_name": "Henderson"
+         }
+        ],
+        "free": 2,
+        "hits": 4.0,
+        "boost": "Bench Boost",
+        "expected": 84.3,
+        "rolled": false
+       },
+       {
+        "period": 17,
+        "label": "GW17",
+        "moves": [
+         {
+          "move_id": "598:31",
+          "title": "Elvedi for Konsa",
+          "add_id": "598",
+          "add_name": "Elvedi",
+          "drop_id": "31",
+          "drop_name": "Konsa"
+         }
+        ],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 70.7,
+        "rolled": false
+       },
+       {
+        "period": 18,
+        "label": "GW18",
+        "moves": [],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 70.9,
+        "rolled": true
+       }
+      ],
+      "gain": 42.7
+     }
+    ],
+    "budget": [
+     {
+      "kind": "transfers",
+      "amount": 2,
+      "limit": null,
+      "hit": 4,
+      "chip": null,
+      "chips": [],
+      "label": "2 FT, next −4",
+      "tone": "neutral"
+     },
+     {
+      "kind": "chips",
+      "amount": 2,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [
+       "Free Hit",
+       "Bench Boost"
+      ],
+      "label": "Chips: Free Hit, Bench Boost",
+      "tone": "neutral"
+     }
+    ],
+    "allowance": {
+     "kind": "transfers",
+     "amount": 2,
+     "limit": null,
+     "hit": 4,
+     "chip": null,
+     "chips": [],
+     "label": "2 FT, next −4",
+     "tone": "neutral"
+    },
+    "unit": "pts",
+    "funds": "£0.8m"
+   }
+  },
+  {
+   "endpoint": "moves.suggested",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/moves/suggested",
+   "query": {},
+   "status": 200,
+   "body": {
+    "span": "GW15–18",
+    "best": {
+     "steps": [
+      {
+       "period": 15,
+       "label": "GW15",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "Free Hit",
+       "expected": 73.5,
+       "rolled": false
+      },
+      {
+       "period": 16,
+       "label": "GW16",
+       "moves": [
+        {
+         "move_id": "366:399",
+         "title": "Wirtz for Cherki",
+         "add_id": "366",
+         "add_name": "Wirtz",
+         "drop_id": "399",
+         "drop_name": "Cherki"
+        },
+        {
+         "move_id": "249:295",
+         "title": "Barry for McBurnie",
+         "add_id": "249",
+         "add_name": "Barry",
+         "drop_id": "295",
+         "drop_name": "McBurnie"
+        },
+        {
+         "move_id": "183:101",
+         "title": "Rudoni for Henderson",
+         "add_id": "183",
+         "add_name": "Rudoni",
+         "drop_id": "101",
+         "drop_name": "Henderson"
+        }
+       ],
+       "free": 2,
+       "hits": 4.0,
+       "boost": "Bench Boost",
+       "expected": 84.4,
+       "rolled": false
+      },
+      {
+       "period": 17,
+       "label": "GW17",
+       "moves": [
+        {
+         "move_id": "598:31",
+         "title": "Elvedi for Konsa",
+         "add_id": "598",
+         "add_name": "Elvedi",
+         "drop_id": "31",
+         "drop_name": "Konsa"
+        }
+       ],
+       "free": 1,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 71.6,
+       "rolled": false
+      },
+      {
+       "period": 18,
+       "label": "GW18",
+       "moves": [],
+       "free": 1,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 71.3,
+       "rolled": true
+      }
+     ],
+     "gain": 44.1
+    },
+    "now": {
+     "steps": [
+      {
+       "period": 15,
+       "label": "GW15",
+       "moves": [
+        {
+         "move_id": "366:399",
+         "title": "Wirtz for Cherki",
+         "add_id": "366",
+         "add_name": "Wirtz",
+         "drop_id": "399",
+         "drop_name": "Cherki"
+        },
+        {
+         "move_id": "249:295",
+         "title": "Barry for McBurnie",
+         "add_id": "249",
+         "add_name": "Barry",
+         "drop_id": "295",
+         "drop_name": "McBurnie"
+        },
+        {
+         "move_id": "598:31",
+         "title": "Elvedi for Konsa",
+         "add_id": "598",
+         "add_name": "Elvedi",
+         "drop_id": "31",
+         "drop_name": "Konsa"
+        }
+       ],
+       "free": 2,
+       "hits": 4.0,
+       "boost": "",
+       "expected": 63.0,
+       "rolled": false
+      },
+      {
+       "period": 16,
+       "label": "GW16",
+       "moves": [],
+       "free": 1,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 73.4,
+       "rolled": true
+      },
+      {
+       "period": 17,
+       "label": "GW17",
+       "moves": [],
+       "free": 2,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 71.0,
+       "rolled": true
+      },
+      {
+       "period": 18,
+       "label": "GW18",
+       "moves": [],
+       "free": 3,
+       "hits": 0.0,
+       "boost": "",
+       "expected": 70.4,
+       "rolled": true
+      }
+     ],
+     "gain": 21.1
+    },
+    "alternatives": [
+     {
+      "steps": [
+       {
+        "period": 15,
+        "label": "GW15",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "Free Hit",
+        "expected": 73.5,
+        "rolled": false
+       },
+       {
+        "period": 16,
+        "label": "GW16",
+        "moves": [
+         {
+          "move_id": "249:295",
+          "title": "Barry for McBurnie",
+          "add_id": "249",
+          "add_name": "Barry",
+          "drop_id": "295",
+          "drop_name": "McBurnie"
+         },
+         {
+          "move_id": "480:399",
+          "title": "Gibbs-White for Cherki",
+          "add_id": "480",
+          "add_name": "Gibbs-White",
+          "drop_id": "399",
+          "drop_name": "Cherki"
+         },
+         {
+          "move_id": "183:101",
+          "title": "Rudoni for Henderson",
+          "add_id": "183",
+          "add_name": "Rudoni",
+          "drop_id": "101",
+          "drop_name": "Henderson"
+         }
+        ],
+        "free": 2,
+        "hits": 4.0,
+        "boost": "Bench Boost",
+        "expected": 84.1,
+        "rolled": false
+       },
+       {
+        "period": 17,
+        "label": "GW17",
+        "moves": [
+         {
+          "move_id": "598:31",
+          "title": "Elvedi for Konsa",
+          "add_id": "598",
+          "add_name": "Elvedi",
+          "drop_id": "31",
+          "drop_name": "Konsa"
+         }
+        ],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 70.8,
+        "rolled": false
+       },
+       {
+        "period": 18,
+        "label": "GW18",
+        "moves": [],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 71.0,
+        "rolled": true
+       }
+      ],
+      "gain": 42.8
+     },
+     {
+      "steps": [
+       {
+        "period": 15,
+        "label": "GW15",
+        "moves": [],
+        "free": 2,
+        "hits": 0.0,
+        "boost": "Free Hit",
+        "expected": 73.5,
+        "rolled": false
+       },
+       {
+        "period": 16,
+        "label": "GW16",
+        "moves": [
+         {
+          "move_id": "249:295",
+          "title": "Barry for McBurnie",
+          "add_id": "249",
+          "add_name": "Barry",
+          "drop_id": "295",
+          "drop_name": "McBurnie"
+         },
+         {
+          "move_id": "124:399",
+          "title": "Groß for Cherki",
+          "add_id": "124",
+          "add_name": "Groß",
+          "drop_id": "399",
+          "drop_name": "Cherki"
+         },
+         {
+          "move_id": "183:101",
+          "title": "Rudoni for Henderson",
+          "add_id": "183",
+          "add_name": "Rudoni",
+          "drop_id": "101",
+          "drop_name": "Henderson"
+         }
+        ],
+        "free": 2,
+        "hits": 4.0,
+        "boost": "Bench Boost",
+        "expected": 84.3,
+        "rolled": false
+       },
+       {
+        "period": 17,
+        "label": "GW17",
+        "moves": [
+         {
+          "move_id": "598:31",
+          "title": "Elvedi for Konsa",
+          "add_id": "598",
+          "add_name": "Elvedi",
+          "drop_id": "31",
+          "drop_name": "Konsa"
+         }
+        ],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 70.7,
+        "rolled": false
+       },
+       {
+        "period": 18,
+        "label": "GW18",
+        "moves": [],
+        "free": 1,
+        "hits": 0.0,
+        "boost": "",
+        "expected": 70.9,
+        "rolled": true
+       }
+      ],
+      "gain": 42.7
+     }
+    ],
+    "budget": [
+     {
+      "kind": "transfers",
+      "amount": 2,
+      "limit": null,
+      "hit": 4,
+      "chip": null,
+      "chips": [],
+      "label": "2 FT, next −4",
+      "tone": "neutral"
+     },
+     {
+      "kind": "chips",
+      "amount": 2,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [
+       "Free Hit",
+       "Bench Boost"
+      ],
+      "label": "Chips: Free Hit, Bench Boost",
+      "tone": "neutral"
+     }
+    ],
+    "allowance": {
+     "kind": "transfers",
+     "amount": 2,
+     "limit": null,
+     "hit": 4,
+     "chip": null,
+     "chips": [],
+     "label": "2 FT, next −4",
+     "tone": "neutral"
+    },
+    "unit": "pts",
+    "funds": "£0.8m"
+   }
+  }
+ ]
+}

@@ -15,6 +15,7 @@ import type { Summary } from "./models/Week"
 import type { Stat } from "./models/Values"
 import type { MatchupInput, PlayedMatchup } from "./Simulation"
 import type { ProjectedGame, SeasonResults } from "./Played"
+import type { PlanInputs } from "./Planning"
 
 /**
  * What a competition provides, as services rather than Protocols
@@ -115,6 +116,11 @@ export interface ProjectionHistoryPort {
 }
 
 /** What players have scored since a round, in the competition's own scoring: how a move made has gone. `OutcomeProvider`. */
+/** The periods ahead, the moves on offer and the boosts, for the move planner. `MovePlanProvider`. */
+export interface MovePlanPort {
+  readonly planInputs: (leagueId: string) => Effect.Effect<PlanInputs, Failure>
+}
+
 export interface OutcomePort {
   readonly scoredSince: (leagueId: string, playerIds: ReadonlyArray<string>, week: number) => Effect.Effect<Readonly<Record<string, Stat>>, Failure>
 }
@@ -128,6 +134,7 @@ export interface Ports {
   readonly ProjectionHistoryProvider: ProjectionHistoryPort
   readonly SeasonResultsProvider: SeasonResultsPort
   readonly OutcomeProvider: OutcomePort
+  readonly MovePlanProvider: MovePlanPort
   readonly ForecastProvider: ForecastPort
   readonly OutlookProvider: OutlookPort
   readonly FreshnessProvider: FreshnessPort

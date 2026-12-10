@@ -319,6 +319,7 @@ describe("the week as a manager reads it", () => {
       OutcomeProvider: Option.none(),
       SeasonResultsProvider: Option.none(),
       ProjectionHistoryProvider: Option.none(),
+      MovePlanProvider: Option.none(),
     },
     elsewhere: new Set(),
     pricesPickups: false,

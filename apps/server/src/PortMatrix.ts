@@ -21,6 +21,7 @@ export const PORTED = [
   "league.managers@premier-league-fpl",
   "moves.made@premier-league-fpl",
   "moves.planned@premier-league-fpl",
+  "moves.suggested@premier-league-fpl",
   "season.profile@premier-league-fpl",
   "season.luck@premier-league-fpl",
   "season.accuracy@premier-league-fpl",
