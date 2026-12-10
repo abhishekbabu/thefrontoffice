@@ -1,23 +1,239 @@
 import { assert, describe, it } from "@effect/vitest"
 import { Fpl } from "@fo/platforms"
 import { Effect, Option } from "effect"
-import { readFileSync } from "node:fs"
 import { seed } from "../shared/Seeds"
 import { catalog, fixture, game, gameweek, pick, player, squad, stat } from "../support/Fpl"
 import * as Forecast from "./Forecast"
 import * as PremierLeague from "./Provider"
 import { roster, substitutionChances } from "./Rules"
 
-/** The auto-sub chances Python computed, recorded by `scripts/simulation_oracle.py`. */
-const { substitutions } = JSON.parse(
-  readFileSync(new URL("../../../application/src/Simulation.fixture.json", import.meta.url), "utf8"),
-) as {
-  readonly substitutions: ReadonlyArray<{
-    readonly starters: ReadonlyArray<readonly [string, number]>
-    readonly bench: ReadonlyArray<readonly [string, number]>
-    readonly chances: ReadonlyArray<number>
-  }>
-}
+/**
+ * The auto-sub chances CPython's `rules.substitution_chances` gave for these
+ * squads, recorded once: each starter and bench player as (position, chance he
+ * does not play), the bench in the order set.
+ */
+const substitutions: ReadonlyArray<{
+  readonly starters: ReadonlyArray<readonly [string, number]>
+  readonly bench: ReadonlyArray<readonly [string, number]>
+  readonly chances: ReadonlyArray<number>
+}> = [
+  {
+    "starters": [
+      [
+        "GKP",
+        0.1
+      ],
+      [
+        "DEF",
+        0.2
+      ],
+      [
+        "DEF",
+        0.2
+      ],
+      [
+        "DEF",
+        0.2
+      ],
+      [
+        "DEF",
+        0.2
+      ],
+      [
+        "MID",
+        0.25
+      ],
+      [
+        "MID",
+        0.25
+      ],
+      [
+        "MID",
+        0.25
+      ],
+      [
+        "MID",
+        0.25
+      ],
+      [
+        "FWD",
+        0.3
+      ],
+      [
+        "FWD",
+        0.3
+      ]
+    ],
+    "bench": [
+      [
+        "GKP",
+        0.0
+      ],
+      [
+        "MID",
+        0.1
+      ],
+      [
+        "DEF",
+        0.5
+      ],
+      [
+        "FWD",
+        0.0
+      ]
+    ],
+    "chances": [
+      0.1,
+      0.8428463999999999,
+      0.3718255999999999,
+      0.60448324375
+    ]
+  },
+  {
+    "starters": [
+      [
+        "GKP",
+        1.0
+      ],
+      [
+        "DEF",
+        1.0
+      ],
+      [
+        "DEF",
+        1.0
+      ],
+      [
+        "DEF",
+        1.0
+      ],
+      [
+        "MID",
+        0.0
+      ],
+      [
+        "MID",
+        0.0
+      ],
+      [
+        "MID",
+        0.0
+      ],
+      [
+        "MID",
+        0.0
+      ],
+      [
+        "MID",
+        0.0
+      ],
+      [
+        "FWD",
+        0.5
+      ],
+      [
+        "FWD",
+        0.5
+      ]
+    ],
+    "bench": [
+      [
+        "GKP",
+        0.2
+      ],
+      [
+        "FWD",
+        0.0
+      ],
+      [
+        "MID",
+        1.0
+      ],
+      [
+        "DEF",
+        0.3
+      ]
+    ],
+    "chances": [
+      0.8,
+      0.75,
+      0.0,
+      0.7
+    ]
+  },
+  {
+    "starters": [
+      [
+        "GKP",
+        0.0
+      ],
+      [
+        "DEF",
+        0.4
+      ],
+      [
+        "DEF",
+        0.4
+      ],
+      [
+        "DEF",
+        0.4
+      ],
+      [
+        "DEF",
+        0.4
+      ],
+      [
+        "DEF",
+        0.4
+      ],
+      [
+        "MID",
+        0.4
+      ],
+      [
+        "MID",
+        0.4
+      ],
+      [
+        "MID",
+        0.4
+      ],
+      [
+        "MID",
+        0.4
+      ],
+      [
+        "FWD",
+        0.9
+      ]
+    ],
+    "bench": [
+      [
+        "GKP",
+        1.0
+      ],
+      [
+        "DEF",
+        0.0
+      ],
+      [
+        "DEF",
+        0.0
+      ],
+      [
+        "MID",
+        0.0
+      ]
+    ],
+    "chances": [
+      0.0,
+      0.9899223040000001,
+      0.9294561280000001,
+      0.7682129919999998
+    ]
+  }
+]
 
 describe("the auto-sub chances", () => {
   for (const [i, { starters, bench, chances }] of substitutions.entries()) {

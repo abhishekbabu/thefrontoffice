@@ -35,5 +35,5 @@ def test_main_writes_every_part_to_the_fixture(tmp_path: Path) -> None:
 
     assert oracle.main(path) == 0
     written = json.loads(path.read_text(encoding="utf-8"))
-    assert len(written["substitutions"]) == len(oracle.SUBSTITUTIONS)
+    assert len(written["stats"]) == len(oracle.numbers())
     assert len(written["forecasts"]) == len(oracle.matchups())

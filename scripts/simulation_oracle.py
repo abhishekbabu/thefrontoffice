@@ -3,7 +3,7 @@
     uv run python scripts/simulation_oracle.py
 
 Writes `packages/application/src/Simulation.fixture.json`: `math.fsum` and the `statistics` functions over
-awkward floats, FPL's auto-sub chances (`rules.substitution_chances`), and whole forecasts
+awkward floats, and whole forecasts
 (`forecasting.simulate`, `ranked`, `ranged`) of matchups that reach every path a draw takes — a game under way, a
 blank and a double, a doubt, a shared group seeded by its name, made and open moves. Floats are written as
 Python's shortest round-trip repr, so a value read back is the double Python held.
@@ -18,7 +18,6 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from thefrontoffice.adapters.outbound.competitions.premier_league.rules import substitution_chances
 from thefrontoffice.application import forecasting
 from thefrontoffice.domain.models import Action, LineupMove, MatchupInput, MovePlayer, Outcomes, Stat
 
@@ -60,29 +59,6 @@ def stats() -> list[dict[str, Any]]:
             "pstdev": statistics.pstdev(values),
         }
         for values in numbers()
-    ]
-
-
-SUBSTITUTIONS: list[tuple[list[tuple[str, float]], list[tuple[str, float]]]] = [
-    (
-        [("GKP", 0.1), *[("DEF", 0.2)] * 4, *[("MID", 0.25)] * 4, *[("FWD", 0.3)] * 2],
-        [("GKP", 0.0), ("MID", 0.1), ("DEF", 0.5), ("FWD", 0.0)],
-    ),
-    (
-        [("GKP", 1.0), *[("DEF", 1.0)] * 3, *[("MID", 0.0)] * 5, *[("FWD", 0.5)] * 2],
-        [("GKP", 0.2), ("FWD", 0.0), ("MID", 1.0), ("DEF", 0.3)],
-    ),
-    (
-        [("GKP", 0.0), *[("DEF", 0.4)] * 5, *[("MID", 0.4)] * 4, ("FWD", 0.9)],
-        [("GKP", 1.0), ("DEF", 0.0), ("DEF", 0.0), ("MID", 0.0)],
-    ),
-]
-
-
-def substitutions() -> list[dict[str, Any]]:
-    return [
-        {"starters": starters, "bench": bench, "chances": substitution_chances(starters, bench)}
-        for starters, bench in SUBSTITUTIONS
     ]
 
 
@@ -226,7 +202,6 @@ def oracle() -> dict[str, Any]:
     return {
         "python": sys.version.split()[0],
         "stats": stats(),
-        "substitutions": substitutions(),
         "forecasts": forecasts(),
     }
 
