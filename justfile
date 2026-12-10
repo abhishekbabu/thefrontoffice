@@ -92,13 +92,13 @@ typecheck:
 test *args:
     uv run pytest {{args}}
 
-# Test suite with a coverage report
+# Test suite with a coverage report, over every core (pytest-xdist; coverage combines the workers')
 coverage:
-    uv run pytest --cov --cov-report=term-missing
+    uv run pytest -n auto --cov --cov-report=term-missing
 
 # Fail if coverage drops below the agreed floor
 coverage-gate:
-    uv run pytest --cov --cov-report=term-missing --cov-fail-under=95
+    uv run pytest -n auto --cov --cov-report=term-missing --cov-fail-under=95
 
 # Run the tests that hit live APIs (needs credentials)
 test-integration:
