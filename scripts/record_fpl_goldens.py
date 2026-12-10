@@ -38,7 +38,7 @@ from recording import offline
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
 from thefrontoffice.config.settings import AppSettings
-from thefrontoffice.domain.models import ItemState, PlannedMove
+from thefrontoffice.domain.models import ItemState, LoggedMove, MovedPlayer, PlannedMove
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "apps" / "server" / "src" / "fixtures" / "fpl"
@@ -192,12 +192,29 @@ def week(where: Where) -> list[Case]:
     ]
 
 
+def moves(where: Where) -> list[Case]:
+    """The moves made with how each has gone, the moves planned, and the league's build, which a points league has
+    none of; a league with no table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("moves.made", f"{l2}/moves/made", f"{l1}/moves"),
+            Case("moves.planned", f"{l2}/moves/planned", f"{l1}/plans"),
+            Case("season.profile", f"{l2}/season/profile", f"{l1}/season/profile"),
+            Case("season.build", f"{l2}/build", f"{l1}/build"),
+            Case("season.buys", f"{l2}/build/buys", f"{l1}/build/buy"),
+        ]
+    return found
+
+
 SETS: dict[str, Callable[[Where], list[Case]]] = {
     "reads": reads,
     "drawer": drawer,
     "weeks": weeks,
     "season": season,
     "week": week,
+    "moves": moves,
 }
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
@@ -235,8 +252,55 @@ def week_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, An
     }
 
 
+def moves_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The league's moves made and planned, made up: a transfer made last gameweek, a pending one, and plans due, done
+    by the rosters, undone by them, and to come."""
+    squad = where.players
+    owned = set(squad)
+    market = [
+        str(e["id"]) for e in (rows.get("bootstrap") or {}).get("elements") or [] if str(e.get("id")) not in owned
+    ]
+    if len(squad) < 2 or not market:
+        return {}
+
+    def made(key: str, into: str, out: str, at: datetime | None, week: int | None) -> dict[str, Any]:
+        return LoggedMove(
+            key=key,
+            kind="transfer",
+            title=f"Transfer in {into} for {out}",
+            reason="Made up.",
+            into=[MovedPlayer(player_id=into, name="")],
+            out=[MovedPlayer(player_id=out, name=f"Player {out}")],
+            suggested_at=now - timedelta(days=9),
+            made_at=at,
+            week=week,
+        ).model_dump(mode="json")
+
+    def planned(move_id: str, day: timedelta, drop: str, add: str) -> dict[str, Any]:
+        move = PlannedMove(move_id=move_id, day=(now + day).date(), drop_id=drop, drop_name="", add_id=add, add_name="")
+        return move.model_dump(mode="json", exclude={"void", "done"})
+
+    return {
+        f"moves:{KEY}:{where.league}": [
+            made(
+                f"transfer:{squad[0]}:{market[0]}", squad[0], market[0], now - timedelta(days=8), max(1, where.current)
+            ),
+            made(f"plan:done{squad[1]}", squad[1], market[0], now - timedelta(days=2), None),
+            made(f"transfer:{market[0]}:{squad[1]}", market[0], squad[1], None, None),
+        ],
+        f"plans:{KEY}:{where.league}": [
+            planned("due000000000", timedelta(0), squad[-1], market[0]),
+            planned("gone00000000", timedelta(0), "999999", market[0]),
+            planned("held00000000", timedelta(days=1), squad[-1], squad[0]),
+            planned(f"done{squad[1]}", timedelta(days=-3), squad[-1], market[0]),
+            planned("later0000000", timedelta(days=9), squad[-1], market[0]),
+        ],
+    }
+
+
 SEEDS: dict[str, Callable[[Where, list[dict[str, Any]], dict[str, Any], datetime], dict[str, Any]]] = {
-    "week": week_stores
+    "week": week_stores,
+    "moves": moves_stores,
 }
 """Rows a set's stores hold, made up over its first answer, before it is recorded: the store reads it exercises."""
 

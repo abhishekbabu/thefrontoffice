@@ -164,3 +164,28 @@ describe("the Premier League's tie, ready to simulate", () => {
       assert.isTrue(Option.isNone(yield* input([h2h], ["1"])))
     }))
 })
+
+describe("what a player has scored since a gameweek", () => {
+  it.effect("sums his points in every gameweek played from it, the one under way included", () =>
+    Effect.gen(function* () {
+      const gameweeks = [
+        gameweek(1, "2026-08-15T17:30:00Z", { finished: true }),
+        gameweek(2, "2026-08-22T10:00:00Z", { finished: true }),
+        gameweek(3, "2026-08-29T10:00:00Z", { isCurrent: true }),
+      ]
+      const stats = (points: number, minutes = 90) => new Map([[6, stat({ points, minutes })]])
+      const provider = yield* PremierLeague.make(7, { week: () => Effect.succeedNone, keep: () => Effect.void }).pipe(
+        Effect.provide(
+          game({
+            gameweeks: Effect.succeed(gameweeks),
+            results: (weeks) => Effect.succeed(new Map(weeks.map((week) => [week, week === 2 ? stats(0, 0) : stats(5)] as const))),
+            live: () => Effect.succeed(stats(3.5)),
+          }),
+        ),
+      )
+      const port = Option.getOrThrow(provider.ports.OutcomeProvider)
+
+      assert.deepStrictEqual(Object.entries(yield* port.scoredSince("1", ["6", "7", "x"], 1)).map(([id, s]) => [id, s.value]), [["6", "8.5 pts in 2 gameweeks"]])
+      assert.deepStrictEqual(Object.values(yield* port.scoredSince("1", ["6"], 3)).map((s) => s.value), ["3.5 pts in 1 gameweek"])
+    }))
+})

@@ -12,6 +12,7 @@ import type { ScheduleGrid } from "./models/Grid"
 import type { Slate } from "./models/League"
 import type { UsageTrends } from "./models/Trends"
 import type { Summary } from "./models/Week"
+import type { Stat } from "./models/Values"
 import type { MatchupInput } from "./Simulation"
 
 /**
@@ -103,7 +104,13 @@ export interface ForecastPort {
   readonly matchupInput: (leagueId: string, candidates?: ReadonlyArray<string>) => Effect.Effect<Option.Option<MatchupInput>, Failure>
 }
 
+/** What players have scored since a round, in the competition's own scoring: how a move made has gone. `OutcomeProvider`. */
+export interface OutcomePort {
+  readonly scoredSince: (leagueId: string, playerIds: ReadonlyArray<string>, week: number) => Effect.Effect<Readonly<Record<string, Stat>>, Failure>
+}
+
 export interface Ports {
+  readonly OutcomeProvider: OutcomePort
   readonly ForecastProvider: ForecastPort
   readonly OutlookProvider: OutlookPort
   readonly FreshnessProvider: FreshnessPort

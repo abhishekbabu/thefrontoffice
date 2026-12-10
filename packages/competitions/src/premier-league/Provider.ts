@@ -2,6 +2,7 @@ import {
   type CompetitionProvider,
   type Failure,
   type ForecastPort,
+  type OutcomePort,
   type FreshnessPort,
   type LeagueRef,
   Make,
@@ -27,6 +28,7 @@ import { Fpl, FplClient, type FplFailure, Timestamps } from "@fo/platforms"
 import { DateTime, Effect, Option } from "effect"
 import { normalizeName } from "../shared/Names"
 import * as Paging from "../shared/Paging"
+import * as Scored from "../shared/Scored"
 import { seed } from "../shared/Seeds"
 import * as Drawer from "./Drawer"
 import * as Forecast from "./Forecast"
@@ -435,9 +437,34 @@ export const make = Effect.fn("PremierLeague.provider")(function* (
       }),
     )
 
+  /** Each player's FPL points in every gameweek from `week` on that he played in, the one under way included. */
+  const scoredSince = (_leagueId: string, playerIds: ReadonlyArray<string>, week: number) =>
+    run(
+      Effect.gen(function* () {
+        const gameweeks = yield* client.gameweeks
+        const done = gameweeks.filter((g) => g.finished && g.id >= week).map((g) => g.id)
+        const results = new Map(done.length > 0 ? yield* client.results(done) : [])
+        const underWay = gameweeks.find((g) => g.isCurrent && !g.finished && g.id >= week)
+        if (underWay !== undefined) results.set(underWay.id, yield* client.live(underWay.id))
+        const played = new Map(
+          playerIds
+            .filter((pid) => /^\d+$/.test(pid))
+            .map((pid) => [
+              pid,
+              [...results].flatMap(([gw, stats]) => {
+                const stat = stats.get(Number(pid))
+                return stat !== undefined && Fpl.hasPlayed(stat) ? [[gw, stat.points] as const] : []
+              }),
+            ]),
+        )
+        return Scored.since(played, week, "gameweek")
+      }),
+    )
+
   const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
     ForecastProvider: Option.some<ForecastPort>({ matchupInput }),
+    OutcomeProvider: Option.some<OutcomePort>({ scoredSince }),
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
     OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),
