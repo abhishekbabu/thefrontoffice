@@ -38,7 +38,7 @@ from recording import offline
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
 from thefrontoffice.config.settings import AppSettings
-from thefrontoffice.domain.models import ItemState, LoggedMove, MovedPlayer, PlannedMove
+from thefrontoffice.domain.models import ItemState, KeptForecast, LoggedMove, MovedPlayer, PlannedMove
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "apps" / "server" / "src" / "fixtures" / "fpl"
@@ -208,6 +208,37 @@ def moves(where: Where) -> list[Case]:
     return found
 
 
+def luck(where: Where) -> list[Case]:
+    """The season played read for luck and your elevens against the best, and the calls graded; a league with no
+    table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("season.luck", f"{l2}/season/luck", f"{l1}/luck"),
+            Case("season.accuracy", f"{l2}/accuracy", f"{l1}/accuracy"),
+        ]
+    return found
+
+
+def luck_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The league's weeks as first forecast, made up: two before they began and unsettled, the last mid-week."""
+    last = max(2, where.current - 1)
+
+    def kept(week: int, win: float, begun: bool) -> dict[str, Any]:
+        return KeptForecast(week=week, win=win, at=now - timedelta(days=7 * (last - week + 1)), begun=begun).model_dump(
+            mode="json"
+        )
+
+    return {
+        f"forecasts:{KEY}:{where.league}": [
+            kept(last - 2, 0.62, False),
+            kept(last - 1, 0.35, False),
+            kept(last, 0.5, True),
+        ]
+    }
+
+
 SETS: dict[str, Callable[[Where], list[Case]]] = {
     "reads": reads,
     "drawer": drawer,
@@ -215,6 +246,7 @@ SETS: dict[str, Callable[[Where], list[Case]]] = {
     "season": season,
     "week": week,
     "moves": moves,
+    "luck": luck,
 }
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
@@ -301,6 +333,7 @@ def moves_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, A
 SEEDS: dict[str, Callable[[Where, list[dict[str, Any]], dict[str, Any], datetime], dict[str, Any]]] = {
     "week": week_stores,
     "moves": moves_stores,
+    "luck": luck_stores,
 }
 """Rows a set's stores hold, made up over its first answer, before it is recorded: the store reads it exercises."""
 

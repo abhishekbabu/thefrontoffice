@@ -70,6 +70,13 @@ describe("the engines' stores", () => {
       assert.deepStrictEqual(yield* stores.forecasts.forecasts("forecasts:k:1"), [FORECAST])
       assert.deepStrictEqual(yield* stores.forecasts.scopes, ["forecasts:k:1"])
       assert.isTrue(Option.isNone(yield* stores.judgments.latest("scout:k:1")))
+      const replayed = { week: 2, calls: [[0.6, 1] as const], yours: FORECAST }
+      yield* stores.replays.save("hindcasts:k:1", [replayed])
+      assert.deepStrictEqual(yield* stores.replays.weeks("hindcasts:k:1"), [replayed])
+      const call = { player_id: "1", player: "One", call: "sell_high" as const, then: 5, measure: "pts", at: "2026-12-10T08:00:00Z", later: null }
+      yield* stores.markets.save("market:k:1", [call])
+      assert.deepStrictEqual(yield* stores.markets.calls("market:k:1"), [call])
+      assert.strictEqual((yield* Effect.flip(Engines.stores(yield* cacheIn(yield* scratch()), yield* cacheIn(yield* scratch(), "", "answers")).replays.save("h", []))).code, "cache_unwritable")
     }).pipe(Effect.scoped))
 
   it.effect("refuse every write the Python app owns, as the store's own failure", () =>

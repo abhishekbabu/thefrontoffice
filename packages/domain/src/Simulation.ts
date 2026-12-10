@@ -98,6 +98,18 @@ export interface Forecast {
   readonly ranges: Readonly<Record<string, ScoreRange>>
 }
 
+/** A matchup already played, rebuilt as it stood before it began, with how it ended. */
+export interface PlayedMatchup {
+  readonly week: number
+  readonly matchup: MatchupInput
+  readonly mine: number
+  readonly theirs: number
+  /** Each category's result, 1 won, 0 lost, a half level, in a week won on categories. */
+  readonly categories: Readonly<Record<string, number>>
+  /** Whether it is your own matchup. */
+  readonly yours: boolean
+}
+
 /** What one available player would do to this week's chance of winning. */
 export interface PickupChance {
   readonly player_id: string

@@ -13,7 +13,8 @@ import type { Slate } from "./models/League"
 import type { UsageTrends } from "./models/Trends"
 import type { Summary } from "./models/Week"
 import type { Stat } from "./models/Values"
-import type { MatchupInput } from "./Simulation"
+import type { MatchupInput, PlayedMatchup } from "./Simulation"
+import type { ProjectedGame, SeasonResults } from "./Played"
 
 /**
  * What a competition provides, as services rather than Protocols
@@ -102,6 +103,15 @@ export interface OutlookPort {
  */
 export interface ForecastPort {
   readonly matchupInput: (leagueId: string, candidates?: ReadonlyArray<string>) => Effect.Effect<Option.Option<MatchupInput>, Failure>
+  /** Every finished week a matchup can be rebuilt for. */
+  readonly playedWeeks: (leagueId: string) => Effect.Effect<ReadonlyArray<number>, Failure>
+  /** The matchups of `week`, rebuilt as they stood before it began, with how each ended. */
+  readonly playedMatchups: (leagueId: string, week: number) => Effect.Effect<ReadonlyArray<PlayedMatchup>, Failure>
+}
+
+/** Your players' games beside what a projection source said before each: `ProjectionHistoryProvider`. */
+export interface ProjectionHistoryPort {
+  readonly projectedGames: (leagueId: string) => Effect.Effect<readonly [source: string, games: ReadonlyArray<ProjectedGame>], Failure>
 }
 
 /** What players have scored since a round, in the competition's own scoring: how a move made has gone. `OutcomeProvider`. */
@@ -109,7 +119,14 @@ export interface OutcomePort {
   readonly scoredSince: (leagueId: string, playerIds: ReadonlyArray<string>, week: number) => Effect.Effect<Readonly<Record<string, Stat>>, Failure>
 }
 
+/** Every week of the regular season settled so far, each team's score, and your lineups. `SeasonResultsProvider`. */
+export interface SeasonResultsPort {
+  readonly seasonResults: (leagueId: string) => Effect.Effect<SeasonResults, Failure>
+}
+
 export interface Ports {
+  readonly ProjectionHistoryProvider: ProjectionHistoryPort
+  readonly SeasonResultsProvider: SeasonResultsPort
   readonly OutcomeProvider: OutcomePort
   readonly ForecastProvider: ForecastPort
   readonly OutlookProvider: OutlookPort

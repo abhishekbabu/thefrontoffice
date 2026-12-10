@@ -23,6 +23,8 @@ export const memory = (initial: Readonly<Record<string, unknown>> = {}, refuse =
       save: write,
     },
     judgments: { latest: (scope) => Effect.sync(() => Option.fromNullishOr(kept.get(scope) as Stores.Judged | undefined)) },
+    replays: { weeks: (scope) => read(scope, []), save: write },
+    markets: { calls: (scope) => read(scope, []), save: write },
   }
   return { kept, stores }
 }

@@ -7,7 +7,7 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Builds, Comparing, Logs, Managers, Week, Wire } from "@fo/application"
+import { Accuracy, Builds, Comparing, Logs, Luck, Managers, Week, Wire } from "@fo/application"
 import { Order, type Provider, type Stores, UnknownCompetitionError, UnsupportedError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
@@ -394,6 +394,8 @@ export const SeasonLive = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
     const { serve } = yield* Serve
+    const registry = yield* Registry
+    const kept = yield* Kept
     return handlers.handleAll({
       // The week engine's season adds each team's playoff chance where the competition simulates its season, which
       // none answered here does: the provider's schedule is the answer as it is.
@@ -405,9 +407,43 @@ export const SeasonLive = HttpApiBuilder.group(
           (provider) => Option.some(Effect.map(provider.core.schedule(r.params.league_id), (schedule) => Builds.categoryProfile(schedule.season))),
           get(at(r.params, "season", "profile")),
         ),
-      luck: (r) => relay(r, get(at(r.params, "luck"))),
+      luck: (r) =>
+        serve(
+          r,
+          "season.luck",
+          (provider) => Option.map(provider.ports.SeasonResultsProvider, (port) => Effect.map(port.seasonResults(r.params.league_id), Luck.seasonLuck)),
+          get(at(r.params, "luck")),
+        ),
       race: (r) => serve(r, "season.race", unanswered, get(at(r.params, "race"))),
-      accuracy: (r) => relay(r, get(at(r.params, "accuracy"))),
+      // Whatever the competition keeps or reads of its calls, graded; what it settles and replays is kept only where
+      // this server owns the scope, as the Python app keeps the same on its own reads.
+      accuracy: (r) =>
+        serve(
+          r,
+          "season.accuracy",
+          (provider) =>
+            Option.some(
+              Effect.gen(function* () {
+                const entry = Option.getOrThrow(registry.find(r.params.competition, r.params.platform))
+                return yield* Accuracy.accuracy(
+                  {
+                    key: entry.key,
+                    stores: kept,
+                    forecasts: Option.map(provider.ports.ForecastProvider, (port) => ({
+                      matchup: (league: string) => port.matchupInput(league),
+                      playedWeeks: port.playedWeeks,
+                      playedMatchups: port.playedMatchups,
+                    })),
+                    weekOf: Option.map(provider.ports.WeekBrowsingProvider, (port) => port.weekOf),
+                    projections: Option.map(provider.ports.ProjectionHistoryProvider, (port) => port.projectedGames),
+                    market: (league, playerId) => Effect.map(provider.core.player(league, playerId), (detail) => detail.market),
+                  },
+                  r.params.league_id,
+                )
+              }),
+            ),
+          get(at(r.params, "accuracy")),
+        ),
       // A league won on points has no build to fit; one won on categories is basketball's, ported with it.
       build: (r) =>
         serve(

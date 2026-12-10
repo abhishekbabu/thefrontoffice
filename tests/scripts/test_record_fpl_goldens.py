@@ -283,3 +283,15 @@ def test_the_moves_stores_hold_a_made_move_a_pending_one_and_plans_to_read_again
     assert [(move["made_at"] is not None, move["week"]) for move in logged] == [(True, 15), (True, None), (False, None)]
     assert [plan["drop_id"] for plan in seeded[f"plans:{recorder.KEY}:1"]] == ["9", "999999", "9", "9", "9"]
     assert recorder.moves_stores(recorder.Where("1", None, ["7"]), [], rows, NOW) == {}
+
+
+def test_the_luck_set_reads_luck_and_accuracy_over_weeks_forecast_before_and_during_them() -> None:
+    where = recorder.Where("1", "1002", ["7"], current=15)
+
+    assert {case.endpoint for case in recorder.luck(where)} == {"season.luck", "season.accuracy"}
+    kept = recorder.luck_stores(where, [], {}, NOW)[f"forecasts:{recorder.KEY}:1"]
+    assert [(week["week"], week["begun"], week["result"]) for week in kept] == [
+        (12, False, None),
+        (13, False, None),
+        (14, True, None),
+    ]

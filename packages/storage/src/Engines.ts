@@ -24,7 +24,14 @@ const KeptPlan = Schema.Struct({
   move_id: Schema.String,
 })
 
-const refused = (error: DiskCache.CacheNotOwnedError) => new CacheUnwritableError({ detail: error.detail })
+/** A finished week replayed: each matchup's chance beside its result, and yours kept whole. */
+const KeptReplay = Schema.Struct({
+  week: Schema.Number,
+  calls: Schema.Array(Schema.Tuple([Schema.Number, Schema.Number])),
+  yours: Schema.optionalKey(Schema.NullOr(KeptForecast)),
+})
+
+const refused =(error: DiskCache.CacheNotOwnedError) => new CacheUnwritableError({ detail: error.detail })
 
 const orNone = <A>(read: Effect.Effect<ReadonlyArray<A>, unknown>) => read.pipe(Effect.orElseSucceed((): ReadonlyArray<A> => []))
 
@@ -35,6 +42,8 @@ export const stores = (items: DiskCache.DiskCache, answers: DiskCache.DiskCache)
   const moves = Decisions.listOf(items, LoggedMove, Decisions.MOVES_KEEP_FOR, { lenient: true })
   const forecasts = Accuracy.forecasts(items, KeptForecast)
   const judged = Answers.make(answers)
+  const replays = Accuracy.keptList(items, KeptReplay)
+  const markets = Accuracy.marketCalls(items)
   const playerList: Stores.PlayerListStore = {
     playerIds: lists.playerIds,
     save: (scope, ids) => lists.save(scope, ids).pipe(Effect.mapError(refused)),
@@ -68,6 +77,17 @@ export const stores = (items: DiskCache.DiskCache, answers: DiskCache.DiskCache)
     },
     judgments: {
       latest: (scope) => judged.latest(scope, ScoutReport).pipe(Effect.orElseSucceed(() => Option.none())),
+    },
+    replays: {
+      weeks: (scope) =>
+        Effect.map(replays.read(scope), (found) =>
+          found.map((week) => ({ week: week.week, calls: week.calls.map(([c, o]) => [c, o] as const), yours: week.yours ?? null })),
+        ),
+      save: (scope, weeks) => replays.write(scope, weeks.map((week) => ({ ...week, calls: week.calls.map(([c, o]) => [c, o]) }))).pipe(Effect.mapError(refused)),
+    },
+    markets: {
+      calls: markets.calls,
+      save: (scope, calls) => markets.save(scope, calls).pipe(Effect.mapError(refused)),
     },
   }
 }
