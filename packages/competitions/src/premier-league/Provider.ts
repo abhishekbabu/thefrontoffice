@@ -1,6 +1,7 @@
 import {
   type CompetitionProvider,
   type Failure,
+  type ForecastPort,
   type FreshnessPort,
   type LeagueRef,
   Make,
@@ -26,7 +27,9 @@ import { Fpl, FplClient, type FplFailure, Timestamps } from "@fo/platforms"
 import { DateTime, Effect, Option } from "effect"
 import { normalizeName } from "../shared/Names"
 import * as Paging from "../shared/Paging"
+import { seed } from "../shared/Seeds"
 import * as Drawer from "./Drawer"
+import * as Forecast from "./Forecast"
 import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, standing } from "./League"
 import * as Outlook from "./Outlook"
 import * as Pregame from "./Pregame"
@@ -35,7 +38,7 @@ import * as Teammates from "./Teammates"
 import * as Views from "./Views"
 import * as Grid from "./Grid"
 import * as Trends from "./Trends"
-import { allowance, browsed, focus, numbered, picked, squadOf, tie, tieRoster } from "./Week"
+import { allowance, browsed, focus, livePoints, numbered, picked, squadOf, tie, tieRoster } from "./Week"
 import * as Worth from "./Worth"
 
 /**
@@ -59,12 +62,12 @@ export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
   "MovePlanProvider",
   "SeasonResultsProvider",
   "LeagueRefreshProvider",
-  "ForecastProvider",
   "ProjectionHistoryProvider",
 ])
 
 /** The ports answered here, each `Some` on every provider `make` builds. */
 export const HERE = [
+  "ForecastProvider",
   "FreshnessProvider",
   "PlayerSearchProvider",
   "MoveBudgetProvider",
@@ -334,8 +337,52 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
       }),
     )
 
+  /**
+   * The gameweek in focus's head-to-head tie, ready to simulate: none in a
+   * classic league, in a gameweek without a tie, and for `candidates`, since a
+   * transfer is weighed over the weeks ahead rather than one tie.
+   */
+  const matchupInput = (leagueId: string, candidates: ReadonlyArray<string> = []) =>
+    run(
+      Effect.gen(function* () {
+        if (candidates.length > 0) return Option.none()
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        if (found === null || !found.isH2h) return Option.none()
+        const gameweek = yield* focus
+        const opponent = yield* tie(leagueId, entryId, gameweek.id)
+        if (opponent === null) return Option.none()
+        const latest = (yield* picked).id
+        const squadWeek = Math.min(gameweek.id, latest)
+        const mine = yield* squadOf(entryId, squadWeek)
+        const theirs = yield* squadOf(opponent.opponentEntry, squadWeek)
+        const toCome = gameweek.id > latest
+        const logs = yield* client.playerSummaries(Forecast.everyone(mine, theirs))
+        const both = [...players(mine), ...players(theirs)]
+        const expected = new Map<number, number>()
+        if (toCome) {
+          const worth = yield* Worth.gather(gameweek)
+          for (const p of both) {
+            const his = worth.of(p)
+            const each = his === undefined ? null : Worth.perMatch(his)
+            if (each !== null) expected.set(p.id, each)
+          }
+        }
+        const week: Forecast.Gameweek = {
+          fixtures: fixturesByClub(yield* client.fixtures(gameweek.id), both.map((p) => p.team)),
+          games: new Map([...logs.values].map(([pid, summary]) => [pid, summary.games] as const)),
+          live: toCome ? new Map() : yield* livePoints(gameweek.id),
+          recentFrom: Forecast.recentFrom(gameweek.id),
+          toCome,
+          expected,
+          published: true,
+        }
+        return Option.some(Forecast.matchup(mine, theirs, week, seed(leagueId, entryId, gameweek.id)))
+      }),
+    )
+
   const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
+    ForecastProvider: Option.some<ForecastPort>({ matchupInput }),
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
     OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),

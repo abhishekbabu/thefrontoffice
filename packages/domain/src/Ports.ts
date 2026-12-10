@@ -12,6 +12,7 @@ import type { ScheduleGrid } from "./models/Grid"
 import type { Slate } from "./models/League"
 import type { UsageTrends } from "./models/Trends"
 import type { Summary } from "./models/Week"
+import type { MatchupInput } from "./Simulation"
 
 /**
  * What a competition provides, as services rather than Protocols
@@ -89,7 +90,17 @@ export interface OutlookPort {
   readonly weeksAhead: (leagueId: string, teamId: string) => Effect.Effect<Outlook, Failure>
 }
 
+/**
+ * A competition whose week can be simulated: the matchup in focus, ready to
+ * play out (`ForecastProvider.matchup_input`); none where there is no
+ * opponent, or for `candidates` a competition does not price.
+ */
+export interface ForecastPort {
+  readonly matchupInput: (leagueId: string, candidates?: ReadonlyArray<string>) => Effect.Effect<Option.Option<MatchupInput>, Failure>
+}
+
 export interface Ports {
+  readonly ForecastProvider: ForecastPort
   readonly OutlookProvider: OutlookPort
   readonly FreshnessProvider: FreshnessPort
   readonly PlayerSearchProvider: PlayerSearchPort
