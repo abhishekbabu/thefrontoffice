@@ -61,6 +61,8 @@ export class Serve extends Context.Service<
       name: string,
       answer: Answer<A>,
       call: V1Request,
+      /** Read once `call` succeeds, answering in its place where the Python app answers it (`relay`'s `then`). */
+      then?: V1Request,
     ) => Effect.Effect<A | HttpServerResponse.HttpServerResponse, E>
   }
 >()("@fo/server/Serve") {
@@ -100,12 +102,13 @@ export class Serve extends Context.Service<
         name: string,
         answer: Answer<A>,
         call: V1Request,
+        then?: V1Request,
       ): Effect.Effect<A | HttpServerResponse.HttpServerResponse, E> =>
         Effect.gen(function* () {
           const { competition, platform } = request.params
           const key = `${competition}-${platform}`
           const entry = registry.find(competition, platform)
-          if (!matrix.serves(name, key) || Option.isNone(entry)) return yield* relay<A, E>(request, call)
+          if (!matrix.serves(name, key) || Option.isNone(entry)) return yield* relay<A, E>(request, call, then)
           const port = portOf(request)
           const lacking = port !== undefined && !entry.value.offers.has(port)
           const unsupported = (refused: PortName) =>
@@ -117,7 +120,7 @@ export class Serve extends Context.Service<
               : provider._tag === "Failure"
                 ? Option.some(Effect.fail(provider.failure))
                 : answer(provider.success)
-          if (Option.isNone(answering)) return yield* relay<A, E>(request, call)
+          if (Option.isNone(answering)) return yield* relay<A, E>(request, call, then)
           const result = yield* Effect.result(answering.value)
           if (matrix.shadow) {
             const said = result._tag === "Success" ? { status: 200, body: json(result.success) } : failed(result.failure)

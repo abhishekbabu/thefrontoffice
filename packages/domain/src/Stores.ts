@@ -53,9 +53,10 @@ export interface Judged {
   readonly answered_at: string
 }
 
-/** The kept judgments of each league's week, read only here: `AnswerStore` for `ScoutReport`. */
+/** The kept judgments of each league's week: `AnswerStore` for `ScoutReport`, one per scope, replaced on each answer. */
 export interface JudgmentStore {
   readonly latest: (scope: string) => Effect.Effect<Option.Option<Judged>>
+  readonly save: (scope: string, judged: Judged) => Effect.Effect<void, Failure>
 }
 
 /** Each league's finished weeks replayed after the fact: `ReplayStore`. */

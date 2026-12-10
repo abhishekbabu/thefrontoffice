@@ -573,30 +573,3 @@ export const TradesLive = HttpApiBuilder.group(
     })
   }),
 )
-
-export const JudgmentLive = HttpApiBuilder.group(
-  Api,
-  "judgment",
-  Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
-    return handlers.handleAll({
-      latest: (r) => relay(r, get(at(r.params, "judgment"))),
-      // v1 answers a judgment with its report alone; v2 with the judgment as the
-      // week page reads it back, so the client reads one shape.
-      judge: (r) => relay(r, v1("POST", at(r.params, "judgment")), get(at(r.params, "judgment"))),
-    })
-  }),
-)
-
-export const ChatLive = HttpApiBuilder.group(
-  Api,
-  "chat",
-  Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
-    return handlers.handleAll({
-      open: (r) => relay(r, v1("POST", at(r.params, "chats"))),
-      turns: (r) => relay(r, get(v1Path("api", "chats", r.params.chat_id))),
-      ask: (r) => relay(r, v1("POST", v1Path("api", "chats", r.params.chat_id, "turns"), undefined, r.payload)),
-    })
-  }),
-)
