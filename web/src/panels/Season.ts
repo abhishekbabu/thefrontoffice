@@ -8,10 +8,10 @@ import { BenchCard } from "@/components/league/season/benched";
 import { CostCard } from "@/components/league/season/costs";
 import { LeagueLuck } from "@/components/league/season/league-luck";
 import { LuckSummary } from "@/components/league/season/luck";
-import { RaceCard } from "@/components/league/season/race";
+import { RaceSection } from "@/components/league/season/race";
 import { Empty, Loading, QueryState } from "@/components/ui/state";
 import { GetBuild, GetProfile } from "@/lib/queries/builds";
-import { GetLuck } from "@/lib/queries/luck";
+import { GetLuck, GetRace } from "@/lib/queries/luck";
 import { AppRoute } from "@/lib/route";
 import type { Competition, League } from "@/lib/types";
 import { wire } from "@/lib/wire";
@@ -35,7 +35,13 @@ export const SeasonPanel = Html.component({
       query: GetLuck,
       args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }),
     },
-    // The build's and the weeks' own reads, the cards' own: watched here only to hold the cards back until all three
+    // The race, where the league has one: read here, so the page draws once it and the luck below have both answered
+    // rather than the luck being pushed down by the race arriving above it.
+    race: {
+      query: GetRace,
+      args: ({ props }) => (props.competition.reads_race ? { competition: props.competition.key, league: props.league.league_id } : undefined),
+    },
+    // The build's and the weeks' own reads, the cards' own: watched here only to hold the cards back until all four
     // have answered, so a card answering first is not pushed down the page by the one above it arriving.
     build: { query: GetBuild, args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }) },
     profile: { query: GetProfile, args: ({ props }) => ({ competition: props.competition.key, league: props.league.league_id }) },
@@ -46,12 +52,16 @@ export const SeasonPanel = Html.component({
   view: (h) => {
     const { competition, league } = h.props;
     const luck = Option.getOrUndefined(AsyncResult.value(h.queries.luck));
-    const settled = !AsyncResult.isInitial(h.queries.luck) && !AsyncResult.isInitial(h.queries.build) && !AsyncResult.isInitial(h.queries.profile);
+
+    const settled =
+      !AsyncResult.isInitial(h.queries.luck) &&
+      !AsyncResult.isInitial(h.queries.build) &&
+      !AsyncResult.isInitial(h.queries.profile) &&
+      (!competition.reads_race || !AsyncResult.isInitial(h.queries.race));
 
     return h.div.class("contents").children(
       LeagueHeader(h, { competition, league, tab: "season" }),
-      competition.reads_race &&
-        RaceCard(h, { key: "race", props: { competition: competition.key, league: league.league_id } }),
+      settled && competition.reads_race && RaceSection(h, h.queries.race),
       settled ? QueryState(h, h.queries.luck, { lines: 4 }) : Loading(h, { lines: 4 }),
       settled && luck !== undefined && luck.weeks === 0 && Empty(h, { title: "No week settled yet" }),
       settled &&
