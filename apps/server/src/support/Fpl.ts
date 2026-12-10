@@ -1,7 +1,7 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
-import { FplCache } from "@fo/platforms"
-import { ItemStateCache } from "@fo/storage"
-import { DateTime, Schema } from "effect"
+import { DiskCache, FplCache } from "@fo/platforms"
+import { AnswerCache, ItemStateCache } from "@fo/storage"
+import { DateTime, Layer, Schema } from "effect"
 import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { stoppedAt } from "./Gateway"
@@ -38,6 +38,7 @@ export const recordedAt = (set: string) => {
     setup: {
       cache: FplCache.layer(readOnly),
       items: ItemStateCache.layer(readOnly),
+      answers: Layer.succeed(AnswerCache, DiskCache.empty("answers")),
       env: {
         FPL_CACHE_DIR: fileURLToPath(new URL("fpl/", fixture)),
         ITEM_STATE_DIR: fileURLToPath(new URL("items/", fixture)),

@@ -7,11 +7,13 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Comparing, Managers, Wire } from "@fo/application"
+import { Comparing, Managers, Week, Wire } from "@fo/application"
 import { Order, UnknownCompetitionError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
+import { Kept } from "./Kept"
+import * as Presenting from "./Presenting"
 import { Proxy } from "./Proxy"
 import { flagsOf, Registry } from "./Registry"
 import { Relay } from "./Relay"
@@ -304,10 +306,31 @@ export const WeekLive = HttpApiBuilder.group(
   Api,
   "week",
   Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
     const { serve } = yield* Serve
+    const registry = yield* Registry
+    const kept = yield* Kept
     return handlers.handleAll({
-      current: (r) => relay(r, get(at(r.params, "week"))),
+      // The week engine's: the provider's week with the moves left, the forecast, the plans due, the watchlist,
+      // the verdicts and the decisions, each failing alone. What it keeps on a read (the moves suggested, the
+      // week's first forecast) is written only where this server owns the scope; the inbox keeps them otherwise.
+      current: (r) =>
+        serve(
+          r,
+          "week.current",
+          (provider) =>
+            Option.some(
+              Effect.gen(function* () {
+                const entry = Option.getOrThrow(registry.find(r.params.competition, r.params.platform))
+                const squad = yield* entry.squad
+                const engine = Week.make(
+                  { key: entry.key, stores: kept, ...(Option.isSome(squad) ? { squad: () => squad.value } : {}) },
+                  provider,
+                )
+                return Presenting.week(yield* engine.week(r.params.league_id))
+              }),
+            ),
+          get(at(r.params, "week")),
+        ),
       week: (r) =>
         serve(
           r,

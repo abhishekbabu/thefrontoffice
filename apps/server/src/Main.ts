@@ -2,7 +2,7 @@ import { BunFileSystem, BunHttpServer, BunPath, BunRuntime } from "@effect/platf
 import { SqliteClient } from "@effect/sql-sqlite-bun"
 import { Telemetry } from "@fo/config"
 import { type DiskCache, FplCache } from "@fo/platforms"
-import { ItemStateCache } from "@fo/storage"
+import { AnswerCache, ItemStateCache } from "@fo/storage"
 import { ConfigProvider, Effect, Layer } from "effect"
 import { FetchHttpClient, HttpRouter } from "effect/http"
 import { AppLive, GatewayHost, GatewayPort } from "./App"
@@ -29,7 +29,7 @@ const DotEnv = ConfigProvider.layerAdd(
 ).pipe(Layer.provide(BunFileSystem.layer))
 
 const ServerLive = HttpRouter.serve(AppLive).pipe(
-  Layer.provide([FplCache.layer(open), ItemStateCache.layer(open)]),
+  Layer.provide([FplCache.layer(open), ItemStateCache.layer(open), AnswerCache.layer(open)]),
   Layer.provide(WritesLive),
   // Spans and logs to Logfire where LOGFIRE_TOKEN is set; nothing at all where it is not.
   Layer.provide(Telemetry.layer("front-office-gateway").pipe(Layer.provide(FetchHttpClient.layer))),

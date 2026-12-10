@@ -1,0 +1,93 @@
+import { assert, describe, it } from "@effect/vitest"
+import type { KeptForecast, LoggedMove, PlannedMove } from "@fo/domain"
+import { Effect, Option } from "effect"
+import * as Engines from "./Engines"
+import { cacheIn, scratch } from "./support/Caches"
+
+const PLAN: PlannedMove = {
+  day: "2026-12-10",
+  drop_id: "7",
+  drop_name: "Seven",
+  add_id: "",
+  add_name: "",
+  returning: "",
+  move_id: "abc",
+  void: "gone",
+  done: "2026-12-11",
+}
+
+const MOVE: LoggedMove = {
+  key: "start:1:2",
+  kind: "lineup",
+  title: "Start One over Two",
+  reason: "Form.",
+  verdict: null,
+  win_change: null,
+  pickup: null,
+  swings: [],
+  into: [{ player_id: "1", name: "One" }],
+  out: [],
+  suggested_at: "2026-12-10T08:00:00Z",
+  made_at: null,
+  week: null,
+  outcome: [],
+}
+
+const FORECAST: KeptForecast = {
+  week: 15,
+  win: 0.6,
+  categories: {},
+  at: "2026-12-10T08:00:00Z",
+  result: null,
+  category_results: {},
+  begun: false,
+  replayed: false,
+}
+
+/** The engines' stores over a fresh items and answers cache, writing what `writes` gives this server. */
+const opened = (writes: string) =>
+  Effect.gen(function* () {
+    const directory = yield* scratch()
+    const items = yield* cacheIn(directory, writes, "items")
+    const answers = yield* cacheIn(yield* scratch(), writes, "answers")
+    return Engines.stores(items, answers)
+  })
+
+describe("the engines' stores", () => {
+  it.effect("keep and read back each record, a plan without what is read against the rosters", () =>
+    Effect.gen(function* () {
+      const stores = yield* opened("items/*")
+      yield* stores.items.save("items:k:1", { a: { key: "a", dismissed_as: "f" } })
+      yield* stores.untouchables.save("untouchables:k:1", ["7"])
+      yield* stores.plans.save("plans:k:1", [PLAN])
+      yield* stores.moves.save("moves:k:1", [MOVE])
+      yield* stores.forecasts.save("forecasts:k:1", [FORECAST])
+
+      assert.deepStrictEqual(yield* stores.items.states("items:k:1"), { a: { key: "a", dismissed_as: "f" } })
+      assert.deepStrictEqual(yield* stores.watchlists.playerIds("untouchables:k:1"), ["7"])
+      assert.deepStrictEqual(yield* stores.plans.moves("plans:k:1"), [{ ...PLAN, void: "", done: null }])
+      assert.deepStrictEqual(yield* stores.moves.moves("moves:k:1"), [MOVE])
+      assert.deepStrictEqual(yield* stores.forecasts.forecasts("forecasts:k:1"), [FORECAST])
+      assert.deepStrictEqual(yield* stores.forecasts.scopes, ["forecasts:k:1"])
+      assert.isTrue(Option.isNone(yield* stores.judgments.latest("scout:k:1")))
+    }).pipe(Effect.scoped))
+
+  it.effect("refuse every write the Python app owns, as the store's own failure", () =>
+    Effect.gen(function* () {
+      const stores = yield* opened("")
+      const refusals = yield* Effect.all(
+        [
+          stores.items.save("items:k:1", {}),
+          stores.untouchables.save("untouchables:k:1", []),
+          stores.plans.save("plans:k:1", []),
+          stores.moves.save("moves:k:1", []),
+          stores.forecasts.save("forecasts:k:1", []),
+        ].map(Effect.flip),
+      )
+      assert.deepStrictEqual(
+        refusals.map((error) => error.code),
+        Array(5).fill("cache_unwritable"),
+      )
+      assert.deepStrictEqual(yield* stores.plans.moves("plans:k:1"), [])
+    }).pipe(Effect.scoped))
+})

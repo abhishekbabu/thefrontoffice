@@ -21,6 +21,7 @@ import {
 import { MiddlewareLive } from "./Middleware"
 import { PortMatrix } from "./PortMatrix"
 import { Proxy, ProxyLive } from "./Proxy"
+import { Kept } from "./Kept"
 import { Registry } from "./Registry"
 import { Relay } from "./Relay"
 import { Serve } from "./Serve"
@@ -97,6 +98,7 @@ export const AppLive = Layer.mergeAll(
 ).pipe(
   Layer.provide(Serve.layer),
   Layer.provide([PortMatrix.layer, Proxy.layer, Registry.layer]),
+  Layer.provideMerge(Kept.layer),
   Layer.provide(Relay.layer),
   Layer.provide(V1.layer),
   Layer.provide(FetchHttpClient.layer),
