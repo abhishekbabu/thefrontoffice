@@ -38,6 +38,7 @@ from recording import offline
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
 from thefrontoffice.config.settings import AppSettings
+from thefrontoffice.domain.models import ItemState, KeptForecast, LoggedMove, MovedPlayer, PlannedMove
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "apps" / "server" / "src" / "fixtures" / "fpl"
@@ -182,9 +183,201 @@ def season(where: Where) -> list[Case]:
     return found
 
 
-SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads, "drawer": drawer, "weeks": weeks, "season": season}
+def week(where: Where) -> list[Case]:
+    """The gameweek in focus with its forecast, its to-do list and the stores marking it (`SEEDS`); a league with
+    no table too."""
+    return [
+        Case("week.current", f"{V2}/leagues/{league}/week", f"{V1}/leagues/{league}/week")
+        for league in (where.league, ABSENT)
+    ]
+
+
+def moves(where: Where) -> list[Case]:
+    """The moves made with how each has gone, the moves planned, and the league's build, which a points league has
+    none of; a league with no table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("moves.made", f"{l2}/moves/made", f"{l1}/moves"),
+            Case("moves.planned", f"{l2}/moves/planned", f"{l1}/plans"),
+            Case("season.profile", f"{l2}/season/profile", f"{l1}/season/profile"),
+            Case("season.build", f"{l2}/build", f"{l1}/build"),
+            Case("season.buys", f"{l2}/build/buys", f"{l1}/build/buy"),
+        ]
+    return found
+
+
+def luck(where: Where) -> list[Case]:
+    """The season played read for luck and your elevens against the best, and the calls graded; a league with no
+    table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("season.luck", f"{l2}/season/luck", f"{l1}/luck"),
+            Case("season.accuracy", f"{l2}/accuracy", f"{l1}/accuracy"),
+        ]
+    return found
+
+
+def luck_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The league's weeks as first forecast, made up: two before they began and unsettled, the last mid-week."""
+    last = max(2, where.current - 1)
+
+    def kept(week: int, win: float, begun: bool) -> dict[str, Any]:
+        return KeptForecast(week=week, win=win, at=now - timedelta(days=7 * (last - week + 1)), begun=begun).model_dump(
+            mode="json"
+        )
+
+    return {
+        f"forecasts:{KEY}:{where.league}": [
+            kept(last - 2, 0.62, False),
+            kept(last - 1, 0.35, False),
+            kept(last, 0.5, True),
+        ]
+    }
+
+
+def planner(where: Where) -> list[Case]:
+    """The moves worth making over the gameweeks ahead; a league with no table too."""
+    return [
+        Case("moves.suggested", f"{V2}/leagues/{league}/moves/suggested", f"{V1}/leagues/{league}/planner")
+        for league in (where.league, ABSENT)
+    ]
+
+
+def marks(where: Where) -> list[Case]:
+    """The untouchables and the watchlist as the stores keep them, and the market ranked by your needs, a page
+    from the pool's edge too; a league with no table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("marks.untouchables", f"{l2}/untouchables", f"{l1}/untouchables"),
+            Case("marks.watchlist", f"{l2}/watchlist", f"{l1}/watchlist"),
+            Case("freeAgents.page", f"{l2}/free-agents", f"{l1}/free-agents", {"sort": "needs"}),
+        ]
+    l1, l2 = f"{V1}/leagues/{where.league}", f"{V2}/leagues/{where.league}"
+    found.append(
+        Case(
+            "freeAgents.page",
+            f"{l2}/free-agents",
+            f"{l1}/free-agents",
+            {"sort": "needs", "offset": "95", "limit": "10"},
+        )
+    )
+    return found
+
+
+def marks_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The week's stores, and a mark kept per league before its squad's on a player no longer held."""
+    found = week_stores(where, answered, rows, now)
+    if found:
+        found[f"untouchables:{KEY}:{where.league}"] = ["999999", *where.players[1:2]]
+    return found
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {
+    "reads": reads,
+    "drawer": drawer,
+    "weeks": weeks,
+    "season": season,
+    "week": week,
+    "moves": moves,
+    "luck": luck,
+    "planner": planner,
+    "marks": marks,
+}
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
+
+
+def week_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """What the week's stores hold for the league, made up over its first answer: an untouchable in the squad, a
+    watched player and a move planned for today (a squad player out, one from the market in), its first to-do
+    item dismissed as it reads and its second snoozed past now."""
+    squad = where.players
+    owned = set(squad)
+    # Players whose drawers read from the cache alone, so neither server reaches for FPL.
+    market = [
+        str(e["id"])
+        for e in (rows.get("bootstrap") or {}).get("elements") or []
+        if str(e.get("id")) not in owned and f"player_summary_{e.get('id')}" in rows
+    ]
+    if not squad or not market:
+        return {}
+    actions = answered[0]["body"].get("actions") or []
+    states = {}
+    if actions:
+        first = actions[0]
+        states[first["key"]] = ItemState(key=first["key"], dismissed_as=first["fingerprint"])
+    if len(actions) > 1:
+        states[actions[1]["key"]] = ItemState(key=actions[1]["key"], snoozed_until=now + timedelta(days=1))
+    plan = PlannedMove(
+        move_id="0123456789ab", day=now.date(), drop_id=squad[-1], drop_name="", add_id=market[0], add_name=""
+    )
+    return {
+        f"untouchables:{KEY}:squad:{MINE}": [squad[0]],
+        f"watchlist:{KEY}:{where.league}": [market[1] if len(market) > 1 else market[0]],
+        f"plans:{KEY}:{where.league}": [plan.model_dump(mode="json", exclude={"void", "done"})],
+        f"items:{KEY}:{where.league}": {key: state.model_dump(mode="json") for key, state in states.items()},
+    }
+
+
+def moves_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The league's moves made and planned, made up: a transfer made last gameweek, a pending one, and plans due, done
+    by the rosters, undone by them, and to come."""
+    squad = where.players
+    owned = set(squad)
+    market = [
+        str(e["id"]) for e in (rows.get("bootstrap") or {}).get("elements") or [] if str(e.get("id")) not in owned
+    ]
+    if len(squad) < 2 or not market:
+        return {}
+
+    def made(key: str, into: str, out: str, at: datetime | None, week: int | None) -> dict[str, Any]:
+        return LoggedMove(
+            key=key,
+            kind="transfer",
+            title=f"Transfer in {into} for {out}",
+            reason="Made up.",
+            into=[MovedPlayer(player_id=into, name="")],
+            out=[MovedPlayer(player_id=out, name=f"Player {out}")],
+            suggested_at=now - timedelta(days=9),
+            made_at=at,
+            week=week,
+        ).model_dump(mode="json")
+
+    def planned(move_id: str, day: timedelta, drop: str, add: str) -> dict[str, Any]:
+        move = PlannedMove(move_id=move_id, day=(now + day).date(), drop_id=drop, drop_name="", add_id=add, add_name="")
+        return move.model_dump(mode="json", exclude={"void", "done"})
+
+    return {
+        f"moves:{KEY}:{where.league}": [
+            made(
+                f"transfer:{squad[0]}:{market[0]}", squad[0], market[0], now - timedelta(days=8), max(1, where.current)
+            ),
+            made(f"plan:done{squad[1]}", squad[1], market[0], now - timedelta(days=2), None),
+            made(f"transfer:{market[0]}:{squad[1]}", market[0], squad[1], None, None),
+        ],
+        f"plans:{KEY}:{where.league}": [
+            planned("due000000000", timedelta(0), squad[-1], market[0]),
+            planned("gone00000000", timedelta(0), "999999", market[0]),
+            planned("held00000000", timedelta(days=1), squad[-1], squad[0]),
+            planned(f"done{squad[1]}", timedelta(days=-3), squad[-1], market[0]),
+            planned("later0000000", timedelta(days=9), squad[-1], market[0]),
+        ],
+    }
+
+
+SEEDS: dict[str, Callable[[Where, list[dict[str, Any]], dict[str, Any], datetime], dict[str, Any]]] = {
+    "week": week_stores,
+    "moves": moves_stores,
+    "luck": luck_stores,
+    "marks": marks_stores,
+}
+"""Rows a set's stores hold, made up over its first answer, before it is recorded: the store reads it exercises."""
 
 
 def cases(where: Where, names: Sequence[str] = tuple(SETS)) -> list[Case]:
@@ -583,6 +776,15 @@ def record(
         for name in names:
             replayed = SETS[name](where)
             fixture = out / name
+            if name in SEEDS:
+                with unreachable(), time_machine.travel(now, tick=False):
+                    first = answer(
+                        _settings(disguised / "fpl", disguised / "items", scratch / name / "seed", MINE),
+                        scratch,
+                        replayed,
+                    )
+                seeded = SEEDS[name](where, first, read_rows(disguised / "fpl"), now)
+                write_cache(disguised / "items", {**read_rows(disguised / "items"), **seeded}, now)
             with unreachable(), time_machine.travel(now, tick=False), reading() as read:
                 answers = answer(
                     _settings(disguised / "fpl", disguised / "items", scratch / name / "first", MINE), scratch, replayed

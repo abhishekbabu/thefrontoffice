@@ -12,6 +12,10 @@ import type { ScheduleGrid } from "./models/Grid"
 import type { Slate } from "./models/League"
 import type { UsageTrends } from "./models/Trends"
 import type { Summary } from "./models/Week"
+import type { Stat } from "./models/Values"
+import type { MatchupInput, PlayedMatchup } from "./Simulation"
+import type { ProjectedGame, SeasonResults } from "./Played"
+import type { PlanInputs } from "./Planning"
 
 /**
  * What a competition provides, as services rather than Protocols
@@ -22,6 +26,10 @@ import type { Summary } from "./models/Week"
 
 /** Every competition's core: its leagues, their teams, rosters and players. `CompetitionProvider`. */
 export interface CompetitionProvider {
+  /** How the competition brings a player in: a waiver claim from a pool nobody holds, or a transfer against a market. */
+  readonly rosterMove: "waiver" | "transfer"
+  /** The week in focus: both sides, the fixtures, and what to do before it locks. */
+  readonly summary: (leagueId: string) => Effect.Effect<Summary, Failure>
   /** Every league this account plays in. */
   readonly listLeagues: Effect.Effect<ReadonlyArray<LeagueRef>, Failure>
   /** Everyone in the league, yours first. */
@@ -89,7 +97,45 @@ export interface OutlookPort {
   readonly weeksAhead: (leagueId: string, teamId: string) => Effect.Effect<Outlook, Failure>
 }
 
+/**
+ * A competition whose week can be simulated: the matchup in focus, ready to
+ * play out (`ForecastProvider.matchup_input`); none where there is no
+ * opponent, or for `candidates` a competition does not price.
+ */
+export interface ForecastPort {
+  readonly matchupInput: (leagueId: string, candidates?: ReadonlyArray<string>) => Effect.Effect<Option.Option<MatchupInput>, Failure>
+  /** Every finished week a matchup can be rebuilt for. */
+  readonly playedWeeks: (leagueId: string) => Effect.Effect<ReadonlyArray<number>, Failure>
+  /** The matchups of `week`, rebuilt as they stood before it began, with how each ended. */
+  readonly playedMatchups: (leagueId: string, week: number) => Effect.Effect<ReadonlyArray<PlayedMatchup>, Failure>
+}
+
+/** Your players' games beside what a projection source said before each: `ProjectionHistoryProvider`. */
+export interface ProjectionHistoryPort {
+  readonly projectedGames: (leagueId: string) => Effect.Effect<readonly [source: string, games: ReadonlyArray<ProjectedGame>], Failure>
+}
+
+/** What players have scored since a round, in the competition's own scoring: how a move made has gone. `OutcomeProvider`. */
+/** The periods ahead, the moves on offer and the boosts, for the move planner. `MovePlanProvider`. */
+export interface MovePlanPort {
+  readonly planInputs: (leagueId: string) => Effect.Effect<PlanInputs, Failure>
+}
+
+export interface OutcomePort {
+  readonly scoredSince: (leagueId: string, playerIds: ReadonlyArray<string>, week: number) => Effect.Effect<Readonly<Record<string, Stat>>, Failure>
+}
+
+/** Every week of the regular season settled so far, each team's score, and your lineups. `SeasonResultsProvider`. */
+export interface SeasonResultsPort {
+  readonly seasonResults: (leagueId: string) => Effect.Effect<SeasonResults, Failure>
+}
+
 export interface Ports {
+  readonly ProjectionHistoryProvider: ProjectionHistoryPort
+  readonly SeasonResultsProvider: SeasonResultsPort
+  readonly OutcomeProvider: OutcomePort
+  readonly MovePlanProvider: MovePlanPort
+  readonly ForecastProvider: ForecastPort
   readonly OutlookProvider: OutlookPort
   readonly FreshnessProvider: FreshnessPort
   readonly PlayerSearchProvider: PlayerSearchPort

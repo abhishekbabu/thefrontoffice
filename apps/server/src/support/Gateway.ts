@@ -1,5 +1,5 @@
 import { CacheWrites, DiskCache, FplCache, NO_WAIT, RetryPolicy } from "@fo/platforms"
-import { ItemStateCache } from "@fo/storage"
+import { AnswerCache, ItemStateCache } from "@fo/storage"
 import { NodeFileSystem, NodePath } from "@effect/platform-node-shared"
 import { Clock, type Config, ConfigProvider, Effect, type FileSystem, Layer, Logger, type Path } from "effect"
 import { type Etag, FetchHttpClient, type HttpPlatform, HttpRouter, HttpServer } from "effect/http"
@@ -56,6 +56,8 @@ export interface Setup {
   readonly cache?: Layer.Layer<FplCache, Config.ConfigError, FileSystem.FileSystem | Path.Path>
   /** The items cache (the app's own records): empty by default. */
   readonly items?: Layer.Layer<ItemStateCache, Config.ConfigError, FileSystem.FileSystem | Path.Path>
+  /** The answers cache (the model's kept answers): empty by default. */
+  readonly answers?: Layer.Layer<AnswerCache, Config.ConfigError, FileSystem.FileSystem | Path.Path>
   readonly clock?: Clock.Clock
   /** The file system and HTTP platform: none by default, a real one for serving files. */
   readonly services?: Layer.Layer<Path.Path | HttpPlatform.HttpPlatform | FileSystem.FileSystem | Etag.Generator>
@@ -79,6 +81,7 @@ export const send = (fetch: typeof globalThis.fetch, request: Request, setup: Se
         AppLive.pipe(
           Layer.provide(setup.cache ?? Layer.succeed(FplCache, DiskCache.empty("fpl"))),
           Layer.provide(setup.items ?? Layer.succeed(ItemStateCache, DiskCache.empty("items"))),
+          Layer.provide(setup.answers ?? Layer.succeed(AnswerCache, DiskCache.empty("answers"))),
           Layer.provide(Layer.succeed(CacheWrites.CacheWrites, [])),
           Layer.provide(
             setup.services ? [setup.services] : [HttpServer.layerServices, NodeFileSystem.layer, NodePath.layer],

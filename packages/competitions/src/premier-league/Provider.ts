@@ -1,6 +1,12 @@
 import {
   type CompetitionProvider,
   type Failure,
+  type ForecastPort,
+  type MovePlanPort,
+  type OutcomePort,
+  type ProjectionHistoryPort,
+  type Played,
+  type SeasonResultsPort,
   type FreshnessPort,
   type LeagueRef,
   Make,
@@ -26,16 +32,22 @@ import { Fpl, FplClient, type FplFailure, Timestamps } from "@fo/platforms"
 import { DateTime, Effect, Option } from "effect"
 import { normalizeName } from "../shared/Names"
 import * as Paging from "../shared/Paging"
+import * as Scored from "../shared/Scored"
+import { seed } from "../shared/Seeds"
 import * as Drawer from "./Drawer"
+import * as Forecast from "./Forecast"
 import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, standing } from "./League"
 import * as Outlook from "./Outlook"
+import * as Planner from "./Planner"
 import * as Pregame from "./Pregame"
-import { chipInPlay, chipsLeft, fixturesByClub, plays, players, TRANSFER_HIT } from "./Rules"
+import * as Results from "./Results"
+import * as Actions from "./Actions"
+import { bestLineup, chipInPlay, chipsLeft, fixturesByClub, plays, players, purchasePrices, type Roster, sellingPrice, TRANSFER_HIT } from "./Rules"
 import * as Teammates from "./Teammates"
 import * as Views from "./Views"
 import * as Grid from "./Grid"
 import * as Trends from "./Trends"
-import { allowance, browsed, focus, numbered, picked, squadOf, tie, tieRoster } from "./Week"
+import { allowance, browsed, focus, livePoints, numbered, over, picked, squadOf, summary as weekSummary, tie, tieRoster } from "./Week"
 import * as Worth from "./Worth"
 
 /**
@@ -56,15 +68,15 @@ const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premier
 
 /** The ports `FPLProvider` implements whose engines the Python app still runs. */
 export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
-  "MovePlanProvider",
-  "SeasonResultsProvider",
   "LeagueRefreshProvider",
-  "ForecastProvider",
-  "ProjectionHistoryProvider",
 ])
 
 /** The ports answered here, each `Some` on every provider `make` builds. */
 export const HERE = [
+  "ForecastProvider",
+  "SeasonResultsProvider",
+  "ProjectionHistoryProvider",
+  "MovePlanProvider",
   "FreshnessProvider",
   "PlayerSearchProvider",
   "MoveBudgetProvider",
@@ -86,7 +98,12 @@ export const market = (catalog: Iterable<Fpl.Player>, value: Worth.Valuation): R
   )
 
 /** The provider for the FPL entry `entryId`, its xP kept in `pregame`. */
-export const make = Effect.fn("PremierLeague.provider")(function* (entryId: number, pregame: ProjectionLog) {
+export const make = Effect.fn("PremierLeague.provider")(function* (
+  entryId: number,
+  pregame: ProjectionLog,
+  /** Your players the manager marked untouchable in a league, by element id: never sold. */
+  untouchable: (leagueId: string) => Effect.Effect<ReadonlyArray<string>> = () => Effect.succeed([]),
+) {
   const client = yield* FplClient
   const run = <A>(effect: Effect.Effect<A, Failure, FplClient>): Effect.Effect<A, Failure> =>
     Effect.provideService(effect, FplClient, client)
@@ -334,8 +351,208 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
       }),
     )
 
-  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
+  /**
+   * The gameweek in focus's head-to-head tie, ready to simulate: none in a
+   * classic league, in a gameweek without a tie, and for `candidates`, since a
+   * transfer is weighed over the weeks ahead rather than one tie.
+   */
+  const matchupInput = (leagueId: string, candidates: ReadonlyArray<string> = []) =>
+    run(
+      Effect.gen(function* () {
+        if (candidates.length > 0) return Option.none()
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        if (found === null || !found.isH2h) return Option.none()
+        const gameweek = yield* focus
+        const opponent = yield* tie(leagueId, entryId, gameweek.id)
+        if (opponent === null) return Option.none()
+        const latest = (yield* picked).id
+        const squadWeek = Math.min(gameweek.id, latest)
+        const mine = yield* squadOf(entryId, squadWeek)
+        const theirs = yield* squadOf(opponent.opponentEntry, squadWeek)
+        const toCome = gameweek.id > latest
+        const logs = yield* client.playerSummaries(Forecast.everyone(mine, theirs))
+        const both = [...players(mine), ...players(theirs)]
+        const expected = new Map<number, number>()
+        if (toCome) {
+          const worth = yield* Worth.gather(gameweek)
+          for (const p of both) {
+            const his = worth.of(p)
+            const each = his === undefined ? null : Worth.perMatch(his)
+            if (each !== null) expected.set(p.id, each)
+          }
+        }
+        const week: Forecast.Gameweek = {
+          fixtures: fixturesByClub(yield* client.fixtures(gameweek.id), both.map((p) => p.team)),
+          games: new Map([...logs.values].map(([pid, summary]) => [pid, summary.games] as const)),
+          live: toCome ? new Map() : yield* livePoints(gameweek.id),
+          recentFrom: Forecast.recentFrom(gameweek.id),
+          toCome,
+          expected,
+          published: true,
+        }
+        return Option.some(Forecast.matchup(mine, theirs, week, seed(leagueId, entryId, gameweek.id)))
+      }),
+    )
+
+  /**
+   * What the game would pay for each of the squad, by element id: half of any
+   * rise since purchase kept back. Current prices, the optimistic case, where
+   * the transfer history will not load.
+   */
+  const sellingPrices = (mine: Roster) =>
+    Effect.all([client.transfers(entryId), client.chipsPlayed(entryId)]).pipe(
+      Effect.map(([made, played]) => {
+        const bought = purchasePrices(players(mine), made, played)
+        return new Map(players(mine).map((p) => [p.id, sellingPrice(bought.get(p.id)!, p.cost)] as const)) as ReadonlyMap<number, number>
+      }),
+      Effect.catch((error) => Effect.as(Effect.logWarning(`Pricing sales at current prices: ${error.detail}`), new Map<number, number>())),
+    )
+
+  /**
+   * What the gameweek still open is decided on, and the best eleven for it,
+   * never selling an untouchable: the squad last fielded, the worth, fixtures
+   * and allowance for the gameweek whose deadline is next.
+   */
+  const plan = (leagueId: string) =>
+    Effect.gen(function* () {
+      const upcoming = yield* client.upcomingGameweek
+      const mine = yield* squad(entryId)
+      const worth = yield* Worth.gather(upcoming)
+      const [issued, played] = yield* chips
+      const found: Actions.Plan = {
+        roster: mine,
+        value: worth,
+        upcoming,
+        // Keyed to the next deadline, because that is the one an allowance can still be spent against.
+        allowance: yield* allowance(entryId, upcoming.id),
+        selling: yield* sellingPrices(mine),
+        market: market((yield* client.players).values(), worth),
+        chips: issued,
+        played,
+        untouchable: new Set(yield* untouchable(leagueId)),
+      }
+      return [found, bestLineup(players(mine), worth)] as const
+    })
+
+  /** The gameweek in focus: both squads, the fixtures, and what to do before the next deadline. */
+  const summary = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const [found, best] = yield* plan(leagueId)
+        return yield* weekSummary(entryId, leagueId, found.value, best, found.allowance, Actions.build(found, best))
+      }),
+    )
+
+  /**
+   * Every gameweek finished, each manager's points in it, and your eleven
+   * against the best one; nothing for the overall standing, which is no league to compare within.
+   */
+  const seasonResults = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        if (found === null) {
+          return { mine: String(entryId), names: new Map(), weeks: [], categories: [], lineups: null, unit: "pts", median: false, missed: null } satisfies Played.SeasonResults
+        }
+        return yield* Results.seasonResults(entryId, found)
+      }),
+    )
+
+  /**
+   * Every gameweek over but the first, which has no matches before it to draw a
+   * player from; none outside a head-to-head league, which has no tie to replay.
+   */
+  const playedWeeks = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        const current = yield* client.currentGameweek
+        if (found === null || !found.isH2h || Option.isNone(current)) return []
+        const last = (yield* over(current.value)) ? current.value.id : current.value.id - 1
+        return Array.from({ length: Math.max(0, last - 1) }, (_, i) => i + 2)
+      }),
+    )
+
+  /** Your tie in `week`, rebuilt as it stood at its deadline, with how it ended; none where you had no tie. */
+  const playedMatchups = (leagueId: string, week: number) =>
+    run(
+      Effect.gen(function* () {
+        const found = yield* tie(leagueId, entryId, week)
+        if (found === null) return []
+        const mine = yield* squadOf(entryId, week)
+        const theirs = yield* squadOf(found.opponentEntry, week)
+        const logs = yield* client.playerSummaries(Forecast.everyone(mine, theirs), week)
+        const games = new Map([...logs.values].map(([pid, summary]) => [pid, summary.games] as const))
+        const matchup = Forecast.played(mine, theirs, yield* client.fixtures(week), games, week, seed(leagueId, entryId, week))
+        return [{ week, matchup, mine: found.myPoints, theirs: found.opponentPoints, categories: {}, yours: true }]
+      }),
+    )
+
+  /** Your squad's finished gameweeks beside the xP kept for each, from the match logs read for the squad. */
+  const projectedGames = (_leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const mine = players(yield* squad(entryId))
+        const gameweeks = yield* client.gameweeks
+        const finished = gameweeks.filter((g) => g.finished).map((g) => g.id)
+        if (finished.length === 0 || mine.length === 0) return [Pregame.SOURCE, []] as const
+        const logs = (yield* client.playerSummaries(mine.map((p) => p.id), Math.max(...finished))).values
+        const games: Array<Played.ProjectedGame> = []
+        for (const p of mine) {
+          const log = logs.get(p.id)
+          if (log === undefined) continue
+          for (const [week, scored, projected] of yield* Pregame.weekly(pregame, gameweeks, p.id, log.games)) {
+            games.push({ player_id: String(p.id), player: p.name, position: p.position, week, projected, scored })
+          }
+        }
+        return [Pregame.SOURCE, games] as const
+      }),
+    )
+
+  /** Each player's FPL points in every gameweek from `week` on that he played in, the one under way included. */
+  const scoredSince = (_leagueId: string, playerIds: ReadonlyArray<string>, week: number) =>
+    run(
+      Effect.gen(function* () {
+        const gameweeks = yield* client.gameweeks
+        const done = gameweeks.filter((g) => g.finished && g.id >= week).map((g) => g.id)
+        const results = new Map(done.length > 0 ? yield* client.results(done) : [])
+        const underWay = gameweeks.find((g) => g.isCurrent && !g.finished && g.id >= week)
+        if (underWay !== undefined) results.set(underWay.id, yield* client.live(underWay.id))
+        const played = new Map(
+          playerIds
+            .filter((pid) => /^\d+$/.test(pid))
+            .map((pid) => [
+              pid,
+              [...results].flatMap(([gw, stats]) => {
+                const stat = stats.get(Number(pid))
+                return stat !== undefined && Fpl.hasPlayed(stat) ? [[gw, stat.points] as const] : []
+              }),
+            ]),
+        )
+        return Scored.since(played, week, "gameweek")
+      }),
+    )
+
+  /**
+   * The gameweeks of the horizon, the to-do list's transfers with what each adds in every one of them, the
+   * free transfers and the chips left, for the planner; no gameweeks once the season is over.
+   */
+  const planInputs = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const [found] = yield* plan(leagueId)
+        const over = (yield* client.gameweeks).every((g) => g.finished)
+        return Planner.inputs(found, yield* moveBudget(leagueId), over)
+      }),
+    )
+
+  const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
+    ForecastProvider: Option.some<ForecastPort>({ matchupInput, playedWeeks, playedMatchups }),
+    OutcomeProvider: Option.some<OutcomePort>({ scoredSince }),
+    SeasonResultsProvider: Option.some<SeasonResultsPort>({ seasonResults }),
+    ProjectionHistoryProvider: Option.some<ProjectionHistoryPort>({ projectedGames }),
+    MovePlanProvider: Option.some<MovePlanPort>({ planInputs }),
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
     OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),

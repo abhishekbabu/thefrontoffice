@@ -1,4 +1,5 @@
 import {
+  type Action,
   Make,
   NotFoundError,
   Py,
@@ -15,7 +16,10 @@ import { DateTime, Effect, Option } from "effect"
 import { atTime } from "../shared/Dates"
 import { leagueOf, tieScore } from "./League"
 import {
+  captain,
   fixturesByClub,
+  type Lineup,
+  pointsWithCaptain,
   freeTransfers,
   players,
   pointsOf,
@@ -30,9 +34,8 @@ import { fixtureText } from "./Views"
 
 /**
  * One FPL gameweek (`premier_league/week.py`): which one, the squads in it,
- * and any gameweek browsed, played, under way or to come. The gameweek in
- * focus with its to-do list is the week engine's, which the Python app still
- * runs (Phase 3b).
+ * any gameweek browsed, played, under way or to come, and the one in focus
+ * with its header, its chips and the to-do list the week engine marks.
  */
 
 /**
@@ -351,5 +354,130 @@ export const browsed = Effect.fn("PremierLeague.browsed")(function* (entryId: nu
     result: shown.final && shown.score !== null ? Shapes.onPoints(shown.score[0], shown.score[1]) : null,
     window: shown.window,
     weeks: yield* weekRange(week, (yield* focus).id),
+  })
+})
+
+// ── the gameweek in focus ─────────────────────────────────────────────
+
+/** Only what is worth watching: a blank gameweek and a double, the two cases that change what a squad is worth. */
+export const warnings = (fixtures: ReadonlyMap<string, ReadonlyArray<Fpl.Opponent>>): Array<Stat> => {
+  const notable: Array<Stat> = []
+  for (const [club, opponents] of fixtures) {
+    if (opponents.length === 0) notable.push(Make.stat({ label: club, value: "blank gameweek", tone: "warning" }))
+    else if (opponents.length > 1) notable.push(Make.stat({ label: club, value: `double gameweek — ${fixtureText(opponents)}`, tone: "good" }))
+  }
+  return notable
+}
+
+/**
+ * What the gameweek turns on before its deadline (`prompt.headline`): the
+ * eleven, the armband, and the money and moves left. Points left on the bench
+ * is the only figure that warns, and only when the eleven set is behind the best.
+ */
+export const headline = (
+  squad: Fpl.Squad,
+  allowance: number,
+  best: Lineup,
+  currentPoints: number,
+  upcoming: Fpl.Gameweek,
+  value: Value,
+): Array<Stat> => {
+  const behind = Py.round(best.points - currentPoints, 1)
+  const stats = [
+    // In UTC, which is what the API states.
+    Make.stat({ label: "Deadline", value: `${atTime(upcoming.deadline)} UTC` }),
+    behind > 0
+      ? Make.stat({ label: "Lineup", value: `${Py.fixed(currentPoints, 1)} · best ${Py.fixed(best.points, 1)} pts`, tone: "warning" })
+      : Make.stat({ label: "Lineup", value: `${Py.fixed(currentPoints, 1)} pts` }),
+  ]
+  if (best.captain !== null) {
+    const vice = best.vice !== null ? ` · vice ${best.vice.name}` : ""
+    stats.push(Make.stat({ label: "Captain", value: `${best.captain.name} ${Py.fixed(value(best.captain) * 2, 1)}${vice}` }))
+  }
+  return [
+    ...stats,
+    Make.stat({ label: "Bank", value: Fpl.asMillions(squad.bank) }),
+    Make.stat({ label: "Free transfers", value: String(allowance), tone: allowance ? "good" : "neutral" }),
+  ]
+}
+
+/** One chip as the gameweek in focus finds it, from each of its windows. */
+export const chipStat = (windows: ReadonlyArray<Fpl.Chip>, spent: ReadonlyMap<Fpl.Chip, number | null>, gameweek: number): Stat => {
+  const label = Fpl.chipLabel(windows[0]!.name)
+  const now = windows.find((w) => Fpl.covers(w, gameweek))
+  const later = windows.find((w) => w.startEvent > gameweek)
+  const lost = windows.some((w) => w.stopEvent < gameweek && spent.get(w) === null)
+  const suffix = lost ? " · one expired unplayed" : ""
+  if (now !== undefined && spent.get(now) === null) {
+    return Make.stat({ label, value: `available until GW${now.stopEvent}${suffix}`, tone: "good" })
+  }
+  if (now !== undefined) {
+    const again = later !== undefined ? ` · again from GW${later.startEvent}` : ""
+    return Make.stat({ label, value: `played GW${spent.get(now)}${again}${suffix}` })
+  }
+  if (later !== undefined) return Make.stat({ label, value: `from GW${later.startEvent}${suffix}` })
+  const last = windows[windows.length - 1]!
+  if (spent.get(last) !== null) return Make.stat({ label, value: `played GW${spent.get(last)}` })
+  return Make.stat({ label, value: "expired", tone: "warning" })
+}
+
+/** What is left of the season's chips, and what has become of the rest; none where they will not load. */
+export const chipGroup = Effect.fn("PremierLeague.chips")(function* (entryId: number, gameweek: number) {
+  const client = yield* FplClient
+  const loaded = yield* Effect.all([client.chips, client.chipsPlayed(entryId)]).pipe(
+    Effect.map(Option.some),
+    Effect.catch((error) => Effect.as(Effect.logWarning(`Continuing without chips: ${error.detail}`), Option.none())),
+  )
+  if (Option.isNone(loaded)) return null
+  const [issued, played] = loaded.value
+  if (issued.length === 0) return null
+  const stats: Array<Stat> = []
+  const closing: Array<number> = []
+  for (const name of new Set(issued.map((c) => c.name))) {
+    const windows = Py.sorted(
+      issued.filter((c) => c.name === name),
+      (c) => c.startEvent,
+    )
+    const spent = new Map(windows.map((w) => [w, played.find((p) => p.name === name && Fpl.covers(w, p.event))?.event ?? null] as const))
+    const stat = chipStat(windows, spent, gameweek)
+    stats.push(stat)
+    const now = windows.find((w) => Fpl.covers(w, gameweek))
+    if (stat.tone === "good" && now !== undefined && now.stopEvent < windows[windows.length - 1]!.stopEvent) closing.push(now.stopEvent)
+  }
+  let note = `${stats.filter((stat) => stat.tone === "good").length} available`
+  if (closing.length > 0) {
+    const first = Math.min(...closing)
+    const found = (yield* client.gameweeks).find((g) => g.id === first)
+    if (found !== undefined) note += ` · this half's expire at the GW${first} deadline, ${atTime(found.deadline)} UTC`
+  }
+  return Make.statGroup({ title: "Chips", stats, note })
+})
+
+/**
+ * The gameweek in focus (`week.summary`): both squads, the fixtures, and what
+ * to do before the next deadline. `best` is the eleven `value` picks, `free`
+ * the transfers left against it, `actions` the list.
+ */
+export const summary = Effect.fn("PremierLeague.summary")(function* (
+  entryId: number,
+  leagueId: string,
+  value: Value,
+  best: Lineup,
+  free: number,
+  actions: ReadonlyArray<Action>,
+) {
+  const client = yield* FplClient
+  const shownFocus = yield* focus
+  const week = yield* gather(entryId, leagueId, shownFocus, (yield* picked).id, value)
+  const upcoming = yield* client.upcomingGameweek
+  return Shapes.summary({
+    headline: headline(week.mine.squad, free, best, pointsWithCaptain(starters(week.mine), captain(week.mine), value), upcoming, value),
+    mine: week.mineSide,
+    opponent: week.opponent,
+    actions,
+    fixtures: warnings(week.fixtures),
+    boosts: yield* chipGroup(entryId, shownFocus.id),
+    window: week.window,
+    weeks: yield* weekRange(shownFocus.id, shownFocus.id),
   })
 })

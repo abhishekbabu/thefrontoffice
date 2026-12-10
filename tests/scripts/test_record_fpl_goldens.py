@@ -233,3 +233,92 @@ def test_the_season_set_reads_the_league_and_one_with_no_table() -> None:
         ("season.season", f"{recorder.ABSENT}/season"),
         ("league.managers", f"{recorder.ABSENT}/teams/managers"),
     ]
+
+
+def test_the_week_set_is_recorded_over_stores_made_up_for_it(tmp_path: Path) -> None:
+    fpl, items = _source(tmp_path)
+    goldens = recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False, names=["week"])
+
+    assert [case["endpoint"] for case in goldens["week"]["cases"]] == ["week.current", "week.current"]
+    assert (tmp_path / "out" / "week" / "golden.json").exists()
+
+
+def test_the_week_s_stores_mark_its_first_items_and_plan_a_move_for_today() -> None:
+    where = recorder.Where("1", "1002", ["7", "8"])
+    rows = {"bootstrap": {"elements": [{"id": 7}, {"id": 20}, {"id": 21}]}, "player_summary_20": {}}
+    answered = [{"body": {"actions": [{"key": "a", "fingerprint": "f"}, {"key": "b", "fingerprint": "g"}]}}]
+
+    seeded = recorder.week_stores(where, answered, rows, NOW)
+
+    key = recorder.KEY
+    assert seeded[f"untouchables:{key}:squad:{recorder.MINE}"] == ["7"]
+    assert seeded[f"watchlist:{key}:1"] == ["20"]
+    planned = seeded[f"plans:{key}:1"][0]
+    assert (planned["drop_id"], planned["add_id"], planned["day"]) == ("8", "20", NOW.date().isoformat())
+    assert seeded[f"items:{key}:1"]["a"]["dismissed_as"] == "f"
+    assert seeded[f"items:{key}:1"]["b"]["snoozed_until"] is not None
+    assert recorder.week_stores(where, answered, {}, NOW) == {}
+
+
+def test_the_moves_set_reads_moves_made_and_planned_and_the_build_for_both_leagues() -> None:
+    found = recorder.moves(recorder.Where("1", "1002", ["7"]))
+
+    assert {case.endpoint for case in found} == {
+        "moves.made",
+        "moves.planned",
+        "season.profile",
+        "season.build",
+        "season.buys",
+    }
+    assert {case.v2.split("/leagues/")[1].split("/")[0] for case in found} == {"1", recorder.ABSENT}
+
+
+def test_the_moves_stores_hold_a_made_move_a_pending_one_and_plans_to_read_against_the_rosters() -> None:
+    where = recorder.Where("1", "1002", ["7", "8", "9"], current=15)
+    rows = {"bootstrap": {"elements": [{"id": 7}, {"id": 20}]}}
+
+    seeded = recorder.moves_stores(where, [], rows, NOW)
+
+    logged = seeded[f"moves:{recorder.KEY}:1"]
+    assert [(move["made_at"] is not None, move["week"]) for move in logged] == [(True, 15), (True, None), (False, None)]
+    assert [plan["drop_id"] for plan in seeded[f"plans:{recorder.KEY}:1"]] == ["9", "999999", "9", "9", "9"]
+    assert recorder.moves_stores(recorder.Where("1", None, ["7"]), [], rows, NOW) == {}
+
+
+def test_the_luck_set_reads_luck_and_accuracy_over_weeks_forecast_before_and_during_them() -> None:
+    where = recorder.Where("1", "1002", ["7"], current=15)
+
+    assert {case.endpoint for case in recorder.luck(where)} == {"season.luck", "season.accuracy"}
+    kept = recorder.luck_stores(where, [], {}, NOW)[f"forecasts:{recorder.KEY}:1"]
+    assert [(week["week"], week["begun"], week["result"]) for week in kept] == [
+        (12, False, None),
+        (13, False, None),
+        (14, True, None),
+    ]
+
+
+def test_the_planner_set_reads_the_moves_suggested_in_the_league_and_one_with_no_table() -> None:
+    found = recorder.planner(recorder.Where("1", "1002", ["7"]))
+
+    assert [(case.endpoint, case.v1.rsplit("/", 1)[-1]) for case in found] == [
+        ("moves.suggested", "planner"),
+        ("moves.suggested", "planner"),
+    ]
+    assert [case.v2.split("/leagues/")[1] for case in found] == [
+        "1/moves/suggested",
+        f"{recorder.ABSENT}/moves/suggested",
+    ]
+
+
+def test_the_marks_set_reads_the_lists_and_the_market_by_needs_with_a_mark_kept_per_league() -> None:
+    where = recorder.Where("1", "1002", ["7", "8"])
+    rows = {"bootstrap": {"elements": [{"id": 7}, {"id": 20}]}, "player_summary_20": {}}
+
+    assert {case.endpoint for case in recorder.marks(where)} == {
+        "marks.untouchables",
+        "marks.watchlist",
+        "freeAgents.page",
+    }
+    seeded = recorder.marks_stores(where, [{"body": {"actions": []}}], rows, NOW)
+    assert seeded[f"untouchables:{recorder.KEY}:1"] == ["999999", "8"]
+    assert recorder.marks_stores(where, [], {}, NOW) == {}

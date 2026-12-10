@@ -789,7 +789,7 @@ just web            # Vite with hot reload on :5173, proxying /api to the gatewa
 just preview        # the real app beside `just ui`: the gateway on :8300, Python on :8301
 just shots          # screenshot every view into web/.shots (--dark for dark mode)
 just web-icons      # re-render the home-screen icons after changing web/public/favicon.svg
-just contract-shapes   # after changing a Python model: the shapes @fo/api is held to
+just contract-shapes   # after changing a model (its Schema first): the shapes the Python app is held to
 just record-goldens --source ~/thefrontoffice   # re-record every GET's answer for @fo/api to decode
 just record-fpl-goldens --source ~/thefrontoffice   # re-record the FPL reads the gateway answers, for it to match
 just test-integration   # tests that call the live platforms (need credentials)
@@ -830,10 +830,10 @@ check (`FO_CONTRACT=warn`); stopping it stops both. `FO_PORTED` lists the `group
 answers itself (by default the Premier League's reads in `apps/server/src/PortMatrix.ts`; `none` proxies
 everything), and `FO_SHADOW=1` asks Python as well and logs the JSON path where the answers part. It
 shares Python's caches and writes only the keys `FO_TS_WRITES` hands it (`<cache>/<key glob>`, comma
-separated, e.g. `fpl/*`; unset, each store whose every writer it serves, none yet), since each key has
-one writer. `@fo/api`'s tests decode every recorded answer
-(`packages/api/goldens/`, names and ids tokenised) and hold each schema to the Python model's fields
-(`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/record_cache_rows.py`,
+separated, e.g. `fpl/*`; unset, each store whose every writer it serves), since each key has
+one writer. `@fo/api` owns the contract: its tests decode every recorded answer
+(`packages/api/goldens/`, names and ids tokenised) and hold each Python model to its schema's fields
+(`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/simulation_oracle.py`, `scripts/record_cache_rows.py`,
 `scripts/record_store_rows.py` and `scripts/record_fpl_goldens.py` record the Python answers the
 ported code must match.
 

@@ -5,6 +5,8 @@ import type { PlayerPage } from "./models/Pages"
 import type { ColumnRole, PlayerCard, PlayerRef, StatGroup } from "./models/Players"
 import type { ExpectedReturn, RoleDependence, RoleTeammate } from "./models/Roles"
 import type { Stat } from "./models/Values"
+import type { Action } from "./models/Week"
+import * as Fingerprint from "./Fingerprint"
 
 /**
  * The models as a provider builds them: each with the defaults its Pydantic
@@ -210,3 +212,30 @@ export const playerPage = (fields: Fields<PlayerPage, "players" | "total" | "off
   picks: fields.picks ?? [],
   punted: fields.punted ?? [],
 })
+
+/** A to-do item, its fingerprint computed from what it says, as Python's computed field is. */
+export const action = (fields: Fields<Action, "kind" | "urgency" | "title" | "reason">): Action =>
+  Fingerprint.stamped({
+    key: "",
+    when: "",
+    deadline: null,
+    player_id: "",
+    replaces: "",
+    drop: "",
+    pickup: null,
+    claim: null,
+    win_change: null,
+    swings: [],
+    costs: [],
+    day: null,
+    evidence: [],
+    players: [],
+    verdict: null,
+    stale: false,
+    mark: { hidden: null, snoozed_until: null, resurfaced: false },
+    gain: null,
+    ranges: null,
+    chance: null,
+    fingerprint: "",
+    ...fields,
+  })

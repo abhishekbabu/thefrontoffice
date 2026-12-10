@@ -1,0 +1,573 @@
+{
+ "recorded_at": "2026-12-10T08:36:55+00:00",
+ "entry_id": 1001,
+ "cases": [
+  {
+   "endpoint": "season.luck",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/season/luck",
+   "query": {},
+   "status": 200,
+   "body": {
+    "weeks": 14,
+    "through": 14,
+    "fortune": "even",
+    "teams": [
+     {
+      "team_id": "1002",
+      "name": "Albion Rovers",
+      "mine": false,
+      "record": {
+       "wins": 3,
+       "losses": 11,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 3,
+       "losses": 11,
+       "ties": 0
+      },
+      "expected_wins": 3.0,
+      "luck": 0.0
+     },
+     {
+      "team_id": "1001",
+      "name": "kestrel XI",
+      "mine": true,
+      "record": {
+       "wins": 11,
+       "losses": 3,
+       "ties": 0
+      },
+      "all_play": {
+       "wins": 11,
+       "losses": 3,
+       "ties": 0
+      },
+      "expected_wins": 11.0,
+      "luck": 0.0
+     }
+    ],
+    "lineup": {
+     "unit": "pts",
+     "scored": 794.0,
+     "best": 896.0,
+     "share": 0.8862,
+     "categories": null
+    },
+    "benched": [
+     {
+      "week": 12,
+      "player_id": "87",
+      "player": "Ajer",
+      "lost": 14.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 2,
+      "player_id": "426",
+      "player": "B.Fernandes",
+      "lost": 14.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 5,
+      "player_id": "397",
+      "player": "Semenyo",
+      "lost": 11.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 9,
+      "player_id": "109",
+      "player": "Verbruggen",
+      "lost": 9.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 11,
+      "player_id": "68",
+      "player": "Tavernier",
+      "lost": 6.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 10,
+      "player_id": "379",
+      "player": "Isak",
+      "lost": 6.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 10,
+      "player_id": "109",
+      "player": "Verbruggen",
+      "lost": 6.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 11,
+      "player_id": "87",
+      "player": "Ajer",
+      "lost": 5.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 11,
+      "player_id": "57",
+      "player": "Petrović",
+      "lost": 5.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 9,
+      "player_id": "109",
+      "player": "Verbruggen",
+      "lost": 5.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 12,
+      "player_id": "87",
+      "player": "Ajer",
+      "lost": 4.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 14,
+      "player_id": "109",
+      "player": "Verbruggen",
+      "lost": 3.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 6,
+      "player_id": "8",
+      "player": "Calafiori",
+      "lost": 3.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 13,
+      "player_id": "87",
+      "player": "Ajer",
+      "lost": 2.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 13,
+      "player_id": "109",
+      "player": "Verbruggen",
+      "lost": 2.0,
+      "times": 1,
+      "day": null,
+      "armband": true,
+      "inferred": false
+     },
+     {
+      "week": 7,
+      "player_id": "87",
+      "player": "Ajer",
+      "lost": 2.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 3,
+      "player_id": "259",
+      "player": "Diop",
+      "lost": 2.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 14,
+      "player_id": "87",
+      "player": "Ajer",
+      "lost": 1.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 8,
+      "player_id": "368",
+      "player": "Szoboszlai",
+      "lost": 1.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     },
+     {
+      "week": 2,
+      "player_id": "452",
+      "player": "Bruno G.",
+      "lost": 1.0,
+      "times": 1,
+      "day": null,
+      "armband": false,
+      "inferred": false
+     }
+    ],
+    "costs": [
+     {
+      "week": 2,
+      "was": "loss",
+      "could": "win",
+      "categories": [],
+      "inferred": false
+     }
+    ],
+    "injuries": null
+   }
+  },
+  {
+   "endpoint": "season.accuracy",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/accuracy",
+   "query": {},
+   "status": 200,
+   "body": {
+    "since": "2026-11-19T08:36:55Z",
+    "weeks": {
+     "matchups": 13,
+     "brier": 0.28808069230769234,
+     "buckets": [
+      {
+       "low": 0.2,
+       "high": 0.3,
+       "matchups": 1,
+       "predicted": 0.2935,
+       "won": 1.0,
+       "drift": "low"
+      },
+      {
+       "low": 0.3,
+       "high": 0.4,
+       "matchups": 2,
+       "predicted": 0.35975,
+       "won": 1.0,
+       "drift": "low"
+      },
+      {
+       "low": 0.6,
+       "high": 0.7,
+       "matchups": 5,
+       "predicted": 0.6519999999999999,
+       "won": 0.6,
+       "drift": "right"
+      },
+      {
+       "low": 0.7,
+       "high": 0.8,
+       "matchups": 1,
+       "predicted": 0.731,
+       "won": 1.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.8,
+       "high": 0.9,
+       "matchups": 2,
+       "predicted": 0.8600000000000001,
+       "won": 1.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.9,
+       "high": 1.0,
+       "matchups": 2,
+       "predicted": 0.9605,
+       "won": 0.5,
+       "drift": "high"
+      }
+     ],
+     "drift": "right"
+    },
+    "categories": null,
+    "grades": [],
+    "calls": [],
+    "projections": {
+     "source": "FPL xP",
+     "games": 0,
+     "positions": [],
+     "players": []
+    },
+    "pooled": null,
+    "pooled_leagues": 0,
+    "replayed": {
+     "matchups": 13,
+     "brier": 0.24905303846153848,
+     "buckets": [
+      {
+       "low": 0.2,
+       "high": 0.3,
+       "matchups": 1,
+       "predicted": 0.2935,
+       "won": 1.0,
+       "drift": "low"
+      },
+      {
+       "low": 0.3,
+       "high": 0.4,
+       "matchups": 1,
+       "predicted": 0.3695,
+       "won": 1.0,
+       "drift": "low"
+      },
+      {
+       "low": 0.6,
+       "high": 0.7,
+       "matchups": 4,
+       "predicted": 0.66,
+       "won": 0.5,
+       "drift": "right"
+      },
+      {
+       "low": 0.7,
+       "high": 0.8,
+       "matchups": 1,
+       "predicted": 0.731,
+       "won": 1.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.8,
+       "high": 0.9,
+       "matchups": 4,
+       "predicted": 0.845,
+       "won": 1.0,
+       "drift": "right"
+      },
+      {
+       "low": 0.9,
+       "high": 1.0,
+       "matchups": 2,
+       "predicted": 0.9605,
+       "won": 0.5,
+       "drift": "high"
+      }
+     ],
+     "drift": "right"
+    },
+    "history": [
+     {
+      "week": 14,
+      "win": 0.8555,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 13,
+      "win": 0.8645,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 12,
+      "win": 0.35,
+      "categories": {},
+      "at": "2026-11-26T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": false
+     },
+     {
+      "week": 11,
+      "win": 0.62,
+      "categories": {},
+      "at": "2026-11-19T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": false
+     },
+     {
+      "week": 10,
+      "win": 0.699,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 0.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 9,
+      "win": 0.606,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 8,
+      "win": 0.649,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 0.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 7,
+      "win": 0.731,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 6,
+      "win": 0.686,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 5,
+      "win": 0.2935,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 4,
+      "win": 0.3695,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 3,
+      "win": 0.921,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 1.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     },
+     {
+      "week": 2,
+      "win": 1.0,
+      "categories": {},
+      "at": "2026-12-10T08:36:55Z",
+      "result": 0.0,
+      "category_results": {},
+      "begun": false,
+      "replayed": true
+     }
+    ]
+   }
+  },
+  {
+   "endpoint": "season.luck",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/season/luck",
+   "query": {},
+   "status": 200,
+   "body": {
+    "weeks": 0,
+    "through": null,
+    "fortune": null,
+    "teams": [],
+    "lineup": null,
+    "benched": [],
+    "costs": [],
+    "injuries": null
+   }
+  },
+  {
+   "endpoint": "season.accuracy",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/accuracy",
+   "query": {},
+   "status": 200,
+   "body": {
+    "since": null,
+    "weeks": null,
+    "categories": null,
+    "grades": [],
+    "calls": [],
+    "projections": {
+     "source": "FPL xP",
+     "games": 0,
+     "positions": [],
+     "players": []
+    },
+    "pooled": null,
+    "pooled_leagues": 0,
+    "replayed": null,
+    "history": []
+   }
+  }
+ ]
+}
