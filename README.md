@@ -797,7 +797,7 @@ just test-integration   # tests that call the live platforms (need credentials)
 
 A commit checks only what it stages: ruff and oxlint on those files, pyrefly, and the
 tests related to them without coverage (`scripts/related_checks.py`). The two `check`
-recipes and CI run everything.
+recipes run everything; a PR's CI runs the jobs its paths reach, on Linux, and main runs all of them on every OS.
 
 The backend is Python with FastAPI, organised as ports and adapters:
 
