@@ -91,6 +91,18 @@ export const formatWire = (instant: DateTime.DateTime): string => {
   return millis === "000" ? `${seconds}Z` : `${seconds}.${millis}000Z`
 }
 
+/**
+ * A platform's timestamp text as the wire carries the instant it names, to
+ * the microsecond Python keeps (`DateTime` holds milliseconds): `formatWire`
+ * of the instant, its sub-millisecond digits put back. None where it names no instant.
+ */
+export const wireOf = (text: string): Option.Option<string> =>
+  Option.map(epochMillis(text), (millis) => {
+    const fraction = (ISO.exec(text.trim())?.[7] ?? "").padEnd(6, "0").slice(0, 6)
+    const [seconds = ""] = DateTime.formatIso(DateTime.makeUnsafe(millis)).split(".")
+    return fraction === "000000" ? `${seconds}Z` : `${seconds}.${fraction}Z`
+  })
+
 /** A date as `date.isoformat()` writes it, on the calendar of `zone`: `YYYY-MM-DD`. */
 export const isoDate = (instant: DateTime.DateTime, zone: DateTime.TimeZone = PACIFIC): string =>
   DateTime.formatIsoDate(DateTime.setZone(instant, zone))

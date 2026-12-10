@@ -7,7 +7,7 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Wire } from "@fo/application"
+import { Comparing, Managers, Wire } from "@fo/application"
 import { Order, UnknownCompetitionError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
@@ -207,7 +207,14 @@ export const LeagueLive = HttpApiBuilder.group(
       refresh: (r) => relay(r, v1("POST", at(r.params, "refresh"))),
       teams: (r) => serve(r, "league.teams", (provider) => Option.some(provider.core.teams(r.params.league_id)), get(at(r.params, "teams"))),
       needs: (r) => serve(r, "league.needs", unanswered, get(at(r.params, "teams", "needs"))),
-      managers: (r) => relay(r, get(at(r.params, "teams", "managers"))),
+      managers: (r) =>
+        serve(
+          r,
+          "league.managers",
+          (provider) =>
+            Option.map(provider.ports.MoveLogProvider, (port) => Effect.map(port.moveLog(r.params.league_id), Managers.profile)),
+          get(at(r.params, "teams", "managers")),
+        ),
       // Ordered as a page of the wire is. Each card's call on his price is said as the trade window says
       // (`CallsSaid`) and kept for the accuracy page (`MarketLog.observe`) only where a card carries one: no
       // competition answered here reads a price call, so both leave the cards as they are.
@@ -224,7 +231,16 @@ export const LeagueLive = HttpApiBuilder.group(
             ),
           get(ofTeam(r.params, "roster"), r.query),
         ),
-      outlook: (r) => relay(r, get(ofTeam(r.params, "outlook"))),
+      outlook: (r) =>
+        serve(
+          r,
+          "league.outlook",
+          (provider) =>
+            Option.map(provider.ports.OutlookProvider, (port) =>
+              port.weeksAhead(r.params.league_id, r.params.team === MINE ? "" : r.params.team),
+            ),
+          get(ofTeam(r.params, "outlook")),
+        ),
     })
   }),
 )
@@ -233,7 +249,6 @@ export const PlayersLive = HttpApiBuilder.group(
   Api,
   "players",
   Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
     const { serve } = yield* Serve
     return handlers.handleAll({
       search: (r) =>
@@ -243,9 +258,37 @@ export const PlayersLive = HttpApiBuilder.group(
           (provider) => Option.map(provider.ports.PlayerSearchProvider, (port) => port.searchPlayers(r.params.league_id, r.query.search ?? "")),
           get(at(r.params, "players"), r.query),
         ),
-      compare: (r) => relay(r, get(at(r.params, "compare"), r.query)),
-      trends: (r) => relay(r, get(at(r.params, "players", "trends"))),
-      detail: (r) => relay(r, get(at(r.params, "players", r.params.player_id))),
+      // Each drawer's call on his price is said as the trade window says (`CallsSaid`) only where it carries one:
+      // no competition answered here reads a price call, so the drawers are left as they are.
+      compare: (r) =>
+        serve(
+          r,
+          "players.compare",
+          (provider) =>
+            Option.some(
+              Effect.flatMap(
+                Effect.forEach(r.query.ids, (id) => provider.core.player(r.params.league_id, id)),
+                Comparing.comparison,
+              ),
+            ),
+          get(at(r.params, "compare"), r.query),
+        ),
+      trends: (r) =>
+        serve(
+          r,
+          "players.trends",
+          (provider) => Option.map(provider.ports.UsageTrendProvider, (port) => port.usageTrends(r.params.league_id)),
+          get(at(r.params, "players", "trends")),
+        ),
+      // The call on his price is kept for the accuracy page (`MarketLog.observe`) and said as the trade window says
+      // only where the drawer carries one: none answered here does, so the drawer is answered as it is.
+      detail: (r) =>
+        serve(
+          r,
+          "players.detail",
+          (provider) => Option.some(provider.core.player(r.params.league_id, r.params.player_id)),
+          get(at(r.params, "players", r.params.player_id)),
+        ),
       section: (r) =>
         serve(r, "players.section", unanswered, get(at(r.params, "players", r.params.player_id, "tabs", r.params.section))),
       shop: (r) =>
@@ -265,8 +308,20 @@ export const WeekLive = HttpApiBuilder.group(
     const { serve } = yield* Serve
     return handlers.handleAll({
       current: (r) => relay(r, get(at(r.params, "week"))),
-      week: (r) => relay(r, get(at(r.params, "weeks", r.params.week))),
-      games: (r) => relay(r, get(at(r.params, "weeks", r.params.week, "games"))),
+      week: (r) =>
+        serve(
+          r,
+          "week.week",
+          (provider) => Option.map(provider.ports.WeekBrowsingProvider, (port) => port.weekOf(r.params.league_id, r.params.week)),
+          get(at(r.params, "weeks", r.params.week)),
+        ),
+      games: (r) =>
+        serve(
+          r,
+          "week.games",
+          (provider) => Option.map(provider.ports.WeekBrowsingProvider, (port) => port.gamesOf(r.params.league_id, r.params.week)),
+          get(at(r.params, "weeks", r.params.week, "games")),
+        ),
       day: (r) =>
         serve(
           r,
@@ -276,7 +331,13 @@ export const WeekLive = HttpApiBuilder.group(
             day: r.params.day === DEFAULT_DAY ? undefined : r.params.day,
           }),
         ),
-      schedule: (r) => relay(r, get(at(r.params, "grid"), r.query)),
+      schedule: (r) =>
+        serve(
+          r,
+          "week.schedule",
+          (provider) => Option.map(provider.ports.ScheduleGridProvider, (port) => port.scheduleGrid(r.params.league_id, r.query.week)),
+          get(at(r.params, "grid"), r.query),
+        ),
     })
   }),
 )
@@ -310,7 +371,9 @@ export const SeasonLive = HttpApiBuilder.group(
     const { relay } = yield* Relay
     const { serve } = yield* Serve
     return handlers.handleAll({
-      season: (r) => relay(r, get(at(r.params, "season"))),
+      // The week engine's season adds each team's playoff chance where the competition simulates its season, which
+      // none answered here does: the provider's schedule is the answer as it is.
+      season: (r) => serve(r, "season.season", (provider) => Option.some(provider.core.schedule(r.params.league_id)), get(at(r.params, "season"))),
       profile: (r) => relay(r, get(at(r.params, "season", "profile"))),
       luck: (r) => relay(r, get(at(r.params, "luck"))),
       race: (r) => serve(r, "season.race", unanswered, get(at(r.params, "race"))),

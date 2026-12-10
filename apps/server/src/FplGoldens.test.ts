@@ -14,8 +14,10 @@ import { network, send } from "./support/Gateway"
  */
 const json = (response: Response) => Effect.promise((): Promise<unknown> => response.json())
 
-const url = (path: string, query: Readonly<Record<string, string>>) => {
-  const search = new URLSearchParams(query).toString()
+const url = (path: string, query: Readonly<Record<string, string | ReadonlyArray<string>>>) => {
+  const search = new URLSearchParams(
+    Object.entries(query).flatMap(([name, value]) => (typeof value === "string" ? [[name, value] as [string, string]] : value.map((item): [string, string] => [name, item]))),
+  ).toString()
   return `http://gateway.test${path}${search === "" ? "" : `?${search}`}`
 }
 

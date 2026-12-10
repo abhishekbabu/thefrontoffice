@@ -115,6 +115,18 @@ def test_nothing_real_reaches_the_fixture_or_the_answers(tmp_path: Path) -> None
     assert "Saka" in text
 
 
+def test_the_drawer_set_opens_the_squad_and_an_id_nobody_has_in_a_fixture_of_its_own(tmp_path: Path) -> None:
+    fpl, items = _source(tmp_path)
+    goldens = recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False, names=("drawer",))
+
+    cases = goldens["drawer"]["cases"]
+    assert {case["endpoint"] for case in cases} == {"league.outlook", "players.detail", "players.compare"}
+    assert any(case["path"].endswith("/players/1") for case in cases)
+    assert any(case["path"].endswith("/players/999999") and case["status"] == 404 for case in cases)
+    assert (tmp_path / "out" / "drawer" / "golden.json").exists()
+    assert not (tmp_path / "out" / "reads").exists()
+
+
 def test_the_fixture_holds_only_the_rows_the_reads_touched(tmp_path: Path) -> None:
     _record(tmp_path)
 
@@ -192,3 +204,32 @@ def test_main_records_from_the_checkout_it_is_pointed_at(
     assert "Recorded" in capsys.readouterr().out
     assert (tmp_path / "out" / "reads" / "golden.json").exists()
     assert recorder.main(["--source", str(tmp_path), "--offline", "--league", "31337"]) == 1
+
+
+def test_the_weeks_set_reads_the_gameweeks_around_the_one_being_played() -> None:
+    found = recorder.weeks(recorder.Where("1", "1002", ["7"], current=2))
+
+    weeks = [case.v2.rsplit("/", 1)[-1] for case in found if case.endpoint == "week.week"]
+    assert weeks == ["2", "3", "4", "99"]
+    assert {case.endpoint for case in found} == {"week.week", "week.games", "week.schedule", "players.trends"}
+    assert [case.v1 for case in found if case.endpoint == "week.schedule"][0].endswith("/grid")
+
+
+def test_the_weeks_set_is_recorded_beside_the_reads(tmp_path: Path) -> None:
+    fpl, items = _source(tmp_path)
+    goldens = recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False, names=["weeks"])
+
+    assert set(goldens) == {"weeks"}
+    assert (tmp_path / "out" / "weeks" / "golden.json").exists()
+    assert {case["endpoint"] for case in goldens["weeks"]["cases"]} >= {"week.week", "week.schedule"}
+
+
+def test_the_season_set_reads_the_league_and_one_with_no_table() -> None:
+    found = recorder.season(recorder.Where("1", "1002", ["7"]))
+
+    assert [(case.endpoint, case.v2.split("/leagues/")[1]) for case in found] == [
+        ("season.season", "1/season"),
+        ("league.managers", "1/teams/managers"),
+        ("season.season", f"{recorder.ABSENT}/season"),
+        ("league.managers", f"{recorder.ABSENT}/teams/managers"),
+    ]

@@ -76,6 +76,8 @@ class Where:
     league: str
     theirs: str | None
     players: list[str]
+    current: int = 1
+    """The gameweek being played, as the cache's bootstrap marks it."""
 
 
 def reads(where: Where) -> list[Case]:
@@ -128,7 +130,59 @@ def reads(where: Where) -> list[Case]:
     return found
 
 
-SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads}
+def drawer(where: Where) -> list[Case]:
+    """The weeks ahead, a player's drawer and players compared: a keeper, a defender, a midfielder and a forward
+    as a squad's pick order usually has them, and an id nobody has."""
+    league, theirs, players = where.league, where.theirs, where.players
+    l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+    picked = list(dict.fromkeys(players[i] for i in (0, 1, 5, 10) if i < len(players)))
+    found = [
+        Case("league.outlook", f"{l2}/teams/me/outlook", f"{l1}/outlook"),
+        Case("league.outlook", f"{l2}/teams/abc/outlook", f"{l1}/teams/abc/outlook"),
+        Case("players.detail", f"{l2}/players/999999", f"{l1}/players/999999"),
+        Case("players.detail", f"{l2}/players/abc", f"{l1}/players/abc"),
+        *(Case("players.detail", f"{l2}/players/{pid}", f"{l1}/players/{pid}") for pid in picked),
+    ]
+    if theirs is not None:
+        found.append(Case("league.outlook", f"{l2}/teams/{theirs}/outlook", f"{l1}/teams/{theirs}/outlook"))
+    if picked:
+        found.append(Case("players.compare", f"{l2}/players/compare", f"{l1}/compare", {"ids": picked[:1]}))
+        found.append(Case("players.compare", f"{l2}/players/compare", f"{l1}/compare", {"ids": picked[1:3] or picked}))
+        found.append(Case("players.compare", f"{l2}/players/compare", f"{l1}/compare", {"ids": [picked[0], "999999"]}))
+    return found
+
+
+def weeks(where: Where) -> list[Case]:
+    """Gameweeks played, under way and to come, their matches, the fixture ticker, and the usage trends."""
+    l1, l2 = f"{V1}/leagues/{where.league}", f"{V2}/leagues/{where.league}"
+    shown = [
+        week
+        for week in dict.fromkeys((where.current - 2, where.current, where.current + 1, where.current + 2))
+        if week >= 1
+    ]
+    found = [Case("week.week", f"{l2}/weeks/{week}", f"{l1}/weeks/{week}") for week in [*shown, 99]]
+    found += [Case("week.games", f"{l2}/weeks/{week}/games", f"{l1}/weeks/{week}/games") for week in [*shown, 99]]
+    found += [Case("week.schedule", f"{l2}/schedule", f"{l1}/grid")]
+    found += [
+        Case("week.schedule", f"{l2}/schedule", f"{l1}/grid", {"week": str(week)}) for week in (1, where.current, 99)
+    ]
+    found.append(Case("players.trends", f"{l2}/players/trends", f"{l1}/players/trends"))
+    return found
+
+
+def season(where: Where) -> list[Case]:
+    """The season, the table and the league's transfers, and each manager's profile; a league with no table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("season.season", f"{l2}/season", f"{l1}/season"),
+            Case("league.managers", f"{l2}/teams/managers", f"{l1}/teams/managers"),
+        ]
+    return found
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads, "drawer": drawer, "weeks": weeks, "season": season}
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
 
@@ -326,6 +380,47 @@ def _transfers(value: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return [{k: row.get(k) for k in fields} for row in value or []]
 
 
+ELEMENT_FIELDS = (
+    *("id", "code", "web_name", "first_name", "second_name", "team", "element_type", "status", "news", "news_added"),
+    *("now_cost", "cost_change_start", "cost_change_event", "ep_next", "ep_this", "form", "points_per_game"),
+    *("total_points", "selected_by_percent", "chance_of_playing_next_round", "minutes", "starts", "goals_scored"),
+    *("assists", "clean_sheets", "goals_conceded", "saves", "bonus", "bps", "yellow_cards", "red_cards"),
+    *("penalties_order", "corners_and_indirect_freekicks_order", "direct_freekicks_order"),
+    *("transfers_in_event", "transfers_out_event", "expected_goals", "expected_assists"),
+    *("expected_goal_involvements", "expected_goals_conceded", "ict_index", "defensive_contribution"),
+    *("defensive_contribution_per_90", "price_change_percent", "price_change_projections", "price_change_locked_until"),
+)
+"""What the client reads of a player in the bootstrap (`FPLClient.get_players`)."""
+
+
+def _bootstrap(value: dict[str, Any]) -> dict[str, Any]:
+    """The bootstrap cut to what the client reads: the clubs, the gameweeks, the chips and each player's fields."""
+    return {
+        "teams": value.get("teams"),
+        "events": value.get("events"),
+        "chips": value.get("chips"),
+        "elements": [{k: e[k] for k in ELEMENT_FIELDS if k in e} for e in value.get("elements") or []],
+    }
+
+
+def _live(value: dict[str, Any] | None) -> dict[str, Any]:
+    """A live feed cut to what the client reads of it, as the results it keeps are: a few numbers a player."""
+    stats = ("total_points", "minutes", "bonus", "expected_goal_involvements", "starts")
+    return {
+        "elements": [
+            {
+                "id": element.get("id"),
+                "stats": {k: (element.get("stats") or {}).get(k) for k in stats},
+                "explain": [
+                    {"stats": [s for s in match.get("stats") or [] if s.get("identifier") == "defensive_contribution"]}
+                    for match in element.get("explain") or []
+                ],
+            }
+            for element in (value or {}).get("elements") or []
+        ]
+    }
+
+
 def _number_after(key: str, prefix: str) -> list[int]:
     return [int(part) for part in key.removeprefix(prefix).split("_")]
 
@@ -335,7 +430,11 @@ def disguise(rows: dict[str, Any], ids: StandIns) -> dict[str, Any]:
     a league outside `ids` is left out, and the game's public data (players, fixtures, scores) kept as it is."""
     kept: dict[str, Any] = {}
     for key, value in rows.items():
-        if key == "bootstrap" or key.startswith(("fixtures_", "live_", "results_", "player_summary_")):
+        if key.startswith("live_"):
+            kept[key] = _live(value)
+        elif key == "bootstrap":
+            kept[key] = _bootstrap(value)
+        elif key.startswith(("fixtures_", "results_", "player_summary_")):
             kept[key] = value
         elif key.startswith("entry_"):
             (real,) = _number_after(key, "entry_")
@@ -470,15 +569,16 @@ def record(
         _, found = members(rows, entry_id, league_id)
         theirs = next((member for member in found if member != entry_id), None)
         players = squad_players(rows, entry_id)
+        current = next((e["id"] for e in (rows.get("bootstrap") or {}).get("events") or [] if e.get("is_current")), 1)
         if online:
             # Into the copy: whatever the cache holds past its TTL is read again, and nothing real is written.
-            real = Where(str(league_id), str(theirs) if theirs else None, players)
+            real = Where(str(league_id), str(theirs) if theirs else None, players, current)
             answer(_settings(real_fpl, real_items, scratch, entry_id), scratch, cases(real, names))
         ids = stand_ins(read_rows(real_fpl), entry_id, league_id)
         disguised = scratch / "disguised"
         write_cache(disguised / "fpl", disguise(read_rows(real_fpl), ids), now)
         write_cache(disguised / "items", read_rows(real_items), now)
-        where = Where(str(LEAGUE), str(ids.entries[theirs]) if theirs is not None else None, players)
+        where = Where(str(LEAGUE), str(ids.entries[theirs]) if theirs is not None else None, players, current)
         goldens: dict[str, dict[str, Any]] = {}
         for name in names:
             replayed = SETS[name](where)

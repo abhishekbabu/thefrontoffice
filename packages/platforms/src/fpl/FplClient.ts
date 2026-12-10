@@ -2,7 +2,7 @@ import { Config, Context, DateTime, Duration, Effect, Layer, Option, Schema } fr
 import type { HttpClient } from "effect/http"
 import * as DiskCache from "../DiskCache"
 import * as JsonApiClient from "../Http"
-import { parseUtc } from "../Timestamps"
+import { parseUtc, wireOf } from "../Timestamps"
 import { FplError, type FplFailure, FplUnavailableError } from "./Errors"
 import {
   type Chip,
@@ -607,6 +607,7 @@ export const make: Effect.Effect<FplSource, never, FplCache | HttpClient.HttpCli
                   elementOut: int(row["element_out"]),
                   event: int(row["event"]),
                   time,
+                  at: Option.getOrElse(wireOf(String(row["time"])), () => ""),
                 }),
               ),
             ),
