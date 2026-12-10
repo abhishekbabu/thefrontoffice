@@ -53,7 +53,7 @@ repos:
 
           # The TypeScript gateway's whole check: a second or two, so no selection.
           - id: server
-            name: oxlint, tsc and vitest with coverage (TypeScript server)
+            name: oxlint, tsc and vitest (TypeScript server)
             language: system
             entry: pnpm run check:server
             pass_filenames: false
@@ -61,7 +61,7 @@ repos:
             files: ^((packages|apps)/.*|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig(\.base)?\.json|vitest\.config\.ts|\.oxlintrc\.json|scripts/gateway_smoke\.ts)$
 
           - id: pytest
-            name: pytest (tests related to staged files, no coverage)
+            name: pytest (tests related to staged files)
             language: system
             entry: uv run python scripts/related_checks.py python
             require_serial: true

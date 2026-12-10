@@ -73,7 +73,7 @@ The facts the executor needs, inlined — never "as discussed" or "see the audit
 | Purpose | Command | Expected on success |
 |---|---|---|
 | Install | `just install` | exit 0 |
-| Everything CI runs | `just check` | exit 0, coverage ≥ 95% |
+| Everything CI runs | `just check` | exit 0 |
 | Tests, filtered | `just test "-k <expr>"` | all pass |
 | Types | `uv run pyrefly check` | 0 errors |
 | Lint + format | `just fmt` then `just check` | exit 0 |
@@ -133,7 +133,7 @@ between steps: add the new path, switch callers, then remove the old one.)
   the specific regression this plan prevents, the named edge cases.
 - Which existing test to model structurally: "follow `tests/adapters/outbound/test_cache.py` —
   fakes by keyword, one behavior per test, names that read as sentences".
-- New code needs tests in the same commit, and coverage is gated at 95%.
+- New code needs tests in the same commit.
 - **Verification**: `just test "-k <expr>"` → all pass, including N new tests.
 
 ## Done criteria
@@ -154,8 +154,6 @@ Stop and report — do not improvise — if:
   repo has drifted since this plan was written).
 - A step's verification fails twice after a reasonable fix attempt.
 - The fix appears to need an out-of-scope file.
-- Coverage falls below 95% and the only way you can see to restore it is a test
-  that asserts nothing meaningful.
 - The assumption "<key assumption>" turns out to be false.
 
 ## Maintenance notes

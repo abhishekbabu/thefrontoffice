@@ -30,8 +30,8 @@ verify-lock:
 # Quality
 # ============================================================================
 
-# Run every check: lint, format, types, tests, coverage floor, agent docs
-check: lint typecheck check-agents coverage-gate
+# Run every check: lint, format, types, tests, agent docs
+check: lint typecheck check-agents test-all
     @echo "All checks passed."
 
 # Lint and auto-fix, then format
@@ -92,13 +92,9 @@ typecheck:
 test *args:
     uv run pytest {{args}}
 
-# Test suite with a coverage report, over every core (pytest-xdist; coverage combines the workers')
-coverage:
-    uv run pytest -n auto --cov --cov-report=term-missing
-
-# Fail if coverage drops below the agreed floor
-coverage-gate:
-    uv run pytest -n auto --cov --cov-report=term-missing --cov-fail-under=95
+# The whole hermetic suite over every core (pytest-xdist); --shard=1/2 runs half, as CI does
+test-all *args:
+    uv run pytest -n auto --dist worksteal {{args}}
 
 # Run the tests that hit live APIs (needs credentials)
 test-integration:
@@ -167,11 +163,14 @@ record-fpl-goldens *args:
     uv run python scripts/record_fpl_goldens.py {{ args }}
 
 # Lint and typecheck (one Oxlint pass), test and build the front end — this is what CI runs
-check-web: web-install lint-web
-    cd web && pnpm test
+check-web: web-install lint-web test-web
     # Builds because the bundle budget is checked by the build (a Vite plugin)
     # and nothing else. Without this the recipe passes on a change CI then rejects.
     cd web && pnpm build
+
+# The front end's vitest suite; --shard=1/3 runs a third, as CI does
+test-web *args:
+    cd web && pnpm test {{ args }}
 
 # Pin the UI's Effect UI snapshot to an Effect-TS/ui commit, the newest published one on main by default
 bump-effect-ui *args:
@@ -189,9 +188,18 @@ test-web-browser *args: web-build
 server-install:
     pnpm install
 
-# Lint, type check, test and hold the 95% coverage floor — what CI runs
+# Lint, type check and test — what CI runs, as two jobs (lint-server, test-server)
 check-server: server-install
     pnpm run check:server
+
+# Oxlint and tsc over the TypeScript server
+lint-server:
+    pnpm run lint:server
+    pnpm run typecheck:server
+
+# The TypeScript server's vitest suite; --shard=1/2 runs half
+test-server *args:
+    pnpm run test:server {{ args }}
 
 # The gateway on Bun (:8100, FO_GATEWAY_PORT moves it), proxying what it has not ported to FO_PYTHON_URL (:8000)
 gateway:

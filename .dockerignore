@@ -8,7 +8,6 @@ token.json
 .*_cache/
 **/.*_cache/
 .item_state/
-.coverage
 
 # Built or installed here, rebuilt inside.
 .venv/

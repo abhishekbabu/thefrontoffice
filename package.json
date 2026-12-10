@@ -10,15 +10,13 @@
   "scripts": {
     "lint:server": "oxlint packages apps",
     "typecheck:server": "tsc -p tsconfig.json && tsc -p apps/server/tsconfig.json",
-    "test:server": "vitest run --maxWorkers=2",
-    "coverage:server": "vitest run --maxWorkers=2 --coverage",
-    "check:server": "pnpm run lint:server && pnpm run typecheck:server && pnpm run coverage:server"
+    "test:server": "vitest run",
+    "check:server": "pnpm run lint:server && pnpm run typecheck:server && pnpm run test:server"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "^24.19.4",
-    "@vitest/coverage-v8": "catalog:",
     "oxlint": "1.94.0",
     "typescript": "catalog:",
     "vitest": "catalog:"

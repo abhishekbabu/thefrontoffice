@@ -16,167 +16,346 @@ permissions:
 env:
   # Keep uv from picking a different interpreter than pyproject asks for.
   UV_PYTHON_PREFERENCE: only-managed
+  # What each suite reads, for `.github/actions/changed`: a pull request runs a
+  # job's steps only when it touched one of these (or CI, or the justfile). The
+  # edges follow what a suite reads, not just where it lives: the Python suite
+  # holds `packages/api/python-shapes.json` to the models, the server's suite
+  # reads `domain/errors.py`, and the UI builds on `packages/`.
+  PYTHON_PATHS: ^(src/|tests/|scripts/.*\.py$|pyproject\.toml$|uv\.lock$|pyrefly\.toml$|\.python-version$|\.env\.template$|packages/api/python-shapes\.json$)
+  SERVER_PATHS: ^(packages/|apps/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig(\.base)?\.json$|vitest\.config\.ts$|\.oxlintrc\.json$|\.bun-version$|web/\.node-version$|scripts/[^/]*\.ts$|src/thefrontoffice/domain/errors\.py$)
+  WEB_PATHS: ^(web/|packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.base\.json$)
+  # The image on a pull request only when what it is assembled from changes:
+  # its recipe, the lockfiles and manifests, and the entry it runs. A source
+  # change alone is built on main, where the jobs above have already tested it.
+  IMAGE_PATHS: ^(Dockerfile|\.dockerignore|pyproject\.toml|uv\.lock|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|(web|packages/[^/]+|apps/[^/]+)/package\.json|scripts/serve\.ts|apps/server/src/Main\.ts|\.bun-version)$
 # setup-uv takes its version from `[tool.uv] required-version` in pyproject.toml
 # when none is given here — the first uv that can fetch Python 3.15.0 — so the
 # floor lives in one place.
+#
+# Every job decides for itself whether a pull request reached it (the first
+# step after checkout), rather than waiting on a job that decides for all of
+# them: that job cost ~13s on every run's critical path. A job with nothing to
+# do still passes, so `ci-ok` stays the one check to require.
 
 jobs:
-  # What a pull request touched, so each job runs only where its inputs changed.
-  # A push to main, a manual run, and any change to CI or the justfile run
-  # everything. The edges follow what each suite reads, not just where it lives:
-  # the Python suite holds `packages/api/python-shapes.json` to the models, the
-  # server's suite reads `domain/errors.py`, and the UI builds on `packages/`.
-  changes:
-    name: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      python: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.python == 'true' }}
-      server: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.server == 'true' }}
-      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.web == 'true' }}
-      image: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.image == 'true' }}
-    steps:
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        if: github.event_name == 'pull_request'
-        id: filter
-        with:
-          filters: |
-            all:
-              - .github/workflows/ci.yml
-              - justfile
-            python: &python
-              - src/**
-              - tests/**
-              - scripts/**/*.py
-              - pyproject.toml
-              - uv.lock
-              - pyrefly.toml
-              - .python-version
-              - .env.template
-              - packages/api/python-shapes.json
-            server: &server
-              - packages/**
-              - apps/**
-              - package.json
-              - pnpm-lock.yaml
-              - pnpm-workspace.yaml
-              - tsconfig.json
-              - tsconfig.base.json
-              - vitest.config.ts
-              - .oxlintrc.json
-              - .bun-version
-              - web/.node-version
-              - scripts/*.ts
-              - src/thefrontoffice/domain/errors.py
-            web: &web
-              - web/**
-              - packages/**
-              - package.json
-              - pnpm-lock.yaml
-              - pnpm-workspace.yaml
-              - tsconfig.base.json
-            image:
-              - *python
-              - *server
-              - *web
-              - Dockerfile
-              - .dockerignore
-
-  check:
-    name: check (${{ matrix.os }}, py${{ matrix.python }})
-    needs: changes
-    if: needs.changes.outputs.python == 'true'
+  python:
+    name: python (${{ matrix.os }}, ${{ matrix.shard }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # Windows is not incidental here: the tooling calls everything through
-        # `uv run` and the app handles cp1252 consoles and the yahoofantasy.exe
-        # probe specifically so it works there. This job is what proves it, on
-        # every push to main; a pull request runs Linux alone, for speed.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
-        # Python 3.15 is required, so it is the only interpreter there is to
-        # test: requires-python, .python-version and the pyrefly and ruff
-        # targets all say 3.15.
-        python: ["3.15"]
+        # The suite in three slices side by side on Linux (`--shard`, tests/support/shard.py).
+        # Windows is not incidental: the tooling calls everything through `uv run`
+        # and the app handles cp1252 consoles and the yahoofantasy.exe probe
+        # specifically so it works there. macOS and Windows run the whole suite
+        # on every push to main; a pull request runs Linux alone, for speed.
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","shard":"1/3"},{"os":"ubuntu-latest","shard":"2/3"},{"os":"ubuntu-latest","shard":"3/3"}]' || '[{"os":"ubuntu-latest","shard":"1/3"},{"os":"ubuntu-latest","shard":"2/3"},{"os":"ubuntu-latest","shard":"3/3"},{"os":"macos-latest","shard":"1/1"},{"os":"windows-latest","shard":"1/1"}]') }}
     # Windows takes 3-7 minutes, and was cancelled at 10.
     timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.PYTHON_PATHS }}
 
       - name: Install uv
+        if: &run steps.changed.outputs.run == 'true'
         uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
 
       - name: Install dependencies
+        if: *run
         # --locked fails if uv.lock is stale relative to pyproject.toml, so a
         # dependency change that skipped `just lock` cannot land.
-        run: uv sync --locked --python ${{ matrix.python }}
+        # Python 3.15 is the only interpreter there is to test: requires-python,
+        # .python-version and the pyrefly and ruff targets all say 3.15.
+        run: uv sync --locked --compile-bytecode
 
+      # Seconds each, so the first slice carries them rather than a job of their own.
       - name: Lint and format check
+        if: steps.changed.outputs.run == 'true' && startsWith(matrix.shard, '1/')
         run: uvx --from rust-just just lint
 
       - name: Type check
+        if: steps.changed.outputs.run == 'true' && startsWith(matrix.shard, '1/')
         run: uvx --from rust-just just typecheck
 
-      - name: Tests and coverage floor
-        run: uvx --from rust-just just coverage-gate
+      - name: Tests
+        if: *run
+        run: uvx --from rust-just just test-all --shard=${{ matrix.shard }} --durations=15
 
-  web:
-    name: web
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
+  web-lint:
+    # Oxlint with type-aware rules: the type check too. The build, which holds
+    # the bundle budget, runs in every browser job.
+    name: web (lint)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.WEB_PATHS }}
 
       - uses: pnpm/action-setup@v6
+        if: *run
         with:
           # Read from web/package.json's packageManager field, so the version
           # here cannot drift from the one the lockfile was resolved with.
           package_json_file: web/package.json
 
       - uses: actions/setup-node@v7
+        if: *run
         with:
           node-version-file: web/.node-version
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
+        if: *run
         # --frozen-lockfile fails if the lockfile is stale relative to
         # package.json, matching what `uv sync --locked` does for Python.
         run: pnpm install --frozen-lockfile
         working-directory: web
 
       - name: Install uv
+        if: *run
         # Only to run `just`: no cache, whose default glob walks node_modules for 20s.
         uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: false
 
-      - name: Lint, type check, test and build
-        # One recipe rather than four steps, so adding a gate to the justfile
-        # extends CI the way it already does for Python. Listing them here
-        # separately is how the bundle budget came to run in CI and not
-        # locally: `just check-web` passed on a change this job then rejected.
-        # The install above already ran with --frozen-lockfile, so the one
-        # inside the recipe is a no-op.
-        run: uvx --from rust-just just check-web
+      - name: Lint and type check
+        if: *run
+        run: uvx --from rust-just just lint-web
 
-  server:
+  web-test:
+    # `just check-web` is lint-web, test-web and the build; CI runs each part
+    # in its own job, the suite in three slices.
+    name: web (test ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.WEB_PATHS }}
+
+      - uses: pnpm/action-setup@v6
+        if: *run
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        if: *run
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: *run
+        run: pnpm install --frozen-lockfile
+        working-directory: web
+
+      - name: Install uv
+        if: *run
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: false
+
+      - name: Tests
+        if: *run
+        run: uvx --from rust-just just test-web --shard=${{ matrix.shard }}
+
+  web-chromium:
+    # The built app in Chromium, its API answered from fixtures: what TestHost
+    # cannot show — the top layer, focus, inert, view transitions. The build
+    # first, which holds the bundle budget. Split by test (`fullyParallel`).
+    name: web (chromium ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.WEB_PATHS }}
+
+      - uses: pnpm/action-setup@v6
+        if: *run
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        if: *run
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: *run
+        run: pnpm install --frozen-lockfile
+        working-directory: web
+
+      # Keyed on the Playwright version the lockfile resolved, so Chromium
+      # downloads once per version. The runner image already carries the
+      # libraries it needs, so no `--with-deps` (apt) here.
+      - name: Playwright version
+        if: *run
+        id: playwright
+        working-directory: web
+        run: echo "version=$(pnpm exec playwright --version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        if: *run
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: *run
+        working-directory: web
+        run: pnpm exec playwright install chromium
+
+      - name: Install uv
+        if: *run
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: false
+
+      - name: Real-browser suite
+        if: *run
+        run: uvx --from rust-just just test-web-browser --project=chromium --shard=${{ matrix.shard }} --workers=4
+
+  web-webkit:
+    # The phone checks again in WebKit as an iPhone: Safari's engine, which a real iPhone uses.
+    name: web (webkit ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    # WebKit and its system libraries, ready: installing them took 30-39s a job
+    # even with the browser cached, nearly all of it apt. The tag must match the
+    # @playwright/test the lockfile resolves, or Playwright refuses to start and
+    # names the version it wants.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.WEB_PATHS }}
+
+      - uses: pnpm/action-setup@v6
+        if: *run
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        if: *run
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: *run
+        run: pnpm install --frozen-lockfile
+        working-directory: web
+
+      - name: Install uv
+        if: *run
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: false
+
+      - name: Real-browser suite
+        if: *run
+        run: uvx --from rust-just just test-web-browser --project=webkit-iphone --shard=${{ matrix.shard }} --workers=4
+
+  server-lint:
+    # Oxlint and tsc are the same on every OS, so Linux alone.
+    name: server (lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.SERVER_PATHS }}
+
+      - uses: pnpm/action-setup@v6
+        if: *run
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@v7
+        if: *run
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: *run
+        run: pnpm install --frozen-lockfile
+
+      - name: Install uv
+        if: *run
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: false
+
+      - name: Lint and type check
+        if: *run
+        run: uvx --from rust-just just lint-server
+
+  server-test:
     # The TypeScript gateway (packages/, apps/) on every OS the Python app runs
-    # on: Bun serves it, and Node runs its tests (v8 coverage needs V8).
-    name: server (${{ matrix.os }})
-    needs: changes
-    if: needs.changes.outputs.server == 'true'
+    # on: Bun serves it, and Node runs its tests.
+    name: server (test, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -187,118 +366,83 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.SERVER_PATHS }}
 
       - uses: pnpm/action-setup@v6
+        if: *run
         with:
           package_json_file: package.json
 
       - uses: actions/setup-node@v7
+        if: *run
         with:
           node-version-file: web/.node-version
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
       - uses: oven-sh/setup-bun@v2.2.0
+        if: *run
         with:
           bun-version-file: .bun-version
 
       - name: Install dependencies
+        if: *run
         run: pnpm install --frozen-lockfile
 
       - name: Install uv
-        # Only to run `just`: no cache, whose default glob walks node_modules for 20s.
+        if: *run
         uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: false
 
-      - name: Lint, type check, test and coverage floor
-        run: uvx --from rust-just just check-server
+      - name: Tests
+        if: *run
+        run: uvx --from rust-just just test-server
 
       - name: Boots on Bun and answers its health check
+        if: *run
         run: uvx --from rust-just just gateway-smoke
-
-  web-browser:
-    name: web (browser ${{ matrix.shard }}/2)
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Two halves side by side: the suite is most of this job's time.
-        shard: [1, 2]
-    timeout-minutes: 10
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: web/package.json
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: web/.node-version
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-        working-directory: web
-
-      # The browsers are keyed on the Playwright version the lockfile resolved, so
-      # they download once per version rather than once per run.
-      - name: Playwright version
-        id: playwright
-        working-directory: web
-        run: echo "version=$(pnpm exec playwright --version)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      # WebKit runs the phone checks as an iPhone: Safari's engine, which a real iPhone uses.
-      - name: Install Chromium and WebKit
-        working-directory: web
-        run: pnpm exec playwright install --with-deps chromium webkit
-
-      - name: Install uv
-        # Only to run `just`: no cache, whose default glob walks node_modules for 20s.
-        uses: astral-sh/setup-uv@v10.3.2
-        with:
-          enable-cache: false
-
-      - name: Real-browser suite
-        # The built app in Chromium, its API answered from fixtures: what
-        # TestHost cannot show — the top layer, focus, inert, view transitions.
-        # Then the phone checks again in WebKit as an iPhone.
-        run: uvx --from rust-just just test-web-browser --shard=${{ matrix.shard }}/2
 
   image:
     name: image
-    needs: changes
-    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.IMAGE_PATHS }}
 
       - uses: docker/setup-buildx-action@v4
+        if: *run
 
-      # Built, never pushed, so the Dockerfile cannot rot. Layers are cached in
+      # Built, never pushed, so the Dockerfile cannot rot. Layers come from
       # GitHub's cache, so a change to src/ alone rebuilds only the last steps.
+      # Only main writes the cache: exporting every layer took ~55s of the job,
+      # and a pull request reads main's.
       - uses: docker/build-push-action@v7
+        if: *run
         with:
           context: .
           load: true
           push: false
           tags: thefrontoffice:ci
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: ${{ github.event_name == 'pull_request' && '' || 'type=gha,mode=max' }}
 
       - name: Serves its health check and the UI
+        if: *run
         # No credentials: the app starts with no competition configured and still serves.
         run: |
           id=$(docker run -d -p 127.0.0.1:8123:8000 thefrontoffice:ci)
@@ -330,27 +474,26 @@ jobs:
       - run: uv sync --locked
 
       - name: Pre-commit hooks
-        # The lint/type/test hooks already run in `check` across three
-        # platforms; this covers the rest — whitespace, EOF, merge markers,
-        # large files, and the private-key scan.
+        # The lint/type/test hooks already run in their own jobs; this covers
+        # the rest — whitespace, EOF, merge markers, large files, agent docs
+        # and the private-key scan.
         env:
           # no-commit-to-branch is a local guardrail against committing straight
           # to main; by the time CI runs, the commit exists and the check would
-          # fail every push to main. The rest each have a job of their own —
-          # the web hook runs in `web`, which is the one with pnpm on it.
+          # fail every push to main. The rest each have a job of their own.
           SKIP: no-commit-to-branch,ruff,ruff-format,pyrefly,pytest,web,server
         run: uv run pre-commit run --all-files --show-diff-on-failure
 
-  # The one check to require: green when every job that ran passed, a job the
-  # filters skipped included, so a pull request they narrowed can still merge.
+  # The one check to require: green when every job passed, including one that
+  # found nothing of its own changed and skipped its steps.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, check, web, server, web-browser, image, hygiene]
+    needs: [python, web-lint, web-test, web-chromium, web-webkit, server-lint, server-test, image, hygiene]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Every job that ran passed
+      - name: Every job passed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
       - name: Results

@@ -4,7 +4,7 @@
   // app to, translated. The UI lints with web/.oxlintrc.json.
   "plugins": ["typescript", "oxc", "vitest"],
   "categories": { "correctness": "error" },
-  "ignorePatterns": ["web/**", "node_modules/**", "coverage/**"],
+  "ignorePatterns": ["web/**", "node_modules/**"],
   "rules": {
     // T20: only an entry point writes to the console; everything else logs through Effect.
     "no-console": "error",

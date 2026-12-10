@@ -115,9 +115,8 @@ The goal is not a percentage — it is *which untested code is dangerous*. See t
   or trivial coverage.
 - High churn with no tests is the top refactor risk; flag as "characterization
   tests first" and order it before any plan that touches that code.
-- Coverage is gated at 95%, which means the number tells you nothing about
-  quality. Look for tests written to move it: no assertion, `assert x is not
-  None`, a loop asserting something the types already guarantee.
+- Look for hollow tests: no assertion, `assert x is not None`, a loop
+  asserting something the types already guarantee.
 - Hermeticism: anything reaching the network or real credentials without the
   `integration` marker, or writing outside `tmp_path`.
 - Over-marking: a test marked `integration` that did not need to be is a test

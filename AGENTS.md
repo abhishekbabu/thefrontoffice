@@ -6,7 +6,7 @@ Skills live in [`.agents/skills/`](.agents/skills/); [`.agents/AGENTS.md`](.agen
 
 ## Before committing
 
-`just check` (lint, format, types, tests, 95% coverage floor), `just check-web` and
+`just check` (lint, format, types, tests), `just check-web` and
 `just check-server` must pass; CI runs all three. Commit hooks lint, type check and run only the related tests.
 
 Update `README.md` in the same commit when behavior, commands, dependencies or
@@ -171,13 +171,13 @@ Collaborators arrive by keyword — use the fakes in `tests/support/` (fixtures 
 its `…Source` protocol, so a fake is checked against it: fix a drifted fake, never `type: ignore` it. Anything hitting
 a live API gets `@pytest.mark.integration`, which is deselected by default.
 
-New code needs tests in the same commit. Coverage is gated at 95%.
+New code needs tests in the same commit.
 
 ## CI
 
 CI runs the same `just` recipes you run locally, so a gate added to the `justfile` extends CI. A PR runs, on Linux, only
-the jobs its paths reach (`changes` in `ci.yml`: add a new cross-language read there); main runs all on every OS. The UI is a separate `web` job —
-`just check-web` locally, `--frozen-lockfile` there. Python 3.15 is required everywhere
+the jobs its paths reach (each job's `*_PATHS` in `ci.yml`: add a new cross-language read there); main runs all on every OS. Suites run
+in parallel slices (`--shard=i/n`) — `just check-web` locally is lint, test and build there, `--frozen-lockfile` throughout. Python 3.15 is required everywhere
 — `.python-version`, `requires-python`, pyrefly, ruff, CI — and `[tool.uv] required-version` keeps uv new enough to fetch it.
 
 ## TypeScript server (`packages/`, `apps/server`)
@@ -186,7 +186,7 @@ The backend is being ported to Effect v4 on Bun, route by route; the gateway (`s
 The rules above hold in their Effect form: failures are `Schema.TaggedError`s in the error channel, never a
 return value; ports are `Context.Service`s; `apps/server` is the composition root and the only place that maps
 errors to an `ErrorBody`. Layering is each `package.json`'s dependencies (`packages/architecture.test.ts`).
-Only `apps/server/src/Main.ts` names Bun — everything else must run on Node, where vitest measures coverage.
+Only `apps/server/src/Main.ts` names Bun — everything else must run on Node, where vitest runs the suite.
 Oxlint bans `console` outside `apps/`, `Date` outside `platforms/src/Timestamps.ts`, `Math.random`, `any` and
 `@ts-ignore`/`@ts-expect-error`. Check Effect APIs against the installed `node_modules/effect` (its `AGENTS.md`),
 never memory; the UI and server share one `effect`, pinned by the catalog in `pnpm-workspace.yaml`.

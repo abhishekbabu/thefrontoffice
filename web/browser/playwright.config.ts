@@ -18,6 +18,8 @@ export default defineConfig({
   testDir: ".",
   testMatch: "*.browser.test.ts",
   timeout: 15_000,
+  // Test by test rather than file by file, across workers and `--shard`s alike.
+  fullyParallel: true,
   reporter: "list",
   // Service workers blocked but where a test allows them: a worker fetches outside
   // `page.route`, which would let a request past the fixtures.

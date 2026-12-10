@@ -42,8 +42,7 @@ front-office = "thefrontoffice.adapters.inbound.cli.repl:main"
 dev = [
     "pyrefly>=1.4.0,<2",
     "pytest>=8.0.0,<10",
-    "pytest-cov>=6.0.0,<8",
-    # Spreads the suite over every core: `just test` and `just coverage-gate` pass `-n auto`.
+    # Spreads the suite over every core: `just test-all` passes `-n auto`.
     "pytest-xdist>=3.8.0,<4",
     "ruff>=0.17.2,<1",
     "pre-commit>=4.7.0,<5",
@@ -107,29 +106,6 @@ indent-style = "space"
 # checkout cannot produce a diff that only changes line endings.
 line-ending = "lf"
 
-
-[tool.coverage.run]
-source = ["thefrontoffice"]
-omit = [
-    # Presentation shells: exercised by hand, not worth mocking a terminal or
-    # a Streamlit runtime for. The logic they call is covered directly.
-    "*/adapters/inbound/cli/repl.py",
-    "*/adapters/inbound/cli/output.py",
-    "*/__main__.py",
-]
-
-[tool.coverage.report]
-exclude_lines = [
-    "pragma: no cover",
-    "raise NotImplementedError",
-    "if TYPE_CHECKING:",
-    "if __name__ == .__main__.:",
-    # A Protocol member's body: a type, never run.
-    "^\\s*\\.\\.\\.$",
-]
-skip_empty = true
-show_missing = true
-precision = 1
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

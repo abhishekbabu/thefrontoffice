@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Review this repo's tests for quality and hygiene — trivial tests written to satisfy the coverage floor, assertions on implementation rather than behavior, monkeypatching where a conftest fake exists, tests that reach the network or disk, and vague names. Also applies as guidelines when writing or modifying tests. Invoke with a file or directory path to audit.
+description: Review this repo's tests for quality and hygiene — hollow tests that assert nothing, assertions on implementation rather than behavior, monkeypatching where a conftest fake exists, tests that reach the network or disk, and vague names. Also applies as guidelines when writing or modifying tests. Invoke with a file or directory path to audit.
 argument-hint: "<file-or-directory>"
 ---
 
@@ -10,10 +10,9 @@ Review test files for quality and hygiene. Also serves as guidelines when
 writing tests — for engines, providers, platform clients, the FastAPI routes in
 `adapters/inbound/web/`, and the front end under `web/src/`.
 
-This repo gates coverage at 95%. That floor is why this skill exists: a hard
-percentage rewards tests that execute lines without asserting anything worth
-asserting, and those tests cost more than they return — they fail on refactors,
-pass on regressions, and make the suite slower to read.
+A test that executes lines without asserting anything worth asserting costs more
+than it returns: it fails on refactors, passes on regressions, and makes the
+suite slower to read.
 
 ## When this activates
 
@@ -44,7 +43,7 @@ Detailed rules live in `rules/`:
 | 5 | `rules/one-behavior-per-test.md` | Each test has one reason to fail |
 | 6 | `rules/fakes-over-monkeypatching.md` | Collaborators arrive by keyword; use the `tests/support/` fakes |
 | 7 | `rules/hermetic-by-default.md` | No network, credentials or stray files; `integration` is the opt-out |
-| 8 | `rules/coverage-is-not-the-goal.md` | The 95% floor is a floor, not a target to game |
+| 8 | `rules/no-hollow-tests.md` | A test names what should come back, or it is not a test |
 | 9 | `rules/no-caplog.md` | Assert on a named logger through `capture_logs`, never `caplog` |
 | 10 | `rules/frontend-pure-functions.md` | Pull logic out of components and test it directly |
 
@@ -108,7 +107,7 @@ Two or three tests from what you read that show the bar, and why.
 ## Hard rules
 
 - **Read-only.** Do not modify any file. Report, don't fix.
-- **Do not suggest new tests.** Coverage gaps are a different job; this skill
+- **Do not suggest new tests.** Untested code is a different job; this skill
   judges the tests that exist.
 - **Mocks are not a finding.** A fake standing in for Yahoo or Gemini is the
   intended design here — see rule #6. Flag the *assertion*, not the double.

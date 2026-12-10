@@ -124,7 +124,7 @@ def test_module_names_follow_the_import_roots() -> None:
 # ── Python run ──────────────────────────────────────────────────────────
 
 
-def test_pytest_runs_on_the_selection_without_coverage(tmp_path: Path) -> None:
+def test_pytest_runs_on_the_selection(tmp_path: Path) -> None:
     run = Recorder()
 
     code = checks.main(["python", "scripts/clean.py"], root=_tree(tmp_path), run=run)
