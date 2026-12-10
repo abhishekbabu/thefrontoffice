@@ -6,16 +6,13 @@
  * their chances. Renders nothing once the regular season is over (the race
  * is null).
  */
-import { Html } from "@effect/ui/html";
-import { Schema } from "effect";
+import type { Html } from "@effect/ui/html";
 import { AsyncResult } from "effect/reactivity";
 import { grouped, hasConditions, scenarioLine, split, STATUS, type PlayoffRace } from "@/components/league/season/race-lines";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/overlays/disclosure";
-import { Loading } from "@/components/ui/state";
 import { percent } from "@/lib/format";
-import { GetRace } from "@/lib/queries/luck";
 
 type RaceTeam = PlayoffRace["teams"][number];
 
@@ -96,29 +93,11 @@ function teamsSummary(teams: number, live: number): string {
   return live ? `${teams} other teams · ${live} live` : `${teams} other teams`;
 }
 
-/** The race, fetched on its own: a held place while it loads, nothing where the season has none. */
-export const RaceCard = Html.component({
-  name: "RaceCard",
-  props: Schema.Struct({ competition: Schema.String, league: Schema.String }),
-  model: Schema.Null,
-  message: Schema.Never,
-  queries: {
-    race: { query: GetRace, args: ({ props }) => ({ competition: props.competition, league: props.league }) },
-  },
-  restore: false,
-}).make({
-  init: () => null,
-  update: {},
-  view: (h) => {
-    const result = h.queries.race;
+/** The race as its query answered: nothing where the season has none or the read failed. */
+export function RaceSection<M>(h: Html.H<M>, result: AsyncResult.AsyncResult<PlayoffRace | null, unknown>) {
+  const race = AsyncResult.isSuccess(result) ? result.value : null;
 
-    // Held open while it loads, so the luck below is not pushed down when it arrives.
-    if (AsyncResult.isInitial(result)) return h.div.class(GUTTER).children(Card(h).children(Loading(h, { lines: 2 })));
+  if (race === null || race.teams.length === 0) return null;
 
-    const race = AsyncResult.isSuccess(result) ? result.value : null;
-
-    if (race === null || race.teams.length === 0) return h.div.class("contents");
-
-    return h.div.class(GUTTER).children(RaceView(h, { race }));
-  },
-});
+  return h.div.class(GUTTER).children(RaceView(h, { race }));
+}

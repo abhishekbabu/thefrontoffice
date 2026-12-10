@@ -2,10 +2,18 @@
  * Season's playoff race (`components/league/season/race.ts`) and injury line
  * (`injuries.ts`), against the stress season in `optional-pages.ts`: each on a
  * phone's first screen, and each expand — long names, many weeks, long lines —
- * opening inside the page, at a laptop's width and a phone's.
+ * opening inside the page, at a laptop's width and a phone's, and the race
+ * answering after the luck moving nothing below it.
  */
 import { serveApi } from "./api";
 import { expect, test } from "./suite";
+
+declare global {
+  interface Window {
+    /** The layout shift summed since the page started. */
+    shifted: number;
+  }
+}
 
 const SEASON = "/nba-yahoo/D1/season";
 
@@ -70,5 +78,32 @@ for (const { name, width, height } of WIDTHS)
       });
 
       expect(overflow).toEqual({ page: 0, past: 0 });
+    });
+
+    test("the race answering last moves nothing below it", async ({ page }) => {
+      await serveApi(page);
+
+      // Answered well after the luck, as a slow simulation would be: the page waits for it rather than drawing twice.
+      await page.route("**/api/**/race", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+
+        await route.fallback();
+      });
+
+      await page.addInitScript(() => {
+        window.shifted = 0;
+
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) if ("value" in entry) window.shifted += Number(entry.value);
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+
+      await page.goto(SEASON);
+
+      await expect(page.locator("main p").filter({ hasText: "Clinches with a win, or a loss and" }).first()).toBeVisible();
+
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      expect(await page.evaluate(() => window.shifted)).toBe(0);
     });
   });
