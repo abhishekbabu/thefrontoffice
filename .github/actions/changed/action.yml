@@ -20,13 +20,13 @@ runs:
       env:
         EVENT: ${{ github.event_name }}
         PATHS: ${{ inputs.paths }}
+      # A diff that fails fails the job, rather than reading as "nothing changed".
+      # Inside a container the checkout's safe.directory entry is gone, hence `-c`.
       run: |
-        if [ "$EVENT" != pull_request ]; then
-          run=true
-        elif git diff --name-only HEAD^1 HEAD | grep -qE "^(\.github/(workflows/ci\.yml|actions/)|justfile$)|$PATHS"; then
-          run=true
-        else
-          run=false
+        run=true
+        if [ "$EVENT" = pull_request ]; then
+          changed=$(git -c safe.directory="$PWD" diff --name-only HEAD^1 HEAD)
+          grep -qE "^(\.github/(workflows/ci\.yml|actions/)|justfile$)|$PATHS" <<<"$changed" || run=false
         fi
         echo "run=$run" >> "$GITHUB_OUTPUT"
         echo "Runs its steps: $run"

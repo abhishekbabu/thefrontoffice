@@ -94,7 +94,7 @@ test *args:
 
 # The whole hermetic suite over every core (pytest-xdist); --shard=1/2 runs half, as CI does
 test-all *args:
-    uv run pytest -n auto {{args}}
+    uv run pytest -n auto --dist worksteal {{args}}
 
 # Run the tests that hit live APIs (needs credentials)
 test-integration:
