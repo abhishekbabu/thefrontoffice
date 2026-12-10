@@ -175,8 +175,8 @@ New code needs tests in the same commit. Coverage is gated at 95%.
 
 ## CI
 
-CI runs the same `just` recipes you run locally on Linux, macOS and Windows, so
-adding a gate to the `justfile` extends CI too. The UI is a separate `web` job —
+CI runs the same `just` recipes you run locally, so a gate added to the `justfile` extends CI. A PR runs, on Linux, only
+the jobs its paths reach (`changes` in `ci.yml`: add a new cross-language read there); main runs all on every OS. The UI is a separate `web` job —
 `just check-web` locally, `--frozen-lockfile` there. Python 3.15 is required everywhere
 — `.python-version`, `requires-python`, pyrefly, ruff, CI — and `[tool.uv] required-version` keeps uv new enough to fetch it.
 

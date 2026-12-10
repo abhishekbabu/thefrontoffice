@@ -65,7 +65,17 @@ server.events.on("request:unhandled", ({ request }) => {
   unanswered.push(`${request.method} ${new URL(request.url).pathname}`);
 });
 
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+/**
+ * The contract's client, loaded before any test: the app imports it on its first
+ * call (`lib/api.ts`), and in Vitest that import goes to the main process for the
+ * whole contract. `TestHost.settle` gives a fetch three macrotasks and no more, so
+ * each file's first test asserted on a page whose answers were still loading.
+ */
+beforeAll(async () => {
+  await import("@/lib/client");
+
+  server.listen({ onUnhandledFrame: "error" });
+});
 
 afterEach(() => {
   server.resetHandlers();

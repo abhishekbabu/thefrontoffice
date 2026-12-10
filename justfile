@@ -177,9 +177,9 @@ check-web: web-install lint-web
 bump-effect-ui *args:
     uv run python scripts/bump_effect_ui.py {{ args }}
 
-# The built UI in a real Chromium, and its phone checks in WebKit as an iPhone, its API answered from fixtures (web/browser/)
-test-web-browser: web-build
-    cd web && pnpm exec playwright test -c browser/playwright.config.ts
+# The built UI in a real Chromium, and its phone checks in WebKit as an iPhone, its API answered from fixtures (web/browser/); --shard=1/2 runs half
+test-web-browser *args: web-build
+    cd web && pnpm exec playwright test -c browser/playwright.config.ts {{ args }}
 
 # ============================================================================
 # The TypeScript gateway (packages/, apps/): Bun serves it, Node tests it

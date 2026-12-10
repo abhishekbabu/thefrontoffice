@@ -42,8 +42,9 @@ export const FreshnessDot = Html.component({
   view: (h, model) => {
     const freshness = Option.getOrUndefined(AsyncResult.value(h.queries.freshness));
 
-    // Nothing until it has answered: the page below says a failure in full.
-    if (!freshness) return h.span.class("hidden");
+    // Nothing until it has answered, the page below saying a failure in full, but in the dot's box: the dot is
+    // taller than a phone's name line, so arriving into nothing pushed everything under the header down.
+    if (!freshness) return h.span.attrs({ "aria-hidden": "true", class: "size-6 shrink-0" });
 
     const line = freshnessLine(freshness);
     const alarm = line.variant === "fail" || line.variant === "warn";

@@ -84,11 +84,17 @@ for (const { name, width, height } of WIDTHS)
       await serveApi(page);
 
       // Answered well after the luck, as a slow simulation would be: the page waits for it rather than drawing twice.
-      await page.route("**/api/**/race", async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 400));
+      // How current the league is answers after the page's first paint too, as on a slow runner, where the
+      // header's dot arriving into nothing pushed the loading bar down by the 3px it is taller than the name.
+      for (const [read, wait] of [
+        ["race", 400],
+        ["freshness", 200],
+      ] as const)
+        await page.route(`**/api/**/${read}`, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, wait));
 
-        await route.fallback();
-      });
+          await route.fallback();
+        });
 
       await page.addInitScript(() => {
         window.shifted = 0;

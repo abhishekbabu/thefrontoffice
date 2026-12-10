@@ -21,21 +21,89 @@ env:
 # floor lives in one place.
 
 jobs:
+  # What a pull request touched, so each job runs only where its inputs changed.
+  # A push to main, a manual run, and any change to CI or the justfile run
+  # everything. The edges follow what each suite reads, not just where it lives:
+  # the Python suite holds `packages/api/python-shapes.json` to the models, the
+  # server's suite reads `domain/errors.py`, and the UI builds on `packages/`.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      python: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.python == 'true' }}
+      server: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.server == 'true' }}
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.web == 'true' }}
+      image: ${{ github.event_name != 'pull_request' || steps.filter.outputs.all == 'true' || steps.filter.outputs.image == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            all:
+              - .github/workflows/ci.yml
+              - justfile
+            python: &python
+              - src/**
+              - tests/**
+              - scripts/**/*.py
+              - pyproject.toml
+              - uv.lock
+              - pyrefly.toml
+              - .python-version
+              - .env.template
+              - packages/api/python-shapes.json
+            server: &server
+              - packages/**
+              - apps/**
+              - package.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - tsconfig.json
+              - tsconfig.base.json
+              - vitest.config.ts
+              - .oxlintrc.json
+              - .bun-version
+              - web/.node-version
+              - scripts/*.ts
+              - src/thefrontoffice/domain/errors.py
+            web: &web
+              - web/**
+              - packages/**
+              - package.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - tsconfig.base.json
+            image:
+              - *python
+              - *server
+              - *web
+              - Dockerfile
+              - .dockerignore
+
   check:
     name: check (${{ matrix.os }}, py${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         # Windows is not incidental here: the tooling calls everything through
         # `uv run` and the app handles cp1252 consoles and the yahoofantasy.exe
-        # probe specifically so it works there. This job is what proves it.
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # probe specifically so it works there. This job is what proves it, on
+        # every push to main; a pull request runs Linux alone, for speed.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         # Python 3.15 is required, so it is the only interpreter there is to
         # test: requires-python, .python-version and the pyrefly and ruff
         # targets all say 3.15.
         python: ["3.15"]
-    timeout-minutes: 10
+    # Windows takes 3-7 minutes, and was cancelled at 10.
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7
@@ -62,6 +130,8 @@ jobs:
 
   web:
     name: web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -87,9 +157,10 @@ jobs:
         working-directory: web
 
       - name: Install uv
+        # Only to run `just`: no cache, whose default glob walks node_modules for 20s.
         uses: astral-sh/setup-uv@v10.3.2
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Lint, type check, test and build
         # One recipe rather than four steps, so adding a gate to the justfile
@@ -104,12 +175,15 @@ jobs:
     # The TypeScript gateway (packages/, apps/) on every OS the Python app runs
     # on: Bun serves it, and Node runs its tests (v8 coverage needs V8).
     name: server (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    timeout-minutes: 10
+        # Every OS on a push to main; Linux alone on a pull request.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v7
@@ -132,9 +206,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install uv
+        # Only to run `just`: no cache, whose default glob walks node_modules for 20s.
         uses: astral-sh/setup-uv@v10.3.2
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Lint, type check, test and coverage floor
         run: uvx --from rust-just just check-server
@@ -143,8 +218,15 @@ jobs:
         run: uvx --from rust-just just gateway-smoke
 
   web-browser:
-    name: web (browser)
+    name: web (browser ${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two halves side by side: the suite is most of this job's time.
+        shard: [1, 2]
     timeout-minutes: 10
 
     steps:
@@ -182,18 +264,21 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium webkit
 
       - name: Install uv
+        # Only to run `just`: no cache, whose default glob walks node_modules for 20s.
         uses: astral-sh/setup-uv@v10.3.2
         with:
-          enable-cache: true
+          enable-cache: false
 
       - name: Real-browser suite
         # The built app in Chromium, its API answered from fixtures: what
         # TestHost cannot show — the top layer, focus, inert, view transitions.
         # Then the phone checks again in WebKit as an iPhone.
-        run: uvx --from rust-just just test-web-browser
+        run: uvx --from rust-just just test-web-browser --shard=${{ matrix.shard }}/2
 
   image:
     name: image
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -255,3 +340,18 @@ jobs:
           # the web hook runs in `web`, which is the one with pnpm on it.
           SKIP: no-commit-to-branch,ruff,ruff-format,pyrefly,pytest,web,server
         run: uv run pre-commit run --all-files --show-diff-on-failure
+
+  # The one check to require: green when every job that ran passed, a job the
+  # filters skipped included, so a pull request they narrowed can still merge.
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [changes, check, web, server, web-browser, image, hygiene]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job that ran passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - name: Results
+        run: echo '${{ toJSON(needs.*.result) }}'
