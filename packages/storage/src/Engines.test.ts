@@ -79,6 +79,18 @@ describe("the engines' stores", () => {
       assert.strictEqual((yield* Effect.flip(Engines.stores(yield* cacheIn(yield* scratch()), yield* cacheIn(yield* scratch(), "", "answers")).replays.save("h", []))).code, "cache_unwritable")
     }).pipe(Effect.scoped))
 
+  it.effect("read a forecast kept before a week's start or a replay was noted as not noted and not replayed", () =>
+    Effect.gen(function* () {
+      const directory = yield* scratch()
+      const items = yield* cacheIn(directory, "items/*", "items")
+      const stores = Engines.stores(items, yield* cacheIn(yield* scratch(), "", "answers"))
+      yield* items.set("forecasts:k:1", [{ week: 3, win: 0.5, at: "2026-12-01T00:00:00Z" }])
+      yield* items.set("hindcasts:k:1", [{ week: 3, calls: [[0.5, 1]], yours: { week: 3, win: 0.5, at: "2026-12-01T00:00:00Z" } }])
+      const old = { ...FORECAST, week: 3, win: 0.5, at: "2026-12-01T00:00:00Z", begun: null }
+      assert.deepStrictEqual(yield* stores.forecasts.forecasts("forecasts:k:1"), [old])
+      assert.deepStrictEqual((yield* stores.replays.weeks("hindcasts:k:1"))[0]?.yours, old)
+    }).pipe(Effect.scoped))
+
   it.effect("refuse every write the Python app owns, as the store's own failure", () =>
     Effect.gen(function* () {
       const stores = yield* opened("")
