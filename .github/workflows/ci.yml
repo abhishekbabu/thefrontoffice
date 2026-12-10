@@ -188,21 +188,89 @@ jobs:
         if: *run
         run: uvx --from rust-just just test-web --shard=${{ matrix.shard }}
 
-  web-browser:
-    name: web (browser ${{ matrix.shard }})
+  web-chromium:
+    # The built app in Chromium, its API answered from fixtures: what TestHost
+    # cannot show — the top layer, focus, inert, view transitions. The build
+    # first, which holds the bundle budget. Split by test (`fullyParallel`).
+    name: web (chromium ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Chromium, WebKit and their system libraries, ready: installing them took
-    # 30-39s a job even with the browsers cached, nearly all of it apt. The tag
-    # must match the @playwright/test the lockfile resolves, or Playwright
-    # refuses to start and names the version it wants.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: changed
+        uses: ./.github/actions/changed
+        with:
+          paths: ${{ env.WEB_PATHS }}
+
+      - uses: pnpm/action-setup@v6
+        if: *run
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        if: *run
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: *run
+        run: pnpm install --frozen-lockfile
+        working-directory: web
+
+      # Keyed on the Playwright version the lockfile resolved, so Chromium
+      # downloads once per version. The runner image already carries the
+      # libraries it needs, so no `--with-deps` (apt) here.
+      - name: Playwright version
+        if: *run
+        id: playwright
+        working-directory: web
+        run: echo "version=$(pnpm exec playwright --version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        if: *run
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: *run
+        working-directory: web
+        run: pnpm exec playwright install chromium
+
+      - name: Install uv
+        if: *run
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: false
+
+      - name: Real-browser suite
+        if: *run
+        run: uvx --from rust-just just test-web-browser --project=chromium --shard=${{ matrix.shard }} --workers=4
+
+  web-webkit:
+    # The phone checks again in WebKit as an iPhone: Safari's engine, which a real iPhone uses.
+    name: web (webkit ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    # WebKit and its system libraries, ready: installing them took 30-39s a job
+    # even with the browser cached, nearly all of it apt. The tag must match the
+    # @playwright/test the lockfile resolves, or Playwright refuses to start and
+    # names the version it wants.
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
     strategy:
       fail-fast: false
       matrix:
-        # Three slices side by side, split by test rather than by file
-        # (`fullyParallel`), so the slower WebKit checks spread across them.
-        shard: [1/3, 2/3, 3/3]
+        shard: [1/2, 2/2]
     timeout-minutes: 10
 
     steps:
@@ -240,11 +308,7 @@ jobs:
 
       - name: Real-browser suite
         if: *run
-        # The built app in Chromium, its API answered from fixtures: what
-        # TestHost cannot show — the top layer, focus, inert, view transitions.
-        # Then the phone checks again in WebKit as an iPhone. The build first,
-        # which holds the bundle budget.
-        run: uvx --from rust-just just test-web-browser --shard=${{ matrix.shard }} --workers=4
+        run: uvx --from rust-just just test-web-browser --project=webkit-iphone --shard=${{ matrix.shard }} --workers=4
 
   server-lint:
     # Oxlint and tsc are the same on every OS, so Linux alone.
@@ -425,7 +489,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [python, web-lint, web-test, web-browser, server-lint, server-test, image, hygiene]
+    needs: [python, web-lint, web-test, web-chromium, web-webkit, server-lint, server-test, image, hygiene]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
