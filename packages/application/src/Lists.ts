@@ -33,6 +33,31 @@ export const untouchables = (store: Stores.PlayerListStore, key: string, leagueI
     return [...ids, ...former.filter((pid) => !ids.includes(pid))]
   })
 
+/**
+ * Every untouchable, shown only where on the roster `held` reads, where it
+ * reads one: a roster that will not load, or reads empty, hides nothing, and
+ * nothing is deleted (`UntouchableMarks.listed`).
+ */
+export const listedUntouchables = (
+  store: Stores.PlayerListStore,
+  key: string,
+  leagueId: string,
+  squad: string | undefined,
+  held: Effect.Effect<ReadonlyArray<string>, Failure>,
+) =>
+  Effect.gen(function* () {
+    const ids = yield* untouchables(store, key, leagueId, squad)
+    if (ids.length === 0) return { player_ids: ids }
+    const roster = yield* held.pipe(
+      Effect.catch((error) => Effect.as(Effect.logWarning(`${key}: showing every untouchable, the roster would not load: ${error.detail}`), [] as ReadonlyArray<string>)),
+    )
+    return { player_ids: roster.length > 0 ? ids.filter((pid) => roster.includes(pid)) : ids }
+  })
+
+/** The free agents starred in a league: `WatchedPlayers.listed`. */
+export const watchlist = (store: Stores.PlayerListStore, key: string, leagueId: string) =>
+  Effect.map(store.playerIds(watchScope(key, leagueId)), (ids) => ({ player_ids: ids }))
+
 /** Whether his role is open now: he does more without a teammate, and that teammate is out. */
 export const opened = (dependence: RoleDependence): boolean => dependence.direction === "boosted" && !dependence.back
 

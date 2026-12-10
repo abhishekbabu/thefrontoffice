@@ -55,22 +55,17 @@ describe("a ported read", () => {
       )
     }))
 
-  it.effect("refuses a port the competition lacks as Python does, and leaves one it has elsewhere to Python", () =>
+  it.effect("refuses a port the competition lacks as Python does, without asking it", () =>
     Effect.gen(function* () {
-      const python = network(() => Response.json({ players: [], total: 0, offset: 0, limit: 50, positions: [], views: [], hints: {}, budget: [], watchable: false, picks: [], punted: [] }))
-      const env = { ...recorded.env, FO_PORTED: "league.needs@premier-league-fpl,freeAgents.page@premier-league-fpl" }
+      const python = network(() => Response.json({}))
+      const env = { ...recorded.env, FO_PORTED: "league.needs@premier-league-fpl" }
       const needs = yield* send(python.fetch, fpl("teams/needs"), { ...recorded, env })
-      const byNeeds = yield* send(python.fetch, fpl("free-agents?sort=needs"), { ...recorded, env })
       const body = yield* failureOf(needs)
 
       assert.strictEqual(needs.status, 404)
       assert.strictEqual(body.code, "unsupported")
       assert.strictEqual(body.detail, "FPL (Fantasy Premier League) does not support reading each team's needs.")
-      assert.strictEqual(byNeeds.status, 200)
-      assert.deepStrictEqual(
-        python.received.map(({ url }) => url),
-        ["http://127.0.0.1:8000/api/competitions/premier-league-fpl/leagues/1/free-agents?sort=needs"],
-      )
+      assert.deepStrictEqual(python.received, [])
     }))
 
   it.effect("flags each competition answered here by what its provider offers, and the rest as Python says", () =>

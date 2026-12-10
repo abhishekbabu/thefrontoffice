@@ -94,7 +94,7 @@ never by value (`EnvFile.describe`). A write reloads `settings` in place.
 **UI.** The API returns the domain models themselves — never a parallel response
 type for something `domain/models/` already models. Routes take every collaborator
 from the `Wiring` they are built with; `data.py` stays free of any web framework. The web reads
-the TS contract (`@fo/api`): a model changed in Python needs `just contract-shapes` and its Schema.
+the TS contract (`@fo/api`), which owns the models: change its Schema, then the Python model to match, then `just contract-shapes`.
 Without `GOOGLE_API_KEY` nothing needing a model is offered, rather than refused. Never ship a canned report.
 
 `panels/` holds one page each; a second caller moves a component to `components/ui/`

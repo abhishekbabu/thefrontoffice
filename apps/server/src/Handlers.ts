@@ -7,7 +7,7 @@
  * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { Accuracy, Builds, Comparing, Logs, Luck, Managers, Planning, Week, Wire } from "@fo/application"
+import { Accuracy, Builds, Comparing, Lists, Logs, Luck, Managers, Planning, Week, Wire } from "@fo/application"
 import { Order, type Provider, type Stores, UnknownCompetitionError, UnsupportedError } from "@fo/domain"
 import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
@@ -159,6 +159,9 @@ export const MarksLive = HttpApiBuilder.group(
   "marks",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const { serve } = yield* Serve
+    const registry = yield* Registry
+    const kept = yield* Kept
     const pin = (params: LeagueParams, pinned: boolean) =>
       v1("POST", "/api/pins", undefined, { key: keyOf(params), league_id: params.league_id, pinned })
     const untouchable = (params: LeagueParams & { readonly player_id: string }, untouchable: boolean) =>
@@ -168,10 +171,31 @@ export const MarksLive = HttpApiBuilder.group(
     return handlers.handleAll({
       pin: (r) => relay(r, pin(r.params, true)),
       unpin: (r) => relay(r, pin(r.params, false)),
-      untouchables: (r) => relay(r, get(at(r.params, "untouchables"))),
+      // Read here; marking and clearing stay the Python app's, the lists' one writer.
+      untouchables: (r) =>
+        serve(
+          r,
+          "marks.untouchables",
+          (provider) =>
+            Option.some(
+              Effect.gen(function* () {
+                const entry = Option.getOrThrow(registry.find(r.params.competition, r.params.platform))
+                const squad = Option.getOrUndefined(yield* entry.squad)
+                const held = Effect.map(provider.core.roster(r.params.league_id), (cards) => cards.map((card) => card.player_id))
+                return yield* Lists.listedUntouchables(kept.untouchables, entry.key, r.params.league_id, squad, held)
+              }),
+            ),
+          get(at(r.params, "untouchables")),
+        ),
       markUntouchable: (r) => relay(r, untouchable(r.params, true)),
       clearUntouchable: (r) => relay(r, untouchable(r.params, false)),
-      watchlist: (r) => relay(r, get(at(r.params, "watchlist"))),
+      watchlist: (r) =>
+        serve(
+          r,
+          "marks.watchlist",
+          () => Option.some(Lists.watchlist(kept.watchlists, keyOf(r.params), r.params.league_id)),
+          get(at(r.params, "watchlist")),
+        ),
       watch: (r) => relay(r, watched(r.params, true)),
       unwatch: (r) => relay(r, watched(r.params, false)),
       decideItem: (r) =>
@@ -372,13 +396,23 @@ export const FreeAgentsLive = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
     const { serve } = yield* Serve
+    const engine = weekEngine(yield* Registry, yield* Kept)
     return handlers.handleAll({
       page: (r) => {
         const query = Order.playerQuery(r.query)
         return serve(
           r,
           "freeAgents.page",
-          (provider) => (Wire.answers(provider, query) ? Option.some(Wire.page(provider, r.params.league_id, query)) : Option.none()),
+          (provider) =>
+            Wire.answers(provider, query)
+              ? Option.some(Wire.page(provider, r.params.league_id, query))
+              : Wire.answersByNeeds(provider, query)
+                ? Option.some(
+                    Effect.flatMap(engine(r.params, provider), (week) =>
+                      Effect.flatMap(week.byNeeds(r.params.league_id, query), (found) => Wire.budgeted(provider, r.params.league_id, found)),
+                    ),
+                  )
+                : Option.none(),
           get(at(r.params, "free-agents"), r.query),
         )
       },
