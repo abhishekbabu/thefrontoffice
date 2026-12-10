@@ -30,7 +30,12 @@ describe("which keys this server writes", () => {
       assert.isTrue(owned[0]!.startsWith("items:"))
       assert.deepStrictEqual(partly, [])
       // Not every xP writer is ported yet, so the Python app still writes it.
-      assert.deepStrictEqual(byDefault, KEPT[0]!.writers.every((endpoint) => PORTED.includes(`${endpoint}@${KEPT[0]!.key}`)) ? owned : [])
+      assert.deepStrictEqual(
+        byDefault.filter((rule) => rule.startsWith("items:")),
+        KEPT[0]!.writers.every((endpoint) => PORTED.includes(`${endpoint}@${KEPT[0]!.key}`)) ? owned : [],
+      )
+      // The week's judgment is kept only by judging it, which this server serves for FPL.
+      assert.include(byDefault, "answers:/^scout:premier-league-fpl:.*$/")
     }))
 
   it.effect("serves the pairs FO_PORTED lists, and shadows only where told", () =>

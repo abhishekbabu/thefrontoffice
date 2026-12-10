@@ -1,0 +1,3096 @@
+{
+ "recorded_at": "2026-12-10T08:17:14.979000+00:00",
+ "answer": {
+  "situation": "Canned situation.",
+  "focus": [
+   "captaincy"
+  ],
+  "moves": [
+   {
+    "action": "CAPTAIN",
+    "player": "Canned Captain",
+    "position": "MID",
+    "team": "ARS",
+    "metric": "6.2 pts",
+    "rationale": "Canned."
+   },
+   {
+    "action": "TRANSFER",
+    "player": "Canned In",
+    "position": "FWD",
+    "team": "CHE",
+    "metric": "+1.4 pts over 4",
+    "rationale": "Canned.",
+    "replaces": "Canned Out",
+    "replaces_rationale": "Canned."
+   }
+  ],
+  "strategy": "Canned strategy.",
+  "verdicts": [
+   {
+    "task": "T1",
+    "decision": "AGREE",
+    "reason": "Canned."
+   },
+   {
+    "task": "T2",
+    "decision": "WAIT",
+    "reason": "Canned."
+   },
+   {
+    "task": "T2",
+    "decision": "AGREE",
+    "reason": "A second verdict, dropped."
+   },
+   {
+    "task": "T99",
+    "decision": "AGREE",
+    "reason": "On nothing, dropped."
+   }
+  ]
+ },
+ "players": [
+  "109",
+  "31",
+  "112",
+  "60",
+  "115",
+  "399",
+  "40",
+  "13",
+  "68",
+  "379",
+  "411",
+  "57",
+  "295",
+  "101",
+  "87"
+ ],
+ "tasks": [
+  "start:87:399",
+  "start:295:13",
+  "transfer:366:399",
+  "transfer:183:101",
+  "transfer:249:295",
+  "plan:0123456789ab"
+ ],
+ "cases": [
+  {
+   "name": "judgment.before",
+   "request": null,
+   "status": 200,
+   "body": null,
+   "sent": []
+  },
+  {
+   "name": "judgment.judge",
+   "request": null,
+   "status": 200,
+   "body": {
+    "situation": "Canned situation.",
+    "focus": [
+     "captaincy"
+    ],
+    "moves": [
+     {
+      "action": "CAPTAIN",
+      "player": "Canned Captain",
+      "position": "MID",
+      "team": "ARS",
+      "metric": "6.2 pts",
+      "rationale": "Canned.",
+      "replaces": "",
+      "replaces_rationale": "",
+      "title": "Captain Canned Captain"
+     },
+     {
+      "action": "TRANSFER",
+      "player": "Canned In",
+      "position": "FWD",
+      "team": "CHE",
+      "metric": "+1.4 pts over 4",
+      "rationale": "Canned.",
+      "replaces": "Canned Out",
+      "replaces_rationale": "Canned.",
+      "title": "Bring in Canned In for Canned Out"
+     }
+    ],
+    "strategy": "Canned strategy.",
+    "tasks": [
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:87:399",
+      "title": "Start Ajer over Cherki",
+      "reason": "+3.1 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "87",
+      "replaces": "399",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "87",
+        "name": "Ajer",
+        "position": "DEF",
+        "team": "BRE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "20.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at FUL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": {
+       "task": "T1",
+       "decision": "AGREE",
+       "reason": "Canned."
+      },
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 3.13,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "e87f74b0ad21"
+     },
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:295:13",
+      "title": "Start McBurnie over Rice",
+      "reason": "+0.7 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "295",
+      "replaces": "13",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "13",
+        "name": "Rice",
+        "position": "MID",
+        "team": "ARS",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "12.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs BOU (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": {
+       "task": "T2",
+       "decision": "WAIT",
+       "reason": "Canned."
+      },
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 0.74,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "f6b2fcde4af3"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:366:399",
+      "title": "Transfer in Wirtz for Cherki",
+      "reason": "+18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "366",
+      "replaces": "",
+      "drop": "399",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "366",
+        "name": "Wirtz",
+        "position": "MID",
+        "team": "LIV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "6.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "25.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "7.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs LEE (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£8.0m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£7.5m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 18.01,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "b145cbc06401"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:183:101",
+      "title": "Transfer in Rudoni for Henderson",
+      "reason": "+14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "183",
+      "replaces": "",
+      "drop": "101",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "183",
+        "name": "Rudoni",
+        "position": "MID",
+        "team": "COV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "21.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs AVL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.1m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "101",
+        "name": "Henderson",
+        "position": "MID",
+        "team": "CHE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at MCI (5)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£4.9m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 14.56,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "aa1e7df31c7b"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:249:295",
+      "title": "Transfer in Barry for McBurnie",
+      "reason": "+9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "249",
+      "replaces": "",
+      "drop": "295",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "249",
+        "name": "Barry",
+        "position": "FWD",
+        "team": "EVE",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "24.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at BHA (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.7m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.6m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 5.5600000000000005,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "7ffbcb61976e"
+     }
+    ],
+    "headline": [
+     {
+      "label": "Deadline",
+      "value": "Sat 12 Dec, 13:30 UTC",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Lineup",
+      "value": "57.6 · best 61.5 pts",
+      "tone": "warning",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Captain",
+      "value": "Haaland 12.9 · vice De Cuyper",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Bank",
+      "value": "£0.8m",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Free transfers",
+      "value": "2",
+      "tone": "good",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ]
+   },
+   "sent": [
+    {
+     "kind": "structured",
+     "text": "\nYou are an elite Fantasy Premier League manager.\nProduce a concise, high-impact report for the gameweek that is still open.\n\nLEAGUE RULES:\n- One squad of 15: 2 GKP, 5 DEF, 5 MID, 3 FWD, at most 3 players from any one club.\n- Eleven of the 15 start. A legal formation needs 1 GKP, 3-5 DEF, 2-5 MID, 1-3 FWD.\n- The captain scores double. That is the single highest-leverage decision of the week.\n- Transfers beyond the free allowance cost 4 points each, deducted from the gameweek score.\n- A benched player scores nothing unless a starter does not play and the auto-subs reach them.\n- Fixture difficulty runs 1 (easiest) to 5 (hardest), assigned by the game.\n\nHOW PLAYERS ARE VALUED:\n- \"worth\" is expected points this gameweek: recent points per match (settled toward the season's) beside\n  an outlook, each scaled by fixture difficulty, with a quarter from underlying numbers (xG/xA, clean-sheet\n  odds, saves, bonus, defensive contributions), summed over every fixture (double gameweeks count both,\n  blanks 0), times the chance of playing and up to a tenth for steady minutes.\n- FPL's own \"xPts\" (ep_next) currently repeats its form figure, so it counts only where it differs.\n- \"next 4\" is worth summed over this gameweek and the 3 after it: what a transfer is weighed on.\n\nTEAM: kestrel XI (Manager 1001)\nGAMEWEEK: Gameweek 15\nOVERALL: 794 points, rank 123,456\nMINI-LEAGUE: The league — 1st · head-to-head\nMONEY: £0.8m in the bank, squad worth £102.0m\nLAST GAMEWEEK: 3 points were left on the bench.\n\n\nFREE TRANSFERS: 2. Each extra transfer costs 4 points.\nBANK: £0.8m.\n- The eleven as set expects 57.6 points with its captain doubled.\n- The best legal eleven is a 5-2-3 expecting 61.5 with the captain doubled, 3.9 more than the current shape.\n\n- A start/sit change is free. A transfer is not, so it has to beat the alternative by enough to be worth the allowance.\n- Untouchable — the manager's to keep, whatever the figures; never suggest dropping, trading or selling: Verbruggen.\n\nYOUR CURRENT ELEVEN (as set for the last completed gameweek):\n- Verbruggen (GKP, BHA, £4.8m): worth 5.8 (vs EVE (3)), next 4 23.0, 5.8 pts/match, FPL xPts 5.8, 80 pts this season\n- Konsa (DEF, ARS, £4.8m): worth 3.9 (vs BOU (3)), next 4 16.0, 3.5 pts/match, FPL xPts 1.2, 62 pts this season\n- Van Hecke (DEF, TOT, £5.3m): worth 4.9 (at HUL (2)), next 4 18.0, 4.5 pts/match, FPL xPts 3.8, 72 pts this season\n- Hill (DEF, BOU, £5.8m): worth 5.5 (at ARS (5)), next 4 24.7, 5.6 pts/match, FPL xPts 6.8, 69 pts this season\n- De Cuyper (DEF, BHA, £5.7m): worth 5.8 (vs EVE (3)), next 4 23.5, 5.2 pts/match, FPL xPts 3.5, 89 pts this season\n- Cherki (MID, MCI, £7.5m): worth 1.8 (vs CHE (4)), next 4 7.9, 3.1 pts/match, FPL xPts 0.5, 56 pts this season\n- Rogers (MID, CHE, £8.0m): worth 3.9 (at MCI (5)), next 4 17.9, 3.7 pts/match, FPL xPts 3.0, 64 pts this season\n- Rice (MID, ARS, £7.4m): worth 3.1 (vs BOU (3)), next 4 12.7, 3.6 pts/match, FPL xPts 2.8, 61 pts this season\n- Tavernier (MID, BOU, £7.0m): worth 4.3 (at ARS (5)), next 4 19.6, 5.2 pts/match, FPL xPts 5.2, 79 pts this season\n- Isak (FWD, LIV, £9.4m): worth 5.7 (vs LEE (3)), next 4 23.1, 4.5 pts/match, FPL xPts 2.8, 72 pts this season\n- Haaland (C) (FWD, MCI, £15.8m): worth 6.5 (vs CHE (4)), next 4 27.7, 6.1 pts/match, FPL xPts 6.2, 95 pts this season\n\n\nBENCH (in substitution order; the goalkeeper can only replace a goalkeeper):\n- Petrović (GKP, BOU, £4.5m): worth 3.5 (at ARS (5)), next 4 15.9, 3.4 pts/match, FPL xPts 4.0, 46 pts this season\n- McBurnie (FWD, HUL, £5.6m): worth 3.9 (vs TOT (3)), next 4 14.7, 5.8 pts/match, FPL xPts 7.8, 69 pts this season\n- Henderson (MID, CHE, £4.9m): worth 1.6 (at MCI (5)), next 4 7.3, 1.8 pts/match, FPL xPts 1.2, 32 pts this season\n- Ajer (DEF, BRE, £4.6m): worth 5.0 (at FUL (3)), next 4 20.9, 5.0 pts/match, FPL xPts 6.0, 66 pts this season\n\n\nTO DO — WHAT THE NUMBERS ALREADY SAY NEEDS DECIDING:\n- Computed from the squad, not estimated: lineup swaps over every legal formation, the armband,\n  the bench order, transfers within the bank and free transfers, and chips about to expire.\n- The manager sees this list; your verdicts appear beside it, so judge these items rather than restating them.\n- T1 [soon, lineup] Start Ajer over Cherki (GW15 deadline, Sat 12 Dec, 13:30 UTC). +3.1 pts this gameweek.\n    IN: Ajer (DEF, BRE; bench) — Worth 5.0, Next 4 20.9, Pts/match 5.0, Fixture at FUL (3), Status fit\n    OUT: Cherki (MID, MCI; starter) — Worth 1.8, Next 4 7.9, Pts/match 3.1, Fixture vs CHE (4), Status fit\n- T2 [soon, lineup] Start McBurnie over Rice (GW15 deadline, Sat 12 Dec, 13:30 UTC). +0.7 pts this gameweek.\n    IN: McBurnie (FWD, HUL; bench) — Worth 3.9, Next 4 14.7, Pts/match 5.8, Fixture vs TOT (3), Status fit\n    OUT: Rice (MID, ARS; starter) — Worth 3.1, Next 4 12.7, Pts/match 3.6, Fixture vs BOU (3), Status fit\n- T3 [soon, transfer] Transfer in Wirtz for Cherki (GW15 deadline, Sat 12 Dec, 13:30 UTC). +18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.\n    IN: Wirtz (MID, LIV; market) — Worth 6.4, Next 4 25.9, Pts/match 7.4, Fixture vs LEE (3), Status fit, Price £8.0m\n    OUT: Cherki (MID, MCI; starter) — Worth 1.8, Next 4 7.9, Pts/match 3.1, Fixture vs CHE (4), Status fit, Price £7.5m\n- T4 [soon, transfer] Transfer in Rudoni for Henderson (GW15 deadline, Sat 12 Dec, 13:30 UTC). +14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.\n    IN: Rudoni (MID, COV; market) — Worth 5.7, Next 4 21.9, Pts/match 5.7, Fixture vs AVL (3), Status fit, Price £5.1m\n    OUT: Henderson (MID, CHE; bench) — Worth 1.6, Next 4 7.3, Pts/match 1.8, Fixture at MCI (5), Status fit, Price £4.9m\n- T5 [soon, transfer] Transfer in Barry for McBurnie (GW15 deadline, Sat 12 Dec, 13:30 UTC). +9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.\n    IN: Barry (FWD, EVE; market) — Worth 5.6, Next 4 24.3, Pts/match 5.9, Fixture at BHA (4), Status fit, Price £5.7m\n    OUT: McBurnie (FWD, HUL; bench) — Worth 3.9, Next 4 14.7, Pts/match 5.8, Fixture vs TOT (3), Status fit, Price £5.6m\n\n\nFIXTURES THIS GAMEWEEK FOR THE CLUBS YOU OWN:\n- ARS: vs BOU (difficulty 3)\n- BHA: vs EVE (difficulty 3)\n- BOU: at ARS (difficulty 5)\n- BRE: at FUL (difficulty 3)\n- CHE: at MCI (difficulty 5)\n- HUL: vs TOT (difficulty 3)\n- LIV: vs LEE (difficulty 3)\n- MCI: vs CHE (difficulty 4)\n- TOT: at HUL (difficulty 2)\n\n\nAFFORDABLE TRANSFERS (best upgrade per squad player, within the bank, by worth over the next 4):\n- Each cost is the incoming price less the outgoing player's selling price, which keeps only\n  half of any rise since he was bought.\n- Wirtz (MID, LIV, £8.0m) for Cherki (sells for £7.5m): +18.0 pts over 4, costs £0.5m\n- Gibbs-White (MID, NFO, £8.0m) for Cherki (sells for £7.5m): +16.4 pts over 4, costs £0.5m\n- Groß (MID, BHA, £6.4m) for Cherki (sells for £7.5m): +16.3 pts over 4, frees £1.1m\n- Rudoni (MID, COV, £5.1m) for Henderson (sells for £4.9m): +14.6 pts over 4, costs £0.2m\n- Barry (FWD, EVE, £5.7m) for McBurnie (sells for £5.6m): +9.6 pts over 4, costs £0.1m\n- Ahoka (MID, SUN, £4.4m) for Henderson (sells for £4.9m): +9.1 pts over 4, frees £0.5m\n- Lewis-Potter (MID, BRE, £5.6m) for Henderson (sells for £4.9m): +9.1 pts over 4, costs £0.7m\n- Calvert-Lewin (FWD, LEE, £6.3m) for McBurnie (sells for £5.6m): +8.8 pts over 4, costs £0.7m\n- Tzolakis (GKP, HUL, £4.7m) for Petrović (sells for £4.5m): +7.2 pts over 4, costs £0.2m\n- Mukiele (DEF, SUN, £5.3m) for Konsa (sells for £4.7m): +6.8 pts over 4, costs £0.6m\n\n\nTOP AVAILABLE PLAYERS BY WORTH (not in your squad):\n- B.Fernandes (MID, MUN, £11.6m): worth 6.7 (at CRY (2)), next 4 25.1, 5.7 pts/match, FPL xPts 5.8, 8.31 xGI, owned by 20.7%\n- Wirtz (MID, LIV, £8.0m): worth 6.4 (vs LEE (3)), next 4 25.9, 7.4 pts/match, FPL xPts 8.2, 5.60 xGI, owned by 33.6%\n- Barnes (MID, NEW, £6.4m): worth 6.3 (at IPS (2)), next 4 23.1, 6.2 pts/match, FPL xPts 8.2, 6.24 xGI, owned by 21.8%\n- Tzolakis (GKP, HUL, £4.7m): worth 6.2 (vs TOT (3)), next 4 23.2, 5.7 pts/match, FPL xPts 6.2, 0.00 xGI, owned by 14.2%\n- Gibbs-White (MID, NFO, £8.0m): worth 6.1 (at SUN (3)), next 4 24.4, 5.4 pts/match, FPL xPts 6.5, 7.98 xGI, owned by 14.3%\n- Groß (MID, BHA, £6.4m): worth 6.0 (vs EVE (3)), next 4 24.2, 5.1 pts/match, FPL xPts 3.0, 7.27 xGI, owned by 48.0%\n- Mukiele (DEF, SUN, £5.3m): worth 5.7 (vs NFO (3)), next 4 22.8, 4.8 pts/match, FPL xPts 5.2, 1.53 xGI, owned by 1.5%\n- Rudoni (MID, COV, £5.1m): worth 5.7 (vs AVL (3)), next 4 21.9, 5.7 pts/match, FPL xPts 7.5, 5.52 xGI, owned by 3.9%\n- Barry (FWD, EVE, £5.7m): worth 5.6 (at BHA (4)), next 4 24.3, 5.9 pts/match, FPL xPts 4.2, 9.75 xGI, owned by 11.2%\n- Gabriel (DEF, ARS, £8.2m): worth 5.6 (vs BOU (3)), next 4 22.8, 5.1 pts/match, FPL xPts 3.5, 2.43 xGI, owned by 28.5%\n- Hall (DEF, NEW, £5.2m): worth 5.6 (at IPS (2)), next 4 20.9, 4.2 pts/match, FPL xPts 4.0, 2.06 xGI, owned by 17.2%\n- Murillo (DEF, NFO, £5.5m): worth 5.5 (at SUN (3)), next 4 22.1, 4.1 pts/match, FPL xPts 4.5, 2.12 xGI, owned by 2.1%\n- Calvert-Lewin (FWD, LEE, £6.3m): worth 5.4 (at LIV (4)), next 4 23.5, 5.8 pts/match, FPL xPts 7.8, 7.76 xGI, owned by 24.3%\n- Ajayi (DEF, HUL, £4.2m): worth 5.4 (vs TOT (3)), next 4 20.1, 5.0 pts/match, FPL xPts 5.2, 1.15 xGI, owned by 11.8%\n- Silva (DEF, BOU, £5.2m): worth 5.3 (at ARS (5)), next 4 24.2, 4.7 pts/match, FPL xPts 5.5, 2.55 xGI, owned by 6.3%\n- Roefs (GKP, SUN, £4.8m): worth 5.2 (vs NFO (3)), next 4 20.8, 5.2 pts/match, FPL xPts 5.8, 0.05 xGI, owned by 2.2%\n- Jacquet (DEF, LIV, £5.2m): worth 5.2 (vs LEE (3)), next 4 20.7, 4.0 pts/match, FPL xPts 3.8, 1.25 xGI, owned by 7.4%\n- Elvedi (DEF, LEE, £4.5m): worth 5.1 (at LIV (4)), next 4 22.5, 4.6 pts/match, FPL xPts 5.2, 1.61 xGI, owned by 0.3%\n- Szoboszlai (MID, LIV, £6.9m): worth 5.1 (vs LEE (3)), next 4 20.7, 4.9 pts/match, FPL xPts 5.8, 4.75 xGI, owned by 17.7%\n- Branthwaite (DEF, EVE, £5.5m): worth 5.1 (at BHA (4)), next 4 21.8, 3.9 pts/match, FPL xPts 3.8, 1.43 xGI, owned by 2.3%\n\n\nYOUR TASK:\n1. Read the situation: overall rank, mini-league position, and what this gameweek turns on.\n2. Give a verdict on every TO DO item, by its id: AGREE to make it, OVERRULE when news, role or\n   fixtures say otherwise, WAIT when it turns on news due before the deadline. Never repeat a\n   TO DO item as a move.\n3. Add only moves the list does not already make: a captain you rate over the list's, a transfer\n   it missed. At most 2 free transfer(s) in all; a points hit only if the gain\n   clearly beats the 4-point cost, and say so explicitly.\n4. Skip any move you would not actually make. Three good moves beat six padded ones.\n\nReturn your analysis in the required structured form. Field guidance:\n- situation: rank, mini-league standing, and the decision this week hinges on.\n- focus: short labels — 'captaincy', 'DEF fixtures', 'Haaland doubt'.\n- verdicts: exactly one per TO DO item, `task` set to its id ('T1'). Empty if the list is empty.\n- moves: action CAPTAIN, START, BENCH, TRANSFER or MONITOR. Put the number in `metric`\n  with its unit — '6.2 pts', '£8.5m, +1.4 pts over 4', 'fixture difficulty 2'. Pair every\n  TRANSFER with the player it `replaces`.\n- Be specific and tactical. Do not restate the inputs.\n"
+    }
+   ]
+  },
+  {
+   "name": "judgment.again",
+   "request": null,
+   "status": 200,
+   "body": {
+    "situation": "Canned situation.",
+    "focus": [
+     "captaincy"
+    ],
+    "moves": [
+     {
+      "action": "CAPTAIN",
+      "player": "Canned Captain",
+      "position": "MID",
+      "team": "ARS",
+      "metric": "6.2 pts",
+      "rationale": "Canned.",
+      "replaces": "",
+      "replaces_rationale": "",
+      "title": "Captain Canned Captain"
+     },
+     {
+      "action": "TRANSFER",
+      "player": "Canned In",
+      "position": "FWD",
+      "team": "CHE",
+      "metric": "+1.4 pts over 4",
+      "rationale": "Canned.",
+      "replaces": "Canned Out",
+      "replaces_rationale": "Canned.",
+      "title": "Bring in Canned In for Canned Out"
+     }
+    ],
+    "strategy": "Canned strategy.",
+    "tasks": [
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:87:399",
+      "title": "Start Ajer over Cherki",
+      "reason": "+3.1 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "87",
+      "replaces": "399",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "87",
+        "name": "Ajer",
+        "position": "DEF",
+        "team": "BRE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "20.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at FUL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": {
+       "task": "T1",
+       "decision": "AGREE",
+       "reason": "Canned."
+      },
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 3.13,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "e87f74b0ad21"
+     },
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:295:13",
+      "title": "Start McBurnie over Rice",
+      "reason": "+0.7 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "295",
+      "replaces": "13",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "13",
+        "name": "Rice",
+        "position": "MID",
+        "team": "ARS",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "12.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs BOU (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": {
+       "task": "T2",
+       "decision": "WAIT",
+       "reason": "Canned."
+      },
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 0.74,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "f6b2fcde4af3"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:366:399",
+      "title": "Transfer in Wirtz for Cherki",
+      "reason": "+18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "366",
+      "replaces": "",
+      "drop": "399",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "366",
+        "name": "Wirtz",
+        "position": "MID",
+        "team": "LIV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "6.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "25.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "7.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs LEE (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£8.0m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£7.5m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 18.01,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "b145cbc06401"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:183:101",
+      "title": "Transfer in Rudoni for Henderson",
+      "reason": "+14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "183",
+      "replaces": "",
+      "drop": "101",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "183",
+        "name": "Rudoni",
+        "position": "MID",
+        "team": "COV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "21.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs AVL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.1m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "101",
+        "name": "Henderson",
+        "position": "MID",
+        "team": "CHE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at MCI (5)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£4.9m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 14.56,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "aa1e7df31c7b"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:249:295",
+      "title": "Transfer in Barry for McBurnie",
+      "reason": "+9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "249",
+      "replaces": "",
+      "drop": "295",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "249",
+        "name": "Barry",
+        "position": "FWD",
+        "team": "EVE",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "24.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at BHA (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.7m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.6m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 5.5600000000000005,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "7ffbcb61976e"
+     }
+    ],
+    "headline": [
+     {
+      "label": "Deadline",
+      "value": "Sat 12 Dec, 13:30 UTC",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Lineup",
+      "value": "57.6 · best 61.5 pts",
+      "tone": "warning",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Captain",
+      "value": "Haaland 12.9 · vice De Cuyper",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Bank",
+      "value": "£0.8m",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Free transfers",
+      "value": "2",
+      "tone": "good",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ]
+   },
+   "sent": []
+  },
+  {
+   "name": "judgment.latest",
+   "request": null,
+   "status": 200,
+   "body": {
+    "answer": {
+     "situation": "Canned situation.",
+     "focus": [
+      "captaincy"
+     ],
+     "moves": [
+      {
+       "action": "CAPTAIN",
+       "player": "Canned Captain",
+       "position": "MID",
+       "team": "ARS",
+       "metric": "6.2 pts",
+       "rationale": "Canned.",
+       "replaces": "",
+       "replaces_rationale": "",
+       "title": "Captain Canned Captain"
+      },
+      {
+       "action": "TRANSFER",
+       "player": "Canned In",
+       "position": "FWD",
+       "team": "CHE",
+       "metric": "+1.4 pts over 4",
+       "rationale": "Canned.",
+       "replaces": "Canned Out",
+       "replaces_rationale": "Canned.",
+       "title": "Bring in Canned In for Canned Out"
+      }
+     ],
+     "strategy": "Canned strategy.",
+     "tasks": [
+      {
+       "kind": "lineup",
+       "urgency": "soon",
+       "key": "start:87:399",
+       "title": "Start Ajer over Cherki",
+       "reason": "+3.1 pts this gameweek.",
+       "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+       "deadline": {
+        "at": "2026-12-12T13:30:00Z",
+        "locks": "GW15 deadline"
+       },
+       "player_id": "87",
+       "replaces": "399",
+       "drop": "",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "87",
+         "name": "Ajer",
+         "position": "DEF",
+         "team": "BRE",
+         "held": "bench",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "5.0",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "20.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "5.0",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "at FUL (3)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "399",
+         "name": "Cherki",
+         "position": "MID",
+         "team": "MCI",
+         "held": "starter",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "1.8",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "7.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "3.1",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs CHE (4)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": {
+        "task": "T1",
+        "decision": "AGREE",
+        "reason": "Canned."
+       },
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": {
+        "value": 3.13,
+        "unit": "pts",
+        "over": ""
+       },
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "e87f74b0ad21"
+      },
+      {
+       "kind": "lineup",
+       "urgency": "soon",
+       "key": "start:295:13",
+       "title": "Start McBurnie over Rice",
+       "reason": "+0.7 pts this gameweek.",
+       "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+       "deadline": {
+        "at": "2026-12-12T13:30:00Z",
+        "locks": "GW15 deadline"
+       },
+       "player_id": "295",
+       "replaces": "13",
+       "drop": "",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "295",
+         "name": "McBurnie",
+         "position": "FWD",
+         "team": "HUL",
+         "held": "bench",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "3.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "14.7",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "5.8",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs TOT (3)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "13",
+         "name": "Rice",
+         "position": "MID",
+         "team": "ARS",
+         "held": "starter",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "3.1",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "12.7",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "3.6",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs BOU (3)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": {
+        "task": "T2",
+        "decision": "WAIT",
+        "reason": "Canned."
+       },
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": {
+        "value": 0.74,
+        "unit": "pts",
+        "over": ""
+       },
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "f6b2fcde4af3"
+      },
+      {
+       "kind": "transfer",
+       "urgency": "soon",
+       "key": "transfer:366:399",
+       "title": "Transfer in Wirtz for Cherki",
+       "reason": "+18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.",
+       "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+       "deadline": {
+        "at": "2026-12-12T13:30:00Z",
+        "locks": "GW15 deadline"
+       },
+       "player_id": "366",
+       "replaces": "",
+       "drop": "399",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "366",
+         "name": "Wirtz",
+         "position": "MID",
+         "team": "LIV",
+         "held": "market",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "6.4",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "25.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "7.4",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs LEE (3)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Price",
+           "value": "£8.0m",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "399",
+         "name": "Cherki",
+         "position": "MID",
+         "team": "MCI",
+         "held": "starter",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "1.8",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "7.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "3.1",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs CHE (4)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Price",
+           "value": "£7.5m",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": null,
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": {
+        "value": 18.01,
+        "unit": "pts",
+        "over": "GW15-18"
+       },
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "b145cbc06401"
+      },
+      {
+       "kind": "transfer",
+       "urgency": "soon",
+       "key": "transfer:183:101",
+       "title": "Transfer in Rudoni for Henderson",
+       "reason": "+14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.",
+       "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+       "deadline": {
+        "at": "2026-12-12T13:30:00Z",
+        "locks": "GW15 deadline"
+       },
+       "player_id": "183",
+       "replaces": "",
+       "drop": "101",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "183",
+         "name": "Rudoni",
+         "position": "MID",
+         "team": "COV",
+         "held": "market",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "5.7",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "21.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "5.7",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs AVL (3)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Price",
+           "value": "£5.1m",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "101",
+         "name": "Henderson",
+         "position": "MID",
+         "team": "CHE",
+         "held": "bench",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "1.6",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "7.3",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "1.8",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "at MCI (5)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Price",
+           "value": "£4.9m",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": null,
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": {
+        "value": 14.56,
+        "unit": "pts",
+        "over": "GW15-18"
+       },
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "aa1e7df31c7b"
+      },
+      {
+       "kind": "transfer",
+       "urgency": "soon",
+       "key": "transfer:249:295",
+       "title": "Transfer in Barry for McBurnie",
+       "reason": "+9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.",
+       "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+       "deadline": {
+        "at": "2026-12-12T13:30:00Z",
+        "locks": "GW15 deadline"
+       },
+       "player_id": "249",
+       "replaces": "",
+       "drop": "295",
+       "pickup": null,
+       "claim": null,
+       "win_change": null,
+       "swings": [],
+       "costs": [],
+       "day": null,
+       "evidence": [],
+       "players": [
+        {
+         "side": "in",
+         "player_id": "249",
+         "name": "Barry",
+         "position": "FWD",
+         "team": "EVE",
+         "held": "market",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "5.6",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "24.3",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "5.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "at BHA (4)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Price",
+           "value": "£5.7m",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        },
+        {
+         "side": "out",
+         "player_id": "295",
+         "name": "McBurnie",
+         "position": "FWD",
+         "team": "HUL",
+         "held": "bench",
+         "figures": [
+          {
+           "label": "Worth",
+           "value": "3.9",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Next 4",
+           "value": "14.7",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Pts/match",
+           "value": "5.8",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Fixture",
+           "value": "vs TOT (3)",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Status",
+           "value": "fit",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          },
+          {
+           "label": "Price",
+           "value": "£5.6m",
+           "tone": "neutral",
+           "url": "",
+           "better": null,
+           "hint": ""
+          }
+         ],
+         "as_of": null
+        }
+       ],
+       "verdict": null,
+       "stale": false,
+       "mark": {
+        "hidden": null,
+        "snoozed_until": null,
+        "resurfaced": false
+       },
+       "gain": {
+        "value": 5.5600000000000005,
+        "unit": "pts",
+        "over": "GW15-18"
+       },
+       "ranges": null,
+       "chance": null,
+       "fingerprint": "7ffbcb61976e"
+      }
+     ],
+     "headline": [
+      {
+       "label": "Deadline",
+       "value": "Sat 12 Dec, 13:30 UTC",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Lineup",
+       "value": "57.6 · best 61.5 pts",
+       "tone": "warning",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Captain",
+       "value": "Haaland 12.9 · vice De Cuyper",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Bank",
+       "value": "£0.8m",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Free transfers",
+       "value": "2",
+       "tone": "good",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     ]
+    },
+    "inputs": "9fff9cb138bb554c3f5be18499bbe69203cccf09c0ea6306a5be25e3040838e5",
+    "answered_at": "2026-12-10T08:17:14.979000Z",
+    "due": false,
+    "stale": false
+   },
+   "sent": []
+  },
+  {
+   "name": "chat.open",
+   "request": null,
+   "status": 200,
+   "body": {
+    "chat_id": "6339c8e0e4ad40e989c4f58cb8146201"
+   },
+   "sent": []
+  },
+  {
+   "name": "chat.ask.0",
+   "request": {
+    "message": "How does the week look?",
+    "on_screen": [
+     {
+      "kind": "page",
+      "key": "today"
+     }
+    ]
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 0,
+     "text": "You are this fantasy manager's assistant, open beside their league in The Front Office. Each message says what is on their screen. The facts of each page, player and to-do item arrive the first time it is on screen, as of that moment. Answer briefly and concretely from those facts — role, usage, trend, news and matchup ahead of any projection — and say so when a question needs something not shown.\n\nTHE PAGE — THE MATCHUP — LINEUP, OPPONENT AND TO-DO LIST:\nTEAM: kestrel XI (Manager 1001)\nGAMEWEEK: Gameweek 15\nOVERALL: 794 points, rank 123,456\nMINI-LEAGUE: The league — 1st · head-to-head\nMONEY: £0.8m in the bank, squad worth £102.0m\nLAST GAMEWEEK: 3 points were left on the bench.\n\nFREE TRANSFERS: 2. Each extra transfer costs 4 points.\nBANK: £0.8m.\n- The eleven as set expects 57.6 points with its captain doubled.\n- The best legal eleven is a 5-2-3 expecting 61.5 with the captain doubled, 3.9 more than the current shape.\n\n- A start/sit change is free. A transfer is not, so it has to beat the alternative by enough to be worth the allowance.\n- Untouchable — the manager's to keep, whatever the figures; never suggest dropping, trading or selling: Verbruggen.\n\nTHE TO-DO LIST, AS THE PAGE SHOWS IT:\nStart Ajer over Cherki (soon, lineup)\n+3.1 pts this gameweek.\nDeadline: GW15 deadline, Sat 12 Dec, 13:30 UTC\n- IN: Ajer (DEF, BRE; bench) — Worth 5.0, Next 4 20.9, Pts/match 5.0, Fixture at FUL (3), Status fit\n- OUT: Cherki (MID, MCI; starter) — Worth 1.8, Next 4 7.9, Pts/match 3.1, Fixture vs CHE (4), Status fit\nYour verdict: AGREE — Canned.\n\nStart McBurnie over Rice (soon, lineup)\n+0.7 pts this gameweek.\nDeadline: GW15 deadline, Sat 12 Dec, 13:30 UTC\n- IN: McBurnie (FWD, HUL; bench) — Worth 3.9, Next 4 14.7, Pts/match 5.8, Fixture vs TOT (3), Status fit\n- OUT: Rice (MID, ARS; starter) — Worth 3.1, Next 4 12.7, Pts/match 3.6, Fixture vs BOU (3), Status fit\nYour verdict: WAIT — Canned.\n\nTransfer in Wirtz for Cherki (soon, transfer)\n+18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.\nDeadline: GW15 deadline, Sat 12 Dec, 13:30 UTC\n- IN: Wirtz (MID, LIV; market) — Worth 6.4, Next 4 25.9, Pts/match 7.4, Fixture vs LEE (3), Status fit, Price £8.0m\n- OUT: Cherki (MID, MCI; starter) — Worth 1.8, Next 4 7.9, Pts/match 3.1, Fixture vs CHE (4), Status fit, Price £7.5m\n\nTransfer in Rudoni for Henderson (soon, transfer)\n+14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.\nDeadline: GW15 deadline, Sat 12 Dec, 13:30 UTC\n- IN: Rudoni (MID, COV; market) — Worth 5.7, Next 4 21.9, Pts/match 5.7, Fixture vs AVL (3), Status fit, Price £5.1m\n- OUT: Henderson (MID, CHE; bench) — Worth 1.6, Next 4 7.3, Pts/match 1.8, Fixture at MCI (5), Status fit, Price £4.9m\n\nTransfer in Barry for McBurnie (soon, transfer)\n+9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.\nDeadline: GW15 deadline, Sat 12 Dec, 13:30 UTC\n- IN: Barry (FWD, EVE; market) — Worth 5.6, Next 4 24.3, Pts/match 5.9, Fixture at BHA (4), Status fit, Price £5.7m\n- OUT: McBurnie (FWD, HUL; bench) — Worth 3.9, Next 4 14.7, Pts/match 5.8, Fixture vs TOT (3), Status fit, Price £5.6m\n\nSuggested by your last judgment: CAPTAIN Canned Captain (MID, ARS) — 6.2 pts. Canned.\n\nSuggested by your last judgment: TRANSFER Canned In (FWD, CHE) in place of Canned Out — +1.4 pts over 4. Canned.\n\nYOUR PLAN FOR THE WEEK: Canned strategy.\n\nTHE ROSTER:\n- Verbruggen (GKP, BHA, £4.8m): worth 5.8 (vs EVE (3)), next 4 23.0, 5.8 pts/match, FPL xPts 5.8, 80 pts this season\n- Konsa (DEF, ARS, £4.8m): worth 3.9 (vs BOU (3)), next 4 16.0, 3.5 pts/match, FPL xPts 1.2, 62 pts this season\n- Van Hecke (DEF, TOT, £5.3m): worth 4.9 (at HUL (2)), next 4 18.0, 4.5 pts/match, FPL xPts 3.8, 72 pts this season\n- Hill (DEF, BOU, £5.8m): worth 5.5 (at ARS (5)), next 4 24.7, 5.6 pts/match, FPL xPts 6.8, 69 pts this season\n- De Cuyper (DEF, BHA, £5.7m): worth 5.8 (vs EVE (3)), next 4 23.5, 5.2 pts/match, FPL xPts 3.5, 89 pts this season\n- Cherki (MID, MCI, £7.5m): worth 1.8 (vs CHE (4)), next 4 7.9, 3.1 pts/match, FPL xPts 0.5, 56 pts this season\n- Rogers (MID, CHE, £8.0m): worth 3.9 (at MCI (5)), next 4 17.9, 3.7 pts/match, FPL xPts 3.0, 64 pts this season\n- Rice (MID, ARS, £7.4m): worth 3.1 (vs BOU (3)), next 4 12.7, 3.6 pts/match, FPL xPts 2.8, 61 pts this season\n- Tavernier (MID, BOU, £7.0m): worth 4.3 (at ARS (5)), next 4 19.6, 5.2 pts/match, FPL xPts 5.2, 79 pts this season\n- Isak (FWD, LIV, £9.4m): worth 5.7 (vs LEE (3)), next 4 23.1, 4.5 pts/match, FPL xPts 2.8, 72 pts this season\n- Haaland (FWD, MCI, £15.8m): worth 6.5 (vs CHE (4)), next 4 27.7, 6.1 pts/match, FPL xPts 6.2, 95 pts this season\n- Petrović (GKP, BOU, £4.5m): worth 3.5 (at ARS (5)), next 4 15.9, 3.4 pts/match, FPL xPts 4.0, 46 pts this season\n- McBurnie (FWD, HUL, £5.6m): worth 3.9 (vs TOT (3)), next 4 14.7, 5.8 pts/match, FPL xPts 7.8, 69 pts this season\n- Henderson (MID, CHE, £4.9m): worth 1.6 (at MCI (5)), next 4 7.3, 1.8 pts/match, FPL xPts 1.2, 32 pts this season\n- Ajer (DEF, BRE, £4.6m): worth 5.0 (at FUL (3)), next 4 20.9, 5.0 pts/match, FPL xPts 6.0, 66 pts this season\n\nON SCREEN NOW: the matchup — lineup, opponent and to-do list\n\nQUESTION: How does the week look?"
+    }
+   ]
+  },
+  {
+   "name": "chat.ask.1",
+   "request": {
+    "message": "Should I make this move?",
+    "on_screen": [
+     {
+      "kind": "page",
+      "key": "today"
+     },
+     {
+      "kind": "task",
+      "key": "start:87:399"
+     },
+     {
+      "kind": "player",
+      "key": "109"
+     }
+    ]
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 2,
+     "text": "TEAM: kestrel XI (Manager 1001)\nGAMEWEEK: Gameweek 15\nOVERALL: 794 points, rank 123,456\nMINI-LEAGUE: The league — 1st · head-to-head\nMONEY: £0.8m in the bank, squad worth £102.0m\nLAST GAMEWEEK: 3 points were left on the bench.\n\nFREE TRANSFERS: 2. Each extra transfer costs 4 points.\nBANK: £0.8m.\n- The eleven as set expects 57.6 points with its captain doubled.\n- The best legal eleven is a 5-2-3 expecting 61.5 with the captain doubled, 3.9 more than the current shape.\n\n- A start/sit change is free. A transfer is not, so it has to beat the alternative by enough to be worth the allowance.\n- Untouchable — the manager's to keep, whatever the figures; never suggest dropping, trading or selling: Verbruggen.\n\nTHE ITEM:\nStart Ajer over Cherki (soon, lineup)\n+3.1 pts this gameweek.\nDeadline: GW15 deadline, Sat 12 Dec, 13:30 UTC\n- IN: Ajer (DEF, BRE; bench) — Worth 5.0, Next 4 20.9, Pts/match 5.0, Fixture at FUL (3), Status fit\n- OUT: Cherki (MID, MCI; starter) — Worth 1.8, Next 4 7.9, Pts/match 3.1, Fixture vs CHE (4), Status fit\n\nYOUR EARLIER VERDICT: AGREE — Canned.\n\nTHE ROSTER:\n- Verbruggen (GKP, BHA, £4.8m): worth 5.8 (vs EVE (3)), next 4 23.0, 5.8 pts/match, FPL xPts 5.8, 80 pts this season\n- Konsa (DEF, ARS, £4.8m): worth 3.9 (vs BOU (3)), next 4 16.0, 3.5 pts/match, FPL xPts 1.2, 62 pts this season\n- Van Hecke (DEF, TOT, £5.3m): worth 4.9 (at HUL (2)), next 4 18.0, 4.5 pts/match, FPL xPts 3.8, 72 pts this season\n- Hill (DEF, BOU, £5.8m): worth 5.5 (at ARS (5)), next 4 24.7, 5.6 pts/match, FPL xPts 6.8, 69 pts this season\n- De Cuyper (DEF, BHA, £5.7m): worth 5.8 (vs EVE (3)), next 4 23.5, 5.2 pts/match, FPL xPts 3.5, 89 pts this season\n- Cherki (MID, MCI, £7.5m): worth 1.8 (vs CHE (4)), next 4 7.9, 3.1 pts/match, FPL xPts 0.5, 56 pts this season\n- Rogers (MID, CHE, £8.0m): worth 3.9 (at MCI (5)), next 4 17.9, 3.7 pts/match, FPL xPts 3.0, 64 pts this season\n- Rice (MID, ARS, £7.4m): worth 3.1 (vs BOU (3)), next 4 12.7, 3.6 pts/match, FPL xPts 2.8, 61 pts this season\n- Tavernier (MID, BOU, £7.0m): worth 4.3 (at ARS (5)), next 4 19.6, 5.2 pts/match, FPL xPts 5.2, 79 pts this season\n- Isak (FWD, LIV, £9.4m): worth 5.7 (vs LEE (3)), next 4 23.1, 4.5 pts/match, FPL xPts 2.8, 72 pts this season\n- Haaland (FWD, MCI, £15.8m): worth 6.5 (vs CHE (4)), next 4 27.7, 6.1 pts/match, FPL xPts 6.2, 95 pts this season\n- Petrović (GKP, BOU, £4.5m): worth 3.5 (at ARS (5)), next 4 15.9, 3.4 pts/match, FPL xPts 4.0, 46 pts this season\n- McBurnie (FWD, HUL, £5.6m): worth 3.9 (vs TOT (3)), next 4 14.7, 5.8 pts/match, FPL xPts 7.8, 69 pts this season\n- Henderson (MID, CHE, £4.9m): worth 1.6 (at MCI (5)), next 4 7.3, 1.8 pts/match, FPL xPts 1.2, 32 pts this season\n- Ajer (DEF, BRE, £4.6m): worth 5.0 (at FUL (3)), next 4 20.9, 5.0 pts/match, FPL xPts 6.0, 66 pts this season\n\nTHE PLAYER:\nBart Verbruggen — GKP, Brighton\n5.8 xPts for Gameweek 15\nThis week:\n- Fixture: vs Everton (3)\n- Expected: 5.8 xPts\n- Form: 5.8\n- Availability: fit\nUnderlying:\n- xGC: 19.54\n- Saves/90: 2.6\nMarket:\n- Price: £4.8m\n- This GW: 0.0m\n- Next move: 91% to a rise\n- Net transfers: +50,517\n- Owned by: 26.8%\nGame log (Pts, Min, CS, GC, Sv, Bon):\n- GW14 at NFO: 9 | 90 | 1 | 0 | 2 | 3\n- GW13 at BOU: 10 | 90 | 1 | 0 | 5 | 3\n- GW12 vs NEW: 2 | 90 | 0 | 1 | 1 | 0\n- GW11 at HUL: 2 | 90 | 0 | 2 | 3 | 0\n- GW10 vs BRE: 6 | 90 | 1 | 0 | 0 | 0\n- GW9 at MCI: 11 | 90 | 1 | 0 | 7 | 3\n- GW8 at LIV: 2 | 90 | 0 | 2 | 3 | 0\n- GW7 vs CRY: 6 | 90 | 1 | 0 | 1 | 0\n- GW6 at SUN: 9 | 90 | 1 | 0 | 3 | 2\n- GW5 vs ARS: 6 | 90 | 1 | 0 | 2 | 0\n- GW4 at COV: 8 | 90 | 1 | 0 | 6 | 0\n- GW3 vs LEE: 3 | 90 | 0 | 1 | 3 | 0\n- GW2 at CHE: 0 | 90 | 0 | 4 | 1 | 0\n- GW1 vs AVL: 6 | 90 | 1 | 0 | 0 | 0\nFixtures (Opponent, FDR):\n- GW15: vs Everton | 3\n- GW16: vs Ipswich Town | 2\n- GW17: at Fulham | 3\n- GW18: at Spurs | 3\n- GW19: vs Man Utd | 3\nBy season (2026/27, 2025/26, 2024/25):\n- Points: 80 | 130 | 103\n- Per start: 5.7 | 3.4 | 2.9\n- Starts: 14 | 38 | 36\n- Minutes: 1,260 | 3,420 | 3,240\n- Clean sheets: 9 | 10 | 7\n- Conceded: 10 | 46 | 58\n- Saves: 37 | 106 | 91\n- Bonus: 11 | 6 | 6\n- Price: £4.8m | £4.5m → £4.6m | £4.5m → £4.5m\n\nTHE MANAGER'S ROSTER:\n- Player: Verbruggen, Pos: GKP, Club: BHA, Price: £4.8m, Worth: 5.8, xPts: 5.8, Form: 5.8, Points: 80, xGI: 0.23, Owned: 26.8%, Slot: XI\n- Player: Konsa, Pos: DEF, Club: ARS, Price: £4.8m, Worth: 3.9, xPts: 1.2, Form: 1.2, Points: 62, xGI: 0.71, Owned: 21.7%, Slot: XI\n- Player: Van Hecke, Pos: DEF, Club: TOT, Price: £5.3m, Worth: 4.9, xPts: 3.8, Form: 3.8, Points: 72, xGI: 2.71, Owned: 24.2%, Slot: XI\n- Player: Hill, Pos: DEF, Club: BOU, Price: £5.8m, Worth: 5.5, xPts: 6.8, Form: 6.8, Points: 69, xGI: 1.51, Owned: 9.4%, Slot: XI\n- Player: De Cuyper, Pos: DEF, Club: BHA, Price: £5.7m, Worth: 5.8, xPts: 3.5, Form: 3.5, Points: 89, xGI: 6.00, Owned: 52.4%, Slot: XI\n- Player: Cherki, Pos: MID, Club: MCI, Price: £7.5m, Worth: 1.8, xPts: 0.5, Form: 0.5, Points: 56, xGI: 3.92, Owned: 21.2%, Slot: XI\n- Player: Rogers, Pos: MID, Club: CHE, Price: £8.0m, Worth: 3.9, xPts: 3.0, Form: 3.0, Points: 64, xGI: 5.94, Owned: 43.0%, Slot: XI\n- Player: Rice, Pos: MID, Club: ARS, Price: £7.4m, Worth: 3.1, xPts: 2.8, Form: 2.8, Points: 61, xGI: 3.32, Owned: 11.8%, Slot: XI\n- Player: Tavernier, Pos: MID, Club: BOU, Price: £7.0m, Worth: 4.3, xPts: 5.2, Form: 5.2, Points: 79, xGI: 7.63, Owned: 37.7%, Slot: XI\n- Player: Isak, Pos: FWD, Club: LIV, Price: £9.4m, Worth: 5.7, xPts: 2.8, Form: 2.8, Points: 72, xGI: 8.14, Owned: 29.0%, Slot: XI\n- Player: Haaland, Pos: FWD, Club: MCI, Price: £15.8m, Worth: 6.5, xPts: 6.2, Form: 6.2, Points: 95, xGI: 10.83, Owned: 77.0%, Slot: C\n- Player: Petrović, Pos: GKP, Club: BOU, Price: £4.5m, Worth: 3.5, xPts: 4.0, Form: 4.0, Points: 46, xGI: 0.00, Owned: 3.7%, Slot: BN\n- Player: McBurnie, Pos: FWD, Club: HUL, Price: £5.6m, Worth: 3.9, xPts: 7.8, Form: 7.8, Points: 69, xGI: 4.67, Owned: 3.2%, Slot: BN\n- Player: Henderson, Pos: MID, Club: CHE, Price: £4.9m, Worth: 1.6, xPts: 1.2, Form: 1.2, Points: 32, xGI: 1.13, Owned: 0.9%, Slot: BN\n- Player: Ajer, Pos: DEF, Club: BRE, Price: £4.6m, Worth: 5.0, xPts: 6.0, Form: 6.0, Points: 66, xGI: 1.65, Owned: 5.3%, Slot: BN\n\nON SCREEN NOW: the matchup — lineup, opponent and to-do list; the to-do item 'Start Ajer over Cherki'; Bart Verbruggen\n\nQUESTION: Should I make this move?"
+    }
+   ]
+  },
+  {
+   "name": "chat.ask.2",
+   "request": {
+    "message": "And my roster?",
+    "on_screen": [
+     {
+      "kind": "page",
+      "key": "roster"
+     }
+    ]
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    },
+    {
+     "role": "you",
+     "text": "And my roster?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 3."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 4,
+     "text": "THE PAGE — THEIR ROSTER:\nTHE MANAGER'S ROSTER:\n- Player: Verbruggen, Pos: GKP, Club: BHA, Price: £4.8m, Worth: 5.8, xPts: 5.8, Form: 5.8, Points: 80, xGI: 0.23, Owned: 26.8%, Slot: XI\n- Player: Konsa, Pos: DEF, Club: ARS, Price: £4.8m, Worth: 3.9, xPts: 1.2, Form: 1.2, Points: 62, xGI: 0.71, Owned: 21.7%, Slot: XI\n- Player: Van Hecke, Pos: DEF, Club: TOT, Price: £5.3m, Worth: 4.9, xPts: 3.8, Form: 3.8, Points: 72, xGI: 2.71, Owned: 24.2%, Slot: XI\n- Player: Hill, Pos: DEF, Club: BOU, Price: £5.8m, Worth: 5.5, xPts: 6.8, Form: 6.8, Points: 69, xGI: 1.51, Owned: 9.4%, Slot: XI\n- Player: De Cuyper, Pos: DEF, Club: BHA, Price: £5.7m, Worth: 5.8, xPts: 3.5, Form: 3.5, Points: 89, xGI: 6.00, Owned: 52.4%, Slot: XI\n- Player: Cherki, Pos: MID, Club: MCI, Price: £7.5m, Worth: 1.8, xPts: 0.5, Form: 0.5, Points: 56, xGI: 3.92, Owned: 21.2%, Slot: XI\n- Player: Rogers, Pos: MID, Club: CHE, Price: £8.0m, Worth: 3.9, xPts: 3.0, Form: 3.0, Points: 64, xGI: 5.94, Owned: 43.0%, Slot: XI\n- Player: Rice, Pos: MID, Club: ARS, Price: £7.4m, Worth: 3.1, xPts: 2.8, Form: 2.8, Points: 61, xGI: 3.32, Owned: 11.8%, Slot: XI\n- Player: Tavernier, Pos: MID, Club: BOU, Price: £7.0m, Worth: 4.3, xPts: 5.2, Form: 5.2, Points: 79, xGI: 7.63, Owned: 37.7%, Slot: XI\n- Player: Isak, Pos: FWD, Club: LIV, Price: £9.4m, Worth: 5.7, xPts: 2.8, Form: 2.8, Points: 72, xGI: 8.14, Owned: 29.0%, Slot: XI\n- Player: Haaland, Pos: FWD, Club: MCI, Price: £15.8m, Worth: 6.5, xPts: 6.2, Form: 6.2, Points: 95, xGI: 10.83, Owned: 77.0%, Slot: C\n- Player: Petrović, Pos: GKP, Club: BOU, Price: £4.5m, Worth: 3.5, xPts: 4.0, Form: 4.0, Points: 46, xGI: 0.00, Owned: 3.7%, Slot: BN\n- Player: McBurnie, Pos: FWD, Club: HUL, Price: £5.6m, Worth: 3.9, xPts: 7.8, Form: 7.8, Points: 69, xGI: 4.67, Owned: 3.2%, Slot: BN\n- Player: Henderson, Pos: MID, Club: CHE, Price: £4.9m, Worth: 1.6, xPts: 1.2, Form: 1.2, Points: 32, xGI: 1.13, Owned: 0.9%, Slot: BN\n- Player: Ajer, Pos: DEF, Club: BRE, Price: £4.6m, Worth: 5.0, xPts: 6.0, Form: 6.0, Points: 66, xGI: 1.65, Owned: 5.3%, Slot: BN\n\nWHAT EACH RESTS ON:\n- Verbruggen (GKP, BHA, £4.8m): worth 5.8 (vs EVE (3)), next 4 23.0, 5.8 pts/match, FPL xPts 5.8, 80 pts this season\n- Konsa (DEF, ARS, £4.8m): worth 3.9 (vs BOU (3)), next 4 16.0, 3.5 pts/match, FPL xPts 1.2, 62 pts this season\n- Van Hecke (DEF, TOT, £5.3m): worth 4.9 (at HUL (2)), next 4 18.0, 4.5 pts/match, FPL xPts 3.8, 72 pts this season\n- Hill (DEF, BOU, £5.8m): worth 5.5 (at ARS (5)), next 4 24.7, 5.6 pts/match, FPL xPts 6.8, 69 pts this season\n- De Cuyper (DEF, BHA, £5.7m): worth 5.8 (vs EVE (3)), next 4 23.5, 5.2 pts/match, FPL xPts 3.5, 89 pts this season\n- Cherki (MID, MCI, £7.5m): worth 1.8 (vs CHE (4)), next 4 7.9, 3.1 pts/match, FPL xPts 0.5, 56 pts this season\n- Rogers (MID, CHE, £8.0m): worth 3.9 (at MCI (5)), next 4 17.9, 3.7 pts/match, FPL xPts 3.0, 64 pts this season\n- Rice (MID, ARS, £7.4m): worth 3.1 (vs BOU (3)), next 4 12.7, 3.6 pts/match, FPL xPts 2.8, 61 pts this season\n- Tavernier (MID, BOU, £7.0m): worth 4.3 (at ARS (5)), next 4 19.6, 5.2 pts/match, FPL xPts 5.2, 79 pts this season\n- Isak (FWD, LIV, £9.4m): worth 5.7 (vs LEE (3)), next 4 23.1, 4.5 pts/match, FPL xPts 2.8, 72 pts this season\n- Haaland (FWD, MCI, £15.8m): worth 6.5 (vs CHE (4)), next 4 27.7, 6.1 pts/match, FPL xPts 6.2, 95 pts this season\n- Petrović (GKP, BOU, £4.5m): worth 3.5 (at ARS (5)), next 4 15.9, 3.4 pts/match, FPL xPts 4.0, 46 pts this season\n- McBurnie (FWD, HUL, £5.6m): worth 3.9 (vs TOT (3)), next 4 14.7, 5.8 pts/match, FPL xPts 7.8, 69 pts this season\n- Henderson (MID, CHE, £4.9m): worth 1.6 (at MCI (5)), next 4 7.3, 1.8 pts/match, FPL xPts 1.2, 32 pts this season\n- Ajer (DEF, BRE, £4.6m): worth 5.0 (at FUL (3)), next 4 20.9, 5.0 pts/match, FPL xPts 6.0, 66 pts this season\n\nON SCREEN NOW: their roster\n\nQUESTION: And my roster?"
+    }
+   ]
+  },
+  {
+   "name": "chat.ask.3",
+   "request": {
+    "message": "The table?",
+    "on_screen": [
+     {
+      "kind": "page",
+      "key": "standings"
+     }
+    ]
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    },
+    {
+     "role": "you",
+     "text": "And my roster?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 3."
+    },
+    {
+     "role": "you",
+     "text": "The table?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 4."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 6,
+     "text": "THE PAGE — THE LEAGUE TABLE:\nPoints: 794\nOverall rank: 123,456\nMini-league: 1st · head-to-head\n\nSTANDINGS:\n1. kestrel XI (you) — 11W 0D 3L, 33 (794 pts)\n2. Albion Rovers — 3W 0D 11L, 9 (681 pts)\n\nYOUR SEASON:\nGameweek 1: bye\nGameweek 2: bye\nGameweek 3: bye\nGameweek 4: bye\nGameweek 5: bye\nGameweek 6: bye\nGameweek 7: bye\nGameweek 8: bye\nGameweek 9: bye\nGameweek 10: bye\nGameweek 11: bye\nGameweek 12: bye\nGameweek 13: bye\nGameweek 14: bye\nGameweek 15 (now): bye\nGameweek 16: bye\nGameweek 17: bye\nGameweek 18: bye\nGameweek 19: bye\nGameweek 20: bye\nGameweek 21: bye\nGameweek 22: bye\nGameweek 23: bye\nGameweek 24: bye\nGameweek 25: bye\nGameweek 26: bye\nGameweek 27: bye\nGameweek 28: bye\nGameweek 29: bye\nGameweek 30: bye\nGameweek 31: bye\nGameweek 32: bye\nGameweek 33: bye\nGameweek 34: bye\nGameweek 35: bye\nGameweek 36: bye\nGameweek 37: bye\nGameweek 38: bye\n\nRECENT MOVES:\nTue 1 Dec, 18:02 kestrel XI: GW13 · 1 transfer +McBurnie, -Kostoulas\n\nON SCREEN NOW: the league table\n\nQUESTION: The table?"
+    }
+   ]
+  },
+  {
+   "name": "chat.ask.4",
+   "request": {
+    "message": "Anyone worth buying?",
+    "on_screen": [
+     {
+      "kind": "page",
+      "key": "players"
+     }
+    ]
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    },
+    {
+     "role": "you",
+     "text": "And my roster?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 3."
+    },
+    {
+     "role": "you",
+     "text": "The table?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 4."
+    },
+    {
+     "role": "you",
+     "text": "Anyone worth buying?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 5."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 8,
+     "text": "THE PAGE — THE FREE AGENTS:\nTHE BEST 25 FREE AGENTS OF 486:\n- Player: B.Fernandes, Pos: MID, Club: MUN, Price: £11.6m, Worth: 6.7, xPts: 5.8, Form: 5.8, Points: 68, xGI: 8.31, Owned: 20.7%\n- Player: Wirtz, Pos: MID, Club: LIV, Price: £8.0m, Worth: 6.4, xPts: 8.2, Form: 8.2, Points: 79, xGI: 5.60, Owned: 33.6%\n- Player: Barnes, Pos: MID, Club: NEW, Price: £6.4m, Worth: 6.3, xPts: 8.2, Form: 8.2, Points: 77, xGI: 6.24, Owned: 21.8%\n- Player: Tzolakis, Pos: GKP, Club: HUL, Price: £4.7m, Worth: 6.2, xPts: 6.2, Form: 6.2, Points: 74, xGI: 0.00, Owned: 14.2%\n- Player: Gibbs-White, Pos: MID, Club: NFO, Price: £8.0m, Worth: 6.1, xPts: 6.5, Form: 6.5, Points: 65, xGI: 7.98, Owned: 14.3%\n- Player: Groß, Pos: MID, Club: BHA, Price: £6.4m, Worth: 6.0, xPts: 3.0, Form: 3.0, Points: 82, xGI: 7.27, Owned: 48.0%\n- Player: Mukiele, Pos: DEF, Club: SUN, Price: £5.3m, Worth: 5.7, xPts: 5.2, Form: 5.2, Points: 50, xGI: 1.53, Owned: 1.5%\n- Player: Rudoni, Pos: MID, Club: COV, Price: £5.1m, Worth: 5.7, xPts: 7.5, Form: 7.5, Points: 69, xGI: 5.52, Owned: 3.9%\n- Player: Barry, Pos: FWD, Club: EVE, Price: £5.7m, Worth: 5.6, xPts: 4.2, Form: 4.2, Points: 72, xGI: 9.75, Owned: 11.2%\n- Player: Gabriel, Pos: DEF, Club: ARS, Price: £8.2m, Worth: 5.6, xPts: 3.5, Form: 3.5, Points: 80, xGI: 2.43, Owned: 28.5%\n- Player: Hall, Pos: DEF, Club: NEW, Price: £5.2m, Worth: 5.6, xPts: 4.0, Form: 4.0, Points: 62, xGI: 2.06, Owned: 17.2%\n- Player: Murillo, Pos: DEF, Club: NFO, Price: £5.5m, Worth: 5.5, xPts: 4.5, Form: 4.5, Points: 53, xGI: 2.12, Owned: 2.1%\n- Player: Calvert-Lewin, Pos: FWD, Club: LEE, Price: £6.3m, Worth: 5.4, xPts: 7.8, Form: 7.8, Points: 70, xGI: 7.76, Owned: 24.3%\n- Player: Ajayi, Pos: DEF, Club: HUL, Price: £4.2m, Worth: 5.4, xPts: 5.2, Form: 5.2, Points: 63, xGI: 1.15, Owned: 11.8%\n- Player: Silva, Pos: DEF, Club: BOU, Price: £5.2m, Worth: 5.3, xPts: 5.5, Form: 5.5, Points: 62, xGI: 2.55, Owned: 6.3%\n- Player: Roefs, Pos: GKP, Club: SUN, Price: £4.8m, Worth: 5.2, xPts: 5.8, Form: 5.8, Points: 56, xGI: 0.05, Owned: 2.2%\n- Player: Jacquet, Pos: DEF, Club: LIV, Price: £5.2m, Worth: 5.2, xPts: 3.8, Form: 3.8, Points: 59, xGI: 1.25, Owned: 7.4%\n- Player: Elvedi, Pos: DEF, Club: LEE, Price: £4.5m, Worth: 5.1, xPts: 5.2, Form: 5.2, Points: 47, xGI: 1.61, Owned: 0.3%\n- Player: Szoboszlai, Pos: MID, Club: LIV, Price: £6.9m, Worth: 5.1, xPts: 5.8, Form: 5.8, Points: 52, xGI: 4.75, Owned: 17.7%\n- Player: Branthwaite, Pos: DEF, Club: EVE, Price: £5.5m, Worth: 5.1, xPts: 3.8, Form: 3.8, Points: 58, xGI: 1.43, Owned: 2.3%\n- Player: Mendy, Pos: DEF, Club: HUL, Price: £4.1m, Worth: 5.1, xPts: 4.8, Form: 4.8, Points: 53, xGI: 0.71, Owned: 4.3%\n- Player: Muharemović, Pos: DEF, Club: LEE, Price: £5.3m, Worth: 5.1, xPts: 3.8, Form: 3.8, Points: 71, xGI: 1.16, Owned: 11.7%\n- Player: Trafford, Pos: GKP, Club: LEE, Price: £5.2m, Worth: 4.9, xPts: 3.0, Form: 3.0, Points: 66, xGI: 0.02, Owned: 10.2%\n- Player: Dewsbury-Hall, Pos: MID, Club: EVE, Price: £6.7m, Worth: 4.8, xPts: 4.8, Form: 4.8, Points: 69, xGI: 4.82, Owned: 7.0%\n- Player: Kinsky, Pos: GKP, Club: TOT, Price: £4.5m, Worth: 4.8, xPts: 4.8, Form: 4.8, Points: 59, xGI: 0.00, Owned: 17.4%\n\nON SCREEN NOW: the free agents\n\nQUESTION: Anyone worth buying?"
+    }
+   ]
+  },
+  {
+   "name": "chat.ask.5",
+   "request": {
+    "message": "What about this?",
+    "on_screen": [
+     {
+      "kind": "page",
+      "key": "activity"
+     }
+    ]
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    },
+    {
+     "role": "you",
+     "text": "And my roster?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 3."
+    },
+    {
+     "role": "you",
+     "text": "The table?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 4."
+    },
+    {
+     "role": "you",
+     "text": "Anyone worth buying?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 5."
+    },
+    {
+     "role": "you",
+     "text": "What about this?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 6."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 10,
+     "text": "ON SCREEN NOW: the activity page\n\nQUESTION: What about this?"
+    }
+   ]
+  },
+  {
+   "name": "chat.ask.6",
+   "request": {
+    "message": "And this one?",
+    "on_screen": [
+     {
+      "kind": "task",
+      "key": "gone:1:2"
+     }
+    ]
+   },
+   "status": 409,
+   "body": {
+    "detail": "That item is no longer on the list. Reload.",
+    "code": "subject_gone",
+    "remedy": null
+   },
+   "sent": []
+  },
+  {
+   "name": "chat.ask.7",
+   "request": {
+    "message": "Nothing on screen.",
+    "on_screen": []
+   },
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    },
+    {
+     "role": "you",
+     "text": "And my roster?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 3."
+    },
+    {
+     "role": "you",
+     "text": "The table?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 4."
+    },
+    {
+     "role": "you",
+     "text": "Anyone worth buying?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 5."
+    },
+    {
+     "role": "you",
+     "text": "What about this?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 6."
+    },
+    {
+     "role": "you",
+     "text": "Nothing on screen."
+    },
+    {
+     "role": "model",
+     "text": "Reply 7."
+    }
+   ],
+   "sent": [
+    {
+     "kind": "reply",
+     "history": 12,
+     "text": "ON SCREEN NOW: no page of this league\n\nQUESTION: Nothing on screen."
+    }
+   ]
+  },
+  {
+   "name": "chat.turns",
+   "request": null,
+   "status": 200,
+   "body": [
+    {
+     "role": "you",
+     "text": "How does the week look?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 1."
+    },
+    {
+     "role": "you",
+     "text": "Should I make this move?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 2."
+    },
+    {
+     "role": "you",
+     "text": "And my roster?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 3."
+    },
+    {
+     "role": "you",
+     "text": "The table?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 4."
+    },
+    {
+     "role": "you",
+     "text": "Anyone worth buying?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 5."
+    },
+    {
+     "role": "you",
+     "text": "What about this?"
+    },
+    {
+     "role": "model",
+     "text": "Reply 6."
+    },
+    {
+     "role": "you",
+     "text": "Nothing on screen."
+    },
+    {
+     "role": "model",
+     "text": "Reply 7."
+    }
+   ],
+   "sent": []
+  }
+ ]
+}

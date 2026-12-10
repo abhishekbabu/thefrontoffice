@@ -22,7 +22,7 @@ export const memory = (initial: Readonly<Record<string, unknown>> = {}, refuse =
       scopes: Effect.succeed([...kept.keys()].filter((scope) => scope.startsWith("forecasts:"))),
       save: write,
     },
-    judgments: { latest: (scope) => Effect.sync(() => Option.fromNullishOr(kept.get(scope) as Stores.Judged | undefined)) },
+    judgments: { latest: (scope) => Effect.sync(() => Option.fromNullishOr(kept.get(scope) as Stores.Judged | undefined)), save: write },
     replays: { weeks: (scope) => read(scope, []), save: write },
     markets: { calls: (scope) => read(scope, []), save: write },
   }

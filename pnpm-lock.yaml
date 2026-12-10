@@ -164,6 +164,12 @@ settings:
 
 catalogs:
   default:
+    '@effect/ai-openai-compat':
+      specifier: 4.1.6
+      version: 4.1.6
+    '@effect/ai-openrouter':
+      specifier: 4.1.6
+      version: 4.1.6
     '@effect/platform-bun':
       specifier: 4.1.6
       version: 4.1.6
@@ -238,6 +244,9 @@ importers:
       '@fo/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@fo/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
       '@fo/platforms':
         specifier: workspace:*
         version: link:../../packages/platforms
@@ -303,6 +312,12 @@ importers:
 
   packages/llm:
     dependencies:
+      '@effect/ai-openai-compat':
+        specifier: 'catalog:'
+        version: 4.1.6(effect@4.1.6)
+      '@effect/ai-openrouter':
+        specifier: 'catalog:'
+        version: 4.1.6(effect@4.1.6)
       '@fo/domain':
         specifier: workspace:*
         version: link:../domain
@@ -454,6 +469,16 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@effect/ai-openai-compat@4.1.6':
+    resolution: {integrity: sha512-vvPPwk1WknhyRtmKZmdrMYcswra172199fuh1kqe4C1m/9L0fYpVUHLnxyzhpiDblPUZuY1YbUk+XCRxX74YyA==}
+    peerDependencies:
+      effect: ^4.1.6
+
+  '@effect/ai-openrouter@4.1.6':
+    resolution: {integrity: sha512-Eg9Yz7TpVPORPUFAo3rOG2bdHIy4PnmkWvsVYCqiACwBC9NwHJASJssfYWjcytMEp/lMjHiwyoKhgthpzgbTyA==}
+    peerDependencies:
+      effect: ^4.1.6
 
   '@effect/platform-bun@4.1.6':
     resolution: {integrity: sha512-5CINIx/JuIO/VTXbfFtKV+eCzEwXGPcUJD1nnuTQDxx7oYHPcc+g3gJylBt1oKxXrAqhwR3Gxq4oTs4n21OCRQ==}
@@ -1778,6 +1803,14 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2':
     optional: true
+
+  '@effect/ai-openai-compat@4.1.6(effect@4.1.6)':
+    dependencies:
+      effect: 4.1.6
+
+  '@effect/ai-openrouter@4.1.6(effect@4.1.6)':
+    dependencies:
+      effect: 4.1.6
 
   '@effect/platform-bun@4.1.6(effect@4.1.6)':
     dependencies:

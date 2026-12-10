@@ -100,6 +100,7 @@ export const stores = (items: DiskCache.DiskCache, answers: DiskCache.DiskCache)
     },
     judgments: {
       latest: (scope) => judged.latest(scope, ScoutReport).pipe(Effect.orElseSucceed(() => Option.none())),
+      save: (scope, kept) => judged.save(scope, ScoutReport, kept).pipe(Effect.mapError(refused)),
     },
     replays: {
       weeks: (scope) =>

@@ -41,6 +41,10 @@ export const PORTED = [
   "players.section@premier-league-fpl",
   "week.day@premier-league-fpl",
   "freeAgents.calls@premier-league-fpl",
+  // The model's judgment and the assistant, wherever the provider renders its own prompt.
+  "judgment.latest@premier-league-fpl",
+  "judgment.judge@premier-league-fpl",
+  "chat.open@premier-league-fpl",
 ]
 
 /**
@@ -68,6 +72,8 @@ export const KEPT: ReadonlyArray<{ readonly scope: string; readonly key: string;
     key: "premier-league-fpl",
     writers: ["week.current", "system.inbox", "season.accuracy"],
   },
+  // The week's judgment, kept by judging it: the Python app only reads it (the week's verdicts, the inbox's).
+  { scope: "answers/scout:premier-league-fpl:*", key: "premier-league-fpl", writers: ["judgment.judge"] },
 ]
 
 /**

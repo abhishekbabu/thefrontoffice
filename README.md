@@ -831,10 +831,13 @@ answers itself (by default the Premier League's reads in `apps/server/src/PortMa
 everything), and `FO_SHADOW=1` asks Python as well and logs the JSON path where the answers part. It
 shares Python's caches and writes only the keys `FO_TS_WRITES` hands it (`<cache>/<key glob>`, comma
 separated, e.g. `fpl/*`; unset, each store whose every writer it serves), since each key has
-one writer. `@fo/api` owns the contract: its tests decode every recorded answer
+one writer. Judging the week and the assistant's conversations are answered here wherever the provider
+renders its own prompt (FPL), through `@fo/llm` (Gemini over its REST API, Groq over `@effect/ai-openai-compat`,
+OpenRouter over `@effect/ai-openrouter`); a conversation stays with the server that opened it, and
+`FO_INTEGRATION=1` runs one live call per provider whose key is set. `@fo/api` owns the contract: its tests decode every recorded answer
 (`packages/api/goldens/`, names and ids tokenised) and hold each Python model to its schema's fields
 (`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/simulation_oracle.py`, `scripts/record_cache_rows.py`,
-`scripts/record_store_rows.py` and `scripts/record_fpl_goldens.py` record the Python answers the
+`scripts/record_store_rows.py`, `scripts/record_fpl_goldens.py` and `scripts/record_prompt_goldens.py` record the Python answers the
 ported code must match.
 
 Architecture rules and conventions for contributors and coding agents are in

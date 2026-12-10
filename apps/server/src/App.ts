@@ -3,9 +3,7 @@ import { Config, Effect, FileSystem, Layer, Path } from "effect"
 import { FetchHttpClient, HttpPlatform, HttpRouter, HttpStaticServer } from "effect/http"
 import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import {
-  ChatLive,
   FreeAgentsLive,
-  JudgmentLive,
   LeagueLive,
   LeaguesLive,
   MarksLive,
@@ -18,6 +16,9 @@ import {
   TradesLive,
   WeekLive,
 } from "./Handlers"
+import { AiLive } from "./Ai"
+import { Chats } from "./Chats"
+import { ChatLive, JudgmentLive } from "./Conversations"
 import { MiddlewareLive } from "./Middleware"
 import { PortMatrix } from "./PortMatrix"
 import { Proxy, ProxyLive } from "./Proxy"
@@ -97,7 +98,7 @@ export const AppLive = Layer.mergeAll(
   StaticLive,
 ).pipe(
   Layer.provide(Serve.layer),
-  Layer.provide([PortMatrix.layer, Proxy.layer, Registry.layer]),
+  Layer.provide([PortMatrix.layer, Proxy.layer, Registry.layer, Chats.layer(), AiLive]),
   Layer.provideMerge(Kept.layer),
   Layer.provide(Relay.layer),
   Layer.provide(V1.layer),

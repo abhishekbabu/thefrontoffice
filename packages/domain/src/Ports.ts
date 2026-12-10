@@ -1,4 +1,5 @@
 import type { Effect, Option } from "effect"
+import type { CompetitionContext } from "./Ai"
 import type { Failure } from "./Errors"
 import type { ActivityRow } from "./models/Activity"
 import type { Freshness } from "./models/Freshness"
@@ -44,6 +45,12 @@ export interface CompetitionProvider {
   readonly freeAgents: (leagueId: string, query: PlayerQuery) => Effect.Effect<PlayerPage, Failure>
   /** Everything worth knowing about one player: his drawer. */
   readonly player: (leagueId: string, playerId: string) => Effect.Effect<PlayerDetail, Failure>
+  /**
+   * The week gathered and rendered as the text a model reads (`ContextProvider.build_context`). Every
+   * competition has one; it is optional here only until each provider is ported with its prompt, and a
+   * league whose provider has none is judged and asked about by the Python app.
+   */
+  readonly buildContext?: (leagueId: string) => Effect.Effect<CompetitionContext, Failure>
 }
 
 /** How current a league's pages are, for the banner every page carries. `FreshnessProvider`. */

@@ -14,6 +14,7 @@
     "@fo/competitions": "workspace:*",
     "@fo/config": "workspace:*",
     "@fo/domain": "workspace:*",
+    "@fo/llm": "workspace:*",
     "@fo/platforms": "workspace:*",
     "@fo/storage": "workspace:*",
     "effect": "catalog:"

@@ -40,6 +40,7 @@ import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, 
 import * as Outlook from "./Outlook"
 import * as Planner from "./Planner"
 import * as Pregame from "./Pregame"
+import * as Prompt from "./Prompt"
 import * as Results from "./Results"
 import * as Actions from "./Actions"
 import { bestLineup, chipInPlay, chipsLeft, fixturesByClub, plays, players, purchasePrices, type Roster, sellingPrice, TRANSFER_HIT } from "./Rules"
@@ -546,7 +547,29 @@ export const make = Effect.fn("PremierLeague.provider")(function* (
       }),
     )
 
-  const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
+  /** The gameweek and its to-do list, rendered as the text a model reads. */
+  const buildContext = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const [found, best] = yield* plan(leagueId)
+        return Prompt.build({
+          leagueId,
+          entry: yield* client.entry(entryId),
+          upcoming: found.upcoming,
+          roster: found.roster,
+          market: found.market,
+          value: found.value,
+          best,
+          allowance: found.allowance,
+          fixtures: fixturesByClub(found.value.weeks.get(found.upcoming.id) ?? [], players(found.roster).map((p) => p.team)),
+          selling: found.selling,
+          tasks: Actions.build(found, best),
+          untouchable: found.untouchable,
+        })
+      }),
+    )
+
+  const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule, buildContext }
   const ports = {
     ForecastProvider: Option.some<ForecastPort>({ matchupInput, playedWeeks, playedMatchups }),
     OutcomeProvider: Option.some<OutcomePort>({ scoredSince }),
