@@ -7,6 +7,7 @@ import {
   type LoggedMove,
   Make,
   NotFoundError,
+  Order,
   type PlannedMove,
   type Provider,
   Shapes,
@@ -294,7 +295,7 @@ describe("the week as a manager reads it", () => {
     theirs: [Simulation.outcomes({ player_id: "6", name: "Six", projection: 4, samples: [1, 6] })],
     seed: 3,
   })
-  const provider = (fields: { summary?: Summary; forecast?: Option.Option<Effect.Effect<Option.Option<Simulation.MatchupInput>, Failure>>; budget?: Option.Option<Effect.Effect<ReadonlyArray<ReturnType<typeof Make.moveBudget>>, Failure>> }): Provider => ({
+  const provider = (fields: { summary?: Summary; forecast?: Option.Option<Effect.Effect<Option.Option<Simulation.MatchupInput>, Failure>>; budget?: Option.Option<Effect.Effect<ReadonlyArray<ReturnType<typeof Make.moveBudget>>, Failure>>; freeAgents?: Provider["core"]["freeAgents"] }): Provider => ({
     core: {
       rosterMove: "transfer",
       summary: () => Effect.succeed(fields.summary ?? SUMMARY),
@@ -303,7 +304,7 @@ describe("the week as a manager reads it", () => {
       roster: () => Effect.succeed([card("1")]),
       rosterOf: () => Effect.succeed([]),
       schedule: () => Effect.die("unread"),
-      freeAgents: () => Effect.die("unread"),
+      freeAgents: fields.freeAgents ?? (() => Effect.die("unread")),
       player: (_league, id) => Effect.succeed(drawer(id, { available: true, dependences: [role()] })),
     },
     ports: {
@@ -364,4 +365,46 @@ describe("the week as a manager reads it", () => {
         assert.isNull(none.summary.contest)
       }),
     ))
+
+  it.effect("ranks the wire by your needs: the to-do list's adds first, then the pool, filled past its edge", () =>
+    at(
+      Effect.gen(function* () {
+        const { stores } = memory()
+        const market = Array.from({ length: 150 }, (_, i) => card(String(i + 1)))
+        const freeAgents = (_league: string, query: Order.PlayerQuery) =>
+          Effect.succeed(
+            Make.playerPage({
+              players: (query.ids.length > 0 ? market.filter((c) => query.ids.includes(c.player_id)) : market).slice(query.offset, query.offset + query.limit),
+              total: market.length,
+              offset: query.offset,
+              limit: query.limit,
+            }),
+          )
+        const add = item({ title: "Add 140", key: "add:140", kind: "waiver", player_id: "140", pickup: "streamer" })
+        const engine = Week.make({ key: "k", stores }, provider({ summary: { ...SUMMARY, actions: [add] }, forecast: Option.none(), freeAgents }))
+        const first = yield* engine.byNeeds("1", Order.playerQuery({ sort: "needs", limit: 3 }))
+        const edge = yield* engine.byNeeds("1", Order.playerQuery({ sort: "needs", offset: 99, limit: 4 }))
+        const failing = Week.make({ key: "k", stores }, provider({ summary: SUMMARY, forecast: Option.some(Effect.fail(new NotFoundError({ detail: "x" }))), freeAgents }))
+        const plain = yield* failing.byNeeds("1", Order.playerQuery({ sort: "needs", limit: 2, ids: ["5"] }))
+
+        assert.deepStrictEqual(first.players.map((c) => c.player_id), ["140", "1", "2"])
+        assert.deepStrictEqual(first.picks.map((a) => a.key), ["add:140"])
+        assert.deepStrictEqual(edge.players.map((c) => c.player_id), ["99", "100", "101", "102"])
+        assert.deepStrictEqual([plain.players.map((c) => c.player_id), plain.picks], [["5"], []])
+      }),
+    ))
+})
+
+describe("the marks a page lists", () => {
+  it.effect("shows only untouchables still held, every one where the roster reads empty or fails, and the stars", () =>
+    Effect.gen(function* () {
+      const { stores } = memory({ "untouchables:k:1": ["1", "9"], "watchlist:k:1": ["4"] })
+      const held = Effect.succeed(["1", "2"])
+      assert.deepStrictEqual(yield* Lists.listedUntouchables(stores.untouchables, "k", "1", undefined, held), { player_ids: ["1"] })
+      assert.deepStrictEqual(yield* Lists.listedUntouchables(stores.untouchables, "k", "1", undefined, Effect.succeed([])), { player_ids: ["1", "9"] })
+      const failing = Effect.fail(new NotFoundError({ detail: "x" }))
+      assert.deepStrictEqual(yield* Lists.listedUntouchables(stores.untouchables, "k", "1", undefined, failing), { player_ids: ["1", "9"] })
+      assert.deepStrictEqual(yield* Lists.listedUntouchables(stores.untouchables, "k", "2", undefined, held), { player_ids: [] })
+      assert.deepStrictEqual(yield* Lists.watchlist(stores.watchlists, "k", "1"), { player_ids: ["4"] })
+    }))
 })

@@ -247,6 +247,37 @@ def planner(where: Where) -> list[Case]:
     ]
 
 
+def marks(where: Where) -> list[Case]:
+    """The untouchables and the watchlist as the stores keep them, and the market ranked by your needs, a page
+    from the pool's edge too; a league with no table too."""
+    found = []
+    for league in (where.league, ABSENT):
+        l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+        found += [
+            Case("marks.untouchables", f"{l2}/untouchables", f"{l1}/untouchables"),
+            Case("marks.watchlist", f"{l2}/watchlist", f"{l1}/watchlist"),
+            Case("freeAgents.page", f"{l2}/free-agents", f"{l1}/free-agents", {"sort": "needs"}),
+        ]
+    l1, l2 = f"{V1}/leagues/{where.league}", f"{V2}/leagues/{where.league}"
+    found.append(
+        Case(
+            "freeAgents.page",
+            f"{l2}/free-agents",
+            f"{l1}/free-agents",
+            {"sort": "needs", "offset": "95", "limit": "10"},
+        )
+    )
+    return found
+
+
+def marks_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """The week's stores, and a mark kept per league before its squad's on a player no longer held."""
+    found = week_stores(where, answered, rows, now)
+    if found:
+        found[f"untouchables:{KEY}:{where.league}"] = ["999999", *where.players[1:2]]
+    return found
+
+
 SETS: dict[str, Callable[[Where], list[Case]]] = {
     "reads": reads,
     "drawer": drawer,
@@ -256,6 +287,7 @@ SETS: dict[str, Callable[[Where], list[Case]]] = {
     "moves": moves,
     "luck": luck,
     "planner": planner,
+    "marks": marks,
 }
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
@@ -343,6 +375,7 @@ SEEDS: dict[str, Callable[[Where, list[dict[str, Any]], dict[str, Any], datetime
     "week": week_stores,
     "moves": moves_stores,
     "luck": luck_stores,
+    "marks": marks_stores,
 }
 """Rows a set's stores hold, made up over its first answer, before it is recorded: the store reads it exercises."""
 

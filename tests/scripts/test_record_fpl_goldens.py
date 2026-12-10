@@ -308,3 +308,17 @@ def test_the_planner_set_reads_the_moves_suggested_in_the_league_and_one_with_no
         "1/moves/suggested",
         f"{recorder.ABSENT}/moves/suggested",
     ]
+
+
+def test_the_marks_set_reads_the_lists_and_the_market_by_needs_with_a_mark_kept_per_league() -> None:
+    where = recorder.Where("1", "1002", ["7", "8"])
+    rows = {"bootstrap": {"elements": [{"id": 7}, {"id": 20}]}, "player_summary_20": {}}
+
+    assert {case.endpoint for case in recorder.marks(where)} == {
+        "marks.untouchables",
+        "marks.watchlist",
+        "freeAgents.page",
+    }
+    seeded = recorder.marks_stores(where, [{"body": {"actions": []}}], rows, NOW)
+    assert seeded[f"untouchables:{recorder.KEY}:1"] == ["999999", "8"]
+    assert recorder.marks_stores(where, [], {}, NOW) == {}

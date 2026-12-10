@@ -13,6 +13,9 @@ import {
   type Action,
   type Failure,
   type MoveBudget,
+  Order,
+  type PlayerPage,
+  Py,
   type Provider,
   type Side,
   Simulation,
@@ -54,6 +57,9 @@ const ranged = (side: Side | null, forecast: Simulation.Forecast): Side | null =
   const spots = (rows: ReadonlyArray<Spot>) => rows.map((row) => (row.player_id in forecast.ranges ? { ...row, range: forecast.ranges[row.player_id]! } : row))
   return { ...side, lineup: spots(side.lineup), bench: spots(side.bench), reserve: spots(side.reserve) }
 }
+
+/** How much of the competition's own ranking a wire ranked by your needs re-ranks: its best hundred. */
+export const NEEDS_POOL = 100
 
 export const make = (entry: Entry, provider: Provider) => {
   const { key, stores } = entry
@@ -141,5 +147,52 @@ export const make = (entry: Entry, provider: Provider) => {
       return { summary, forecast: Option.isSome(found) ? found.value[0] : null }
     })
 
-  return { week, plans, untouchable }
+  /** The week's to-do list alone, exactly as `week` ranks and marks it, and kept as it does: `WeekEngine.to_do`. */
+  const toDo = (leagueId: string): Effect.Effect<ReadonlyArray<Action>, Failure> =>
+    Effect.gen(function* () {
+      const summary = yield* provider.core.summary(leagueId)
+      const found = yield* forecast(leagueId)
+      const actions = yield* marked(leagueId, summary.actions, found)
+      yield* observe(leagueId, { ...summary, actions }, found)
+      return actions ?? []
+    })
+
+  /**
+   * A window onto the wire with the to-do list's adds first, then the
+   * competition's best `NEEDS_POOL` in its order, then the rest: `WeekEngine._by_needs`.
+   * Fit to your needs is the team-needs port's, ported with it; without it the pool keeps its order.
+   */
+  const byNeeds = (leagueId: string, query: Order.PlayerQuery): Effect.Effect<PlayerPage, Failure> =>
+    Effect.gen(function* () {
+      const picks = (yield* toDo(leagueId).pipe(Effect.catch(without("Ranking the wire without the to-do list's adds", [])))).filter(
+        (a) => a.pickup !== null && a.player_id !== "",
+      )
+      const asked = { ...query, sort: "", offset: 0, limit: NEEDS_POOL }
+      const head = yield* provider.core.freeAgents(leagueId, asked)
+      const wanted = [...new Set(picks.map((a) => a.player_id))].filter((pid) => query.ids.length === 0 || query.ids.includes(pid))
+      const held = new Set(head.players.map((card) => card.player_id))
+      const missing = wanted.filter((pid) => !held.has(pid))
+      const extra = missing.length > 0 ? (yield* provider.core.freeAgents(leagueId, { ...asked, ids: missing, limit: Order.MAX_PAGE })).players : []
+      const pool = [...head.players, ...extra]
+      const leading = new Map(wanted.map((pid, i) => [pid, i] as const))
+      const ordered = [
+        ...Py.sorted(
+          pool.filter((c) => leading.has(c.player_id)),
+          (c) => leading.get(c.player_id)!,
+        ),
+        ...pool.filter((c) => !leading.has(c.player_id)),
+      ]
+      let rows = ordered.slice(query.offset, query.offset + query.limit)
+      const short = query.limit - rows.length
+      if (short > 0 && head.total > NEEDS_POOL) {
+        const placed = new Set(ordered.map((c) => c.player_id))
+        const start = NEEDS_POOL + Math.max(0, query.offset + rows.length - ordered.length)
+        const more = yield* provider.core.freeAgents(leagueId, { ...query, sort: "", offset: start, limit: Math.min(Order.MAX_PAGE, short + extra.length) })
+        rows = [...rows, ...more.players.filter((c) => !placed.has(c.player_id)).slice(0, short)]
+      }
+      const shown = new Set(ordered.map((c) => c.player_id))
+      return { ...head, players: rows, offset: query.offset, limit: query.limit, picks: picks.filter((a) => shown.has(a.player_id)), punted: [] }
+    })
+
+  return { week, plans, untouchable, toDo, byNeeds }
 }
