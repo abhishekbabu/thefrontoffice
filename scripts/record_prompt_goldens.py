@@ -27,7 +27,6 @@ from record_fpl_goldens import FIXTURE, KEY, MINE, _settings, copy_cache, read_r
 
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
-from thefrontoffice.adapters.outbound.llm.routing import Cooldowns, RoutedModel
 from thefrontoffice.domain.models import task_id
 from thefrontoffice.domain.ports import AnalysisModel, ChatReply, ChatSession, HistoryTurn, TModel
 
@@ -72,11 +71,9 @@ ANSWER: dict[str, Any] = {
 class Recording(AnalysisModel):
     """A model that keeps what it is sent and answers from `ANSWER`, or 'Reply n.' in a conversation.
 
-    Routed as the app routes every provider, so a conversation resends its transcript each turn as it does live.
+    A conversation holds its own transcript and is sent all of it each turn, as the app's router
+    (`llm/routing.py` `RoutedChat`) sends every provider: what the TypeScript conversation resends too.
     """
-
-    name = "Recording"
-    key_setting = "RECORDING_API_KEY"
 
     def __init__(self, sent: list[dict[str, Any]]) -> None:
         self.sent = sent
@@ -94,11 +91,14 @@ class Recording(AnalysisModel):
 
     def start_chat(self, initial_history: list[HistoryTurn] | None = None, enable_search: bool = False) -> ChatSession:
         model = self
+        transcript: list[HistoryTurn] = list(initial_history or [])
 
         class Chat:
             def send_message(self, message: str) -> ChatReply:
-                model.sent.append({"kind": "reply", "history": len(initial_history or []), "text": message})
-                return ChatReply(text=f"Reply {sum(1 for each in model.sent if each['kind'] == 'reply')}.")
+                model.sent.append({"kind": "reply", "history": len(transcript), "text": message})
+                reply = f"Reply {sum(1 for each in model.sent if each['kind'] == 'reply')}."
+                transcript.extend([HistoryTurn(role="user", parts=[message]), HistoryTurn(role="model", parts=[reply])])
+                return ChatReply(text=reply)
 
         return Chat()
 
@@ -139,7 +139,7 @@ def record() -> dict[str, Any]:
         with (
             unreachable(),
             time_machine.travel(now, tick=False),
-            patch.object(bootstrap, "default_model", return_value=RoutedModel([Recording(sent)], Cooldowns())),
+            patch.object(bootstrap, "default_model", return_value=Recording(sent)),
             TestClient(create_app(bootstrap.wiring(settings, env=scratch / ".env"))) as client,
         ):
 
