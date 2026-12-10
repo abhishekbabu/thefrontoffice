@@ -778,7 +778,7 @@ removes the platform caches whole.
 ## Development
 
 ```sh
-just check          # Python: lint, format, types, tests, coverage (what CI runs)
+just check          # Python: lint, format, types, tests over every core, coverage (what CI runs)
 just check-web      # front end: lint, types, tests, bundle budget
 just check-server   # TypeScript gateway: oxlint, tsc, vitest with 95% coverage (needs Bun too)
 just gateway        # the gateway on Bun at :8100: the v2 API (docs at /api/docs) and web/dist
