@@ -38,6 +38,7 @@ from recording import offline
 from thefrontoffice import bootstrap
 from thefrontoffice.adapters.inbound.web.api import create_app
 from thefrontoffice.config.settings import AppSettings
+from thefrontoffice.domain.models import ItemState, PlannedMove
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "apps" / "server" / "src" / "fixtures" / "fpl"
@@ -182,9 +183,62 @@ def season(where: Where) -> list[Case]:
     return found
 
 
-SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads, "drawer": drawer, "weeks": weeks, "season": season}
+def week(where: Where) -> list[Case]:
+    """The gameweek in focus with its forecast, its to-do list and the stores marking it (`SEEDS`); a league with
+    no table too."""
+    return [
+        Case("week.current", f"{V2}/leagues/{league}/week", f"{V1}/leagues/{league}/week")
+        for league in (where.league, ABSENT)
+    ]
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {
+    "reads": reads,
+    "drawer": drawer,
+    "weeks": weeks,
+    "season": season,
+    "week": week,
+}
 """Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
 adds its own without re-recording another's."""
+
+
+def week_stores(where: Where, answered: list[dict[str, Any]], rows: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """What the week's stores hold for the league, made up over its first answer: an untouchable in the squad, a
+    watched player and a move planned for today (a squad player out, one from the market in), its first to-do
+    item dismissed as it reads and its second snoozed past now."""
+    squad = where.players
+    owned = set(squad)
+    # Players whose drawers read from the cache alone, so neither server reaches for FPL.
+    market = [
+        str(e["id"])
+        for e in (rows.get("bootstrap") or {}).get("elements") or []
+        if str(e.get("id")) not in owned and f"player_summary_{e.get('id')}" in rows
+    ]
+    if not squad or not market:
+        return {}
+    actions = answered[0]["body"].get("actions") or []
+    states = {}
+    if actions:
+        first = actions[0]
+        states[first["key"]] = ItemState(key=first["key"], dismissed_as=first["fingerprint"])
+    if len(actions) > 1:
+        states[actions[1]["key"]] = ItemState(key=actions[1]["key"], snoozed_until=now + timedelta(days=1))
+    plan = PlannedMove(
+        move_id="0123456789ab", day=now.date(), drop_id=squad[-1], drop_name="", add_id=market[0], add_name=""
+    )
+    return {
+        f"untouchables:{KEY}:squad:{MINE}": [squad[0]],
+        f"watchlist:{KEY}:{where.league}": [market[1] if len(market) > 1 else market[0]],
+        f"plans:{KEY}:{where.league}": [plan.model_dump(mode="json", exclude={"void", "done"})],
+        f"items:{KEY}:{where.league}": {key: state.model_dump(mode="json") for key, state in states.items()},
+    }
+
+
+SEEDS: dict[str, Callable[[Where, list[dict[str, Any]], dict[str, Any], datetime], dict[str, Any]]] = {
+    "week": week_stores
+}
+"""Rows a set's stores hold, made up over its first answer, before it is recorded: the store reads it exercises."""
 
 
 def cases(where: Where, names: Sequence[str] = tuple(SETS)) -> list[Case]:
@@ -583,6 +637,15 @@ def record(
         for name in names:
             replayed = SETS[name](where)
             fixture = out / name
+            if name in SEEDS:
+                with unreachable(), time_machine.travel(now, tick=False):
+                    first = answer(
+                        _settings(disguised / "fpl", disguised / "items", scratch / name / "seed", MINE),
+                        scratch,
+                        replayed,
+                    )
+                seeded = SEEDS[name](where, first, read_rows(disguised / "fpl"), now)
+                write_cache(disguised / "items", {**read_rows(disguised / "items"), **seeded}, now)
             with unreachable(), time_machine.travel(now, tick=False), reading() as read:
                 answers = answer(
                     _settings(disguised / "fpl", disguised / "items", scratch / name / "first", MINE), scratch, replayed

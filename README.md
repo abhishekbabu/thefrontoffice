@@ -833,7 +833,7 @@ shares Python's caches and writes only the keys `FO_TS_WRITES` hands it (`<cache
 separated, e.g. `fpl/*`; unset, each store whose every writer it serves, none yet), since each key has
 one writer. `@fo/api`'s tests decode every recorded answer
 (`packages/api/goldens/`, names and ids tokenised) and hold each schema to the Python model's fields
-(`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/record_cache_rows.py`,
+(`python-shapes.json`); `scripts/py_random_streams.py`, `scripts/simulation_oracle.py`, `scripts/record_cache_rows.py`,
 `scripts/record_store_rows.py` and `scripts/record_fpl_goldens.py` record the Python answers the
 ported code must match.
 

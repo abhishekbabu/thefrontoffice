@@ -8,6 +8,8 @@ const transfers = Make.moveBudget({ kind: "transfers", amount: 1, hit: 4 })
 /** A provider whose market is one page, and whose moves left are `budget`. */
 const provider = (budget: Option.Option<Effect.Effect<ReadonlyArray<typeof transfers>, Failure>>, pricesPickups = false): Provider => ({
   core: {
+    rosterMove: "transfer",
+    summary: () => Effect.die("unread"),
     listLeagues: Effect.succeed([]),
     teams: () => Effect.succeed([]),
     roster: () => Effect.succeed([]),

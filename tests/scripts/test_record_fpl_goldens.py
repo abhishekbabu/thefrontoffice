@@ -233,3 +233,28 @@ def test_the_season_set_reads_the_league_and_one_with_no_table() -> None:
         ("season.season", f"{recorder.ABSENT}/season"),
         ("league.managers", f"{recorder.ABSENT}/teams/managers"),
     ]
+
+
+def test_the_week_set_is_recorded_over_stores_made_up_for_it(tmp_path: Path) -> None:
+    fpl, items = _source(tmp_path)
+    goldens = recorder.record(fpl, items, REAL_ENTRY, None, tmp_path / "out", NOW, online=False, names=["week"])
+
+    assert [case["endpoint"] for case in goldens["week"]["cases"]] == ["week.current", "week.current"]
+    assert (tmp_path / "out" / "week" / "golden.json").exists()
+
+
+def test_the_week_s_stores_mark_its_first_items_and_plan_a_move_for_today() -> None:
+    where = recorder.Where("1", "1002", ["7", "8"])
+    rows = {"bootstrap": {"elements": [{"id": 7}, {"id": 20}, {"id": 21}]}, "player_summary_20": {}}
+    answered = [{"body": {"actions": [{"key": "a", "fingerprint": "f"}, {"key": "b", "fingerprint": "g"}]}}]
+
+    seeded = recorder.week_stores(where, answered, rows, NOW)
+
+    key = recorder.KEY
+    assert seeded[f"untouchables:{key}:squad:{recorder.MINE}"] == ["7"]
+    assert seeded[f"watchlist:{key}:1"] == ["20"]
+    planned = seeded[f"plans:{key}:1"][0]
+    assert (planned["drop_id"], planned["add_id"], planned["day"]) == ("8", "20", NOW.date().isoformat())
+    assert seeded[f"items:{key}:1"]["a"]["dismissed_as"] == "f"
+    assert seeded[f"items:{key}:1"]["b"]["snoozed_until"] is not None
+    assert recorder.week_stores(where, answered, {}, NOW) == {}

@@ -12,6 +12,7 @@ export const PORTED = [
   "league.outlook@premier-league-fpl",
   "players.detail@premier-league-fpl",
   "players.compare@premier-league-fpl",
+  "week.current@premier-league-fpl",
   "week.week@premier-league-fpl",
   "week.games@premier-league-fpl",
   "week.schedule@premier-league-fpl",
@@ -48,6 +49,14 @@ export const KEPT: ReadonlyArray<{ readonly scope: string; readonly key: string;
     scope: "items/fpl-xp:*",
     key: "premier-league-fpl",
     writers: ["league.roster", "players.search", "freeAgents.page", "players.detail", "week.week"],
+  },
+  // The week's suggestions and its first forecast, kept by every read of the week: the inbox's too, which reads
+  // every competition's to-do list in one request and stays the Python app's, so these stay its to write.
+  { scope: "items/moves:premier-league-fpl:*", key: "premier-league-fpl", writers: ["week.current", "system.inbox"] },
+  {
+    scope: "items/forecasts:premier-league-fpl:*",
+    key: "premier-league-fpl",
+    writers: ["week.current", "system.inbox", "season.accuracy"],
   },
 ]
 

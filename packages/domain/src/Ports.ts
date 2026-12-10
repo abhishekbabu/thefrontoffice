@@ -23,6 +23,10 @@ import type { MatchupInput } from "./Simulation"
 
 /** Every competition's core: its leagues, their teams, rosters and players. `CompetitionProvider`. */
 export interface CompetitionProvider {
+  /** How the competition brings a player in: a waiver claim from a pool nobody holds, or a transfer against a market. */
+  readonly rosterMove: "waiver" | "transfer"
+  /** The week in focus: both sides, the fixtures, and what to do before it locks. */
+  readonly summary: (leagueId: string) => Effect.Effect<Summary, Failure>
   /** Every league this account plays in. */
   readonly listLeagues: Effect.Effect<ReadonlyArray<LeagueRef>, Failure>
   /** Everyone in the league, yours first. */

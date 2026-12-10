@@ -1,0 +1,2848 @@
+{
+ "recorded_at": "2026-12-10T08:17:14.979000+00:00",
+ "entry_id": 1001,
+ "cases": [
+  {
+   "endpoint": "week.current",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/1/week",
+   "query": {},
+   "status": 200,
+   "body": {
+    "headline": [
+     {
+      "label": "Win chance",
+      "value": "61% · margin -12 to +18",
+      "tone": "good",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Deadline",
+      "value": "Sat 12 Dec, 13:30 UTC",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Lineup",
+      "value": "57.6 · best 61.5 pts",
+      "tone": "warning",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Captain",
+      "value": "Haaland 12.9 · vice De Cuyper",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Bank",
+      "value": "£0.8m",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Free transfers",
+      "value": "2",
+      "tone": "good",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ],
+    "mine": {
+     "name": "kestrel XI",
+     "record": "11W 0D 3L",
+     "detail": "GW14 picks",
+     "points": "57.6 proj",
+     "lineup": [
+      {
+       "player_id": "109",
+       "slot": "",
+       "player": "Verbruggen",
+       "mark": "",
+       "detail": "GKP · BHA vs EVE (3)",
+       "value": "5.8 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.8,
+        "median": 5.7,
+        "ceiling": 10.4,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "31",
+       "slot": "",
+       "player": "Konsa",
+       "mark": "",
+       "detail": "DEF · ARS vs BOU (3)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.6,
+        "median": 4.7,
+        "ceiling": 8.0,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "112",
+       "slot": "",
+       "player": "Van Hecke",
+       "mark": "",
+       "detail": "DEF · TOT at HUL (2)",
+       "value": "4.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T20:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 4.1,
+        "ceiling": 12.0,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "60",
+       "slot": "",
+       "player": "Hill",
+       "mark": "",
+       "detail": "DEF · BOU at ARS (5)",
+       "value": "5.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.9,
+        "median": 5.2,
+        "ceiling": 10.4,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "115",
+       "slot": "",
+       "player": "De Cuyper",
+       "mark": "",
+       "detail": "DEF · BHA vs EVE (3)",
+       "value": "5.8 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.3,
+        "median": 6.8,
+        "ceiling": 10.6,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "399",
+       "slot": "",
+       "player": "Cherki",
+       "mark": "",
+       "detail": "MID · MCI vs CHE (4)",
+       "value": "1.8 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "1.8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 0.6,
+        "ceiling": 6.4,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "40",
+       "slot": "",
+       "player": "Rogers",
+       "mark": "",
+       "detail": "MID · CHE at MCI (5)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.3,
+        "median": 2.5,
+        "ceiling": 9.5,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "13",
+       "slot": "",
+       "player": "Rice",
+       "mark": "",
+       "detail": "MID · ARS vs BOU (3)",
+       "value": "3.1 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.1",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.7,
+        "median": 2.1,
+        "ceiling": 5.7,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "68",
+       "slot": "",
+       "player": "Tavernier",
+       "mark": "",
+       "detail": "MID · BOU at ARS (5)",
+       "value": "4.3 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.3",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.8,
+        "median": 4.4,
+        "ceiling": 7.7,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "379",
+       "slot": "",
+       "player": "Isak",
+       "mark": "VC",
+       "detail": "FWD · LIV vs LEE (3)",
+       "value": "5.7 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.7",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 2.1,
+        "median": 4.6,
+        "ceiling": 10.8,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "411",
+       "slot": "",
+       "player": "Haaland",
+       "mark": "C",
+       "detail": "FWD · MCI vs CHE (4)",
+       "value": "12.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "12.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.9,
+        "median": 7.0,
+        "ceiling": 12.3,
+        "games": 1,
+        "unit": ""
+       }
+      }
+     ],
+     "bench": [
+      {
+       "player_id": "57",
+       "slot": "",
+       "player": "Petrović",
+       "mark": "",
+       "detail": "GKP · BOU at ARS (5)",
+       "value": "3.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "295",
+       "slot": "",
+       "player": "McBurnie",
+       "mark": "",
+       "detail": "FWD · HUL vs TOT (3)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T20:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "101",
+       "slot": "",
+       "player": "Henderson",
+       "mark": "",
+       "detail": "MID · CHE at MCI (5)",
+       "value": "1.6 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "1.6",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "87",
+       "slot": "",
+       "player": "Ajer",
+       "mark": "",
+       "detail": "DEF · BRE at FUL (3)",
+       "value": "5.0 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.0",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      }
+     ],
+     "open_spots": 0,
+     "reserve": [],
+     "starts_left": null
+    },
+    "opponent": {
+     "name": "Albion Rovers",
+     "record": "3W 0D 11L",
+     "detail": "GW14 picks",
+     "points": "55.0 proj",
+     "lineup": [
+      {
+       "player_id": "1",
+       "slot": "",
+       "player": "Raya",
+       "mark": "",
+       "detail": "GKP · ARS vs BOU (3)",
+       "value": "4.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.1,
+        "median": 4.2,
+        "ceiling": 8.5,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "233",
+       "slot": "",
+       "player": "Mykolenko",
+       "mark": "",
+       "detail": "DEF · EVE at BHA (4)",
+       "value": "4.1 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.1",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 1.7,
+        "ceiling": 11.6,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "469",
+       "slot": "",
+       "player": "N.Williams",
+       "mark": "",
+       "detail": "DEF · NFO at SUN (3)",
+       "value": "3.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.1,
+        "median": 2.4,
+        "ceiling": 8.7,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "8",
+       "slot": "",
+       "player": "Calafiori",
+       "mark": "",
+       "detail": "DEF · ARS vs BOU (3)",
+       "value": "2.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "2.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 1.6,
+        "ceiling": 5.2,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "259",
+       "slot": "",
+       "player": "Diop",
+       "mark": "",
+       "detail": "DEF · IPS vs NEW (3)",
+       "value": "3.0 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.0",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.0,
+        "median": 2.1,
+        "ceiling": 6.2,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "40",
+       "slot": "",
+       "player": "Rogers",
+       "mark": "VC",
+       "detail": "MID · CHE at MCI (5)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.3,
+        "median": 2.5,
+        "ceiling": 9.5,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "68",
+       "slot": "",
+       "player": "Tavernier",
+       "mark": "",
+       "detail": "MID · BOU at ARS (5)",
+       "value": "4.3 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.3",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 0.8,
+        "median": 4.4,
+        "ceiling": 7.7,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "15",
+       "slot": "",
+       "player": "Ødegaard",
+       "mark": "",
+       "detail": "MID · ARS vs BOU (3)",
+       "value": "4.2 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.2",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.2,
+        "median": 3.3,
+        "ceiling": 11.4,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "366",
+       "slot": "",
+       "player": "Wirtz",
+       "mark": "",
+       "detail": "MID · LIV vs LEE (3)",
+       "value": "6.4 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "6.4",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.7,
+        "median": 5.5,
+        "ceiling": 12.0,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "411",
+       "slot": "",
+       "player": "Haaland",
+       "mark": "C",
+       "detail": "FWD · MCI vs CHE (4)",
+       "value": "12.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "12.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 1.9,
+        "median": 7.0,
+        "ceiling": 12.3,
+        "games": 1,
+        "unit": ""
+       }
+      },
+      {
+       "player_id": "379",
+       "slot": "",
+       "player": "Isak",
+       "mark": "",
+       "detail": "FWD · LIV vs LEE (3)",
+       "value": "5.7 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.7",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": {
+        "floor": 2.1,
+        "median": 4.6,
+        "ceiling": 10.8,
+        "games": 1,
+        "unit": ""
+       }
+      }
+     ],
+     "bench": [
+      {
+       "player_id": "497",
+       "slot": "",
+       "player": "Dubravka",
+       "mark": "",
+       "detail": "GKP · TOT at HUL (2)",
+       "value": "0.0 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T20:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "0.0",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "204",
+       "slot": "",
+       "player": "Mitchell",
+       "mark": "",
+       "detail": "DEF · CRY vs MUN (3) · doubtful 75%",
+       "value": "1.0 xPts",
+       "tone": "warning",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T19:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "1.0",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "290",
+       "slot": "",
+       "player": "Slater",
+       "mark": "",
+       "detail": "MID · HUL vs TOT (3)",
+       "value": "3.6 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T20:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.6",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "272",
+       "slot": "",
+       "player": "Kusi-Asare",
+       "mark": "",
+       "detail": "FWD · FUL vs BRE (3)",
+       "value": "0.0 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "0.0",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      }
+     ],
+     "open_spots": 0,
+     "reserve": [],
+     "starts_left": null
+    },
+    "actions": [
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:87:399",
+      "title": "Start Ajer over Cherki",
+      "reason": "+3.1 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "87",
+      "replaces": "399",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "87",
+        "name": "Ajer",
+        "position": "DEF",
+        "team": "BRE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "20.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at FUL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": "dismissed",
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 3.13,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "e87f74b0ad21"
+     },
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:295:13",
+      "title": "Start McBurnie over Rice",
+      "reason": "+0.7 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "295",
+      "replaces": "13",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "13",
+        "name": "Rice",
+        "position": "MID",
+        "team": "ARS",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "12.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs BOU (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": "snoozed",
+       "snoozed_until": "2026-12-11T08:17:14.979000Z",
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 0.74,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "f6b2fcde4af3"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:366:399",
+      "title": "Transfer in Wirtz for Cherki",
+      "reason": "+18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "366",
+      "replaces": "",
+      "drop": "399",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "366",
+        "name": "Wirtz",
+        "position": "MID",
+        "team": "LIV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "6.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "25.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "7.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs LEE (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£8.0m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£7.5m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 18.01,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "b145cbc06401"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:183:101",
+      "title": "Transfer in Rudoni for Henderson",
+      "reason": "+14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "183",
+      "replaces": "",
+      "drop": "101",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "183",
+        "name": "Rudoni",
+        "position": "MID",
+        "team": "COV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "21.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs AVL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.1m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "101",
+        "name": "Henderson",
+        "position": "MID",
+        "team": "CHE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at MCI (5)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£4.9m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 14.56,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "aa1e7df31c7b"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:249:295",
+      "title": "Transfer in Barry for McBurnie",
+      "reason": "+9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "249",
+      "replaces": "",
+      "drop": "295",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "249",
+        "name": "Barry",
+        "position": "FWD",
+        "team": "EVE",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "24.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at BHA (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.7m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.6m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 5.5600000000000005,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "7ffbcb61976e"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "plan:0123456789ab",
+      "title": "Add 1, drop 87",
+      "reason": "Planned for this day.",
+      "when": "Thu 10 Dec",
+      "deadline": null,
+      "player_id": "1",
+      "replaces": "",
+      "drop": "87",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": null,
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "17779a55324c"
+     }
+    ],
+    "budget": [
+     {
+      "kind": "transfers",
+      "amount": 2,
+      "limit": null,
+      "hit": 4,
+      "chip": null,
+      "chips": [],
+      "label": "2 FT, next −4",
+      "tone": "neutral"
+     },
+     {
+      "kind": "chips",
+      "amount": 2,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [
+       "Free Hit",
+       "Bench Boost"
+      ],
+      "label": "Chips: Free Hit, Bench Boost",
+      "tone": "neutral"
+     }
+    ],
+    "fixtures": [],
+    "boosts": {
+     "title": "Chips",
+     "stats": [
+      {
+       "label": "Wildcard",
+       "value": "played GW9 · again from GW20",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Free Hit",
+       "value": "available until GW19",
+       "tone": "good",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Bench Boost",
+       "value": "available until GW19",
+       "tone": "good",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Triple Captain",
+       "value": "played GW3 · again from GW20",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     ],
+     "note": "2 available · this half's expire at the GW19 deadline, Fri 1 Jan, 18:30 UTC",
+     "tab": ""
+    },
+    "window": "Gameweek 15 · deadline Sat 12 Dec, 13:30",
+    "categories": [],
+    "contest": {
+     "format": "points",
+     "win": 0.614,
+     "margin": {
+      "low": -11.9,
+      "median": 3.4,
+      "high": 18.5
+     },
+     "lines": [],
+     "moves": [],
+     "games_mine": 11,
+     "games_theirs": 11
+    },
+    "weeks": {
+     "week": 15,
+     "current": 15,
+     "first": 1,
+     "last": 38
+    },
+    "result": null,
+    "bracket": null,
+    "days": null
+   }
+  },
+  {
+   "endpoint": "week.current",
+   "path": "/api/competitions/premier-league/platforms/fpl/leagues/999/week",
+   "query": {},
+   "status": 200,
+   "body": {
+    "headline": [
+     {
+      "label": "Deadline",
+      "value": "Sat 12 Dec, 13:30 UTC",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Lineup",
+      "value": "57.6 · best 61.5 pts",
+      "tone": "warning",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Captain",
+      "value": "Haaland 12.9 · vice De Cuyper",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Bank",
+      "value": "£0.8m",
+      "tone": "neutral",
+      "url": "",
+      "better": null,
+      "hint": ""
+     },
+     {
+      "label": "Free transfers",
+      "value": "2",
+      "tone": "good",
+      "url": "",
+      "better": null,
+      "hint": ""
+     }
+    ],
+    "mine": {
+     "name": "kestrel XI",
+     "record": "",
+     "detail": "GW14 picks",
+     "points": "57.6 proj",
+     "lineup": [
+      {
+       "player_id": "109",
+       "slot": "",
+       "player": "Verbruggen",
+       "mark": "",
+       "detail": "GKP · BHA vs EVE (3)",
+       "value": "5.8 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "31",
+       "slot": "",
+       "player": "Konsa",
+       "mark": "",
+       "detail": "DEF · ARS vs BOU (3)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "112",
+       "slot": "",
+       "player": "Van Hecke",
+       "mark": "",
+       "detail": "DEF · TOT at HUL (2)",
+       "value": "4.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T20:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "60",
+       "slot": "",
+       "player": "Hill",
+       "mark": "",
+       "detail": "DEF · BOU at ARS (5)",
+       "value": "5.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "115",
+       "slot": "",
+       "player": "De Cuyper",
+       "mark": "",
+       "detail": "DEF · BHA vs EVE (3)",
+       "value": "5.8 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "399",
+       "slot": "",
+       "player": "Cherki",
+       "mark": "",
+       "detail": "MID · MCI vs CHE (4)",
+       "value": "1.8 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "1.8",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "40",
+       "slot": "",
+       "player": "Rogers",
+       "mark": "",
+       "detail": "MID · CHE at MCI (5)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "13",
+       "slot": "",
+       "player": "Rice",
+       "mark": "",
+       "detail": "MID · ARS vs BOU (3)",
+       "value": "3.1 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.1",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "68",
+       "slot": "",
+       "player": "Tavernier",
+       "mark": "",
+       "detail": "MID · BOU at ARS (5)",
+       "value": "4.3 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "4.3",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "379",
+       "slot": "",
+       "player": "Isak",
+       "mark": "VC",
+       "detail": "FWD · LIV vs LEE (3)",
+       "value": "5.7 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.7",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "411",
+       "slot": "",
+       "player": "Haaland",
+       "mark": "C",
+       "detail": "FWD · MCI vs CHE (4)",
+       "value": "12.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "12.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      }
+     ],
+     "bench": [
+      {
+       "player_id": "57",
+       "slot": "",
+       "player": "Petrović",
+       "mark": "",
+       "detail": "GKP · BOU at ARS (5)",
+       "value": "3.5 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-13T14:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.5",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "295",
+       "slot": "",
+       "player": "McBurnie",
+       "mark": "",
+       "detail": "FWD · HUL vs TOT (3)",
+       "value": "3.9 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-14T20:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "3.9",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "101",
+       "slot": "",
+       "player": "Henderson",
+       "mark": "",
+       "detail": "MID · CHE at MCI (5)",
+       "value": "1.6 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T17:30:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "1.6",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      },
+      {
+       "player_id": "87",
+       "slot": "",
+       "player": "Ajer",
+       "mark": "",
+       "detail": "DEF · BRE at FUL (3)",
+       "value": "5.0 xPts",
+       "tone": "neutral",
+       "today": "",
+       "idle": false,
+       "kickoff": "2026-12-12T15:00:00Z",
+       "scoring": "projected",
+       "scored": "",
+       "projection": "5.0",
+       "games_left": 1,
+       "line": [],
+       "as_of": null,
+       "range": null
+      }
+     ],
+     "open_spots": 0,
+     "reserve": [],
+     "starts_left": null
+    },
+    "opponent": null,
+    "actions": [
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:87:399",
+      "title": "Start Ajer over Cherki",
+      "reason": "+3.1 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "87",
+      "replaces": "399",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "87",
+        "name": "Ajer",
+        "position": "DEF",
+        "team": "BRE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "20.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.0",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at FUL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 3.13,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "e87f74b0ad21"
+     },
+     {
+      "kind": "lineup",
+      "urgency": "soon",
+      "key": "start:295:13",
+      "title": "Start McBurnie over Rice",
+      "reason": "+0.7 pts this gameweek.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "295",
+      "replaces": "13",
+      "drop": "",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "13",
+        "name": "Rice",
+        "position": "MID",
+        "team": "ARS",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "12.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs BOU (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 0.74,
+       "unit": "pts",
+       "over": ""
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "f6b2fcde4af3"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:366:399",
+      "title": "Transfer in Wirtz for Cherki",
+      "reason": "+18.0 pts over GW15-18. Free transfer. Costs £0.5m, £0.3m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "366",
+      "replaces": "",
+      "drop": "399",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "366",
+        "name": "Wirtz",
+        "position": "MID",
+        "team": "LIV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "6.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "25.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "7.4",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs LEE (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£8.0m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "399",
+        "name": "Cherki",
+        "position": "MID",
+        "team": "MCI",
+        "held": "starter",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "3.1",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs CHE (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£7.5m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 18.01,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "b145cbc06401"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:183:101",
+      "title": "Transfer in Rudoni for Henderson",
+      "reason": "+14.6 pts over GW15-18. Free transfer. Costs £0.2m, £0.1m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "183",
+      "replaces": "",
+      "drop": "101",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "183",
+        "name": "Rudoni",
+        "position": "MID",
+        "team": "COV",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "21.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs AVL (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.1m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "101",
+        "name": "Henderson",
+        "position": "MID",
+        "team": "CHE",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "1.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "7.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "1.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at MCI (5)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£4.9m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 14.56,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "aa1e7df31c7b"
+     },
+     {
+      "kind": "transfer",
+      "urgency": "soon",
+      "key": "transfer:249:295",
+      "title": "Transfer in Barry for McBurnie",
+      "reason": "+9.6 pts over GW15-18. −4 hit: +5.6 net. Costs £0.1m, £0.0m left.",
+      "when": "GW15 deadline, Sat 12 Dec, 13:30 UTC",
+      "deadline": {
+       "at": "2026-12-12T13:30:00Z",
+       "locks": "GW15 deadline"
+      },
+      "player_id": "249",
+      "replaces": "",
+      "drop": "295",
+      "pickup": null,
+      "claim": null,
+      "win_change": null,
+      "swings": [],
+      "costs": [],
+      "day": null,
+      "evidence": [],
+      "players": [
+       {
+        "side": "in",
+        "player_id": "249",
+        "name": "Barry",
+        "position": "FWD",
+        "team": "EVE",
+        "held": "market",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "5.6",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "24.3",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "at BHA (4)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.7m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       },
+       {
+        "side": "out",
+        "player_id": "295",
+        "name": "McBurnie",
+        "position": "FWD",
+        "team": "HUL",
+        "held": "bench",
+        "figures": [
+         {
+          "label": "Worth",
+          "value": "3.9",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Next 4",
+          "value": "14.7",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Pts/match",
+          "value": "5.8",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Fixture",
+          "value": "vs TOT (3)",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Status",
+          "value": "fit",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         },
+         {
+          "label": "Price",
+          "value": "£5.6m",
+          "tone": "neutral",
+          "url": "",
+          "better": null,
+          "hint": ""
+         }
+        ],
+        "as_of": null
+       }
+      ],
+      "verdict": null,
+      "stale": false,
+      "mark": {
+       "hidden": null,
+       "snoozed_until": null,
+       "resurfaced": false
+      },
+      "gain": {
+       "value": 5.5600000000000005,
+       "unit": "pts",
+       "over": "GW15-18"
+      },
+      "ranges": null,
+      "chance": null,
+      "fingerprint": "7ffbcb61976e"
+     }
+    ],
+    "budget": [
+     {
+      "kind": "transfers",
+      "amount": 2,
+      "limit": null,
+      "hit": 4,
+      "chip": null,
+      "chips": [],
+      "label": "2 FT, next −4",
+      "tone": "neutral"
+     },
+     {
+      "kind": "chips",
+      "amount": 2,
+      "limit": null,
+      "hit": 0,
+      "chip": null,
+      "chips": [
+       "Free Hit",
+       "Bench Boost"
+      ],
+      "label": "Chips: Free Hit, Bench Boost",
+      "tone": "neutral"
+     }
+    ],
+    "fixtures": [],
+    "boosts": {
+     "title": "Chips",
+     "stats": [
+      {
+       "label": "Wildcard",
+       "value": "played GW9 · again from GW20",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Free Hit",
+       "value": "available until GW19",
+       "tone": "good",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Bench Boost",
+       "value": "available until GW19",
+       "tone": "good",
+       "url": "",
+       "better": null,
+       "hint": ""
+      },
+      {
+       "label": "Triple Captain",
+       "value": "played GW3 · again from GW20",
+       "tone": "neutral",
+       "url": "",
+       "better": null,
+       "hint": ""
+      }
+     ],
+     "note": "2 available · this half's expire at the GW19 deadline, Fri 1 Jan, 18:30 UTC",
+     "tab": ""
+    },
+    "window": "Gameweek 15 · deadline Sat 12 Dec, 13:30",
+    "categories": [],
+    "contest": null,
+    "weeks": {
+     "week": 15,
+     "current": 15,
+     "first": 1,
+     "last": 38
+    },
+    "result": null,
+    "bracket": null,
+    "days": null
+   }
+  }
+ ]
+}

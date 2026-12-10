@@ -33,12 +33,13 @@ import * as Forecast from "./Forecast"
 import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, standing } from "./League"
 import * as Outlook from "./Outlook"
 import * as Pregame from "./Pregame"
-import { chipInPlay, chipsLeft, fixturesByClub, plays, players, TRANSFER_HIT } from "./Rules"
+import * as Actions from "./Actions"
+import { bestLineup, chipInPlay, chipsLeft, fixturesByClub, plays, players, purchasePrices, type Roster, sellingPrice, TRANSFER_HIT } from "./Rules"
 import * as Teammates from "./Teammates"
 import * as Views from "./Views"
 import * as Grid from "./Grid"
 import * as Trends from "./Trends"
-import { allowance, browsed, focus, livePoints, numbered, picked, squadOf, tie, tieRoster } from "./Week"
+import { allowance, browsed, focus, livePoints, numbered, picked, squadOf, summary as weekSummary, tie, tieRoster } from "./Week"
 import * as Worth from "./Worth"
 
 /**
@@ -89,7 +90,12 @@ export const market = (catalog: Iterable<Fpl.Player>, value: Worth.Valuation): R
   )
 
 /** The provider for the FPL entry `entryId`, its xP kept in `pregame`. */
-export const make = Effect.fn("PremierLeague.provider")(function* (entryId: number, pregame: ProjectionLog) {
+export const make = Effect.fn("PremierLeague.provider")(function* (
+  entryId: number,
+  pregame: ProjectionLog,
+  /** Your players the manager marked untouchable in a league, by element id: never sold. */
+  untouchable: (leagueId: string) => Effect.Effect<ReadonlyArray<string>> = () => Effect.succeed([]),
+) {
   const client = yield* FplClient
   const run = <A>(effect: Effect.Effect<A, Failure, FplClient>): Effect.Effect<A, Failure> =>
     Effect.provideService(effect, FplClient, client)
@@ -380,7 +386,56 @@ export const make = Effect.fn("PremierLeague.provider")(function* (entryId: numb
       }),
     )
 
-  const core: CompetitionProvider = { listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
+  /**
+   * What the game would pay for each of the squad, by element id: half of any
+   * rise since purchase kept back. Current prices, the optimistic case, where
+   * the transfer history will not load.
+   */
+  const sellingPrices = (mine: Roster) =>
+    Effect.all([client.transfers(entryId), client.chipsPlayed(entryId)]).pipe(
+      Effect.map(([made, played]) => {
+        const bought = purchasePrices(players(mine), made, played)
+        return new Map(players(mine).map((p) => [p.id, sellingPrice(bought.get(p.id)!, p.cost)] as const)) as ReadonlyMap<number, number>
+      }),
+      Effect.catch((error) => Effect.as(Effect.logWarning(`Pricing sales at current prices: ${error.detail}`), new Map<number, number>())),
+    )
+
+  /**
+   * What the gameweek still open is decided on, and the best eleven for it,
+   * never selling an untouchable: the squad last fielded, the worth, fixtures
+   * and allowance for the gameweek whose deadline is next.
+   */
+  const plan = (leagueId: string) =>
+    Effect.gen(function* () {
+      const upcoming = yield* client.upcomingGameweek
+      const mine = yield* squad(entryId)
+      const worth = yield* Worth.gather(upcoming)
+      const [issued, played] = yield* chips
+      const found: Actions.Plan = {
+        roster: mine,
+        value: worth,
+        upcoming,
+        // Keyed to the next deadline, because that is the one an allowance can still be spent against.
+        allowance: yield* allowance(entryId, upcoming.id),
+        selling: yield* sellingPrices(mine),
+        market: market((yield* client.players).values(), worth),
+        chips: issued,
+        played,
+        untouchable: new Set(yield* untouchable(leagueId)),
+      }
+      return [found, bestLineup(players(mine), worth)] as const
+    })
+
+  /** The gameweek in focus: both squads, the fixtures, and what to do before the next deadline. */
+  const summary = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const [found, best] = yield* plan(leagueId)
+        return yield* weekSummary(entryId, leagueId, found.value, best, found.allowance, Actions.build(found, best))
+      }),
+    )
+
+  const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
     ForecastProvider: Option.some<ForecastPort>({ matchupInput }),
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
