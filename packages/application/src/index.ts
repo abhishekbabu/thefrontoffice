@@ -1,4 +1,7 @@
 export * from "./PyRandom"
+export * as Contest from "./Contest"
+export * as Forecasting from "./Forecasting"
+export * as Results from "./Results"
 export * as Capabilities from "./Capabilities"
 export * as Wire from "./Wire"
 export * as Comparing from "./Comparing"

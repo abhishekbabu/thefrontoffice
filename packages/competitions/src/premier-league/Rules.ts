@@ -141,3 +141,98 @@ export const fixturesByClub = (
       }),
     ]),
   )
+
+/** Every legal distribution of eleven players across the four positions. */
+export const formations = (): ReadonlyArray<Readonly<Record<string, number>>> => {
+  const legal: Array<Record<string, number>> = []
+  const [gkMin, gkMax] = Fpl.FORMATION_LIMITS["GKP"]!
+  const [defMin, defMax] = Fpl.FORMATION_LIMITS["DEF"]!
+  const [midMin, midMax] = Fpl.FORMATION_LIMITS["MID"]!
+  const [fwdMin, fwdMax] = Fpl.FORMATION_LIMITS["FWD"]!
+  for (let goalkeepers = gkMin; goalkeepers <= gkMax; goalkeepers++) {
+    for (let defenders = defMin; defenders <= defMax; defenders++) {
+      for (let midfielders = midMin; midfielders <= midMax; midfielders++) {
+        const forwards = Fpl.STARTING_SIZE - goalkeepers - defenders - midfielders
+        if (fwdMin <= forwards && forwards <= fwdMax) legal.push({ GKP: goalkeepers, DEF: defenders, MID: midfielders, FWD: forwards })
+      }
+    }
+  }
+  return legal
+}
+
+/** The outfield positions, in the order a lineup lists them: the order auto-subs look for a place in. */
+export const OUTFIELD: ReadonlyArray<string> = ["DEF", "MID", "FWD"]
+
+type Counts = ReadonlyArray<number>
+
+const shifted = (counts: Counts, at: number, by: number): Counts => counts.map((n, i) => (i === at ? n + by : n))
+
+/** `into[key] += chance`, a dict kept in insertion order as Python's is; a nought adds no key. */
+const add = <V>(into: Map<string, readonly [V, number]>, key: string, value: V, chance: number) => {
+  if (chance === 0) return
+  into.set(key, [value, (into.get(key)?.[1] ?? 0) + chance])
+}
+
+/** The first position in the lineup with a starter who did not play, whose place a `position` can take. */
+const placeFor = (position: string, gone: Counts, lineup: Counts): number | undefined => {
+  for (const [at, outfield] of OUTFIELD.entries()) {
+    if (gone[at]! > 0 && (outfield === position || lineup[at]! - 1 >= Fpl.FORMATION_LIMITS[outfield]![0])) return at
+  }
+  return undefined
+}
+
+type State = readonly [gone: Counts, lineup: Counts]
+
+const stateKey = ([gone, lineup]: State) => `${gone.join()}|${lineup.join()}`
+
+/**
+ * Each bench player's chance of coming on, by the game's auto-sub rules, from
+ * each player's chance of not playing (`substitution_chances`): exact, not
+ * sampled. `starters` and `bench` are (position, chance he does not play)
+ * pairs, the bench in the order the manager set it.
+ */
+export const substitutionChances = (
+  starters: ReadonlyArray<readonly [string, number]>,
+  bench: ReadonlyArray<readonly [string, number]>,
+): Array<number> => {
+  const chances = bench.map(() => 0)
+  let keeperMisses = 1
+  for (const [position, misses] of starters) if (position === "GKP") keeperMisses *= misses
+  const counts = OUTFIELD.map((q) => starters.filter(([p]) => p === q).length)
+  let missing = new Map<string, readonly [Counts, number]>([["0,0,0", [[0, 0, 0], 1]]])
+  for (const [position, misses] of starters) {
+    const at = OUTFIELD.indexOf(position)
+    if (at < 0) continue
+    const spread = new Map<string, readonly [Counts, number]>()
+    for (const [gone, chance] of missing.values()) {
+      add(spread, gone.join(), gone, chance * (1 - misses))
+      const more = shifted(gone, at, 1)
+      add(spread, more.join(), more, chance * misses)
+    }
+    missing = spread
+  }
+  let states = new Map<string, readonly [State, number]>(
+    [...missing.values()].map(([gone, p]) => [stateKey([gone, counts]), [[gone, counts], p]] as const),
+  )
+  for (const [i, [position, misses]] of bench.entries()) {
+    if (position === "GKP") {
+      chances[i] = keeperMisses * (1 - misses)
+      continue
+    }
+    const after = new Map<string, readonly [State, number]>()
+    for (const [state, chance] of states.values()) {
+      const [gone, lineup] = state
+      add(after, stateKey(state), state, chance * misses)
+      const place = placeFor(position, gone, lineup)
+      if (place === undefined) {
+        add(after, stateKey(state), state, chance * (1 - misses))
+        continue
+      }
+      chances[i]! += chance * (1 - misses)
+      const next: State = [shifted(gone, place, -1), shifted(shifted(lineup, place, -1), OUTFIELD.indexOf(position), 1)]
+      add(after, stateKey(next), next, chance * (1 - misses))
+    }
+    states = after
+  }
+  return chances
+}
