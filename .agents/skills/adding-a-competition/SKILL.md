@@ -174,7 +174,7 @@ the verdict model are already shared.
 
 ## Checklist
 
-- [ ] `just check` passes (lint, types, tests, 95% coverage floor)
+- [ ] `just check` passes (lint, types, tests)
 - [ ] No adapter named in `domain/`, `application/` or `adapters/inbound/`
 - [ ] Prompt assertions cover the league rules, not just that a string exists
 - [ ] Out-of-season and unconfigured paths both tested

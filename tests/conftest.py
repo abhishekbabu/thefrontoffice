@@ -11,6 +11,9 @@ from support.settings import isolated_settings
 
 from thefrontoffice.config.settings import AppSettings, settings
 
+# `--shard=i/n`, which CI uses to spread the suite over several machines.
+pytest_plugins = ["support.shard"]
+
 
 @pytest.fixture(autouse=True)
 def _isolate_from_local_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

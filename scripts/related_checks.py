@@ -4,7 +4,7 @@ The pre-commit hooks call this with the staged paths. CI and `just check` /
 `just check-web` still run everything; this keeps a commit to seconds so parallel
 work is not serialised behind the whole suite.
 
-    python  pytest on the tests related to the staged Python files, no coverage
+    python  pytest on the tests related to the staged Python files
     web     oxlint on the staged web files, vitest `related` on them
 
 A Python test is related when it mirrors a staged module

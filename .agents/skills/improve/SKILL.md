@@ -61,7 +61,7 @@ Map the territory before judging it.
   violation is a finding and a *deliberate* exception usually says so in a
   comment. Read `.agents/AGENTS.md` for the skills index too.
 - Read `justfile` (every gate and command), `pyproject.toml` (dependencies,
-  pytest config, coverage floor), `pyrefly.toml`, and `.github/workflows/`.
+  pytest config), `pyrefly.toml`, and `.github/workflows/`.
 - Establish the exact verification commands. They go into every plan:
 
   | Purpose | Command |
@@ -80,7 +80,7 @@ Map the territory before judging it.
 - Check git signal for what is actively moving: `git log --oneline -30`, and
   churn per directory.
 
-Coverage is gated at 95% and the suite is hermetic. If a change would need
+The suite is hermetic. If a change would need
 network or credentials to verify, say so in the plan — the executor cannot run it.
 
 ### Phase 2 — Audit

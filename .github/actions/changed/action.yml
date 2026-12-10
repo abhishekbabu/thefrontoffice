@@ -1,0 +1,32 @@
+name: changed
+description: >-
+  Whether a pull request touched a path the job reads, so the job's own steps can
+  skip without a separate job gating it. Always true outside a pull request, and
+  for a change to CI itself or the justfile. Needs a checkout with fetch-depth 2:
+  a pull request checks out its merge commit, whose first parent is the base.
+inputs:
+  paths:
+    description: An extended regex matched against each changed path.
+    required: true
+outputs:
+  run:
+    description: '"true" when the job should run its steps.'
+    value: ${{ steps.diff.outputs.run }}
+runs:
+  using: composite
+  steps:
+    - id: diff
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        PATHS: ${{ inputs.paths }}
+      run: |
+        if [ "$EVENT" != pull_request ]; then
+          run=true
+        elif git diff --name-only HEAD^1 HEAD | grep -qE "^(\.github/(workflows/ci\.yml|actions/)|justfile$)|$PATHS"; then
+          run=true
+        else
+          run=false
+        fi
+        echo "run=$run" >> "$GITHUB_OUTPUT"
+        echo "Runs its steps: $run"

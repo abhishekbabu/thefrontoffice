@@ -1,11 +1,6 @@
-# 8. The floor is not a target
+# 8. No hollow tests
 
-Coverage is gated at 95%. The number exists to catch whole modules nobody
-tested; it is not a score to maximise, and the difference matters because the
-cheapest way to move it is to write tests that execute code without judging it.
-
-A test that runs a function and asserts it did not raise is coverage-shaped and
-information-free. It goes green on a function that returns the wrong answer,
+A test that runs a function and asserts it did not raise is information-free. It goes green on a function that returns the wrong answer,
 which is worse than a gap: a gap is honest.
 
 ## Reject
@@ -35,12 +30,10 @@ def test_the_headline_comes_from_the_provider_not_the_model() -> None:
 def test_an_unmatched_player_carries_no_line() -> None:
 ```
 
-## Reviewing against the floor
+## Reviewing
 
-When coverage is the only argument for a test, the honest options are to write
-a real assertion, or to leave the line uncovered and say why. If a module is
-genuinely not worth testing — a thin `__main__`, a constants file — it belongs
-in the coverage config, not behind a hollow test.
+When reaching a line is the only argument for a test, write a real assertion or
+leave the line untested. A thin `__main__` or a constants file needs no test.
 
 Flag as **high** severity: a test with no assertion, an assertion that cannot
 fail (`assert x is not None` on a constructor result, `assert True`), and a loop

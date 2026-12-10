@@ -778,9 +778,9 @@ removes the platform caches whole.
 ## Development
 
 ```sh
-just check          # Python: lint, format, types, tests over every core, coverage (what CI runs)
+just check          # Python: lint, format, types, tests over every core (what CI runs)
 just check-web      # front end: lint, types, tests, bundle budget
-just check-server   # TypeScript gateway: oxlint, tsc, vitest with 95% coverage (needs Bun too)
+just check-server   # TypeScript gateway: oxlint, tsc, vitest (needs Bun too)
 just gateway        # the gateway on Bun at :8100: the v2 API (docs at /api/docs) and web/dist
 just test-web-browser   # the built UI in Chromium, and as an iPhone in WebKit; API from fixtures (web/browser/)
 just bump-effect-ui     # pin Effect UI to its newest published snapshot (weekly, by workflow)
@@ -796,8 +796,8 @@ just test-integration   # tests that call the live platforms (need credentials)
 ```
 
 A commit checks only what it stages: ruff and oxlint on those files, pyrefly, and the
-tests related to them without coverage (`scripts/related_checks.py`). The two `check`
-recipes run everything; a PR's CI runs the jobs its paths reach, on Linux, and main runs all of them on every OS.
+tests related to them (`scripts/related_checks.py`). The two `check`
+recipes run everything; a PR's CI runs the jobs its paths reach, on Linux, each suite in parallel slices, and main runs all of them on every OS.
 
 The backend is Python with FastAPI, organised as ports and adapters:
 
