@@ -3,6 +3,9 @@ import {
   type Failure,
   type ForecastPort,
   type OutcomePort,
+  type ProjectionHistoryPort,
+  type Played,
+  type SeasonResultsPort,
   type FreshnessPort,
   type LeagueRef,
   Make,
@@ -35,13 +38,14 @@ import * as Forecast from "./Forecast"
 import { blanks, build, leagueOf, lineup, matches, seasonHeadline, seasonMoves, standing } from "./League"
 import * as Outlook from "./Outlook"
 import * as Pregame from "./Pregame"
+import * as Results from "./Results"
 import * as Actions from "./Actions"
 import { bestLineup, chipInPlay, chipsLeft, fixturesByClub, plays, players, purchasePrices, type Roster, sellingPrice, TRANSFER_HIT } from "./Rules"
 import * as Teammates from "./Teammates"
 import * as Views from "./Views"
 import * as Grid from "./Grid"
 import * as Trends from "./Trends"
-import { allowance, browsed, focus, livePoints, numbered, picked, squadOf, summary as weekSummary, tie, tieRoster } from "./Week"
+import { allowance, browsed, focus, livePoints, numbered, over, picked, squadOf, summary as weekSummary, tie, tieRoster } from "./Week"
 import * as Worth from "./Worth"
 
 /**
@@ -63,14 +67,14 @@ const entryUrl = (entryId: number, gameweek: number) => `https://fantasy.premier
 /** The ports `FPLProvider` implements whose engines the Python app still runs. */
 export const ELSEWHERE: ReadonlySet<PortName> = new Set<PortName>([
   "MovePlanProvider",
-  "SeasonResultsProvider",
   "LeagueRefreshProvider",
-  "ProjectionHistoryProvider",
 ])
 
 /** The ports answered here, each `Some` on every provider `make` builds. */
 export const HERE = [
   "ForecastProvider",
+  "SeasonResultsProvider",
+  "ProjectionHistoryProvider",
   "FreshnessProvider",
   "PlayerSearchProvider",
   "MoveBudgetProvider",
@@ -437,6 +441,72 @@ export const make = Effect.fn("PremierLeague.provider")(function* (
       }),
     )
 
+  /**
+   * Every gameweek finished, each manager's points in it, and your eleven
+   * against the best one; nothing for the overall standing, which is no league to compare within.
+   */
+  const seasonResults = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        if (found === null) {
+          return { mine: String(entryId), names: new Map(), weeks: [], categories: [], lineups: null, unit: "pts", median: false, missed: null } satisfies Played.SeasonResults
+        }
+        return yield* Results.seasonResults(entryId, found)
+      }),
+    )
+
+  /**
+   * Every gameweek over but the first, which has no matches before it to draw a
+   * player from; none outside a head-to-head league, which has no tie to replay.
+   */
+  const playedWeeks = (leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const found = leagueOf(yield* client.entry(entryId), leagueId)
+        const current = yield* client.currentGameweek
+        if (found === null || !found.isH2h || Option.isNone(current)) return []
+        const last = (yield* over(current.value)) ? current.value.id : current.value.id - 1
+        return Array.from({ length: Math.max(0, last - 1) }, (_, i) => i + 2)
+      }),
+    )
+
+  /** Your tie in `week`, rebuilt as it stood at its deadline, with how it ended; none where you had no tie. */
+  const playedMatchups = (leagueId: string, week: number) =>
+    run(
+      Effect.gen(function* () {
+        const found = yield* tie(leagueId, entryId, week)
+        if (found === null) return []
+        const mine = yield* squadOf(entryId, week)
+        const theirs = yield* squadOf(found.opponentEntry, week)
+        const logs = yield* client.playerSummaries(Forecast.everyone(mine, theirs), week)
+        const games = new Map([...logs.values].map(([pid, summary]) => [pid, summary.games] as const))
+        const matchup = Forecast.played(mine, theirs, yield* client.fixtures(week), games, week, seed(leagueId, entryId, week))
+        return [{ week, matchup, mine: found.myPoints, theirs: found.opponentPoints, categories: {}, yours: true }]
+      }),
+    )
+
+  /** Your squad's finished gameweeks beside the xP kept for each, from the match logs read for the squad. */
+  const projectedGames = (_leagueId: string) =>
+    run(
+      Effect.gen(function* () {
+        const mine = players(yield* squad(entryId))
+        const gameweeks = yield* client.gameweeks
+        const finished = gameweeks.filter((g) => g.finished).map((g) => g.id)
+        if (finished.length === 0 || mine.length === 0) return [Pregame.SOURCE, []] as const
+        const logs = (yield* client.playerSummaries(mine.map((p) => p.id), Math.max(...finished))).values
+        const games: Array<Played.ProjectedGame> = []
+        for (const p of mine) {
+          const log = logs.get(p.id)
+          if (log === undefined) continue
+          for (const [week, scored, projected] of yield* Pregame.weekly(pregame, gameweeks, p.id, log.games)) {
+            games.push({ player_id: String(p.id), player: p.name, position: p.position, week, projected, scored })
+          }
+        }
+        return [Pregame.SOURCE, games] as const
+      }),
+    )
+
   /** Each player's FPL points in every gameweek from `week` on that he played in, the one under way included. */
   const scoredSince = (_leagueId: string, playerIds: ReadonlyArray<string>, week: number) =>
     run(
@@ -463,8 +533,10 @@ export const make = Effect.fn("PremierLeague.provider")(function* (
 
   const core: CompetitionProvider = { rosterMove: "transfer", summary, listLeagues, teams, roster, rosterOf, freeAgents, player, schedule }
   const ports = {
-    ForecastProvider: Option.some<ForecastPort>({ matchupInput }),
+    ForecastProvider: Option.some<ForecastPort>({ matchupInput, playedWeeks, playedMatchups }),
     OutcomeProvider: Option.some<OutcomePort>({ scoredSince }),
+    SeasonResultsProvider: Option.some<SeasonResultsPort>({ seasonResults }),
+    ProjectionHistoryProvider: Option.some<ProjectionHistoryPort>({ projectedGames }),
     FreshnessProvider: Option.some<FreshnessPort>({ freshness }),
     PlayerSearchProvider: Option.some<PlayerSearchPort>({ searchPlayers }),
     OutlookProvider: Option.some<OutlookPort>({ weeksAhead }),

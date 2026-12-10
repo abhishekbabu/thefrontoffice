@@ -307,7 +307,7 @@ describe("the week as a manager reads it", () => {
       player: (_league, id) => Effect.succeed(drawer(id, { available: true, dependences: [role()] })),
     },
     ports: {
-      ForecastProvider: Option.map(fields.forecast ?? Option.some(Effect.succeed(Option.some(matchup))), (found) => ({ matchupInput: () => found })),
+      ForecastProvider: Option.map(fields.forecast ?? Option.some(Effect.succeed(Option.some(matchup))), (found) => ({ matchupInput: () => found, playedWeeks: () => Effect.succeed([]), playedMatchups: () => Effect.succeed([]) })),
       MoveBudgetProvider: Option.map(fields.budget ?? Option.none(), (found) => ({ moveBudget: () => found })),
       FreshnessProvider: Option.none(),
       PlayerSearchProvider: Option.none(),
@@ -317,6 +317,8 @@ describe("the week as a manager reads it", () => {
       UsageTrendProvider: Option.none(),
       MoveLogProvider: Option.none(),
       OutcomeProvider: Option.none(),
+      SeasonResultsProvider: Option.none(),
+      ProjectionHistoryProvider: Option.none(),
     },
     elsewhere: new Set(),
     pricesPickups: false,

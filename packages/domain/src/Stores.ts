@@ -1,6 +1,7 @@
 import type { Effect, Option } from "effect"
 import type { Failure } from "./Errors"
-import type { ItemState } from "./Kept"
+import type { ItemState, KeptMarketCall } from "./Kept"
+import type { ReplayedWeek } from "./Played"
 import type { KeptForecast } from "./models/Accuracy"
 import type { ScoutReport } from "./models/Answers"
 import type { LoggedMove } from "./models/Decisions"
@@ -57,8 +58,22 @@ export interface JudgmentStore {
   readonly latest: (scope: string) => Effect.Effect<Option.Option<Judged>>
 }
 
+/** Each league's finished weeks replayed after the fact: `ReplayStore`. */
+export interface ReplayStore {
+  readonly weeks: (scope: string) => Effect.Effect<ReadonlyArray<ReplayedWeek>>
+  readonly save: (scope: string, weeks: ReadonlyArray<ReplayedWeek>) => Effect.Effect<void, Failure>
+}
+
+/** Each league's calls on players' prices, as first made: `MarketCallStore`. */
+export interface MarketCallStore {
+  readonly calls: (scope: string) => Effect.Effect<ReadonlyArray<KeptMarketCall>>
+  readonly save: (scope: string, calls: ReadonlyArray<KeptMarketCall>) => Effect.Effect<void, Failure>
+}
+
 /** Every store an engine here reads or keeps. */
 export interface Stores {
+  readonly replays: ReplayStore
+  readonly markets: MarketCallStore
   readonly items: ItemStateStore
   readonly untouchables: PlayerListStore
   readonly watchlists: PlayerListStore

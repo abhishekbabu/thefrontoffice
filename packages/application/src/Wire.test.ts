@@ -29,6 +29,8 @@ const provider = (budget: Option.Option<Effect.Effect<ReadonlyArray<typeof trans
     MoveLogProvider: Option.none(),
     ForecastProvider: Option.none(),
     OutcomeProvider: Option.none(),
+    SeasonResultsProvider: Option.none(),
+    ProjectionHistoryProvider: Option.none(),
   },
   elsewhere: new Set(),
   pricesPickups,
