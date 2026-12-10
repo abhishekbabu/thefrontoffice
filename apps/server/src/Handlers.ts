@@ -1,21 +1,21 @@
 /**
- * Every v2 endpoint the Python app still answers, each translated to its v1
- * route (the old → new table in the contract's notes): the path and method it
- * moved from, a `me` team as the v1 route for your own, a member PUT/DELETE as
- * the v1 POST with its flag. `relay` then checks the answer against the v2
- * schema. An endpoint ported to TypeScript replaces its line here.
+ * Every v2 endpoint, each translated to its v1 route (the old → new table in
+ * the contract's notes): the path and method it moved from, a `me` team as
+ * the v1 route for your own, a member PUT/DELETE as the v1 POST with its flag.
+ * `relay` then checks the Python app's answer against the v2 schema. An
+ * endpoint ported to TypeScript is `serve`d: answered by the provider for the
+ * entries the port matrix lists, and relayed for every other.
  */
 import { Api, type Competition } from "@fo/api"
-import { PremierLeague } from "@fo/competitions"
-import { NotConfiguredError, UnknownCompetitionError } from "@fo/domain"
-import { FplClient } from "@fo/platforms"
-import { Config, Effect, Option } from "effect"
+import { Wire } from "@fo/application"
+import { Order, UnknownCompetitionError } from "@fo/domain"
+import { Effect, Option } from "effect"
 import { HttpServerResponse, type HttpMethod } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
-import { failure } from "./Failures"
-import { PortMatrix } from "./PortMatrix"
 import { Proxy } from "./Proxy"
+import { flagsOf, Registry } from "./Registry"
 import { Relay } from "./Relay"
+import { Serve, unanswered } from "./Serve"
 import { type V1Request, v1League, v1Path } from "./V1"
 
 type Query = V1Request["query"]
@@ -50,10 +50,21 @@ export const SystemLive = HttpApiBuilder.group(
   "system",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const registry = yield* Registry
+    /** Python's list, each entry answered here flagged by what its provider offers. */
+    const flagged = (answer: ReadonlyArray<Competition> | HttpServerResponse.HttpServerResponse) =>
+      HttpServerResponse.isHttpServerResponse(answer)
+        ? answer
+        : answer.map((competition) =>
+            Option.match(registry.find(competition.competition, competition.platform), {
+              onNone: () => competition,
+              onSome: (entry) => ({ ...competition, ...flagsOf(entry) }),
+            }),
+          )
     return handlers.handleAll({
       health: () => Effect.succeed({ status: "ok" as const }),
       capabilities: (r) => relay(r, get("/api/capabilities")),
-      competitions: (r) => relay(r, get("/api/competitions")),
+      competitions: (r) => relay<ReadonlyArray<Competition>, never>(r, get("/api/competitions")).pipe(Effect.map(flagged)),
       platforms: (r) =>
         relay<ReadonlyArray<Competition>, never>(r, get("/api/competitions")).pipe(
           Effect.flatMap(
@@ -133,9 +144,10 @@ export const LeaguesLive = HttpApiBuilder.group(
   Api,
   "leagues",
   Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
+    const { serve } = yield* Serve
     return handlers.handleAll({
-      list: (r) => relay(r, get(v1Path("api", "competitions", keyOf(r.params), "leagues"))),
+      list: (r) =>
+        serve(r, "leagues.list", (provider) => Option.some(provider.core.listLeagues), get(v1Path("api", "competitions", keyOf(r.params), "leagues"))),
     })
   }),
 )
@@ -166,20 +178,6 @@ export const MarksLive = HttpApiBuilder.group(
   }),
 )
 
-/**
- * The FPL manager whose leagues these are: `FPL_ENTRY_ID`, read per request
- * because the Python app's Settings page can change it while both run.
- */
-const fplEntry = Config.option(Config.Int("FPL_ENTRY_ID")).pipe(
-  Effect.orElseSucceed(() => Option.none<number>()),
-  Effect.flatMap(
-    Option.match({
-      onNone: () => Effect.fail(NotConfiguredError.of("FPL (Fantasy Premier League)", "FPL_ENTRY_ID")),
-      onSome: Effect.succeed,
-    }),
-  ),
-)
-
 /** A team's v1 route: your own has its own, anyone else's sits under `teams/{id}`. */
 const ofTeam = (params: LeagueParams & { readonly team: string }, route: string) =>
   params.team === MINE ? at(params, route) : at(params, "teams", params.team, route)
@@ -188,22 +186,44 @@ export const LeagueLive = HttpApiBuilder.group(
   Api,
   "league",
   Effect.fnUntraced(function* (handlers) {
-    const matrix = yield* PortMatrix
     const { relay } = yield* Relay
-    const fpl = yield* FplClient
+    const { serve } = yield* Serve
+    const registry = yield* Registry
     return handlers.handleAll({
-      freshness: (r) => relay(r, get(at(r.params, "freshness"))),
+      freshness: (r) =>
+        serve(
+          r,
+          "league.freshness",
+          (provider) =>
+            Option.map(provider.ports.FreshnessProvider, (port) =>
+              Effect.map(port.freshness(r.params.league_id), (found) => {
+                // Whether the session renews from the browser here, and syncs from it: the entry's, not the provider's.
+                const entry = Option.getOrUndefined(registry.find(r.params.competition, r.params.platform))
+                return { ...found, renews: entry?.renews ?? false, syncs: entry?.syncs ?? false }
+              }),
+            ),
+          get(at(r.params, "freshness")),
+        ),
       refresh: (r) => relay(r, v1("POST", at(r.params, "refresh"))),
-      teams: (r) =>
-        matrix.serves("teams", keyOf(r.params))
-          ? Effect.flatMap(fplEntry, (entryId) => PremierLeague.teams(entryId, r.params.league_id)).pipe(
-              Effect.provideService(FplClient, fpl),
-              Effect.catch((error) => Effect.succeed(failure(error))),
-            )
-          : relay(r, get(at(r.params, "teams"))),
-      needs: (r) => relay(r, get(at(r.params, "teams", "needs"))),
+      teams: (r) => serve(r, "league.teams", (provider) => Option.some(provider.core.teams(r.params.league_id)), get(at(r.params, "teams"))),
+      needs: (r) => serve(r, "league.needs", unanswered, get(at(r.params, "teams", "needs"))),
       managers: (r) => relay(r, get(at(r.params, "teams", "managers"))),
-      roster: (r) => relay(r, get(ofTeam(r.params, "roster"), r.query)),
+      // Ordered as a page of the wire is. Each card's call on his price is said as the trade window says
+      // (`CallsSaid`) and kept for the accuracy page (`MarketLog.observe`) only where a card carries one: no
+      // competition answered here reads a price call, so both leave the cards as they are.
+      roster: (r) =>
+        serve(
+          r,
+          "league.roster",
+          (provider) =>
+            Option.some(
+              Effect.map(
+                r.params.team === MINE ? provider.core.roster(r.params.league_id) : provider.core.rosterOf(r.params.league_id, r.params.team),
+                (cards) => Order.ordered(Order.playerOrder(r.query), cards),
+              ),
+            ),
+          get(ofTeam(r.params, "roster"), r.query),
+        ),
       outlook: (r) => relay(r, get(ofTeam(r.params, "outlook"))),
     })
   }),
@@ -214,14 +234,22 @@ export const PlayersLive = HttpApiBuilder.group(
   "players",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const { serve } = yield* Serve
     return handlers.handleAll({
-      search: (r) => relay(r, get(at(r.params, "players"), r.query)),
+      search: (r) =>
+        serve(
+          r,
+          "players.search",
+          (provider) => Option.map(provider.ports.PlayerSearchProvider, (port) => port.searchPlayers(r.params.league_id, r.query.search ?? "")),
+          get(at(r.params, "players"), r.query),
+        ),
       compare: (r) => relay(r, get(at(r.params, "compare"), r.query)),
       trends: (r) => relay(r, get(at(r.params, "players", "trends"))),
       detail: (r) => relay(r, get(at(r.params, "players", r.params.player_id))),
-      section: (r) => relay(r, get(at(r.params, "players", r.params.player_id, "tabs", r.params.section))),
+      section: (r) =>
+        serve(r, "players.section", unanswered, get(at(r.params, "players", r.params.player_id, "tabs", r.params.section))),
       shop: (r) =>
-        relay(r, get(at(r.params, "trades", "shop"), { player_id: r.params.player_id, team_id: r.query.team_id })),
+        serve(r, "players.shop", unanswered, get(at(r.params, "trades", "shop"), { player_id: r.params.player_id, team_id: r.query.team_id })),
     })
   }),
 )
@@ -234,13 +262,16 @@ export const WeekLive = HttpApiBuilder.group(
   "week",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const { serve } = yield* Serve
     return handlers.handleAll({
       current: (r) => relay(r, get(at(r.params, "week"))),
       week: (r) => relay(r, get(at(r.params, "weeks", r.params.week))),
       games: (r) => relay(r, get(at(r.params, "weeks", r.params.week, "games"))),
       day: (r) =>
-        relay(
+        serve(
           r,
+          "week.day",
+          unanswered,
           get(at(r.params, "weeks", r.params.week, "day"), {
             day: r.params.day === DEFAULT_DAY ? undefined : r.params.day,
           }),
@@ -255,9 +286,18 @@ export const FreeAgentsLive = HttpApiBuilder.group(
   "freeAgents",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const { serve } = yield* Serve
     return handlers.handleAll({
-      page: (r) => relay(r, get(at(r.params, "free-agents"), r.query)),
-      calls: (r) => relay(r, get(at(r.params, "free-agents", "calls"), r.query)),
+      page: (r) => {
+        const query = Order.playerQuery(r.query)
+        return serve(
+          r,
+          "freeAgents.page",
+          (provider) => (Wire.answers(provider, query) ? Option.some(Wire.page(provider, r.params.league_id, query)) : Option.none()),
+          get(at(r.params, "free-agents"), r.query),
+        )
+      },
+      calls: (r) => serve(r, "freeAgents.calls", unanswered, get(at(r.params, "free-agents", "calls"), r.query)),
       judge: (r) => relay(r, v1("POST", at(r.params, "free-agents", "calls"), undefined, r.payload)),
     })
   }),
@@ -268,11 +308,12 @@ export const SeasonLive = HttpApiBuilder.group(
   "season",
   Effect.fnUntraced(function* (handlers) {
     const { relay } = yield* Relay
+    const { serve } = yield* Serve
     return handlers.handleAll({
       season: (r) => relay(r, get(at(r.params, "season"))),
       profile: (r) => relay(r, get(at(r.params, "season", "profile"))),
       luck: (r) => relay(r, get(at(r.params, "luck"))),
-      race: (r) => relay(r, get(at(r.params, "race"))),
+      race: (r) => serve(r, "season.race", unanswered, get(at(r.params, "race"))),
       accuracy: (r) => relay(r, get(at(r.params, "accuracy"))),
       build: (r) => relay(r, get(at(r.params, "build"))),
       chooseBuild: (r) => relay(r, v1("PUT", at(r.params, "build"), undefined, r.payload)),
@@ -301,14 +342,14 @@ export const TradesLive = HttpApiBuilder.group(
   Api,
   "trades",
   Effect.fnUntraced(function* (handlers) {
-    const { relay } = yield* Relay
+    const { serve } = yield* Serve
     return handlers.handleAll({
-      suggested: (r) => relay(r, get(at(r.params, "trades"))),
-      window: (r) => relay(r, get(at(r.params, "trades", "window"))),
-      made: (r) => relay(r, get(at(r.params, "trades", "log"))),
+      suggested: (r) => serve(r, "trades.suggested", unanswered, get(at(r.params, "trades"))),
+      window: (r) => serve(r, "trades.window", unanswered, get(at(r.params, "trades", "window"))),
+      made: (r) => serve(r, "trades.made", unanswered, get(at(r.params, "trades", "log"))),
       // v1's POST keeps the call for the trade log; its GET is a what-if.
-      evaluateOffer: (r) => relay(r, v1("POST", at(r.params, "trades", "offer"), undefined, r.payload)),
-      counters: (r) => relay(r, get(at(r.params, "trades", "offer", "counters"), r.query)),
+      evaluateOffer: (r) => serve(r, "trades.evaluateOffer", unanswered, v1("POST", at(r.params, "trades", "offer"), undefined, r.payload)),
+      counters: (r) => serve(r, "trades.counters", unanswered, get(at(r.params, "trades", "offer", "counters"), r.query)),
     })
   }),
 )

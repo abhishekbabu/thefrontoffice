@@ -115,6 +115,33 @@ describe("the server's architecture", () => {
     }
   })
 
+  it("names FPL's types only in the Premier League's provider, and the runtime's and registry's wiring", () => {
+    const named = (source: Source) => {
+      const text = readFileSync(join(ROOT, source.path), "utf8")
+      return [...text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+"@fo\/platforms"/g)]
+        .flatMap((found) => (found[1] ?? "").split(","))
+        .map((name) => name.replace(/^\s*type\s+/, "").trim())
+        .filter((name) => /^Fpl/.test(name))
+    }
+    const allowed = [join("premier-league", ""), join("server", "src", "Registry.ts"), join("server", "src", "Main.ts")]
+    for (const source of sources().filter((source) => !isTest(source))) {
+      if (allowed.some((place) => source.path.includes(place))) continue
+      assert.deepStrictEqual(named(source), [], `${source.path} names FPL's types outside the Premier League's provider`)
+    }
+  })
+
+  it("keeps each competition to itself: one reads the shared seams, never another competition", () => {
+    const root = join("packages", "competitions", "src")
+    for (const source of sources().filter((source) => source.path.startsWith(root))) {
+      const [own] = relative(root, source.path).split(/[\\/]/)
+      const reached = source.imports
+        .filter((specifier) => specifier.startsWith("."))
+        .map((specifier) => relative(root, join(ROOT, source.path, "..", specifier)).split(/[\\/]/)[0])
+        .filter((place) => place !== own && place !== "shared" && place !== "support" && place !== "index.ts")
+      assert.deepStrictEqual(reached, [], `${source.path} reaches into another competition`)
+    }
+  })
+
   it("keeps the domain and the application free of any platform API", () => {
     const core = sources().filter(
       (source) => ["@fo/domain", "@fo/application"].includes(source.workspace.manifest.name) && !isTest(source),

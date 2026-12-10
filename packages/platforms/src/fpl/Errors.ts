@@ -1,10 +1,10 @@
 import type { ErrorCode } from "@fo/domain"
 import { Schema } from "effect"
 
-/** A Fantasy Premier League API call failed: `FPLAPIError`. */
+/** A Fantasy Premier League API call failed: `FPLAPIError`, a `PlatformError`. */
 export class FplError extends Schema.TaggedError<FplError>()("FplError", { detail: Schema.String }) {
   get code(): ErrorCode {
-    return "error"
+    return "platform_error"
   }
 }
 
@@ -20,3 +20,6 @@ export class FplUnavailableError extends Schema.TaggedError<FplUnavailableError>
     return `FPL is not responding (${this.reason}). Usually clears in a few minutes.`
   }
 }
+
+/** Either of the game's failures: what every read of it can fail with. */
+export type FplFailure = FplError | FplUnavailableError

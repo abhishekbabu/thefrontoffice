@@ -80,6 +80,17 @@ export const formatPython = (instant: DateTime.DateTime): string => {
   return millis === "000" ? `${seconds}+00:00` : `${seconds}.${millis}000+00:00`
 }
 
+/**
+ * An instant as the wire carries it, as Pydantic's `model_dump(mode="json")`
+ * writes an aware UTC datetime: microseconds where there are any, and `Z`.
+ */
+export const formatWire = (instant: DateTime.DateTime): string => {
+  const iso = DateTime.formatIso(DateTime.toUtc(instant))
+  const [seconds = iso, fraction = "000Z"] = iso.split(".")
+  const millis = fraction.slice(0, 3)
+  return millis === "000" ? `${seconds}Z` : `${seconds}.${millis}000Z`
+}
+
 /** A date as `date.isoformat()` writes it, on the calendar of `zone`: `YYYY-MM-DD`. */
 export const isoDate = (instant: DateTime.DateTime, zone: DateTime.TimeZone = PACIFIC): string =>
   DateTime.formatIsoDate(DateTime.setZone(instant, zone))

@@ -232,6 +232,9 @@ importers:
       '@fo/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@fo/application':
+        specifier: workspace:*
+        version: link:../../packages/application
       '@fo/competitions':
         specifier: workspace:*
         version: link:../../packages/competitions
@@ -244,6 +247,9 @@ importers:
       '@fo/platforms':
         specifier: workspace:*
         version: link:../../packages/platforms
+      '@fo/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       effect:
         specifier: 'catalog:'
         version: 4.1.6

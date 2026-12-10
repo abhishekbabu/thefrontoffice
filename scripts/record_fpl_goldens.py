@@ -1,0 +1,549 @@
+"""Record the Python app's answers to the FPL reads the TypeScript server serves, for it to match.
+
+    uv run python scripts/record_fpl_goldens.py [--source DIR] [--league ID] [--offline]
+
+Copies this machine's FPL cache and kept xP into scratch, asks the Python app
+every FPL read the port matrix can serve (online, so whatever is stale or
+missing is fetched into the copy, never into the real cache), then replaces
+every manager, team, league and entry id with a stand-in, since the
+repository is public: the footballers, fixtures and scores are the game's own
+public data and stay. It then replays the same reads offline, at a frozen
+clock, over the disguised copy, keeps only the rows those reads touched as
+the fixture beside the answers, and checks a replay over that fixture alone
+answers the same. Each set of cases (`SETS`) is a fixture of its own. The
+TypeScript test (`apps/server/src/FplGoldens.test.ts`) reads every fixture at
+the instant recorded here.
+"""
+
+import argparse
+import gc
+import json
+import shutil
+import sqlite3
+import sys
+import tempfile
+import zlib
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import time_machine
+from fastapi.testclient import TestClient
+from recording import offline
+
+from thefrontoffice import bootstrap
+from thefrontoffice.adapters.inbound.web.api import create_app
+from thefrontoffice.config.settings import AppSettings
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURE = ROOT / "apps" / "server" / "src" / "fixtures" / "fpl"
+KEY = "premier-league-fpl"
+V1 = f"/api/competitions/{KEY}"
+V2 = "/api/competitions/premier-league/platforms/fpl"
+MINE = 1001
+LEAGUE = 1
+ABSENT = "999"
+NAMES = ("kestrel XI", "Albion Rovers", "Ötztal FC", "bramble town", "Zebra United", "élan vital")
+XP_PREFIX = "fpl-xp:"
+OVERALL_RANK = 123_456
+"""What the entry's overall rank reads as: a real one would find the entry among eleven million."""
+
+
+class RecordError(Exception):
+    """The cache holds nothing to record from."""
+
+
+@dataclass(frozen=True)
+class Case:
+    """One read as the contract names it (`group.endpoint`), at its v2 path, and the v1 route the Python app answers."""
+
+    endpoint: str
+    v2: str
+    v1: str
+    query: dict[str, Any] = field(default_factory=dict)
+    v1_query: dict[str, Any] | None = None
+    """The v1 route's own query, where it differs from the v2 one."""
+
+
+@dataclass(frozen=True)
+class Where:
+    """What a set of cases is about: the league, a team in it besides yours, and the players in your squad."""
+
+    league: str
+    theirs: str | None
+    players: list[str]
+
+
+def reads(where: Where) -> list[Case]:
+    """The league's, the rosters', the search's and the market's reads, and the ports the game lacks, refused."""
+    league, theirs = where.league, where.theirs
+    l1, l2 = f"{V1}/leagues/{league}", f"{V2}/leagues/{league}"
+    found = [
+        Case("leagues.list", f"{V2}/leagues", f"{V1}/leagues"),
+        Case("league.freshness", f"{l2}/freshness", f"{l1}/freshness"),
+        Case("league.teams", f"{l2}/teams", f"{l1}/teams"),
+        Case("league.teams", f"{V2}/leagues/{ABSENT}/teams", f"{V1}/leagues/{ABSENT}/teams"),
+        Case("league.roster", f"{l2}/teams/me/roster", f"{l1}/roster"),
+        Case("league.roster", f"{l2}/teams/me/roster", f"{l1}/roster", {"sort": "Price", "descending": "false"}),
+        Case("league.roster", f"{l2}/teams/me/roster", f"{l1}/roster", {"sort": "Player"}),
+        Case("league.roster", f"{l2}/teams/abc/roster", f"{l1}/teams/abc/roster"),
+        Case("players.search", f"{l2}/players", f"{l1}/players", {"search": "son"}),
+        Case("players.search", f"{l2}/players", f"{l1}/players", {"search": "a"}),
+        Case("players.search", f"{l2}/players", f"{l1}/players", {"search": "Mbeumo"}),
+        Case("freeAgents.page", f"{l2}/free-agents", f"{l1}/free-agents"),
+        Case("freeAgents.page", f"{l2}/free-agents", f"{l1}/free-agents", {"position": "MID", "limit": "5"}),
+        Case(
+            "freeAgents.page",
+            f"{l2}/free-agents",
+            f"{l1}/free-agents",
+            {"sort": "Price", "descending": "false", "offset": "40", "limit": "10"},
+        ),
+        Case("freeAgents.page", f"{l2}/free-agents", f"{l1}/free-agents", {"club": "ars", "search": "doubt"}),
+        Case("freeAgents.page", f"{l2}/free-agents", f"{l1}/free-agents", {"view": "Trending"}),
+        # What the game has no port for, refused by name.
+        Case("league.needs", f"{l2}/teams/needs", f"{l1}/teams/needs"),
+        Case("season.race", f"{l2}/season/race", f"{l1}/race"),
+        Case("trades.suggested", f"{l2}/trades", f"{l1}/trades"),
+        Case("trades.window", f"{l2}/trades/window", f"{l1}/trades/window"),
+        Case("trades.made", f"{l2}/trades/made", f"{l1}/trades/log"),
+        Case("freeAgents.calls", f"{l2}/free-agents/calls", f"{l1}/free-agents/calls", {"ids": "1"}),
+        Case("week.day", f"{l2}/weeks/1/days/default", f"{l1}/weeks/1/day"),
+        Case("players.section", f"{l2}/players/1/sections/history", f"{l1}/players/1/tabs/history"),
+        Case(
+            "players.shop",
+            f"{l2}/players/1/trades",
+            f"{l1}/trades/shop",
+            {"team_id": "2"},
+            {"player_id": "1", "team_id": "2"},
+        ),
+    ]
+    if theirs is not None:
+        found.append(Case("league.roster", f"{l2}/teams/{theirs}/roster", f"{l1}/teams/{theirs}/roster"))
+        offer = {"team_id": theirs, "giving_ids": "1", "receiving_ids": "2"}
+        found.append(Case("trades.counters", f"{l2}/trades/counters", f"{l1}/trades/offer/counters", offer))
+    return found
+
+
+SETS: dict[str, Callable[[Where], list[Case]]] = {"reads": reads}
+"""Each set of cases by name, recorded to a fixture of its own (`apps/server/src/fixtures/fpl/<name>/`), so a port
+adds its own without re-recording another's."""
+
+
+def cases(where: Where, names: Sequence[str] = tuple(SETS)) -> list[Case]:
+    """Every case of the sets `names`."""
+    return [case for name in names for case in SETS[name](where)]
+
+
+def squad_players(rows: dict[str, Any], entry_id: int) -> list[str]:
+    """The players in the entry's latest picks, by element id: who a drawer is opened on."""
+    prefix = f"picks_{entry_id}_"
+    weeks = sorted((int(key.removeprefix(prefix)) for key in rows if key.startswith(prefix)), reverse=True)
+    picks = (rows[f"{prefix}{weeks[0]}"].get("picks") or []) if weeks else []
+    return [str(pick["element"]) for pick in picks if pick.get("element") is not None]
+
+
+# ── the caches, as rows ────────────────────────────────────────────────
+
+
+def read_rows(directory: Path) -> dict[str, Any]:
+    """Every value a cache directory's database holds, by key, read without opening it to write."""
+    database = directory / "cache.sqlite3"
+    if not database.exists():
+        return {}
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as db:
+        # A database nothing was ever written to has no table at all.
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'entries'").fetchone() is None:
+            return {}
+        rows = db.execute("SELECT key, value FROM entries").fetchall()
+    return {key: json.loads(zlib.decompress(blob)) for key, blob in rows}
+
+
+def copy_cache(source: Path, target: Path) -> None:
+    """A copy of a cache directory's database taken while the app may be writing it, through SQLite's backup."""
+    target.mkdir(parents=True, exist_ok=True)
+    database = source / "cache.sqlite3"
+    if not database.exists():
+        return
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as src, sqlite3.connect(target / "cache.sqlite3") as dst:
+        src.backup(dst)
+
+
+def write_cache(directory: Path, rows: dict[str, Any], now: datetime) -> None:
+    """`rows` as the Python app writes a cache, each stored `now`, folded out of WAL into one file to commit."""
+    shutil.rmtree(directory, ignore_errors=True)
+    directory.mkdir(parents=True)
+    cache, database = bootstrap.cache_of_its_own(directory)
+    for key, value in rows.items():
+        cache.set(key, value, now=now)
+    del cache
+    gc.collect()
+    with sqlite3.connect(database) as db:
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        db.execute("PRAGMA journal_mode=DELETE")
+        db.execute("VACUUM")
+
+
+# ── disguising ────────────────────────────────────────────────────────
+
+
+@dataclass
+class StandIns:
+    """Each real entry and league id in the league, and the stand-in it reads as."""
+
+    entries: dict[int, int]
+    leagues: dict[int, int]
+
+    def name(self, entry: int) -> str:
+        return NAMES[(self.entries[entry] - MINE) % len(NAMES)]
+
+    def manager(self, entry: int) -> str:
+        return f"Manager {self.entries[entry]}"
+
+
+def members(rows: dict[str, Any], entry_id: int, league_id: int) -> tuple[bool, list[int]]:
+    """Whether the league is head-to-head, and its members, from its table."""
+    entry = rows.get(f"entry_{entry_id}") or {}
+    for kind in ("classic", "h2h"):
+        if any(lg.get("id") == league_id for lg in (entry.get("leagues") or {}).get(kind) or []):
+            table = rows.get(f"standings_leagues-{kind}_{league_id}")
+            if table is None:
+                raise RecordError(f"Nothing cached for league {league_id}'s table: open the league in the app first.")
+            results = (table.get("standings") or {}).get("results") or []
+            return kind == "h2h", [int(row["entry"]) for row in results if row.get("entry")]
+    raise RecordError(f"League {league_id} is none of entry {entry_id}'s.")
+
+
+def stand_ins(rows: dict[str, Any], entry_id: int, league_id: int) -> StandIns:
+    """Stand-ins for the entry, everyone in its league, and every league it is in."""
+    _, found = members(rows, entry_id, league_id)
+    others = [entry for entry in found if entry != entry_id]
+    entries = {entry_id: MINE} | {real: MINE + 1 + i for i, real in enumerate(others)}
+    leagues = {league_id: LEAGUE}
+    entry = rows[f"entry_{entry_id}"]
+    for kind in ("classic", "h2h"):
+        for lg in (entry.get("leagues") or {}).get(kind) or []:
+            if lg.get("id") is not None and lg["id"] not in leagues:
+                leagues[lg["id"]] = LEAGUE + len(leagues)
+    return StandIns(entries=entries, leagues=leagues)
+
+
+def _entry(value: dict[str, Any], ids: StandIns, real: int) -> dict[str, Any]:
+    def league(lg: dict[str, Any]) -> dict[str, Any]:
+        # A place in one of the game's own leagues (Overall, a country) would find the entry: only an invitational
+        # league's is kept, which is what a league's standing reads.
+        private = lg.get("league_type") == "x"
+        return {
+            "id": ids.leagues[lg["id"]],
+            "name": "The league" if ids.leagues[lg["id"]] == LEAGUE else f"Another league {ids.leagues[lg['id']]}",
+            "entry_rank": lg.get("entry_rank") if private else 0,
+            "rank_count": lg.get("rank_count") if private else None,
+            "league_type": lg.get("league_type"),
+        }
+
+    leagues = value.get("leagues") or {}
+    return {
+        "id": ids.entries[real],
+        "name": ids.name(real),
+        "player_first_name": "Manager",
+        "player_last_name": str(ids.entries[real]),
+        "summary_overall_points": value.get("summary_overall_points"),
+        "summary_overall_rank": OVERALL_RANK,
+        "current_event": value.get("current_event"),
+        "leagues": {
+            kind: [league(lg) for lg in leagues.get(kind) or [] if lg.get("id") is not None]
+            for kind in ("classic", "h2h")
+        },
+    }
+
+
+def _table(value: dict[str, Any], ids: StandIns) -> dict[str, Any]:
+    kept = ("rank", "total", "matches_played", "matches_won", "matches_drawn", "matches_lost", "points_for")
+    results = (value.get("standings") or {}).get("results") or []
+    return {
+        "standings": {
+            "results": [
+                {
+                    "entry": ids.entries[row["entry"]],
+                    "entry_name": ids.name(row["entry"]),
+                    "player_name": ids.manager(row["entry"]),
+                    **{k: row.get(k) for k in kept},
+                }
+                for row in results
+                if row.get("entry") in ids.entries
+            ]
+        }
+    }
+
+
+def _ties(value: dict[str, Any], ids: StandIns) -> dict[str, Any]:
+    def tie(match: dict[str, Any]) -> dict[str, Any] | None:
+        out: dict[str, Any] = {"event": match.get("event")}
+        for side in ("1", "2"):
+            real = match.get(f"entry_{side}_entry")
+            if real is not None and real not in ids.entries:
+                return None
+            out[f"entry_{side}_entry"] = ids.entries.get(real) if real is not None else None
+            out[f"entry_{side}_name"] = ids.name(real) if real is not None else None
+            out[f"entry_{side}_points"] = match.get(f"entry_{side}_points")
+        return out
+
+    return {"results": [found for match in value.get("results") or [] if (found := tie(match)) is not None]}
+
+
+def _history(value: dict[str, Any]) -> dict[str, Any]:
+    fields = ("event", "points", "event_transfers", "event_transfers_cost")
+    return {
+        "current": [{k: row.get(k) for k in fields} for row in value.get("current") or []],
+        "chips": [{k: chip.get(k) for k in ("name", "event")} for chip in value.get("chips") or []],
+    }
+
+
+def _picks(value: dict[str, Any]) -> dict[str, Any]:
+    """A gameweek's picks without the ranks and totals beside them, which would find the entry."""
+    history = value.get("entry_history") or {}
+    return {
+        "picks": [
+            {k: pick.get(k) for k in ("element", "position", "multiplier", "is_captain", "is_vice_captain")}
+            for pick in value.get("picks") or []
+        ],
+        "entry_history": {
+            k: history.get(k) for k in ("bank", "value", "event_transfers", "event_transfers_cost", "points_on_bench")
+        },
+        "active_chip": value.get("active_chip"),
+        "automatic_subs": [
+            {k: sub.get(k) for k in ("element_in", "element_out")} for sub in value.get("automatic_subs") or []
+        ],
+    }
+
+
+def _transfers(value: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """A manager's transfers without the entry they name."""
+    fields = ("element_in", "element_in_cost", "element_out", "event", "time")
+    return [{k: row.get(k) for k in fields} for row in value or []]
+
+
+def _number_after(key: str, prefix: str) -> list[int]:
+    return [int(part) for part in key.removeprefix(prefix).split("_")]
+
+
+def disguise(rows: dict[str, Any], ids: StandIns) -> dict[str, Any]:
+    """`rows` with every entry and league id a stand-in and every name a made-up one; anything naming an entry or
+    a league outside `ids` is left out, and the game's public data (players, fixtures, scores) kept as it is."""
+    kept: dict[str, Any] = {}
+    for key, value in rows.items():
+        if key == "bootstrap" or key.startswith(("fixtures_", "live_", "results_", "player_summary_")):
+            kept[key] = value
+        elif key.startswith("entry_"):
+            (real,) = _number_after(key, "entry_")
+            if real in ids.entries:
+                kept[f"entry_{ids.entries[real]}"] = _entry(value, ids, real)
+        elif key.startswith("standings_"):
+            kind, _, league = key.removeprefix("standings_").rpartition("_")
+            if int(league) in ids.leagues:
+                kept[f"standings_{kind}_{ids.leagues[int(league)]}"] = _table(value, ids)
+        elif key.startswith("h2h_season_"):
+            (league,) = _number_after(key, "h2h_season_")
+            if league in ids.leagues:
+                kept[f"h2h_season_{ids.leagues[league]}"] = _ties(value, ids)
+        elif key.startswith("h2h_"):
+            league, week = _number_after(key, "h2h_")
+            if league in ids.leagues:
+                kept[f"h2h_{ids.leagues[league]}_{week}"] = _ties(value, ids)
+        elif key.startswith("picks_"):
+            real, week = _number_after(key, "picks_")
+            if real in ids.entries:
+                kept[f"picks_{ids.entries[real]}_{week}"] = _picks(value)
+        elif key.startswith("history_"):
+            (real,) = _number_after(key, "history_")
+            if real in ids.entries:
+                kept[f"history_{ids.entries[real]}"] = _history(value)
+        elif key.startswith("transfers_"):
+            (real,) = _number_after(key, "transfers_")
+            if real in ids.entries:
+                kept[f"transfers_{ids.entries[real]}"] = _transfers(value)
+    return kept
+
+
+# ── replaying the Python app ──────────────────────────────────────────
+
+
+def _settings(fpl: Path, items: Path, scratch: Path, entry_id: int) -> AppSettings:
+    """Settings reading `fpl` and `items`, everything else the wiring keeps in scratch, no model."""
+    return AppSettings(
+        _env_file=None,
+        fpl_entry_id=entry_id,
+        fpl_cache_dir=str(fpl),
+        item_state_dir=str(items),
+        answer_cache_dir=str(scratch / "answers"),
+        yahoo_cache_dir=str(scratch / "yahoo"),
+        sleeper_cache_dir=str(scratch / "sleeper"),
+        espn_cache_dir=str(scratch / "espn"),
+        yahoo_token_file=str(scratch / ".yahoofantasy"),
+        google_api_key=None,
+        groq_api_key=None,
+        openrouter_api_key=None,
+    )
+
+
+@contextmanager
+def unreachable() -> Iterator[None]:
+    """No network, and a request that fails is not tried again: there is nothing to wait for offline."""
+    once = replace(bootstrap._retry(), attempts=1, min_wait=0, max_wait=0)
+    with offline(), patch.object(bootstrap, "_retry", return_value=once):
+        yield
+
+
+@contextmanager
+def reading() -> Iterator[set[str]]:
+    """Every key looked up, in any cache, while inside: the rows a replay needs, and no others."""
+    read: set[str] = set()
+    with tempfile.TemporaryDirectory() as directory:
+        cache_class = type(bootstrap.cache_of_its_own(Path(directory))[0])
+    original: Callable[..., Any] = cache_class.lookup
+
+    def lookup(cache: Any, key: str, ttl: timedelta, now: datetime | None = None) -> Any:
+        read.add(key)
+        return original(cache, key, ttl, now)
+
+    with patch.object(cache_class, "lookup", autospec=True, side_effect=lookup):
+        yield read
+
+
+def answer(settings_: AppSettings, scratch: Path, found: list[Case]) -> list[dict[str, Any]]:
+    """Each case's answer from the Python app under `settings_`: its status and body."""
+    app = create_app(bootstrap.wiring(settings_, env=scratch / ".env"))
+    answers = []
+    with TestClient(app) as client:
+        for case in found:
+            response = client.get(case.v1, params=case.query if case.v1_query is None else case.v1_query)
+            answers.append(
+                {
+                    "endpoint": case.endpoint,
+                    "path": case.v2,
+                    "query": case.query,
+                    "status": response.status_code,
+                    "body": response.json(),
+                }
+            )
+    return answers
+
+
+def record(
+    source: Path,
+    items: Path,
+    entry_id: int,
+    league_id: int | None,
+    out: Path,
+    now: datetime,
+    *,
+    online: bool = True,
+    names: Sequence[str] = tuple(SETS),
+) -> dict[str, dict[str, Any]]:
+    """Warm, disguise and replay every FPL read of the sets `names`, writing each set's fixture caches and answers
+    under `out/<name>/`."""
+    # Windows keeps a file open while the app's connections to it live: whatever is left is removed with the folder later.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch_dir:
+        scratch = Path(scratch_dir)
+        real_fpl, real_items = scratch / "real" / "fpl", scratch / "real" / "items"
+        # As stored, each row at the time it was: whatever has gone stale is read again online, into the copy.
+        copy_cache(source, real_fpl)
+        write_cache(real_items, {k: v for k, v in read_rows(items).items() if k.startswith(XP_PREFIX)}, now)
+        rows = read_rows(real_fpl)
+        entry = rows.get(f"entry_{entry_id}")
+        if entry is None:
+            raise RecordError(f"Nothing cached for entry {entry_id}: open the app's FPL league first, then record.")
+        league_id = league_id or next(
+            (
+                lg["id"]
+                for kind in ("h2h", "classic")
+                for lg in (entry.get("leagues") or {}).get(kind) or []
+                if lg.get("league_type") == "x"
+            ),
+            None,
+        )
+        if league_id is None:
+            raise RecordError(f"Entry {entry_id} is in no private league.")
+        _, found = members(rows, entry_id, league_id)
+        theirs = next((member for member in found if member != entry_id), None)
+        players = squad_players(rows, entry_id)
+        if online:
+            # Into the copy: whatever the cache holds past its TTL is read again, and nothing real is written.
+            real = Where(str(league_id), str(theirs) if theirs else None, players)
+            answer(_settings(real_fpl, real_items, scratch, entry_id), scratch, cases(real, names))
+        ids = stand_ins(read_rows(real_fpl), entry_id, league_id)
+        disguised = scratch / "disguised"
+        write_cache(disguised / "fpl", disguise(read_rows(real_fpl), ids), now)
+        write_cache(disguised / "items", read_rows(real_items), now)
+        where = Where(str(LEAGUE), str(ids.entries[theirs]) if theirs is not None else None, players)
+        goldens: dict[str, dict[str, Any]] = {}
+        for name in names:
+            replayed = SETS[name](where)
+            fixture = out / name
+            with unreachable(), time_machine.travel(now, tick=False), reading() as read:
+                answers = answer(
+                    _settings(disguised / "fpl", disguised / "items", scratch / name / "first", MINE), scratch, replayed
+                )
+            for cache in ("fpl", "items"):
+                write_cache(fixture / cache, {k: v for k, v in read_rows(disguised / cache).items() if k in read}, now)
+            with unreachable(), time_machine.travel(now, tick=False):
+                again = answer(
+                    _settings(fixture / "fpl", fixture / "items", scratch / name / "again", MINE), scratch, replayed
+                )
+            if again != answers:
+                raise RecordError(
+                    f"The {name} fixture alone does not answer as the whole cache did: a read went uncounted."
+                )
+            golden = {"recorded_at": now.isoformat(), "entry_id": MINE, "cases": answers}
+            (fixture / "golden.json").write_text(
+                json.dumps(golden, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+            goldens[name] = golden
+    return goldens
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--league", type=int, help="The league to record; the entry's first private one by default.")
+    parser.add_argument("--offline", action="store_true", help="Record from the cache as it is, fetching nothing.")
+    parser.add_argument("--source", type=Path, default=ROOT, help="The checkout whose .env and caches to read.")
+    parser.add_argument(
+        "--set", action="append", choices=sorted(SETS), help="A set of cases to record; every set by default."
+    )
+    args = parser.parse_args(argv)
+    source = args.source.resolve()
+    real = AppSettings(_env_file=source / ".env")
+    if real.fpl_entry_id is None:
+        print("FPL_ENTRY_ID is not set: there is no entry to record.")
+        return 1
+
+    def within(directory: str) -> Path:
+        return Path(directory) if Path(directory).is_absolute() else source / directory
+
+    # To the millisecond: the TypeScript server's clock holds no finer.
+    instant = datetime.now(UTC)
+    now = instant.replace(microsecond=instant.microsecond // 1000 * 1000)
+    try:
+        goldens = record(
+            within(real.fpl_cache_dir),
+            within(real.item_state_dir),
+            real.fpl_entry_id,
+            args.league,
+            FIXTURE,
+            now,
+            online=not args.offline,
+            names=args.set or tuple(SETS),
+        )
+    except RecordError as e:
+        print(e)
+        return 1
+    for name, golden in goldens.items():
+        print(f"Recorded {len(golden['cases'])} answers to {(FIXTURE / name).relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

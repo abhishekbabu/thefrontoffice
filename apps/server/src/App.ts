@@ -1,5 +1,4 @@
 import { Api } from "@fo/api"
-import { FplClient } from "@fo/platforms"
 import { Config, Effect, FileSystem, Layer, Path } from "effect"
 import { FetchHttpClient, HttpPlatform, HttpRouter, HttpStaticServer } from "effect/http"
 import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
@@ -22,7 +21,9 @@ import {
 import { MiddlewareLive } from "./Middleware"
 import { PortMatrix } from "./PortMatrix"
 import { Proxy, ProxyLive } from "./Proxy"
+import { Registry } from "./Registry"
 import { Relay } from "./Relay"
+import { Serve } from "./Serve"
 import { V1 } from "./V1"
 
 /** The port the gateway listens on: `FO_GATEWAY_PORT`, 8100 by default, so it never takes the Python app's 8000. */
@@ -82,7 +83,8 @@ const HandlersLive = Layer.mergeAll(
  * (`@fo/api`) first, its OpenAPI at `/api/openapi.json` and its reference at
  * `/api/docs`; any other `/api/*` request (the v1 routes the web and saved
  * bookmarks still call) goes to the Python app as it is; anything else is the UI.
- * It needs the FPL cache's database, which is the runtime's to open.
+ * It needs the FPL cache's and the items cache's databases, which are the
+ * runtime's to open.
  */
 export const AppLive = Layer.mergeAll(
   HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
@@ -93,10 +95,9 @@ export const AppLive = Layer.mergeAll(
   ProxyLive,
   StaticLive,
 ).pipe(
-  Layer.provide(PortMatrix.layer),
-  Layer.provide(Proxy.layer),
+  Layer.provide(Serve.layer),
+  Layer.provide([PortMatrix.layer, Proxy.layer, Registry.layer]),
   Layer.provide(Relay.layer),
   Layer.provide(V1.layer),
-  Layer.provide(FplClient.layer),
   Layer.provide(FetchHttpClient.layer),
 )

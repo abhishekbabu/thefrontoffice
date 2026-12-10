@@ -10,10 +10,12 @@
     "@effect/platform-bun": "catalog:",
     "@effect/sql-sqlite-bun": "catalog:",
     "@fo/api": "workspace:*",
+    "@fo/application": "workspace:*",
     "@fo/competitions": "workspace:*",
     "@fo/config": "workspace:*",
     "@fo/domain": "workspace:*",
     "@fo/platforms": "workspace:*",
+    "@fo/storage": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
