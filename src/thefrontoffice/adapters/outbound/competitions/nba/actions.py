@@ -332,7 +332,8 @@ def droppable(roster: Sequence[Player], readings: Mapping[str, Reading], keep: s
     Never a player in an injured slot — dropping him frees no active spot —
     nor one in the better `KEPT` of the roster by value a game for the season (`worth.kept_value`), nor one whose
     role is growing (`settled`): his value a game is still catching up with
-    his minutes, however cold his last few nights. Nor one on a hot run
+    his minutes, however cold his last few nights. Nor one easing back from a long injury (`Reading.ramping`): his
+    value a game reads the minutes limit he returned on. Nor one on a hot run
     (`Reading.hot`): a cold player goes before him. Nor one another item
     already moves, nor one with nothing to read him by: an unknown is not a
     weak player.
@@ -345,7 +346,9 @@ def droppable(roster: Sequence[Player], readings: Mapping[str, Reading], keep: s
     ranked = sorted(active, key=lambda r: -_kept(r))
     kept = {r.player.player_key for r in ranked[: round(len(ranked) * KEPT)]}
     open_to = [
-        r for r in active if r.player.player_key not in kept | keep and r.worth is not None and settled(r) and not r.hot
+        r
+        for r in active
+        if r.player.player_key not in kept | keep and r.worth is not None and settled(r) and not r.ramping and not r.hot
     ]
     return sorted(open_to, key=lambda r: (not _fading(r), _worth(r)))
 
@@ -481,6 +484,21 @@ class Weigh:
         short of it the roster is (`Plan.needs`); his value a game otherwise. Nought for an open spot."""
         return 0.0 if reading is None else _weighed(self.plan.needs, reading, season=True)
 
+    def lasting(self, pickup: Reading) -> float:
+        """What a game of him adds for the rest of the season (`season`), at what is left of it where his role leans
+        on a teammate due back (`Leaning.cut`): a role a teammate's absence handed him is gone once he returns."""
+        found = self.plan.returning.get(pickup.player.player_key)
+        return self.season(pickup) * (found.cut if found is not None else 1.0)
+
+    def outlasts(self, pickup: Reading, drop: Reading | None) -> bool:
+        """Whether a stream of `pickup` may let `drop` go: for the rest of the season (`lasting`) within `MARGIN` of him.
+
+        A stream is let go again within the week, but the player he replaces is gone for good: a week's targeted
+        categories alone would trade a clearly better player for a few games of a lesser one. Within the margin
+        is a coin flip a projection cannot settle, which a week's games may decide.
+        """
+        return drop is None or self.lasting(pickup) >= (1 - MARGIN) * self.season(drop)
+
     def _week(self, reading: Reading) -> float:
         """His whole week at this week's value a game: every game his club has left."""
         return self.game(reading) * reading.games if reading.per_game is not None and reading.games else 0.0
@@ -525,13 +543,15 @@ class Weigh:
 
     def streamer(self, pickup: Reading, drops: Sequence[Reading | None]) -> Swap | None:
         """Him into an open spot, else against the weakest drop a game, then this week, whom he is worth an add
-        over (`worth_an_add`). Never one ruled out: what he would add this week is games he misses."""
+        over (`worth_an_add`) and whom he is not clearly worse than for the rest of the season (`outlasts`). Never
+        one ruled out: what he would add this week is games he misses.
+        """
         if ruled_out(pickup.player.status):
             return None
         for drop in _weakest_first(drops, lambda d: (_game(d), self.cost(d))):
             gain, nights = self.gained(pickup, drop)
             cost = self.cost(drop)
-            if worth_an_add(pickup, drop, gain, cost, self.game):
+            if worth_an_add(pickup, drop, gain, cost, self.game) and self.outlasts(pickup, drop):
                 return self._streamed(pickup, drop, gain - cost, nights)
         return None
 

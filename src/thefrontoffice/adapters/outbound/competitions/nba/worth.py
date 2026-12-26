@@ -470,6 +470,9 @@ FRAGILE_SPELLS = 2
 One is an injury; two in six weeks is a body that keeps going: of the 119 players a Yahoo league's week read on
 24 Nov 2026, 7 had two or more — Alex Caruso's 28 Oct–2 Nov and 20–23 Nov among them, 12 of 18 played."""
 
+RAMP_GAMES = 10
+"""Games after a long absence a club usually takes to lift a minutes limit: about three weeks."""
+
 
 SEASON_SETTLING = 10
 """The games a streak is weighed against for the rest of the season (`competitions.worth.settled`): his usual
@@ -738,6 +741,14 @@ class Reading:
         """Whether he has gone missing `FRAGILE_SPELLS` times or more in the window: his season's games are then
         counted at the share he has played (`kept_value`)."""
         return self.availability is not None and len(self.availability.spells) >= FRAGILE_SPELLS
+
+    @property
+    def ramping(self) -> bool:
+        """Whether he is easing back from an injury that kept him out `form.LONG_ABSENCE` games or more, within
+        `RAMP_GAMES` of his return: his minutes, and so his value a game, read the limit he returned on, not the role
+        he will play once it lifts."""
+        found = self.availability
+        return bool(self.injury) and found is not None and found.returning is not None and found.returning <= RAMP_GAMES
 
     @property
     def held(self) -> Line | None:

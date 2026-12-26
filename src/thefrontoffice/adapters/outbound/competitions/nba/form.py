@@ -131,6 +131,10 @@ first game he missed. Standing alone, a short night is as often a blowout or a b
 ABSENCE_GAMES = 2
 """Games in a row he must miss for an absence to count on its own: one is as often a rest night as a knock."""
 
+LONG_ABSENCE = 8
+"""Games in a row he must miss for his return to be a ramp: about three weeks out, after which a club eases a player
+back on limited minutes. Missed from the window's start, before his first game in it, counts too."""
+
 
 @dataclass(frozen=True)
 class Availability:
@@ -145,6 +149,10 @@ class Availability:
     rested: int = 0
     """The games he missed that were nights off, not absences."""
 
+    returning: int | None = None
+    """The games he has played since his last absence of `LONG_ABSENCE` games or more, his return among them; None
+    without one in the window."""
+
     @property
     def share(self) -> float:
         return self.played / self.scheduled if self.scheduled else 1.0
@@ -158,7 +166,8 @@ back-to-back. Which evidence says so — a report's words, a status kept — is 
 def availability(scores: BoxScores, name: str, rest: Rest | None = None) -> Availability | None:
     """His games against his club's over the window, and each absence in it; None where he cannot be placed or has
     played none of it. A game `rest` calls a night off is neither a game he played nor one he missed: it leaves the
-    count and breaks no run, so a rested second night of a back-to-back is no absence."""
+    count and breaks no run, so a rested second night of a back-to-back is no absence. A return from a long absence
+    (`LONG_ABSENCE`) counts the games he has played since (`Availability.returning`)."""
     player_id = scores.index.lookup(name)
     games = scores.logs.get(player_id, ()) if player_id else ()
     if not games:
@@ -173,6 +182,8 @@ def availability(scores: BoxScores, name: str, rest: Rest | None = None) -> Avai
     run: list[date] = []
     left = False
     rested = 0
+    before = len({g.date for logs in scores.logs.values() for g in logs if g.team == club and g.date < first})
+    back = first if before >= LONG_ABSENCE and min(g.date for g in games) == first else None
     for label in [*dates, ""]:
         game = mine.get(label) if label else None
         if label and game is None:
@@ -186,9 +197,14 @@ def availability(scores: BoxScores, name: str, rest: Rest | None = None) -> Avai
             continue
         if run and (len(run) >= ABSENCE_GAMES or left):
             spells.append((run[0], run[-1]))
+        if game is not None and len(run) >= LONG_ABSENCE:
+            back = label
         run = []
         left = game is not None and game.minutes < EXIT_SHARE * usual
-    return Availability(played=len(mine), scheduled=len(dates) - rested, spells=tuple(spells), rested=rested)
+    returning = None if back is None else sum(1 for label in mine if label >= back)
+    return Availability(
+        played=len(mine), scheduled=len(dates) - rested, spells=tuple(spells), rested=rested, returning=returning
+    )
 
 
 class FormSource(Protocol):
