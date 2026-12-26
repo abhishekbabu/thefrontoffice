@@ -1,7 +1,7 @@
 """A fresh Yahoo session cookie, taken from the person's browser instead of copied out of DevTools.
 
-The browser holds every cookie it has; only those a request to the frontend
-host the session reader fetches from would carry are kept, joined into one
+The browser is asked for the cookies a request to the frontend the session
+reader fetches from would carry; those still live there are kept, joined into one
 Cookie header, and saved with `YAHOO_SOURCE=session` through the settings
 writer, which reloads the settings in place. Nothing here logs or returns a
 value: what comes back is how many cookies were kept, and whether they changed.
@@ -30,7 +30,7 @@ COOKIE, SOURCE = "YAHOO_SESSION_COOKIE", "YAHOO_SOURCE"
 class CookieSource(Protocol):
     """The person's browser, as far as its cookies go."""
 
-    def cookies(self) -> list[BrowserCookie]: ...
+    def cookies(self, url: str) -> list[BrowserCookie]: ...
 
 
 class SettingsWriter(Protocol):
@@ -68,7 +68,7 @@ class YahooSessionRenewal:
             ArdiaError: it answered with anything but its cookies.
             YahooSessionExpiredError: it holds no cookie a request to Yahoo would carry — signed out.
         """
-        header, count = cookie_header(self._browser.cookies(), host=HOST, path=PATH, now=self._clock())
+        header, count = cookie_header(self._browser.cookies(paths.FRONTEND), host=HOST, path=PATH, now=self._clock())
         if not count:
             logger.warning("The browser holds no Yahoo session")
             raise YahooSessionExpiredError("No Yahoo session in your browser — sign in to Yahoo Fantasy there.")

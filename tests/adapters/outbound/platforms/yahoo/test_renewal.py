@@ -11,6 +11,7 @@ from support.settings import isolated_settings
 from thefrontoffice.adapters.outbound import platforms
 from thefrontoffice.adapters.outbound.platforms.ardia.errors import ArdiaUnavailableError
 from thefrontoffice.adapters.outbound.platforms.cookies import BrowserCookie
+from thefrontoffice.adapters.outbound.platforms.yahoo import paths
 from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooSessionExpiredError
 from thefrontoffice.adapters.outbound.platforms.yahoo.renewal import YahooSessionRenewal
 from thefrontoffice.config.env_file import EnvFile
@@ -27,8 +28,10 @@ class FakeBrowser:
     def __init__(self, *cookies: BrowserCookie, error: Exception | None = None) -> None:
         self._cookies = list(cookies)
         self._error = error
+        self.asked: list[str] = []
 
-    def cookies(self) -> list[BrowserCookie]:
+    def cookies(self, url: str) -> list[BrowserCookie]:
+        self.asked.append(url)
         if self._error is not None:
             raise self._error
         return self._cookies
@@ -50,6 +53,15 @@ def test_saves_the_yahoo_cookies_and_reads_by_session_from_then_on(tmp_path: Pat
     assert env.read_values() == {"YAHOO_SESSION_COOKIE": f"A={SECRET}; B={SECRET}", "YAHOO_SOURCE": "session"}
     assert env.settings.yahoo_session_cookie == f"A={SECRET}; B={SECRET}"
     assert env.settings.yahoo_source == "session"
+
+
+def test_asks_the_browser_only_for_what_the_session_reader_would_send(tmp_path: Path) -> None:
+    browser = FakeBrowser(cookie("A"))
+    renew, _ = renewal(tmp_path, browser)
+
+    renew.renew()
+
+    assert browser.asked == [paths.FRONTEND]
 
 
 def test_the_same_cookies_again_are_unchanged(tmp_path: Path) -> None:

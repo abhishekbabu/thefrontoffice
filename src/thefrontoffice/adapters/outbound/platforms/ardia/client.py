@@ -1,7 +1,9 @@
 """The person's Ardia browser, read through its command line.
 
-`ardia browse cdp Storage.getCookies --target browser` hands over every cookie
-the browser holds, with no tab needed. Its stdout holds those values, so it is
+A script opens a blank background tab, asks it for the cookies a request to one
+URL would carry (`Network.getCookies`), and closes it. Ardia refuses the
+browser-wide read (`Storage.getCookies --target browser`), which would reach
+every profile, private ones included. Its stdout holds cookie values, so it is
 parsed and never logged; only exit statuses are.
 """
 
@@ -20,8 +22,20 @@ logger = logging.getLogger(__name__)
 
 PROGRAM = ("ardia",)
 
-COOKIES = ("browse", "cdp", "Storage.getCookies", "--target", "browser", "--json", "--no-content-boundaries")
-"""Every cookie the browser holds, as JSON."""
+SCRIPT = ("browse", "script", "--close", "--json", "--no-content-boundaries", "-e")
+"""A script run in Ardia, its reply as JSON, and every tab it opened closed."""
+
+COOKIES_FOR = (
+    "return await withTab('about:blank', async p => "
+    "({{cookies: (await p.cdp('Network.getCookies', {{urls: [{url}]}})).cookies}}))"
+)
+"""The script reading the cookies a request to `url` would carry, from a blank tab that loads nothing."""
+
+
+def cookies_args(url: str) -> tuple[str, ...]:
+    """The `ardia` arguments that read the cookies a request to `url` would carry."""
+    return (*SCRIPT, COOKIES_FOR.format(url=json.dumps(url)))
+
 
 UNREACHABLE = 2
 """Ardia's exit status when it is not running or closed the connection."""
@@ -39,7 +53,7 @@ class _Cookies(_Strict):
 
 
 class _Data(_Strict):
-    result: _Cookies
+    value: _Cookies
 
 
 class _Reply(_Strict):
@@ -59,14 +73,14 @@ class ArdiaClient:
         self._program = tuple(program)
         self._timeout = timeout
 
-    def cookies(self) -> list[BrowserCookie]:
-        """Every cookie the browser holds.
+    def cookies(self, url: str) -> list[BrowserCookie]:
+        """The cookies a request to `url` would carry, from the person's browser.
 
         Raises:
             ArdiaUnavailableError: Ardia is not running, not installed, or did not answer in time.
             ArdiaError: it answered with anything but the cookies.
         """
-        status, out = self._run(COOKIES)
+        status, out = self._run(cookies_args(url))
         if status == UNREACHABLE:
             logger.warning("Ardia could not be reached")
             raise ArdiaUnavailableError("Ardia isn't running. Open it, then try again.")
@@ -82,7 +96,7 @@ class ArdiaClient:
         if not reply.success or reply.data is None:
             logger.warning("Ardia reported a failed cookie read")
             raise ArdiaError("Ardia couldn't read the browser's cookies.")
-        return reply.data.result.cookies
+        return reply.data.value.cookies
 
     def _run(self, args: Sequence[str]) -> tuple[int, str]:
         try:

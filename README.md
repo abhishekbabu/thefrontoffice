@@ -649,7 +649,8 @@ server last fetched with that cookie.
 When Yahoo refuses it (you signed out, or the session timed out), the server
 takes a fresh one from Ardia once and asks again; failing that, NBA pages say
 "Yahoo session expired" with **Refresh from Ardia** (or, without Ardia, send you
-to Settings to paste a fresh cookie), and it works again at once.
+to Settings to paste a fresh cookie), and it works again at once — even when
+signing back in left the same cookie.
 
 - **What it does.** The server GETs the same paths the browser sync plans from
   `https://pub-api-ro.fantasysports.yahoo.com/fantasy/v2/` with your cookie and
