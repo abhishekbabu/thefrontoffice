@@ -470,6 +470,30 @@ def test_a_player_whose_minutes_are_growing_is_never_the_drop() -> None:
     assert item.drop == "Weak"
 
 
+def test_a_player_easing_back_from_a_long_injury_is_never_the_drop() -> None:
+    """His minutes limit makes him read weakest a game; the role it hides is the one you would lose."""
+    roster, readings = _team()
+    readings["Weaker"] = replace(
+        readings["Weaker"],
+        injury="Knee",
+        availability=Availability(played=5, scheduled=20, spells=(), returning=5),
+    )
+
+    assert [r.player.name for r in droppable(roster, readings, set())] == ["Weak"]
+
+
+def test_a_stream_never_lets_go_a_clearly_better_player_for_the_season() -> None:
+    """Weaker is weakest this week but 30 a game for the season, past a fifth over 22: the stream goes over Weak."""
+    roster, readings = _team()
+    readings["Weaker"] = replace(readings["Weaker"], season_value=30.0)
+    pickup = _player("Pickup", position="SF")
+    readings |= _readings((pickup, 22.0, 4))
+
+    [item] = streams(roster, [pickup], readings, adds_left=2, by_points=True, named=set())
+
+    assert item.drop == "Weak"
+
+
 COLD = Streak(hot=False, games=5, recent=8.0, usual=20.0, line={}, ahead={})
 HOT = Streak(hot=True, games=5, recent=32.0, usual=20.0, line={}, ahead={})
 
@@ -695,6 +719,21 @@ def test_a_pickup_whose_role_leans_on_a_teammate_due_back_is_never_a_keeper() ->
 
     assert item.pickup == "streamer"
     assert "Duren" in item.reason
+
+
+def test_a_stream_whose_role_leans_on_a_teammate_due_back_is_weighed_for_the_season_at_the_cut() -> None:
+    """Reed's 30 a game is Duren's absence: 15 once he is back, clearly short of the 20 Weak is worth for the season."""
+    roster, readings = _team()
+    readings["Weak"] = replace(readings["Weak"], season_value=20.0)
+    readings["Weaker"] = replace(readings["Weaker"], season_value=20.0)
+    reed = _player("Reed", position="PF,C", team="DET")
+    readings |= _readings((reed, 30.0, 4))
+
+    assert (
+        streams(roster, [reed], readings, 2, True, set(), plan=Plan(week=DETROIT, returning={"Reed": _duren(TUE)}))
+        == []
+    )
+    assert streams(roster, [reed], readings, 2, True, set(), plan=Plan(week=DETROIT))
 
 
 def test_only_the_nights_a_slot_is_open_count_toward_a_pickups_week() -> None:

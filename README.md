@@ -214,7 +214,8 @@ on your machine against NFL on [Sleeper](https://sleeper.com), the
   game has kicked off. Every add is a Streamer or a Keeper, its reason first: a
   keeper's role is his own, not an injured starter's due back within three weeks, and
   his value a game over the weeks left (in the playoffs, a week through the last you are alive for) holds against
-  the drop, named. A move the forecast prices at −1% to win or worse is never listed, nor AGREEd by the judge (which
+  the drop, named; a streamer never lets go a player over a fifth better for the season (an injured starter's
+  return cutting a fill-in's), and nobody easing back from a long injury is a drop. A move the forecast prices at −1% to win or worse is never listed, nor AGREEd by the judge (which
   reads each item's odds); a keeper add it would start becomes "Add X, keep starting Y" for later. An NFL form call
   needs 3 games under a new quarterback, its form share shrinks with fewer than 4 games and halves where his role
   held. Each Free

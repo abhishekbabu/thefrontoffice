@@ -14,6 +14,7 @@ from support.nba import FakeSleeperNBA
 
 from thefrontoffice.adapters.outbound.competitions.names import NameIndex
 from thefrontoffice.adapters.outbound.competitions.nba.form import (
+    LONG_ABSENCE,
     MIN_FORM_GAMES,
     RECENT_GAMES,
     ROLE_GAMES,
@@ -322,6 +323,34 @@ def test_an_absence_is_two_games_in_a_row_or_one_straight_after_a_game_he_left()
     assert found is not None
     assert (found.played, found.scheduled, found.share) == (5, 10, 0.5)
     assert [(a.day, b.day) for a, b in found.spells] == [(3, 3), (7, 9)]
+
+
+def _club(team: str, days: list[str]) -> list[NBAGameLog]:
+    return _minutes("p2", team, dict.fromkeys(days, 30.0))
+
+
+def test_a_return_from_a_long_absence_counts_the_games_since_and_a_short_one_none() -> None:
+    days = [f"2026-11-{d:02d}" for d in range(1, 21)]
+    back = {days[0]: 30.0, days[1]: 30.0, **dict.fromkeys(days[2 + LONG_ABSENCE :], 18.0)}
+    short = {days[0]: 30.0, **dict.fromkeys(days[LONG_ABSENCE:], 30.0)}  # LONG_ABSENCE - 1 missed
+
+    found = availability(_scores(p1=_minutes("p1", "OKC", back), p2=_club("OKC", days)), "Nikola Jokic")
+    brief = availability(_scores(p1=_minutes("p1", "OKC", short), p2=_club("OKC", days)), "Nikola Jokic")
+
+    assert found is not None and found.returning == len(days) - 2 - LONG_ABSENCE
+    assert brief is not None and brief.returning is None
+
+
+def test_out_from_the_windows_start_is_a_long_absence_but_a_trade_is_not() -> None:
+    """Hurt before the window began, his first game in it is his return; one traded mid-window played for another."""
+    days = [f"2026-11-{d:02d}" for d in range(1, 21)]
+    late = dict.fromkeys(days[LONG_ABSENCE:], 17.0)
+    hurt = availability(_scores(p1=_minutes("p1", "UTA", late), p2=_club("UTA", days)), "Nikola Jokic")
+    before = _minutes("p1", "MEM", dict.fromkeys(days[: LONG_ABSENCE - 1], 30.0))
+    traded = availability(_scores(p1=[*_minutes("p1", "UTA", late), *before], p2=_club("UTA", days)), "Nikola Jokic")
+
+    assert hurt is not None and hurt.returning == len(days) - LONG_ABSENCE
+    assert traded is not None and traded.returning is None
 
 
 def test_availability_needs_a_player_it_can_place_with_games() -> None:

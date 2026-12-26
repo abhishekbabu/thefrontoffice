@@ -2847,7 +2847,7 @@ def test_box_scores_that_will_not_load_weigh_pickups_without_teammates() -> None
     assert (item.player_id, item.pickup) == ("reed", "keeper")
 
 
-def _thybulle_week(back: timedelta | None) -> Action:
+def _thybulle_week(back: timedelta | None) -> list[Action]:
     """The Thybulle case: five games beside Reaves and five without, enough for a split rather than a `Returning`
     flag, and fourteen points without him against six beside him; Reaves out
     until `back` from today, or simply missing from the box scores, with no return dated, where None."""
@@ -2864,22 +2864,21 @@ def _thybulle_week(back: timedelta | None) -> Action:
     thybulle = make_player("Matisse Thybulle", "SG,SF", "DET", key="thybulle")
     yahoo = FakeYahoo(roster=[STARTER, BENCHED, SPARE], available=[thybulle], weights=WEIGHTS)
     actions = nba_provider(yahoo, nba=nba, espn=espn, league=POINTS_LEAGUE).summary("").actions or []
-    [item] = [a for a in actions if a.kind == "waiver"]
-    assert item.player_id == "thybulle"
-    return item
+    return [a for a in actions if a.kind == "waiver"]
 
 
 @pytest.mark.parametrize("back", [None, timedelta(days=30)], ids=["no return dated", "back past three weeks"])
 def test_a_pickup_whose_role_is_his_own_and_whose_value_holds_is_a_keeper(back: timedelta | None) -> None:
-    assert _thybulle_week(back).pickup == "keeper"
+    [item] = _thybulle_week(back)
+
+    assert (item.player_id, item.pickup) == ("thybulle", "keeper")
 
 
 @pytest.mark.parametrize("days", [3, 20])
-def test_a_keeper_on_value_whose_role_is_a_starters_back_within_three_weeks_is_a_streamer(days: int) -> None:
-    item = _thybulle_week(timedelta(days=days))
-
-    assert item.pickup == "streamer"
-    assert "Reaves" in item.reason
+def test_a_pickup_whose_role_is_a_starters_back_within_three_weeks_lets_nobody_better_go(days: int) -> None:
+    """Six points a game beside Reaves, back within three weeks: never a keeper, and not worth losing Spare's twenty
+    for the rest of the season to stream."""
+    assert _thybulle_week(timedelta(days=days)) == []
 
 
 @pytest.mark.parametrize(("line", "pickup"), [(10, "streamer"), (24, "keeper")])

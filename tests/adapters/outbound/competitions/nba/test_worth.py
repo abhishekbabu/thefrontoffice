@@ -21,6 +21,7 @@ from thefrontoffice.adapters.outbound.competitions.nba.worth import (
     FRAGILE_SPELLS,
     HOT_MINUTES,
     MINUTES,
+    RAMP_GAMES,
     ROLE,
     TARGET_FLOOR,
     UNNEEDED,
@@ -645,6 +646,18 @@ def test_a_player_who_keeps_going_missing_counts_the_games_he_has_played_for_the
     assert kept_value(replace(reading, availability=_away(12, 18, FRAGILE_SPELLS))) == pytest.approx(10.0 * 12 / 18)
     assert kept_value(replace(reading, availability=_away(12, 18, FRAGILE_SPELLS - 1))) == pytest.approx(10.0)
     assert counted(reading) == 1.0
+
+
+def test_a_player_easing_back_from_a_long_injury_is_ramping_until_his_limit_would_lift() -> None:
+    reading = Reading(player=make_player("A"), line={}, per_game=10.0, games=3, injury="Knee")
+
+    def back(games: int | None) -> Reading:
+        return replace(reading, availability=Availability(played=games or 0, scheduled=20, spells=(), returning=games))
+
+    assert back(1).ramping and back(RAMP_GAMES).ramping
+    assert not back(RAMP_GAMES + 1).ramping
+    assert not back(None).ramping
+    assert not replace(back(1), injury="").ramping, "a call-up's first games are no return from injury"
 
 
 def test_the_edges_are_the_categories_one_line_leads_another_in_by_a_real_margin() -> None:
