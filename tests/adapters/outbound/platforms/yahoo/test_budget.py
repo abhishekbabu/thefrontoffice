@@ -401,3 +401,22 @@ def test_a_request_turned_down_for_good_counts_against_nothing() -> None:
             budgeted.make_request("teams", "466.l.1")
 
     assert len(context.requests) == STRIKES + 1
+
+
+def test_a_reset_lets_the_next_request_through_a_refused_sessions_pause() -> None:
+    breaker = Breaker(clock=Clock())
+    breaker.refused()
+
+    breaker.reset()
+
+    breaker.check()
+
+
+def test_a_reset_wipes_the_count_so_one_failure_does_not_reopen_it() -> None:
+    breaker = Breaker(clock=Clock())
+    breaker.refused()
+
+    breaker.reset()
+    breaker.failed()
+
+    breaker.check()

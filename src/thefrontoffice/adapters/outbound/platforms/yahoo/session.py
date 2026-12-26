@@ -38,7 +38,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.errors import YahooSession
 from thefrontoffice.adapters.outbound.platforms.yahoo.paths import YahooRead
 from thefrontoffice.adapters.outbound.platforms.yahoo.types import YahooLeague
 from thefrontoffice.domain.errors import FrontOfficeError
-from thefrontoffice.domain.models import SessionStatus
+from thefrontoffice.domain.models import RenewedSession, SessionStatus
 from thefrontoffice.domain.ports import SessionRenewal
 
 logger = logging.getLogger(__name__)
@@ -225,6 +225,41 @@ class Renewals:
                 return None
             logger.info(f"Renewed the Yahoo session from the browser ({renewed.cookies} cookies); trying again once")
             return fresh
+
+
+class RequestedRenewal:
+    """A renewal the person asked for: it saves the browser's session, then lets the next read try it.
+
+    A refusal is remembered for its cookie — on disk, and as a pause in the
+    process — so that cookie is not sent again. Signing back in can leave the
+    browser holding that same cookie, which Yahoo accepts again, so once the
+    person renews, the refusal is forgotten even when the cookie is unchanged.
+    The renewal a read makes on its own after a refusal stays the bare one: it
+    must not send Yahoo again a cookie Yahoo just refused.
+    """
+
+    def __init__(self, renewal: SessionRenewal, *, cache: DiskCache, unpause: Callable[[], None]) -> None:
+        """
+        Args:
+            unpause: closes the pause a refusal opened for the cookie now set.
+        """
+        self._renewal = renewal
+        self._cache = cache
+        self._unpause = unpause
+
+    def renew(self) -> RenewedSession:
+        """As the wrapped renewal saves the browser's session; a refusal remembered is forgotten only once it has.
+
+        Raises:
+            PlatformUnavailableError: the browser could not be read.
+            SessionExpiredError: the browser is not signed in to Yahoo.
+        """
+        renewed = self._renewal.renew()
+        forgotten = self._cache.forget(lambda key: key == STATE)
+        self._unpause()
+        if forgotten:
+            logger.info("Forgot Yahoo's last refusal: the next read tries the renewed session")
+        return renewed
 
 
 class RenewingContext:

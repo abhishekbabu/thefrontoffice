@@ -31,6 +31,7 @@ from thefrontoffice.adapters.outbound.platforms.yahoo.session import (
     SITE,
     Renewals,
     RenewingContext,
+    RequestedRenewal,
     SessionResponses,
     SessionState,
     YahooSession,
@@ -377,3 +378,53 @@ def test_renewing_logs_no_cookie(tmp_path: Path) -> None:
     assert logs.text
     for secret in ("secret-session-value", "tokenvalue", "fresh-session-value", "freshtoken"):
         assert secret not in logs.text
+
+
+# ── a renewal the person asked for ──────────────────────────────────────
+
+
+def _refused(tmp_path: Path) -> tuple[SessionState, DiskCache]:
+    reader, state, cache = _reader(tmp_path, FakeFrontend(statuses={"/teams": 401}))
+    with pytest.raises(YahooSessionExpiredError):
+        YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
+    return state, cache
+
+
+def test_a_requested_renewal_forgets_the_refusal_though_the_browser_holds_the_same_cookie(tmp_path: Path) -> None:
+    """Signing back in can leave the same cookie accepted again: only the person renewing can say so."""
+    state, cache = _refused(tmp_path)
+    unpaused: list[bool] = []
+
+    renewed = RequestedRenewal(
+        FakeRenewal(current=COOKIE, fresh=COOKIE), cache=cache, unpause=lambda: unpaused.append(True)
+    ).renew()
+
+    assert not renewed.changed
+    assert not state.status().expired
+    state.ensure_accepted()
+    assert unpaused == [True]
+
+
+def test_a_requested_renewal_that_fails_keeps_the_refusal(tmp_path: Path) -> None:
+    state, cache = _refused(tmp_path)
+    unpaused: list[bool] = []
+    renewal = RequestedRenewal(
+        FakeRenewal(error=ArdiaUnavailableError("Ardia isn't running.")),
+        cache=cache,
+        unpause=lambda: unpaused.append(True),
+    )
+
+    with pytest.raises(ArdiaUnavailableError):
+        renewal.renew()
+
+    assert state.status().expired
+    assert unpaused == []
+
+
+def test_a_requested_renewal_keeps_what_yahoo_answered(tmp_path: Path) -> None:
+    reader, _, cache = _reader(tmp_path, FakeFrontend(answers={"/teams": TEAMS}))
+    YahooClient(LEAGUE, parsed=Parsed(), responses=reader).teams()
+
+    RequestedRenewal(FakeRenewal(), cache=cache, unpause=lambda: None).renew()
+
+    assert paths.teams(KEY).path in stored_text(tmp_path / "cache")

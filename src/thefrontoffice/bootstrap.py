@@ -195,6 +195,19 @@ def ardia_installed() -> bool:
 
 
 def yahoo_renewal(settings: AppSettings = process_settings, env: Path = PROJECT_ROOT / ".env") -> SessionRenewal:
+    """Yahoo's session cookie renewed because the person asked, from their Ardia browser, saved to `env`,
+    reloading `settings` — and any refusal remembered is forgotten, so the next read tries it."""
+    from thefrontoffice.adapters.outbound.platforms.yahoo import paths
+    from thefrontoffice.adapters.outbound.platforms.yahoo.session import RequestedRenewal
+
+    return RequestedRenewal(
+        _yahoo_browser_renewal(settings, env),
+        cache=_disk_cache(settings.yahoo_cache_dir),
+        unpause=lambda: _yahoo_breaker(paths.FRONTEND, settings.yahoo_session_cookie or "").reset(),
+    )
+
+
+def _yahoo_browser_renewal(settings: AppSettings, env: Path) -> SessionRenewal:
     """Yahoo's session cookie, renewed from the person's Ardia browser and saved to `env`, reloading `settings`."""
     from datetime import UTC, datetime
 
@@ -640,7 +653,7 @@ def registry(
             (`ardia_installed`): renewing writes `env`, and a test must never reach a real browser.
     """
     renewal = yahoo_renewal(settings, env) if ardia else None
-    renewals = _yahoo_renewals(renewal, settings) if renewal is not None else None
+    renewals = _yahoo_renewals(_yahoo_browser_renewal(settings, env), settings) if ardia else None
     return Registry(
         (
             CompetitionEntry(

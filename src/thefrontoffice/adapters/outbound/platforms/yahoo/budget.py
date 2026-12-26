@@ -151,6 +151,12 @@ class Breaker:
             self._failures = self._strikes
             self._open(pause, YahooSessionExpiredError)
 
+    def reset(self) -> None:
+        """Close at once and wipe the count: the person renewed the session, so the next request may try it."""
+        with self._lock:
+            self._failures = 0
+            self._until = 0.0
+
     def _open(self, seconds: float, why: Callable[[], FrontOfficeError]) -> None:
         self._until = self._clock() + seconds
         self._why = why
