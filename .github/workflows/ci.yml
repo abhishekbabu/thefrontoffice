@@ -261,12 +261,6 @@ jobs:
     # The phone checks again in WebKit as an iPhone: Safari's engine, which a real iPhone uses.
     name: web (webkit ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # WebKit and its system libraries, ready: installing them took 30-39s a job
-    # even with the browser cached, nearly all of it apt. The tag must match the
-    # @playwright/test the lockfile resolves, or Playwright refuses to start and
-    # names the version it wants.
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
     strategy:
       fail-fast: false
       matrix:
@@ -283,6 +277,21 @@ jobs:
         with:
           paths: ${{ env.WEB_PATHS }}
 
+      # WebKit and its system libraries come ready in Playwright's image:
+      # installing them took 30-39s a job, nearly all of it apt. As a job
+      # container its pull (20-30s) came before every step; pulled here in the
+      # background it overlaps the install and the build, and `docker run`
+      # below waits for whatever is left. The tag is the @playwright/test the
+      # lockfile resolves, so a bump moves the image with it.
+      - name: Pull Playwright's image in the background
+        if: *run
+        run: |
+          version=$(sed -nE "s/^  '@playwright\/test@([0-9.]+)':$/\1/p" pnpm-lock.yaml | head -1)
+          test -n "$version"
+          image="mcr.microsoft.com/playwright:v$version-noble"
+          echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
+          nohup docker pull --quiet "$image" > /dev/null 2>&1 &
+
       - uses: pnpm/action-setup@v6
         if: *run
         with:
@@ -295,20 +304,31 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
-      - name: Install dependencies
-        if: *run
-        run: pnpm install --frozen-lockfile
-        working-directory: web
-
       - name: Install uv
         if: *run
         uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: false
 
+      - name: Install dependencies and build
+        if: *run
+        # The build holds the bundle budget, as in every browser job.
+        run: uvx --from rust-just just web-build
+
       - name: Real-browser suite
         if: *run
-        run: uvx --from rust-just just test-web-browser --project=webkit-iphone --shard=${{ matrix.shard }} --workers=4
+        # The checkout (node_modules and dist included) at the same path inside,
+        # pnpm from the host for the config's `vite preview`, as the runner's
+        # user so nothing it writes is root's.
+        run: |
+          pnpm_root=$(dirname "$PNPM_HOME")
+          docker run --rm --init --ipc=host \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true \
+            -e PATH="$PNPM_HOME:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            -v "$pnpm_root:$pnpm_root:ro" \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE/web" \
+            "$PLAYWRIGHT_IMAGE" \
+            pnpm exec playwright test -c browser/playwright.config.ts --project=webkit-iphone --shard=${{ matrix.shard }} --workers=4
 
   server-lint:
     # Oxlint and tsc are the same on every OS, so Linux alone.
